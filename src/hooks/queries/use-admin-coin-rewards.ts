@@ -15,22 +15,22 @@ export const adminCoinRewardKeys = {
   list: () => [...adminCoinRewardKeys.all, "list"] as const,
 };
 
-/** Món admin kèm trạng thái bật/tắt đã xác định (`is_active` của backend nếu có, không thì suy ra). */
+/** Món admin kèm trạng thái bật/tắt: `is_active` của backend, null = không xác định được (chỉ ở nhánh fallback). */
 export type AdminCoinRewardRow = Omit<AdminCoinReward, "is_active"> & { is_active: boolean | null };
 
 /**
- * GET /admin/coin-rewards kèm trạng thái bật/tắt. Backend chưa trả `is_active` trong response admin (đã báo team-lead),
- * nên khi thiếu field thì suy: món có trong GET /coins/rewards (chỉ món đang bật) là đang bật. Gọi song song hai API.
+ * GET /admin/coin-rewards kèm trạng thái bật/tắt. Backend PR #170 trả `is_active` trên mọi món nên đọc thẳng.
+ * Chỉ khi có món thiếu field (backend cũ) mới gọi thêm GET /coins/rewards để suy: món có trong danh sách công khai
+ * (chỉ món đang bật) là đang bật.
  */
 export function useAdminCoinRewards() {
   return useQuery({
     queryKey: adminCoinRewardKeys.list(),
     queryFn: async (): Promise<AdminCoinRewardRow[]> => {
+      const all = await adminCoinRewardService.list();
+      const needsFallback = all.some((r) => typeof r.is_active !== "boolean");
       // Danh sách công khai chỉ để suy trạng thái: nó lỗi thì trạng thái là "không rõ" (null), không làm hỏng cả trang.
-      const [all, active] = await Promise.all([
-        adminCoinRewardService.list(),
-        coinRewardService.list().catch(() => null),
-      ]);
+      const active = needsFallback ? await coinRewardService.list().catch(() => null) : null;
       const activeIds = active ? new Set(active.map((r) => r.id)) : null;
       return all.map((r) => ({
         ...r,
