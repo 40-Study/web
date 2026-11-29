@@ -1,0 +1,113 @@
+/**
+ * C3: nút ghi hình thật trong phòng live (thay state giả) + danh sách bản ghi xem lại.
+ */
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/errors";
+import type { LivestreamRecording } from "@/services/livestream-recording.service";
+
+const svc = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(), list: vi.fn() }));
+vi.mock("@/services/livestream-recording.service", () => ({ livestreamRecordingService: svc }));
+
+import { RecordingControls } from "./recording-controls";
+
+const rec = (over: Partial<LivestreamRecording>): LivestreamRecording => ({
+  id: "r1",
+  status: "completed",
+  started_at: "2026-11-29T10:00:00Z",
+  ended_at: "2026-11-29T10:30:00Z",
+  duration_seconds: 1800,
+  playback_url: "https://minio.local/rec.mp4?sig=1",
+  ...over,
+});
+
+function renderControls(isHost = true) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <RecordingControls sessionId="s1" isHost={isHost} />
+    </QueryClientProvider>
+  );
+}
+
+beforeEach(() => {
+  Object.values(svc).forEach((fn) => fn.mockReset());
+  svc.list.mockResolvedValue([]);
+});
+
+describe("RecordingControls", () => {
+  it("không phải host: không có nút ghi hình, vẫn mở được danh sách bản ghi", async () => {
+    svc.list.mockResolvedValue([rec({})]);
+    renderControls(false);
+    expect(screen.queryByRole("button", { name: "Bắt đầu ghi hình" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Bản ghi buổi học" }));
+    expect(await screen.findByRole("button", { name: "Xem lại" })).toBeTruthy();
+  });
+
+  it("host bấm ghi -> gọi start; danh sách báo active -> nút thành 'Dừng ghi hình'", async () => {
+    svc.start.mockResolvedValue({ recording_id: "r9", status: "starting" });
+    renderControls();
+    await waitFor(() => expect(svc.list).toHaveBeenCalled());
+    svc.list.mockResolvedValue([rec({ id: "r9", status: "active", ended_at: null, duration_seconds: null, playback_url: null })]);
+    fireEvent.click(screen.getByRole("button", { name: "Bắt đầu ghi hình" }));
+    await waitFor(() => expect(svc.start).toHaveBeenCalledWith("s1"));
+    expect(await screen.findByRole("button", { name: "Dừng ghi hình" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Đang ghi hình");
+  });
+
+  it("409 RECORDING_ACTIVE -> báo rõ đang ghi", async () => {
+    svc.start.mockRejectedValue(new ApiError(409, "RECORDING_ACTIVE", "RECORDING_ACTIVE"));
+    renderControls();
+    await waitFor(() => expect(svc.list).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Bắt đầu ghi hình" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Buổi học đang được ghi hình rồi.");
+  });
+
+  it("503 RECORDING_UNAVAILABLE -> báo máy chủ chưa bật ghi hình", async () => {
+    svc.start.mockRejectedValue(new ApiError(503, "RECORDING_UNAVAILABLE", "RECORDING_UNAVAILABLE"));
+    renderControls();
+    await waitFor(() => expect(svc.list).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Bắt đầu ghi hình" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("chưa được bật trên máy chủ");
+  });
+
+  it("dừng trả 'stopping' -> nút khoá 'đang dừng' tới khi danh sách báo completed", async () => {
+    svc.list.mockResolvedValue([rec({ id: "r1", status: "active", ended_at: null, duration_seconds: null, playback_url: null })]);
+    svc.stop.mockResolvedValue({ recording_id: "r1", status: "stopping" });
+    renderControls();
+    fireEvent.click(await screen.findByRole("button", { name: "Dừng ghi hình" }));
+    const stopping = await screen.findByRole("button", { name: "Đang dừng và lưu bản ghi…" });
+    expect((stopping as HTMLButtonElement).disabled).toBe(true);
+    expect(svc.stop).toHaveBeenCalledTimes(1);
+
+    svc.list.mockResolvedValue([rec({ id: "r1" })]);
+    // Poll dày (5 giây) khi đang chốt file; chờ tới khi danh sách báo xong.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 5_200));
+    });
+    expect(await screen.findByRole("button", { name: "Bắt đầu ghi hình" })).toBeTruthy();
+  }, 10_000);
+
+  it("dừng trả 'failed' -> báo lỗi lưu file", async () => {
+    svc.list.mockResolvedValue([rec({ id: "r1", status: "active", ended_at: null, duration_seconds: null, playback_url: null })]);
+    svc.stop.mockResolvedValue({ recording_id: "r1", status: "failed" });
+    renderControls();
+    fireEvent.click(await screen.findByRole("button", { name: "Dừng ghi hình" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("gặp lỗi khi lưu file");
+  });
+
+  it("video báo lỗi tải (URL presigned hết hạn) -> tải lại danh sách lấy URL mới", async () => {
+    svc.list.mockResolvedValue([rec({})]);
+    renderControls(false);
+    fireEvent.click(screen.getByRole("button", { name: "Bản ghi buổi học" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Xem lại" }));
+    const video = document.querySelector("video");
+    expect(video?.getAttribute("src")).toBe("https://minio.local/rec.mp4?sig=1");
+    const calls = svc.list.mock.calls.length;
+    svc.list.mockResolvedValue([rec({ playback_url: "https://minio.local/rec.mp4?sig=2" })]);
+    fireEvent.error(video as HTMLVideoElement);
+    await waitFor(() => expect(svc.list.mock.calls.length).toBeGreaterThan(calls));
+    await waitFor(() => expect(document.querySelector("video")?.getAttribute("src")).toBe("https://minio.local/rec.mp4?sig=2"));
+  });
+});

@@ -14,6 +14,8 @@ const refetchAll = vi.fn(async () => undefined);
 let list: { data: unknown; isError: boolean };
 let all: { data: unknown; isError: boolean };
 
+// G26: panel điểm danh hôm nay có test riêng (today-check-in-panel.test.tsx); ở đây chỉ kiểm bảng lịch sử.
+vi.mock("@/components/attendance/today-check-in-panel", () => ({ TodayCheckInPanel: () => null }));
 vi.mock("@/hooks/queries/use-sessions", () => ({
   useMyAttendances: () => ({ ...list, isLoading: false, error: new Error("boom"), refetch }),
   useAllMyAttendances: () => ({ ...all, isLoading: false, refetch: refetchAll }),

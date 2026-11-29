@@ -56,11 +56,13 @@ export function useContestDetail(slug: string) {
 export const CONTEST_LEADERBOARD_POLL_MS = 10_000;
 
 /**
- * Khoảng poll BXH: chỉ khi có mốc kết thúc (`pollUntil`, theo đồng hồ máy khách) và chưa qua mốc. Qua giờ kết thúc
- * thì dừng ngay, không chờ trang chi tiết tải lại phase mới (phase có thể còn ACTIVE trong cache 30 giây).
+ * Khoảng poll BXH: chỉ khi có mốc kết thúc (`pollUntil`, theo đồng hồ máy khách) và chưa qua mốc. Nhịp cuối rút ngắn
+ * để lần tải cuối rơi đúng giờ kết thúc (BXH lúc chốt), sau đó dừng hẳn, không chờ trang chi tiết tải lại phase mới
+ * (phase có thể còn ACTIVE trong cache 30 giây). React Query tính lại khoảng này sau mỗi lần tải.
  */
 export function contestLeaderboardPollInterval(pollUntil: number | null | undefined, now = Date.now()): number | false {
-  return pollUntil != null && now < pollUntil ? CONTEST_LEADERBOARD_POLL_MS : false;
+  if (pollUntil == null || now >= pollUntil) return false;
+  return Math.max(Math.min(CONTEST_LEADERBOARD_POLL_MS, pollUntil - now), 1_000);
 }
 
 export function useContestLeaderboard(

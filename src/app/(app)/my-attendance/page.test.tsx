@@ -14,6 +14,8 @@ const attendance: { note?: string; [k: string]: unknown } = {
   created_at: "2026-10-07T19:05:00+07:00",
 };
 
+// G26: panel điểm danh hôm nay có test riêng (today-check-in-panel.test.tsx); ở đây chỉ kiểm bảng lịch sử.
+vi.mock("@/components/attendance/today-check-in-panel", () => ({ TodayCheckInPanel: () => null }));
 vi.mock("@/hooks/queries/use-sessions", () => ({
   useMyAttendances: () => ({ data: { attendances: [attendance], total: 1 }, isLoading: false }),
   useAllMyAttendances: () => ({ data: [attendance], isLoading: false }),
