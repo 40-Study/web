@@ -5,7 +5,7 @@
  * cặp `dark:` (chế độ tối), nút Duyệt dùng green-700 và tiêu đề thẻ là h2 (thứ tự heading không nhảy từ h1 sang h3).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SRC = join(__dirname, "..", "..", "..", "..");
@@ -18,7 +18,11 @@ function listSources(dir: string): string[] {
     return /\.tsx$/.test(name) && !/\.test\./.test(name) ? [full] : [];
   });
 }
-const files = ROOTS.flatMap(listSources).map((f) => ({ path: relative(SRC, f), text: readFileSync(f, "utf8") }));
+// Hậu tố so khớp viết bằng "/": chuẩn hoá dấu phân cách để chạy được trên Windows.
+const files = ROOTS.flatMap(listSources).map((f) => ({
+  path: relative(SRC, f).split(sep).join("/"),
+  text: readFileSync(f, "utf8"),
+}));
 
 function offenders(pattern: RegExp, allow?: (path: string) => boolean): string[] {
   return files.filter((f) => !allow?.(f.path) && pattern.test(f.text)).map((f) => f.path);

@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
  */
 const lines = fs
   .readFileSync(path.join(__dirname, "..", "..", ".env.example"), "utf8")
-  .split("\n")
+  // Checkout Windows (core.autocrlf) ra CRLF: tách theo \r?\n để giá trị không dính "\r".
+  .split(/\r?\n/)
   .filter((l) => l.trim() && !l.trim().startsWith("#"));
 
 const valueOf = (key: string) => lines.find((l) => l.startsWith(`${key}=`))?.slice(key.length + 1);
