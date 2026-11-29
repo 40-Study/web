@@ -1,5 +1,6 @@
 /**
- * Admin CRUD phần thưởng đổi xu (C3). Trạng thái bật/tắt suy từ GET /coins/rewards khi response admin không có is_active.
+ * Admin CRUD phần thưởng đổi xu (C3). Trạng thái bật/tắt đọc thẳng `is_active` (backend PR #170); chỉ suy từ
+ * GET /coins/rewards khi response admin thiếu field (backend cũ).
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -18,9 +19,11 @@ vi.mock("sonner", () => ({ toast }));
 import AdminCoinRewardsPage from "./page";
 
 const ROWS = [
-  { id: "on", voucher_id: "v1", title: "Giảm 20%", description: "", coin_cost: 200, stock: null },
-  { id: "off", voucher_id: "v2", title: "Áo thun", description: "", coin_cost: 900, stock: 3 },
+  { id: "on", voucher_id: "v1", title: "Giảm 20%", description: "", coin_cost: 200, stock: null, is_active: true },
+  { id: "off", voucher_id: "v2", title: "Áo thun", description: "", coin_cost: 900, stock: 3, is_active: false },
 ];
+/** Shape backend cũ (trước PR #170): không có is_active. */
+const LEGACY_ROWS = ROWS.map(({ is_active: _ignored, ...r }) => r);
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -40,15 +43,28 @@ beforeEach(() => {
 });
 
 describe("AdminCoinRewardsPage", () => {
-  it("suy bật/tắt từ danh sách công khai; kho null = Không giới hạn", async () => {
+  it("đọc thẳng is_active, không gọi danh sách công khai; kho null = Không giới hạn", async () => {
+    // Danh sách công khai cố tình nói ngược lại: nếu trang còn suy từ nó thì test này đỏ.
+    pub.list.mockResolvedValue([ROWS[1]]);
     renderPage();
     const rows = await screen.findAllByTestId("coin-reward-row");
     expect(within(rows[0]).getByText("Đang bật")).toBeTruthy();
     expect(within(rows[0]).getByText("Không giới hạn")).toBeTruthy();
     expect(within(rows[1]).getByText("Đang tắt")).toBeTruthy();
+    expect(pub.list).not.toHaveBeenCalled();
   });
 
-  it("danh sách công khai lỗi -> trạng thái 'Không rõ', trang vẫn hiện", async () => {
+  it("backend cũ thiếu is_active -> suy từ danh sách công khai", async () => {
+    admin.list.mockResolvedValue(LEGACY_ROWS);
+    renderPage();
+    const rows = await screen.findAllByTestId("coin-reward-row");
+    expect(within(rows[0]).getByText("Đang bật")).toBeTruthy();
+    expect(within(rows[1]).getByText("Đang tắt")).toBeTruthy();
+    expect(pub.list).toHaveBeenCalledTimes(1);
+  });
+
+  it("backend cũ + danh sách công khai lỗi -> trạng thái 'Không rõ', trang vẫn hiện", async () => {
+    admin.list.mockResolvedValue(LEGACY_ROWS);
     pub.list.mockRejectedValue(new Error("x"));
     renderPage();
     expect((await screen.findAllByText("Không rõ")).length).toBe(2);

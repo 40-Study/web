@@ -9,8 +9,8 @@ import type { CoinReward } from "@/services/coin-reward.service";
 type Envelope<T> = { message: string; data: T };
 
 /**
- * Món trong danh sách admin. Backend hiện KHÔNG trả `is_active` (toCoinRewardResponse) dù PATCH nhận field này; khi
- * backend bổ sung thì web đọc thẳng, còn chưa có thì trang suy từ GET /coins/rewards (chỉ trả món đang bật).
+ * Món trong danh sách admin. Từ backend PR #170 `CoinRewardResponse` luôn có `is_active` (bật/tắt). Field vẫn để
+ * optional chỉ để chịu được backend cũ chưa deploy bản này: khi thiếu, hook suy từ GET /coins/rewards.
  */
 export interface AdminCoinReward extends CoinReward {
   is_active?: boolean;

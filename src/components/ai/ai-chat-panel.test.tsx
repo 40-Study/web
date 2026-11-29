@@ -95,13 +95,18 @@ describe("AiChatPanel", () => {
     expect(stream.mock.calls[1][0]).toEqual({ session_id: "srv-7", message: "hai" });
   });
 
-  it("stream không hỗ trợ -> rơi về POST /ai/chat", async () => {
-    stream.mockRejectedValueOnce(new StreamNotSupportedError());
+  it("stream không hỗ trợ -> rơi về POST /ai/chat, lưu data.session_id và gửi lại ở lượt sau", async () => {
+    stream.mockRejectedValue(new StreamNotSupportedError());
     chat.mockResolvedValue({ session_id: "srv", response: "Trả lời đầy đủ", tokens_used: 3 });
     renderPanel();
     sendText("hỏi");
     await screen.findByText("Trả lời đầy đủ");
     expect(chat).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(chatStorageKey("u1"))!).sessionId).toBe("srv"));
+    sendText("hỏi tiếp");
+    await waitFor(() => expect(chat).toHaveBeenCalledTimes(2));
+    expect(stream.mock.calls[1][0]).toEqual({ session_id: "srv", message: "hỏi tiếp" });
+    expect(chat.mock.calls[1][0]).toEqual({ session_id: "srv", message: "hỏi tiếp" });
   });
 
   it("nút Dừng huỷ luồng, câu trả lời ghi 'Đã dừng'", async () => {
