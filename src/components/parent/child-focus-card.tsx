@@ -6,6 +6,7 @@ import { useChildFocus } from "@/hooks/queries/use-parent-dashboard";
 import { isFeatureUnavailableError } from "@/services/analytics.service";
 import type { InsightPeriod } from "@/services/parent-dashboard.service";
 import { formatStudyMinutes } from "@/lib/format-study-time";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { bucketLabel } from "./child-analytics-format";
 
@@ -23,6 +24,8 @@ export function ChildFocusCard({ childId, period }: { childId: string; period: I
   );
 
   let body: React.ReactNode;
+  // Refetch nền lỗi mà còn số liệu cũ: giữ biểu đồ + báo "Thử lại" (Q10 #148 H1).
+  let stale: React.ReactNode = null;
   if (isLoading) {
     body = (
       <div className="flex justify-center py-6">
@@ -34,6 +37,7 @@ export function ChildFocusCard({ childId, period }: { childId: string; period: I
   } else if (isError && !data) {
     body = <ChildSectionError label="mức tập trung" onRetry={() => refetch()} />;
   } else {
+    stale = isError ? <StaleDataNotice resourceLabel="mức tập trung" onRetry={() => refetch()} /> : null;
     const points = (data?.series ?? []).map((p) => ({
       label: bucketLabel(p.bucket_start),
       focus_score: p.focus_score,
@@ -87,7 +91,10 @@ export function ChildFocusCard({ childId, period }: { childId: string; period: I
       className="rounded-lg border border-gray-100 p-3 dark:border-gray-800"
     >
       {heading}
-      <div className="mt-3">{body}</div>
+      <div className="mt-3">
+        {stale}
+        {body}
+      </div>
     </section>
   );
 }

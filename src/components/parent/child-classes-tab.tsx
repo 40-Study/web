@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { useChildClasses } from "@/hooks/queries/use-parent-dashboard";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { ChildClassDetail } from "./child-class-detail";
 import { CLASS_STATUS_LABEL } from "./child-analytics-format";
@@ -44,10 +45,17 @@ export function ChildClassesTab({
   if (isError && !data) return <ChildSectionError label="danh sách lớp học" onRetry={() => refetch()} />;
   const items = data?.items ?? [];
   if (items.length === 0) {
-    return <p className="py-8 text-center text-gray-500 dark:text-gray-400">Con chưa tham gia lớp học nào.</p>;
+    return (
+      <>
+        {isError && <StaleDataNotice resourceLabel="danh sách lớp học" onRetry={() => refetch()} />}
+        <p className="py-8 text-center text-gray-500 dark:text-gray-400">Con chưa tham gia lớp học nào.</p>
+      </>
+    );
   }
 
   return (
+    <>
+    {isError && <StaleDataNotice resourceLabel="danh sách lớp học" onRetry={() => refetch()} />}
     <ul className="space-y-2" data-testid="child-class-list">
       {items.map((c) => (
         <li key={c.id}>
@@ -69,5 +77,6 @@ export function ChildClassesTab({
         </li>
       ))}
     </ul>
+    </>
   );
 }

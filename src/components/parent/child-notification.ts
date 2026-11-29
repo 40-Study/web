@@ -1,9 +1,10 @@
 /**
- * G27 (contract C1): thông báo cho phụ huynh khi con vắng/đi muộn/đạt thành tích. Helper thuần để lane sở hữu thông
- * báo (`src/types/notification.ts`, `src/lib/notification-route.ts`) chỉ cần import, không tự đặt nhãn/đích riêng.
+ * G27 (contract C1): thông báo cho phụ huynh khi con vắng/đi muộn/đạt thành tích. Helper thuần dùng chung cho
+ * `src/lib/notification-route.ts` (trang /notifications, chuông ở header, toast websocket).
  *
- * Giả định đang chờ backend xác nhận: thông báo mang id con ở `reference_id` (reference_type "child"), vì
- * model Notification của web chỉ có reference_type/reference_id, không có payload JSON.
+ * Backend (lane BE-TRACK) ghi reference_type "user", reference_id = id con, kèm `data` (object, có thể thiếu):
+ * { child_id, child_name, session_id?, late_minutes?, achievement_id?, achievement_name? }. Thiếu `data` thì nơi hiển
+ * thị dùng title/content như mọi thông báo khác.
  */
 
 export const CHILD_NOTIFICATION_TYPES = ["child_absent", "child_late", "child_achievement"] as const;
@@ -20,9 +21,25 @@ export function isChildNotificationType(type: string): type is ChildNotification
   return (CHILD_NOTIFICATION_TYPES as readonly string[]).includes(type);
 }
 
-/** Đích khi bấm: vắng/muộn mở tab Điểm danh, thành tích mở Tổng quan. Thiếu id con thì null (nơi gọi không điều hướng). */
-export function childNotificationHref(n: { notification_type: string; reference_id?: string | null }): string | null {
-  if (!isChildNotificationType(n.notification_type) || !n.reference_id) return null;
-  const childPath = `/parent/children/${encodeURIComponent(n.reference_id)}`;
+export interface ChildNotificationTarget {
+  notification_type: string;
+  reference_type?: string | null;
+  reference_id?: string | null;
+  data?: Record<string, unknown> | null;
+}
+
+/** Id con: ưu tiên `data.child_id`, sau đó `reference_id` khi reference_type là "user". */
+export function childIdOfNotification(n: ChildNotificationTarget): string | null {
+  const fromData = n.data?.child_id;
+  if (typeof fromData === "string" && fromData) return fromData;
+  return n.reference_type === "user" && n.reference_id ? n.reference_id : null;
+}
+
+/** Đích khi bấm: vắng/muộn mở tab Điểm danh, thành tích mở trang con. Không đọc được id con thì null. */
+export function childNotificationHref(n: ChildNotificationTarget): string | null {
+  if (!isChildNotificationType(n.notification_type)) return null;
+  const childId = childIdOfNotification(n);
+  if (!childId) return null;
+  const childPath = `/parent/children/${encodeURIComponent(childId)}`;
   return n.notification_type === "child_achievement" ? childPath : `${childPath}?tab=attendance`;
 }

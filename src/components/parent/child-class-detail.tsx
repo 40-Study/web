@@ -3,6 +3,7 @@
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useChildClass } from "@/hooks/queries/use-parent-dashboard";
 import { formatVnDate, formatVnDateTime } from "@/lib/vn-datetime";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { ChildAttendanceStatus } from "./child-attendance-status";
 import { CLASS_STATUS_LABEL, SESSION_STATUS_LABEL } from "./child-analytics-format";
@@ -72,6 +73,7 @@ export function ChildClassDetail({
     <div className="space-y-5">
       <div>
         {back}
+        {isError && <StaleDataNotice resourceLabel="thông tin lớp" onRetry={() => refetch()} />}
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{data.name}</h2>
         <p className="text-sm text-gray-500 dark:text-gray-400">
           {CLASS_STATUS_LABEL[data.status] ?? data.status}

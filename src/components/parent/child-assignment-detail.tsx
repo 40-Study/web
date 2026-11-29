@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2, Paperclip } from "lucide-react";
 import { useChildAssignmentDetail } from "@/hooks/queries/use-parent-dashboard";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { submissionVerdictLabel } from "@/lib/live-submission-verdict";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 
 /** Nhãn trạng thái dòng bài tập của backend (not_started, in_progress, completed, overdue). */
@@ -70,6 +71,7 @@ export function ChildAssignmentDetail({
     <div className="space-y-4">
       <div>
         {back}
+        {isError && <StaleDataNotice resourceLabel="chi tiết bài tập" onRetry={() => refetch()} />}
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{data.title}</h2>
         <p className="text-sm text-gray-500 dark:text-gray-400">
           {[data.class_name, data.teacher_name ? `GV ${data.teacher_name}` : null].filter(Boolean).join(" · ")}

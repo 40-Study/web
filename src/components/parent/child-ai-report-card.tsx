@@ -6,6 +6,7 @@ import { useChildAiReport } from "@/hooks/queries/use-parent-dashboard";
 import { isFeatureUnavailableError } from "@/services/analytics.service";
 import type { ChildAiReportItem, InsightPeriod } from "@/services/parent-dashboard.service";
 import { formatVnDateTime } from "@/lib/vn-datetime";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { RISK_META, reportSourceText } from "./child-analytics-format";
 
@@ -55,6 +56,8 @@ export function ChildAiReportCard({ childId, period }: { childId: string; period
     const risk = RISK_META[data.risk_level];
     body = (
       <div className="space-y-3">
+        {/* Refetch nền lỗi mà còn báo cáo cũ: giữ báo cáo + báo "Thử lại" (Q10 #148 H1). */}
+        {isError && <StaleDataNotice resourceLabel="báo cáo nhận xét" onRetry={() => refetch()} />}
         {risk && (
           <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", risk.className)}>
             {risk.label}

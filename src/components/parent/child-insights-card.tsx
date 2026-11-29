@@ -5,6 +5,7 @@ import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, 
 import { cn } from "@/lib/utils";
 import { useChildInsights } from "@/hooks/queries/use-parent-dashboard";
 import type { InsightPeriod, InsightTrendMetric } from "@/services/parent-dashboard.service";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { PERIOD_NOUN, TREND_LABEL, bucketLabel, formatPercentVi } from "./child-analytics-format";
 
@@ -91,6 +92,7 @@ export function ChildInsightsCard({
       <h2 id="child-insights-heading" className="text-base font-semibold text-gray-900 dark:text-gray-100">
         Xu hướng học tập
       </h2>
+      {isError && <StaleDataNotice resourceLabel="xu hướng học tập" onRetry={() => refetch()} />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <TrendTile
           label="Điểm trung bình"

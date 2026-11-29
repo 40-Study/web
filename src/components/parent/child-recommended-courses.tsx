@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Loader2, Sparkles } from "lucide-react";
 import { useChildRecommendedCourses } from "@/hooks/queries/use-parent-dashboard";
 import { courseLevelLabel } from "@/lib/course-level";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 
 /**
@@ -59,7 +60,11 @@ export function ChildRecommendedCourses({ childId }: { childId: string }) {
         <Sparkles className="h-4 w-4" aria-hidden />
         Khoá học gợi ý cho con
       </h2>
-      <div className="mt-3">{body}</div>
+      <div className="mt-3">
+        {/* Refetch nền lỗi mà còn danh sách cũ (kể cả rỗng): giữ + báo "Thử lại" (Q10 #148 H1). */}
+        {isError && data && <StaleDataNotice resourceLabel="khoá học gợi ý" onRetry={() => refetch()} />}
+        {body}
+      </div>
     </section>
   );
 }

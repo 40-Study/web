@@ -12,6 +12,7 @@ import { useSections } from "@/hooks/queries/use-sections";
 import { useLessons } from "@/hooks/queries/use-lessons";
 import { useRewindHeatmap } from "@/hooks/queries/use-analytics";
 import { isFeatureUnavailableError, type RewindHeatmapDTO } from "@/services/analytics.service";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 
 /** 125 -> "02:05"; >= 1 giờ -> "1:02:05". */
 export function formatClock(totalSeconds: number): string {
@@ -85,12 +86,20 @@ function HeatmapResult({ courseId, lessonId }: { courseId: string; lessonId: str
       </div>
     );
   }
+  // Refetch nền lỗi mà còn số liệu cũ: giữ + báo "Thử lại" (Q10 #148 H1).
+  const stale = isError ? <StaleDataNotice resourceLabel="dữ liệu tua lại" onRetry={() => refetch()} /> : null;
   if (!data || top.length === 0) {
-    return <p className="text-sm text-muted-foreground">Chưa có học viên nào tua lại video của bài học này.</p>;
+    return (
+      <>
+        {stale}
+        <p className="text-sm text-muted-foreground">Chưa có học viên nào tua lại video của bài học này.</p>
+      </>
+    );
   }
 
   return (
     <div className="space-y-4">
+      {stale}
       <div>
         <p className="mb-2 text-sm font-medium">Đoạn bị tua lại nhiều nhất</p>
         <ol className="list-decimal space-y-1 pl-5 text-sm" data-testid="rewind-top">
@@ -164,6 +173,9 @@ export function RewindHeatmapSection() {
           placeholder="Chọn bài học..."
         />
       </div>
+      {coursesError && courses && (
+        <StaleDataNotice className="mb-0" resourceLabel="danh sách khoá học" onRetry={() => refetchCourses()} />
+      )}
       {coursesError && !courses && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
           <span>Không tải được danh sách khoá học.</span>

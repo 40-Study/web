@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useMyQuizzes, useQuizQuestionStats, useQuizStatistics } from "@/hooks/queries/use-analytics";
 import { isFeatureUnavailableError, type QuizQuestionStat } from "@/services/analytics.service";
 import { formatDurationVi } from "@/lib/format-duration-vi";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 
 /** 0..1 -> "37,5%". */
 function ratePercent(rate: number): string {
@@ -57,12 +58,20 @@ function QuestionStatsTable({ quizId }: { quizId: string }) {
       </div>
     );
   }
+  // Refetch nền lỗi mà còn số liệu cũ: giữ bảng + báo "Thử lại" (Q10 #148 H1).
+  const stale = isError ? <StaleDataNotice resourceLabel="số liệu theo câu hỏi" onRetry={() => refetch()} /> : null;
   if (rows.length === 0) {
-    return <p className="text-sm text-muted-foreground">Chưa có học viên nào trả lời bài kiểm tra này.</p>;
+    return (
+      <>
+        {stale}
+        <p className="text-sm text-muted-foreground">Chưa có học viên nào trả lời bài kiểm tra này.</p>
+      </>
+    );
   }
 
   return (
     <div className="overflow-x-auto">
+      {stale}
       <table className="w-full text-sm" data-testid="question-stats">
         <thead className="bg-gray-50 dark:bg-gray-900">
           <tr className="border-b text-left">
@@ -136,6 +145,9 @@ export function QuizAnalyticsSection() {
             ))}
           </SelectContent>
         </Select>
+        {listError && !listFailed && (
+          <StaleDataNotice className="mb-0" resourceLabel="danh sách bài kiểm tra" onRetry={() => refetchList()} />
+        )}
         {listFailed && (
           <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
             <span>Không tải được danh sách bài kiểm tra.</span>
@@ -167,6 +179,9 @@ export function QuizAnalyticsSection() {
         </div>
       )}
 
+      {quizId && stats && statsError && (
+        <StaleDataNotice className="mb-0" resourceLabel="thống kê bài kiểm tra" onRetry={() => refetchStats()} />
+      )}
       {quizId && stats && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <Kpi label="Lượt làm bài" value={String(stats.total_attempts)} />
