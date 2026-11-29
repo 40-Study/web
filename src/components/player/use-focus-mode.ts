@@ -57,7 +57,8 @@ export function useFocusMode(): { focusMode: boolean; setFocusMode: (value: bool
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+      // `repeat`: giữ phím T thì trình duyệt bắn keydown liên tục — chỉ tính lần nhấn đầu.
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
       if (e.code === FOCUS_MODE_SHORTCUT_CODE) {
         e.preventDefault();
         toggleFocusMode();

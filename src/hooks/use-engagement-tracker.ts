@@ -222,10 +222,21 @@ export function useEngagementTracker({
       sessionIdRef.current = null;
       queueRef.current = [];
       if (!wasActive || !sessionId) return;
-      const sendRest = pending.length
-        ? learningSessionService.sendEvents(sessionId, pending.slice(0, MAX_EVENTS_PER_BATCH))
-        : Promise.resolve();
-      void sendRest.catch(() => {}).then(() => learningSessionService.end(sessionId)).catch(() => {});
+      // Gửi HẾT hàng đợi theo lô ≤ 200 bằng beacon (sống qua lúc trang đóng). Trình duyệt từ chối
+      // xếp hàng beacon (quota ~64 KB) thì phần còn lại đi bằng fetch tuần tự, rồi mới `end`.
+      let offset = 0;
+      while (offset < pending.length) {
+        const batch = pending.slice(offset, offset + MAX_EVENTS_PER_BATCH);
+        if (!learningSessionService.beaconEvents(sessionId, batch)) break;
+        offset += batch.length;
+      }
+      const rest = pending.slice(offset);
+      const sendRest = async () => {
+        for (let i = 0; i < rest.length; i += MAX_EVENTS_PER_BATCH) {
+          await learningSessionService.sendEvents(sessionId, rest.slice(i, i + MAX_EVENTS_PER_BATCH));
+        }
+      };
+      void sendRest().catch(() => {}).then(() => learningSessionService.end(sessionId)).catch(() => {});
     };
   }, [enabled, lessonId, setStatus, startSession]);
 
