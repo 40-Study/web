@@ -28,6 +28,7 @@ import {
   visibleDateRange,
   vnWallClockToIso,
 } from "@/lib/teacher-schedule-events";
+import { liveRecordingsHref } from "@/lib/live-recordings-link";
 import type { UpdateLiveSessionDTO } from "@/services/live-session.service";
 import type { TimetableSourceFilter } from "@/types/class-schedule";
 import { summarizeVisibleTeaching } from "./schedule-stats";
@@ -56,7 +57,8 @@ export default function TeacherSchedulePage() {
   const deleteLiveSession = useDeleteLiveSession();
 
   const liveEvents: ScheduleEvent[] = useMemo(
-    () => (sessionsData?.sessions ?? []).map(liveSessionToEvent),
+    // C3: buổi live đã kết thúc có nút "Xem bản ghi" trong hộp thoại chi tiết.
+    () => (sessionsData?.sessions ?? []).map((s) => ({ ...liveSessionToEvent(s), recordingsUrl: liveRecordingsHref(s) })),
     [sessionsData]
   );
   const classEvents: ScheduleEvent[] = useMemo(

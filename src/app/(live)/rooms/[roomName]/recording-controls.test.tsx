@@ -22,11 +22,11 @@ const rec = (over: Partial<LivestreamRecording>): LivestreamRecording => ({
   ...over,
 });
 
-function renderControls(isHost = true) {
+function renderControls(canManage = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <RecordingControls sessionId="s1" isHost={isHost} />
+      <RecordingControls sessionId="s1" canManage={canManage} />
     </QueryClientProvider>
   );
 }
@@ -54,6 +54,41 @@ describe("RecordingControls", () => {
     await waitFor(() => expect(svc.start).toHaveBeenCalledWith("s1"));
     expect(await screen.findByRole("button", { name: "Dừng ghi hình" })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("Đang ghi hình");
+  });
+
+  it("người xem: chưa mở panel thì không gọi danh sách bản ghi", async () => {
+    renderControls(false);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(svc.list).not.toHaveBeenCalled();
+  });
+
+  it("panel là hộp thoại: focus vào panel, Tab vòng trong panel, Esc đóng và trả focus về nút mở", async () => {
+    svc.list.mockResolvedValue([rec({})]);
+    renderControls(false);
+    const trigger = screen.getByRole("button", { name: "Bản ghi buổi học" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog", { name: "Bản ghi buổi học" });
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    const close = screen.getByRole("button", { name: "Đóng" });
+    const watch = await screen.findByRole("button", { name: "Xem lại" });
+    watch.focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(watch);
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("403 khi bấm ghi -> 'Bạn không có quyền ghi hình phiên này.'", async () => {
+    svc.start.mockRejectedValue(new ApiError(403, "FORBIDDEN", "NOT_SESSION_HOST"));
+    renderControls();
+    await waitFor(() => expect(svc.list).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Bắt đầu ghi hình" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Bạn không có quyền ghi hình phiên này.");
   });
 
   it("409 RECORDING_ACTIVE -> báo rõ đang ghi", async () => {

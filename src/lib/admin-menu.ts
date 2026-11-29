@@ -6,6 +6,7 @@ import {
   Building2,
   Flag,
   FolderTree,
+  Gift,
   LayoutDashboard,
   Receipt,
   ScrollText,
@@ -61,6 +62,8 @@ export const adminMenu: readonly AdminMenuItem[] = [
   { label: "Cuộc thi", href: "/admin/contests", icon: Trophy, description: "Duyệt cuộc thi, gắn voucher và chốt kết quả", keywords: ["contest"] },
   // Voucher (L1): tạo/sửa mã giảm giá, gồm công tắc voucher "dành riêng" (holders_only).
   { label: "Voucher", href: "/admin/vouchers", icon: Ticket, description: "Tạo và sửa mã giảm giá", keywords: ["coupon", "khuyen mai"] },
+  // C3: phần thưởng đổi xu lấy voucher; API cần SYSTEM_SETTINGS_MANAGE nên ẩn mục với admin thiếu quyền.
+  { label: "Phần thưởng đổi xu", href: "/admin/coin-rewards", icon: Gift, description: "Quản lý phần thưởng học viên đổi bằng xu", permission: PERMISSIONS.SYSTEM_SETTINGS_MANAGE, keywords: ["xu", "doi qua", "coin", "reward"] },
 ];
 
 /** Mục admin hiện tại được thấy: mục không gắn quyền luôn hiện, mục gắn quyền chỉ hiện khi có quyền đó. */

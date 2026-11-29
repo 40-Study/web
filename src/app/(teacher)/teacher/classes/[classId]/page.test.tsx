@@ -17,6 +17,8 @@ vi.mock("@/hooks/queries/use-class-manage", () => ({
 vi.mock("@/components/classes/class-manage-panel", () => ({
   ClassManagePanel: ({ initialTab }: { initialTab?: string }) => <div data-testid="panel" data-tab={initialTab} />,
 }));
+// C3: danh sách bản ghi buổi live có test riêng; ở đây chỉ kiểm điều hướng của trang.
+vi.mock("@/components/meet/class-live-recordings", () => ({ ClassLiveRecordings: () => null }));
 vi.mock("@/components/classes/class-assignments-list", () => ({
   ClassAssignmentsList: ({ hrefFor, emptyTitle }: { hrefFor: (id: string) => string; emptyTitle?: string }) => (
     <a data-testid="assignments" href={hrefFor("a-1")} data-empty={emptyTitle}>

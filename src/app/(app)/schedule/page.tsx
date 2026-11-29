@@ -14,6 +14,7 @@ import WeekCalendarGrid, { type ScheduleEvent } from "@/components/schedule/week
 import ScheduleEventDetailDialog from "@/components/schedule/schedule-event-detail-dialog";
 import { liveSessionToEvent, timetableEntriesToEvents, visibleDateRange, toVnWallClock } from "@/lib/teacher-schedule-events";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { liveRecordingsHref } from "@/lib/live-recordings-link";
 import { staleQueries } from "@/components/common/stale-queries";
 
 const EVENT_COLORS = [
@@ -332,7 +333,7 @@ export default function SchedulePage() {
   }, []);
   const events = useMemo(() => {
     const classEvents = timetableEntriesToEvents(timetable?.entries ?? [], { range, cancelled: timetable?.cancelled, audience: "student" }).map(event => ({ ...event, teacher: undefined }));
-    const liveEvents = (sessions?.sessions ?? []).map(session => ({ ...liveSessionToEvent(session), teacher: undefined, meetingUrl: session.status === "live" ? `/rooms/${session.id}` : undefined }));
+    const liveEvents = (sessions?.sessions ?? []).map(session => ({ ...liveSessionToEvent(session), teacher: undefined, meetingUrl: session.status === "live" ? `/rooms/${session.id}` : undefined, recordingsUrl: liveRecordingsHref(session) }));
     const personal: ScheduleEvent[] = notes.map(note => ({ id: note.id, title: note.title, startTime: new Date(`${note.dateStr}T${String(note.startH).padStart(2,"0")}:${String(note.startM).padStart(2,"0")}:00`).toISOString(), endTime: new Date(`${note.dateStr}T${String(note.endH).padStart(2,"0")}:${String(note.endM).padStart(2,"0")}:00`).toISOString(), type: "hybrid", status: "upcoming", location: note.location, description: note.description }));
     return [...classEvents, ...liveEvents, ...personal];
   }, [timetable, range, sessions, notes]);

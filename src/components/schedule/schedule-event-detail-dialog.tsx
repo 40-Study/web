@@ -139,6 +139,7 @@ export default function ScheduleEventDetailDialog({
             </Button>
           )}
           {event.meetingUrl?.startsWith("/rooms/") && event.status === "ongoing" && <Link href={event.meetingUrl} prefetch={false} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white"><Radio className="h-4 w-4" />Vào lớp học</Link>}
+          {event.recordingsUrl && <Link href={event.recordingsUrl} prefetch={false} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Xem bản ghi</Link>}
         </div>
       </DialogContent>
     </Dialog>

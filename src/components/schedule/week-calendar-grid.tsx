@@ -43,6 +43,8 @@ export interface ScheduleEvent {
   type: "video" | "livestream" | "hybrid";
   status: "completed" | "ongoing" | "upcoming";
   meetingUrl?: string;
+  /** Trang xem lại bản ghi của buổi live đã kết thúc (`/rooms/:id/recordings`, C3); vắng thì không hiện nút. */
+  recordingsUrl?: string;
   teacher?: string;
   location?: string;
   description?: string;

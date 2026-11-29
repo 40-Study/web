@@ -12,6 +12,7 @@ import {
   groupLiveSessions,
   LIVE_STATUS_LABEL,
 } from "@/lib/live-session-display";
+import { liveRecordingsHref } from "@/lib/live-recordings-link";
 import type { LiveSession } from "@/services/live-session.service";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 
@@ -77,6 +78,15 @@ function SessionCard({ session }: { session: LiveSession }) {
         </Link>
       ) : session.status === "scheduled" ? (
         <span className="shrink-0 text-sm text-gray-500">Chưa bắt đầu</span>
+      ) : liveRecordingsHref(session) ? (
+        // C3: buổi đã kết thúc xem lại được bản ghi (trang đích tự báo khi buổi không có bản ghi).
+        <Link
+          href={liveRecordingsHref(session) as string}
+          prefetch={false}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+        >
+          Xem bản ghi
+        </Link>
       ) : null}
     </li>
   );

@@ -16,6 +16,7 @@ import { useIsMobile } from '@/lib/meet/use-is-mobile';
 import { applyWhiteboardLock } from './whiteboard-lock';
 import { parseSessionSettings } from './session-settings';
 import { RecordingControls } from './recording-controls';
+import { canManageLiveRecording } from './recording-state';
 import { livestreamService } from '@/services/livestream.service';
 import { useAuthStore } from '@/stores/auth.store';
 import { resolveRoleAwareHref } from '@/lib/routes';
@@ -170,6 +171,9 @@ export default function RoomClient({
   }, []);
 
   const isHost = currentUserId !== null && hostId !== null && currentUserId === hostId;
+  // Ghi hình (C3): backend cho host, GV lớp, instructor khoá và admin (ManageableSession). Web không biết chắc ai là GV
+  // lớp/instructor, nên hiện nút cho host + vai TEACHER/SYSTEM_ADMIN; người không đủ quyền nhận 403 có câu riêng.
+  const canManageRecording = canManageLiveRecording(isHost, mapOrgRoleToSystemRole(activeRole, roles) ?? activeRole);
 
   useEffect(() => {
     // Fetch session để lấy host_id VÀ trạng thái khoá bảng ban đầu (C1 —
@@ -1136,7 +1140,7 @@ export default function RoomClient({
           <div style={{ width: '20px', height: '1px', background: 'rgba(255,255,255,0.1)', margin: '4px 0' }} />
 
           {/* Ghi hình thật (contract C3): nút start/stop chỉ host thấy, danh sách bản ghi mọi người trong phòng xem được. */}
-          <RecordingControls sessionId={sessionId} isHost={isHost} />
+          <RecordingControls sessionId={sessionId} canManage={canManageRecording} />
 
         </div>
       </div>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { adminMenu, getVisibleAdminMenu } from "./admin-menu";
 
-const GATED = ["Nhật ký hoạt động", "Thông báo hệ thống", "Cấu hình hệ thống"];
+const GATED = ["Nhật ký hoạt động", "Thông báo hệ thống", "Cấu hình hệ thống", "Phần thưởng đổi xu"];
 
 describe("getVisibleAdminMenu", () => {
   it("ẩn các mục cần SYSTEM_SETTINGS_MANAGE khi admin thiếu quyền", () => {

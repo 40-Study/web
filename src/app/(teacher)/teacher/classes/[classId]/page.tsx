@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, ClipboardCheck } from "lucide-react";
 import { ClassManagePanel } from "@/components/classes/class-manage-panel";
 import { ClassAssignmentsList } from "@/components/classes/class-assignments-list";
+import { ClassLiveRecordings } from "@/components/meet/class-live-recordings";
 import { useClassById } from "@/hooks/queries/use-class-manage";
 
 /**
@@ -59,6 +60,8 @@ export default function TeacherClassManagePage() {
           }
         />
       )}
+      {/* C3: xem lại bản ghi các buổi live đã kết thúc của lớp. */}
+      {cls && <ClassLiveRecordings classId={classId} />}
     </div>
   );
 }
