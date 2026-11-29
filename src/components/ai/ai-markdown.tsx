@@ -13,11 +13,18 @@ type Block =
   | { kind: "paragraph"; text: string };
 
 const FENCE = /^```\s*([\w+#.-]*)\s*$/;
-const BULLET = /^\s*[-*]\s+(.*)$/;
-const ORDERED = /^\s*\d+[.)]\s+(.*)$/;
+// `[^\n]*` thay cho `.*`: `.` của JS không khớp \r, U+2028, U+2029. Mọi nơi nhận diện tiêu đề dùng CHUNG regex này,
+// để nhánh tiêu đề và điều kiện dừng của đoạn văn không bao giờ lệch nhau (lệch = vòng không tiến, treo tab).
+const HEADING = /^#{1,6}\s+([^\n]*)$/;
+const BULLET = /^\s*[-*]\s+([^\n]*)$/;
+const ORDERED = /^\s*\d+[.)]\s+([^\n]*)$/;
+
+const startsOtherBlock = (line: string) =>
+  FENCE.test(line.trim()) || BULLET.test(line) || ORDERED.test(line) || HEADING.test(line);
 
 export function parseBlocks(source: string): Block[] {
-  const lines = source.replace(/\r\n/g, "\n").split("\n");
+  // Chuẩn hoá mọi kiểu xuống dòng (CRLF, \r lẻ, U+2028, U+2029) về \n trước khi tách dòng.
+  const lines = source.replace(/\r\n?|\u2028|\u2029/g, "\n").split("\n");
   const blocks: Block[] = [];
   let i = 0;
   while (i < lines.length) {
@@ -36,7 +43,7 @@ export function parseBlocks(source: string): Block[] {
       i += 1;
       continue;
     }
-    const heading = /^#{1,6}\s+(.*)$/.exec(line);
+    const heading = HEADING.exec(line);
     if (heading) {
       blocks.push({ kind: "heading", text: heading[1] });
       i += 1;
@@ -51,15 +58,11 @@ export function parseBlocks(source: string): Block[] {
       continue;
     }
     const para: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() &&
-      !FENCE.test(lines[i].trim()) &&
-      !BULLET.test(lines[i]) &&
-      !ORDERED.test(lines[i]) &&
-      !/^#{1,6}\s/.test(lines[i])
-    )
+    while (i < lines.length && lines[i].trim() && !startsOtherBlock(lines[i])) para.push(lines[i++]);
+    if (para.length === 0) {
+      // Chốt an toàn: dòng không vào được nhánh nào ở trên thì vẫn hiện như chữ và LUÔN tiến i, không lặp vô hạn.
       para.push(lines[i++]);
+    }
     blocks.push({ kind: "paragraph", text: para.join("\n") });
   }
   return blocks;

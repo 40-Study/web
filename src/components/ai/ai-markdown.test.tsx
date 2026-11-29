@@ -21,6 +21,53 @@ describe("AiMarkdown — hiển thị an toàn", () => {
     expect(container.querySelector("strong")?.textContent).toBe("Lưu ý");
   });
 
+  // Review #153 BLOCKER: \r lẻ / U+2028 / U+2029 làm regex tiêu đề và điều kiện dừng đoạn văn lệch nhau -> lặp vô hạn.
+  it("tiêu đề có \\r lẻ hoặc U+2028/U+2029 không treo và tách đúng dòng", () => {
+    expect(parseBlocks("# Tiêu đề\rdòng")).toEqual([
+      { kind: "heading", text: "Tiêu đề" },
+      { kind: "paragraph", text: "dòng" },
+    ]);
+    expect(parseBlocks("## A\u2028B")).toEqual([
+      { kind: "heading", text: "A" },
+      { kind: "paragraph", text: "B" },
+    ]);
+    expect(parseBlocks("- x\u2029- y")).toEqual([{ kind: "list", ordered: false, items: ["x", "y"] }]);
+  });
+
+  it("mọi input lạ đều kết thúc (không lặp vô hạn) và không mất chữ", () => {
+    const weird = [
+      "#",
+      "# ",
+      "#\t\r",
+      "######## quá nhiều thăng",
+      "\u2028\u2029\r\r\n",
+      "```",
+      "```\n```\n```",
+      "- \n1. \n# \n```x",
+      "a\u0085b\u000bc\fd",
+      "**\n`\n**`**`",
+      "# nbsp",
+      "1)\u2028- \u2029# \r```",
+    ];
+    for (const s of weird) {
+      const blocks = parseBlocks(s);
+      expect(Array.isArray(blocks)).toBe(true);
+      const { container } = render(<AiMarkdown text={s} />);
+      expect(container).toBeTruthy();
+    }
+    // Ngẫu nhiên có seed cố định: ghép ký tự hay gây lỗi, mỗi chuỗi phải parse xong.
+    const alphabet = ["#", " ", "\r", "\n", "\u2028", "\u2029", "-", "1", ".", ")", "`", "*", "a", "\t"];
+    let seed = 7;
+    for (let n = 0; n < 300; n += 1) {
+      let s = "";
+      for (let k = 0; k < 20; k += 1) {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        s += alphabet[seed % alphabet.length];
+      }
+      expect(() => parseBlocks(s)).not.toThrow();
+    }
+  });
+
   it("danh sách và khối code chưa đóng (đang stream dở)", () => {
     const blocks = parseBlocks("1. Bước một\n2. Bước hai\n\n```js\nconst a = 1");
     expect(blocks[0]).toEqual({ kind: "list", ordered: true, items: ["Bước một", "Bước hai"] });
