@@ -137,11 +137,19 @@ export function DialogContent({
 
       const first = items[0];
       const last = items[items.length - 1];
+      // Focus có thể nằm trong popup không có trong thứ tự Tab (listbox của Select, tabIndex=-1). Popup đó trả
+      // focus về trigger rồi trình duyệt Tab tiếp từ trigger, nên coi focus đang ở trigger (nút có aria-controls
+      // trỏ tới popup). Nếu không, trigger đầu/cuối dialog làm Tab thoát ra nội dung phía sau.
+      const active = document.activeElement;
+      const current =
+        active && active.id && !items.includes(active as HTMLElement)
+          ? items.find((el) => el.getAttribute("aria-controls") === active.id) ?? active
+          : active;
 
-      if (e.shiftKey && document.activeElement === first) {
+      if (e.shiftKey && current === first) {
         e.preventDefault();
         last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
+      } else if (!e.shiftKey && current === last) {
         e.preventDefault();
         first.focus();
       }
