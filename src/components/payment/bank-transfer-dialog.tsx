@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
+import { BankTransferQr } from "@/components/payment/bank-transfer-qr";
 
 /**
  * "reconciling" (review backend #76 vòng 3, chỉ đơn khoá học): server chưa có kết quả đối chiếu ngân
@@ -34,6 +35,12 @@ export interface BankTransferDialogProps {
   accountName?: string;
   /** Nội dung chuyển khoản — user PHẢI ghi đúng để hệ thống đối chiếu tự động. */
   paymentContent: string;
+  /**
+   * Mã thanh toán đưa vào QR (PAY…/COIN…). Đối soát chỉ cần mã này nằm trong nội dung
+   * (grpc_server.py `_mentions_payment_code`), còn `paymentContent` "40STUDY …" dài hơn 25 ký tự
+   * VietQR cho phép. Không truyền thì không hiện QR.
+   */
+  qrPaymentCode?: string;
   /** ISO string — hạn chuyển khoản, dùng để đếm ngược. */
   expiresAt?: string | null;
   status: BankTransferDialogStatus;
@@ -122,6 +129,7 @@ export function BankTransferDialog({
   accountNumber,
   accountName,
   paymentContent,
+  qrPaymentCode,
   expiresAt,
   status,
   errorMessage,
@@ -237,6 +245,15 @@ export function BankTransferDialog({
 
             {/* Chưa có tài khoản nhận tiền thì không hiện số tài khoản / nội dung / đồng hồ / "đang chờ":
                 học viên chưa thể chuyển khoản, chỉ có cảnh báo (QA4 S8). */}
+            {bankConfigured && qrPaymentCode && !isFinalChecking && (
+              <BankTransferQr
+                bankName={bankName as string}
+                accountNumber={accountNumber as string}
+                amount={amount}
+                purpose={qrPaymentCode}
+              />
+            )}
+
             {bankConfigured && (
               <div className="space-y-2">
                 <CopyRow label="Ngân hàng" value={bankName as string} />

@@ -85,6 +85,7 @@ export function ChildOrderPaymentDialog({
       accountNumber={intent.bank_transfer_info?.account_number}
       accountName={intent.bank_transfer_info?.account_name}
       paymentContent={intent.bank_transfer_info?.content ?? intent.payment_code ?? ""}
+      qrPaymentCode={intent.payment_code}
       expiresAt={intent.expired_at}
       status={status}
       errorMessage={status === "error" ? "Đơn đã huỷ hoặc thanh toán không thành công. Nếu bạn đã chuyển khoản đúng nội dung, vui lòng liên hệ hỗ trợ." : undefined}

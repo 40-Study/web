@@ -109,6 +109,7 @@ export function CoinPaymentDialog({ purchase, open, onOpenChange }: CoinPaymentD
       paymentContent={
         purchase.bank_transfer_info?.content ?? `40STUDY ${purchase.payment_reference ?? ""}`.trim()
       }
+      qrPaymentCode={purchase.payment_reference ?? undefined}
       onCheckNow={handleCheckNow}
       isCheckingNow={isFetching}
       isAwaitingConfirmation={transferReported}
