@@ -5,14 +5,17 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-let rows: Record<string, unknown>[] = [];
+let rows: Record<string, unknown>[] | undefined = [];
+let isError = false;
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "st1" }),
   notFound: () => {
     throw new Error("notFound");
   },
 }));
-vi.mock("@/hooks/queries/use-classes", () => ({ useMyStudents: () => ({ data: rows, isLoading: false }) }));
+vi.mock("@/hooks/queries/use-classes", () => ({
+  useMyStudents: () => ({ data: rows, isLoading: false, isError, refetch: vi.fn() }),
+}));
 
 // eslint-disable-next-line import/first
 import TeacherStudentProfilePage from "./page";
@@ -76,5 +79,32 @@ describe("/teacher/students/[id] — học viên không tồn tại (Q6-T08)", (
     expect(screen.getByText("Không tìm thấy học viên")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Về Quản lý học viên" }).getAttribute("href")).toBe("/teacher/students");
     expect(screen.queryByText("Hồ sơ học viên")).toBeNull();
+  });
+});
+
+// Review 29/11 #2: refetch nền lỗi (invalidate/mount lại) không được thay hồ sơ đang xem bằng màn lỗi.
+describe("/teacher/students/[id] — refetch lỗi khi còn cache", () => {
+  beforeEach(() => {
+    rows = [];
+    isError = false;
+  });
+
+  it("lỗi nhưng còn dữ liệu: giữ hồ sơ và hiện thông báo dữ liệu cũ", async () => {
+    rows = [row({ class_id: "k1", class_name: "Lớp A" })];
+    isError = true;
+    render(<TeacherStudentProfilePage />);
+
+    expect(screen.getByText("Hồ sơ học viên")).toBeTruthy();
+    expect(screen.getByText("Học Viên Một")).toBeTruthy();
+    expect(await screen.findByText(/Không làm mới được hồ sơ học viên/)).toBeTruthy();
+  });
+
+  it("lỗi và chưa có dữ liệu: màn lỗi tải có nút thử lại", () => {
+    rows = undefined;
+    isError = true;
+    render(<TeacherStudentProfilePage />);
+
+    expect(screen.queryByText("Hồ sơ học viên")).toBeNull();
+    expect(screen.getByRole("button", { name: /Thử lại/ })).toBeTruthy();
   });
 });
