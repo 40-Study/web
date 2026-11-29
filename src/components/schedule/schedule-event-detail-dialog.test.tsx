@@ -33,6 +33,16 @@ describe("ScheduleEventDetailDialog", () => {
     expect(screen.queryByText("SẮP DIỄN RA")).toBeNull();
   });
 
+  it("C3: buổi live đã kết thúc có recordingsUrl -> nút 'Xem bản ghi'; không có thì không hiện", () => {
+    show(event({ type: "livestream", kind: "livestream", status: "completed", recordingsUrl: "/rooms/s1/recordings" }));
+    expect(screen.getByRole("link", { name: "Xem bản ghi" }).getAttribute("href")).toBe("/rooms/s1/recordings");
+  });
+
+  it("C3: không có recordingsUrl -> không có nút xem bản ghi", () => {
+    show(event({ type: "livestream", kind: "livestream", status: "completed" }));
+    expect(screen.queryByRole("link", { name: "Xem bản ghi" })).toBeNull();
+  });
+
   it("buổi chưa kết thúc: vẫn SẮP DIỄN RA", () => {
     show(event({ startTime: "2026-11-25T19:00:00.000Z", endTime: "2026-11-25T21:00:00.000Z" }));
     expect(screen.getByText("SẮP DIỄN RA")).toBeTruthy();

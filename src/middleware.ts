@@ -92,6 +92,8 @@ const PROTECTED_ROUTE_PREFIXES = [
   "/rooms",
   "/schedule",
   "/settings",
+  // Ví chi tiêu của học viên (/wallet/me, /wallet/transactions — lane D follow-up).
+  "/wallet",
   "/teacher",
   // Không khớp tiền tố "/teacher" ở trên (so theo "/teacher/"), phải liệt kê riêng.
   "/teacher-application",

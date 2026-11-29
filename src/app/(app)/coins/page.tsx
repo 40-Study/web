@@ -437,6 +437,9 @@ export default function CoinsPage() {
                 <Link href="/orders" className="mt-5 block border-t pt-4 text-xs text-indigo-600">
                   Xem đơn mua khoá học →
                 </Link>
+                <Link href="/wallet" className="mt-2 block text-xs text-indigo-600 dark:text-indigo-400">
+                  Ví chi tiêu (tiền đã thanh toán) →
+                </Link>
               </aside>
             </div>
           </QueryState>

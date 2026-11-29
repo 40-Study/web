@@ -33,15 +33,36 @@ export function deriveRecordingUiState({ latest, pending, stoppingId, lastAction
   return "idle";
 }
 
-/** Đang có bản ghi mở hoặc đang chốt file: poll danh sách dày để thấy lúc xong / lúc Egress chết. */
+/** Người điều khiển ghi hình (host/GV/admin) khi đang có bản ghi mở hoặc đang chốt file: poll dày để thấy lúc xong / lúc Egress chết. */
 export const RECORDING_ACTIVE_POLL_MS = 5_000;
+/**
+ * Người xem thường chỉ cần biết có bản ghi mới: poll thưa và chỉ khi đang mở panel (review #156). Cả phòng 5 giây/lần
+ * sẽ nhân số request theo sĩ số lớp, mà mỗi lần liệt kê backend còn đồng bộ với Egress.
+ */
+export const RECORDING_VIEWER_POLL_MS = 30_000;
 /**
  * Khi không ghi: vẫn làm mới danh sách trước khi URL presigned (hạn 1 giờ) hết hạn, để nút xem lại không chết khi
  * người dùng để tab mở lâu. Lỗi phát video cũng gọi refetch ngay (xem RecordingList).
  */
 export const RECORDING_IDLE_REFRESH_MS = 50 * 60 * 1000;
 
-export function recordingPollInterval(recordings: LivestreamRecording[] | undefined, stoppingId: string | null): number {
+export function recordingPollInterval(
+  recordings: LivestreamRecording[] | undefined,
+  stoppingId: string | null,
+  activePollMs: number = RECORDING_ACTIVE_POLL_MS
+): number {
   const hasOpen = recordings?.some((r) => r.status === "active") ?? false;
-  return hasOpen || stoppingId ? RECORDING_ACTIVE_POLL_MS : RECORDING_IDLE_REFRESH_MS;
+  return hasOpen || stoppingId ? activePollMs : RECORDING_IDLE_REFRESH_MS;
+}
+
+/** Vai hệ thống backend cho ghi hình ngoài host: GV lớp / instructor khoá (TEACHER) và quản trị (SYSTEM_ADMIN). */
+const RECORDING_MANAGER_ROLES = new Set(["TEACHER", "SYSTEM_ADMIN"]);
+
+/**
+ * Có hiện nút ghi hình không. Backend (ManageableSession) cho host, GV của lớp, instructor của khoá và admin; trong phòng
+ * web không có dữ liệu lớp/khoá của phiên nên nới cho mọi TEACHER/SYSTEM_ADMIN, còn 403 NOT_SESSION_HOST được báo bằng
+ * câu riêng. Học viên/phụ huynh không thấy nút.
+ */
+export function canManageLiveRecording(isHost: boolean, systemRole: string | null | undefined): boolean {
+  return isHost || (!!systemRole && RECORDING_MANAGER_ROLES.has(systemRole.toUpperCase()));
 }

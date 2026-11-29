@@ -49,9 +49,11 @@ describe("StudentLivestreamPage", () => {
     expect(screen.getByText("Sắp diễn ra")).toBeTruthy();
     expect(screen.getByText("Đã kết thúc")).toBeTruthy();
 
+    // C3: buổi đã kết thúc thêm nút Xem bản ghi; chỉ buổi đang live có nút Vào lớp.
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(1);
-    expect(links[0].getAttribute("href")).toBe("/rooms/now");
+    expect(links).toHaveLength(2);
+    expect(screen.getByRole("link", { name: /Vào lớp/ }).getAttribute("href")).toBe("/rooms/now");
+    expect(screen.getByRole("link", { name: "Xem bản ghi" }).getAttribute("href")).toBe("/rooms/old/recordings");
     expect(screen.getByText("Chưa bắt đầu")).toBeTruthy();
   });
 
