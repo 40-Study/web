@@ -5,11 +5,13 @@
  */
 
 import { resolveRoleAwareHref } from "@/lib/routes";
+import { childNotificationHref, isChildNotificationType } from "@/components/parent/child-notification";
 
 export interface NotificationTarget {
   notification_type: string;
   reference_type?: string | null;
   reference_id?: string | null;
+  data?: Record<string, unknown> | null;
 }
 
 /**
@@ -17,6 +19,8 @@ export interface NotificationTarget {
  * `role` = vai đang dùng (đã chuẩn hoá, vd. "TEACHER"); chỉ cần cho các loại chung mà đích tuỳ vai.
  */
 export function getNotificationHref(n: NotificationTarget, role?: string | null): string | null {
+  // G27: con vắng/muộn/thành tích -> trang của con (id đọc từ data.child_id hoặc reference_id "user").
+  if (isChildNotificationType(n.notification_type)) return childNotificationHref(n);
   if (n.notification_type === "lesson_reminder") {
     if (n.reference_type === "child_schedule") return n.reference_id ? `/parent/children/${n.reference_id}?tab=schedule` : null;
     if (n.reference_type === "teacher_schedule") return "/teacher/schedule";

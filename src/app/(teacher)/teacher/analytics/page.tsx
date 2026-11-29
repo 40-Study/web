@@ -22,6 +22,8 @@ import { useAuthStore } from "@/stores/auth.store";
 import { toAnalyticsSessionOptions } from "@/lib/analytics-session-options";
 import { formatDurationVi } from "@/lib/format-duration-vi";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { QuizAnalyticsSection } from "./quiz-analytics-section";
+import { RewindHeatmapSection } from "./rewind-heatmap-section";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -33,10 +35,19 @@ const ROLE_LABELS: Record<string, string> = {
   viewer: "Người xem",
 };
 
+type AnalyticsView = "live" | "quiz" | "video";
+
+const VIEWS: { id: AnalyticsView; label: string; description: string }[] = [
+  { id: "live", label: "Buổi học trực tiếp", description: "Chọn một buổi học trực tiếp của bạn để xem phân tích chi tiết." },
+  { id: "quiz", label: "Bài kiểm tra", description: "Câu sai nhiều nhất, tỷ lệ đúng lần đầu và thời gian suy nghĩ theo từng câu." },
+  { id: "video", label: "Video bài học", description: "Những đoạn video học viên tua lại nhiều." },
+];
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function TeacherAnalyticsPage() {
   const { user } = useAuthStore();
+  const [view, setView] = useState<AnalyticsView>("live");
   const [sessionId, setSessionId] = useState("");
 
   // Q3-24: chọn buổi của chính mình thay vì gõ Session ID (cùng nguồn dữ liệu với trang Lịch giảng dạy).
@@ -76,15 +87,38 @@ export default function TeacherAnalyticsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Thống kê phiên học</h1>
-          <p className="text-sm text-muted-foreground">
-            Chọn một buổi học trực tiếp của bạn để xem phân tích chi tiết.
-          </p>
+          <h1 className="text-2xl font-bold">Thống kê</h1>
+          <p className="text-sm text-muted-foreground">{VIEWS.find((v) => v.id === view)?.description}</p>
         </div>
         {/* B-07: đã gỡ nút "Tải báo cáo PDF" — backend không có API/thư viện sinh PDF (xem certificate.service.ts),
             nút không làm gì là nút chết. Thêm lại khi có báo cáo thật. */}
       </div>
 
+      {/* G9: ba góc nhìn. Mục quiz/video chỉ gắn (và chỉ tải dữ liệu) khi được chọn. */}
+      <div role="tablist" aria-label="Loại thống kê" className="flex flex-wrap gap-2 border-b pb-2 dark:border-gray-800">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            role="tab"
+            aria-selected={view === v.id}
+            onClick={() => setView(v.id)}
+            className={
+              view === v.id
+                ? "rounded-md bg-primary-600 px-3 py-1.5 text-sm font-medium text-white"
+                : "rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-gray-100 dark:hover:bg-gray-800"
+            }
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {view === "quiz" && <QuizAnalyticsSection />}
+      {view === "video" && <RewindHeatmapSection />}
+
+      {view === "live" && (
+      <>
       {/* Chọn buổi học */}
       <div className="max-w-md space-y-2">
         <Select value={sessionId} onValueChange={setSessionId}>
@@ -241,6 +275,8 @@ export default function TeacherAnalyticsPage() {
             }
           />
         </Card>
+      )}
+      </>
       )}
     </div>
   );

@@ -18,7 +18,11 @@ export type NotificationType =
   // Bạn bè và nhóm (plans/260930-groups-friends/contract-api.md §1)
   | "friend_request"
   | "friend_accepted"
-  | "group_added";
+  | "group_added"
+  // Thông báo phụ huynh về con (contract C1, G27): xem components/parent/child-notification.ts
+  | "child_absent"
+  | "child_late"
+  | "child_achievement";
 
 export interface Notification {
   id: string;
@@ -27,6 +31,8 @@ export interface Notification {
   notification_type: NotificationType;
   reference_type: string | null;
   reference_id: string | null;
+  /** Payload tuỳ chọn theo loại (vd. thông báo về con: child_id, child_name, late_minutes...). Có thể thiếu. */
+  data?: Record<string, unknown> | null;
   is_read: boolean;
   read_at: string | null;
   created_at: string;

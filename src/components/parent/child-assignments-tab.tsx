@@ -32,7 +32,13 @@ export function ChildAssignmentsTab({
   isError = false,
   onRetry,
   showStaleNotice = true,
+  onSelect,
+  emptyText = "Chưa có bài tập nào",
 }: {
+  /** Câu khi danh sách rỗng (vd. đang lọc theo trạng thái). */
+  emptyText?: string;
+  /** Có thì mỗi dòng là nút mở chi tiết bài tập (G8). */
+  onSelect?: (assignmentId: string) => void;
   data: ChildAssignmentsResponse | undefined;
   isLoading: boolean;
   /** Q8-PG-05: API lỗi không được đọc thành "Chưa có bài tập nào". */
@@ -80,14 +86,13 @@ export function ChildAssignmentsTab({
       )}
 
       {assignments.length === 0 ? (
-        <p className="text-center text-gray-500 py-4">Chưa có bài tập nào</p>
+        <p className="text-center text-gray-500 py-4">{emptyText}</p>
       ) : (
         <ul className="space-y-2" data-testid="child-assignment-list">
           {assignments.map((a) => {
             const state = childAssignmentState(a, now);
             const result = state === "completed" || state === "needs_retry" ? resultText(a) : null;
-            return (
-              <li key={a.id} className="p-3 rounded-lg border">
+            const content = (
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium">{a.title}</p>
@@ -110,6 +115,20 @@ export function ChildAssignmentsTab({
                     <p className="text-xs text-gray-500">{a.submission_count} lần nộp</p>
                   </div>
                 </div>
+            );
+            return onSelect ? (
+              <li key={a.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelect(a.id)}
+                  className="w-full p-3 rounded-lg border text-left hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900"
+                >
+                  {content}
+                </button>
+              </li>
+            ) : (
+              <li key={a.id} className="p-3 rounded-lg border">
+                {content}
               </li>
             );
           })}

@@ -93,6 +93,20 @@ describe("getNotificationHref — thông báo của giảng viên (Q4-T12)", () 
     expect(getNotificationHref({ notification_type: "quiz_reminder", reference_type: "course", reference_id: "c3" }, "STUDENT")).toBeNull();
   });
 
+  // G27 (contract C1): thông báo phụ huynh về con, reference_type "user" + reference_id = id con, data.child_id ưu tiên.
+  it("G27: child_absent/child_late mở tab Điểm danh của con, child_achievement mở trang con", () => {
+    expect(
+      getNotificationHref({ notification_type: "child_absent", reference_type: "user", reference_id: "c9", data: { child_id: "c1" } }, "PARENT"),
+    ).toBe("/parent/children/c1?tab=attendance");
+    expect(getNotificationHref({ notification_type: "child_late", reference_type: "user", reference_id: "c2" })).toBe(
+      "/parent/children/c2?tab=attendance",
+    );
+    expect(getNotificationHref({ notification_type: "child_achievement", reference_type: "user", reference_id: "c2" })).toBe(
+      "/parent/children/c2",
+    );
+    expect(getNotificationHref({ notification_type: "child_absent", reference_type: null, reference_id: null })).toBeNull();
+  });
+
   it("vai khác giữ cách cũ", () => {
     expect(getNotificationHref({ notification_type: "payment_success" }, "STUDENT")).toBeNull();
     expect(getNotificationHref({ notification_type: "course_update", reference_type: "course", reference_id: "c1" })).toBeNull();
