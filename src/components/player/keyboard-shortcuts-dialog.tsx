@@ -22,14 +22,17 @@ interface KeyboardShortcutsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   platform: ShortcutPlatform;
+  /** Phím của trang (vd. `T` chế độ tập trung) — nối sau bảng chung của player. */
+  extraRows?: { keys: string[]; description: string }[];
 }
 
 export function KeyboardShortcutsDialog({
   open,
   onOpenChange,
   platform,
+  extraRows = [],
 }: KeyboardShortcutsDialogProps) {
-  const rows = shortcutTable(platform);
+  const rows = [...shortcutTable(platform), ...extraRows];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

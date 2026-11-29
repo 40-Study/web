@@ -18,6 +18,7 @@ import {
   useLessonContents,
   useUpdateLessonContent,
 } from "@/hooks/queries/use-lesson-content";
+import { LessonAttachmentsManager } from "./lesson-attachments-manager";
 import type { Section } from "@/types/section";
 import type { Lesson } from "@/types/lesson";
 
@@ -258,6 +259,13 @@ function LessonDetailContent({
           </CardContent>
         </Card>
       )}
+
+      {/* Tài liệu đính kèm (G29, §4.4b): GV tải lên / xoá; học viên thấy ở tab "Tài liệu học tập". */}
+      <Card>
+        <CardContent className="p-6">
+          <LessonAttachmentsManager lessonId={lesson.id} readOnly={readOnly} />
+        </CardContent>
+      </Card>
 
       {/* Comments — no backend endpoint yet, show empty state */}
       <Card>

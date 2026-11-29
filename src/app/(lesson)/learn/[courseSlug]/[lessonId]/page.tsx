@@ -25,6 +25,10 @@ import {
 } from "@/components/player/lesson-progress-sync";
 import { pickCompanionArticle, pickPrimaryContent, quizzesForTab, resolveLessonKind, toPlayerLessonType } from "@/components/player/lesson-kind";
 import { ArticleContentView } from "@/components/lesson/article-content-view";
+import { LessonSessionFeedback } from "@/components/player/lesson-session-feedback";
+import { FocusModeExitButton } from "@/components/player/focus-mode-exit-button";
+import { FOCUS_MODE_SHORTCUT_ROW, useFocusMode } from "@/components/player/use-focus-mode";
+import { useEngagementTracker } from "@/hooks/use-engagement-tracker";
 import { lessonDurationLabel } from "@/components/player/lesson-duration-label";
 import { resolveLivestreamRoomHref } from "@/lib/lesson-content-link";
 import type { LessonProgressResponse } from "@/services/enrollment.service";
@@ -256,6 +260,23 @@ function VideoLessonContent({
 
   const seekTo = (seconds: number) => playerControl.current?.seekTo(seconds);
 
+  // G2/G3: đo hành vi xem (contract C1). API chưa có/không khả dụng thì tracker tự tắt im lặng.
+  const tracker = useEngagementTracker({ lessonId, enabled: !!videoSrc && !!lessonId });
+  const mediaRef = useRef<HTMLVideoElement | null>(null);
+  const { bindMedia } = tracker;
+  const handleMediaElement = useCallback(
+    (element: HTMLVideoElement | null) => {
+      mediaRef.current = element;
+      bindMedia(element);
+    },
+    [bindMedia]
+  );
+  const rewatchFrom = (seconds: number) => {
+    seekTo(seconds);
+    void mediaRef.current?.play().catch(() => {});
+    mediaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
   /**
    * Phím tắt thuộc về trang (contract §7): `B` mở ô ghi chú tại giây hiện tại,
    * `N` đóng/mở panel ghi chú. Player đã lo Space/←/→/J/L/↑/↓/</>/C; ở đây chỉ
@@ -310,6 +331,7 @@ function VideoLessonContent({
             onDurationChange={onMediaDuration}
             onToggleShortcutsHelp={() => setShortcutsOpen(true)}
             onSourceExpired={onSourceExpired}
+            onMediaElement={handleMediaElement}
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center p-6 text-center text-white">
@@ -317,6 +339,8 @@ function VideoLessonContent({
           </div>
         )}
       </div>
+
+      <LessonSessionFeedback tracker={tracker} onRewatch={rewatchFrom} />
 
       {lessonId && (
         <LessonStudyTools
@@ -386,7 +410,7 @@ function VideoLessonContent({
           )}
         </div>
         <div className="mt-4 border-t border-gray-100 pt-1">
-          <PlayerTabs course={course} lessonQuizzes={lessonQuizzes} />
+          <PlayerTabs course={course} lessonQuizzes={lessonQuizzes} lessonId={lessonId} />
         </div>
       </div>
 
@@ -394,6 +418,7 @@ function VideoLessonContent({
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
         platform={detectPlatform()}
+        extraRows={[FOCUS_MODE_SHORTCUT_ROW]}
       />
     </div>
   );
@@ -408,6 +433,8 @@ export default function CourseLessonPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const completionAnnouncedRef = useRef(false);
+  // G28: ẩn header + mục lục bài (nhớ qua localStorage, phím T / Esc).
+  const { focusMode, setFocusMode } = useFocusMode();
 
   const [activeQuiz, setActiveQuiz] = useState<StartQuizResponse | null>(null);
   // BLOCKER review vòng 1 (#5, quyết định Q5): KHÔNG dựng lại đúng/sai ở
@@ -802,7 +829,7 @@ export default function CourseLessonPage() {
             </Link>
           )}
           <div className="bg-white rounded-2xl shadow-sm px-4 sm:px-6 pb-4">
-            <PlayerTabs course={course} lessonQuizzes={tabQuizzes} />
+            <PlayerTabs course={course} lessonQuizzes={tabQuizzes} lessonId={lessonId} />
           </div>
         </div>
       );
@@ -864,21 +891,28 @@ export default function CourseLessonPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <PlayerHeader
-        courseTitle={course.title}
-        courseSlug={courseSlug}
-      />
+    <div className="min-h-screen flex flex-col bg-gray-50" data-focus-mode={focusMode ? "on" : "off"}>
+      {focusMode ? (
+        <FocusModeExitButton onExit={() => setFocusMode(false)} />
+      ) : (
+        <PlayerHeader
+          courseTitle={course.title}
+          courseSlug={courseSlug}
+          onEnterFocusMode={() => setFocusMode(true)}
+        />
+      )}
 
       <div className="flex-1 flex overflow-hidden">
         {renderContent()}
 
-        <PlayerLessonSidebar
-          chapters={course.chapters}
-          currentLessonId={lessonId}
-          courseSlug={courseSlug}
-          serverProgressPct={enrollment?.progress_percentage}
-        />
+        {!focusMode && (
+          <PlayerLessonSidebar
+            chapters={course.chapters}
+            currentLessonId={lessonId}
+            courseSlug={courseSlug}
+            serverProgressPct={enrollment?.progress_percentage}
+          />
+        )}
       </div>
 
 

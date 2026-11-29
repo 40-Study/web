@@ -50,6 +50,8 @@ interface HeartbeatVideoProps {
   onSourceExpired?: () => Promise<string | null | undefined>;
   /** Độ dài media thật (giây) khi video nạp metadata — chuyển thẳng cho player. */
   onDurationChange?: (seconds: number) => void;
+  /** Thẻ `<video>` thật cho engagement tracker (G2) — chuyển thẳng cho player. */
+  onMediaElement?: (element: HTMLVideoElement | null) => void;
   className?: string;
 }
 
@@ -68,6 +70,7 @@ export function HeartbeatVideo({
   onToggleShortcutsHelp,
   onSourceExpired,
   onDurationChange,
+  onMediaElement,
   className,
 }: HeartbeatVideoProps) {
   const queryClient = useQueryClient();
@@ -127,6 +130,7 @@ export function HeartbeatVideo({
       onToggleShortcutsHelp={onToggleShortcutsHelp}
       onSourceExpired={onSourceExpired}
       onDurationChange={onDurationChange}
+      onMediaElement={onMediaElement}
     />
   );
 }

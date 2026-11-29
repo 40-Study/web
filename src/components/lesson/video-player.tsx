@@ -10,12 +10,12 @@ import {
   Minimize,
   SkipBack,
   SkipForward,
-  Settings,
   Subtitles,
   PictureInPicture2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useHlsSource } from "@/hooks/use-hls-source";
+import { VideoQualityMenu } from "./video-quality-menu";
 
 export interface CaptionTrack {
   lang: string;
@@ -57,6 +57,11 @@ interface VideoPlayerProps {
    * được thì hiện thông báo lỗi tiếng Việt thay vì khung trắng.
    */
   onSourceExpired?: () => Promise<string | null | undefined>;
+  /**
+   * Nhận thẻ `<video>` thật khi mount (và `null` khi unmount) — engagement tracker nghe sự kiện
+   * media trực tiếp thay vì player phải chuyển tiếp từng loại. Nên truyền callback ổn định.
+   */
+  onMediaElement?: (element: HTMLVideoElement | null) => void;
   className?: string;
 }
 
@@ -69,7 +74,6 @@ export interface VideoPlayerHandle {
 }
 
 const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-const QUALITY_OPTIONS = ["Auto", "1080p", "720p", "480p", "360p"];
 
 function formatTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -92,6 +96,7 @@ export function VideoPlayer({
   controlRef,
   initialTime = 0,
   onSourceExpired,
+  onMediaElement,
   className,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -106,7 +111,6 @@ export function VideoPlayer({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [playbackRate, setPlaybackRate] = useState(1);
-  const [quality, setQuality] = useState("Auto");
   const [activeCaption, setActiveCaption] = useState<string | null>(null);
   const [buffered, setBuffered] = useState(0);
 
@@ -116,10 +120,22 @@ export function VideoPlayer({
   const [showCaptionMenu, setShowCaptionMenu] = useState(false);
 
   // Nạp HLS / video thường; tự xin URL ký mới một lần khi bị 403 (hết hạn) — xem useHlsSource.
-  const { error: sourceError } = useHlsSource(videoRef, src, {
+  const {
+    error: sourceError,
+    levels: qualityLevels,
+    selectedLevel,
+    activeLevel,
+    selectLevel,
+  } = useHlsSource(videoRef, src, {
     startPosition: initialTime,
     refreshSource: onSourceExpired,
   });
+
+  // Cầu cho engagement tracker (nó tự nghe pause/seek/rate trên thẻ video): báo phần tử khi gắn/gỡ.
+  useEffect(() => {
+    onMediaElement?.(videoRef.current);
+    return () => onMediaElement?.(null);
+  }, [onMediaElement]);
 
   // Progress save interval (every 10s)
   useEffect(() => {
@@ -672,39 +688,23 @@ export function VideoPlayer({
                 )}
               </div>
 
-              {/* Quality */}
-              <div className="relative">
-                <button
-                  onClick={() => {
-                    setShowQualityMenu(!showQualityMenu);
-                    setShowSpeedMenu(false);
-                    setShowCaptionMenu(false);
-                  }}
-                  className="hover:bg-white/20 p-1.5 rounded"
-                  aria-label="Cài đặt chất lượng"
-                >
-                  <Settings className="h-5 w-5" />
-                </button>
-                {showQualityMenu && (
-                  <div className="absolute bottom-full right-0 mb-2 bg-black/90 rounded-lg py-2 min-w-[100px]">
-                    {QUALITY_OPTIONS.map((q) => (
-                      <button
-                        key={q}
-                        onClick={() => {
-                          setQuality(q);
-                          setShowQualityMenu(false);
-                        }}
-                        className={cn(
-                          "w-full px-4 py-1.5 text-left text-sm hover:bg-white/10",
-                          quality === q && "text-primary-400"
-                        )}
-                      >
-                        {q}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              {/* Chất lượng (G15): mức THẬT của manifest HLS, đổi `hls.currentLevel`. Không phải
+                  HLS qua hls.js (mp4, Safari native) thì không có mức để chọn → ẩn hẳn, không để menu giả. */}
+              <VideoQualityMenu
+                levels={qualityLevels}
+                selectedLevel={selectedLevel}
+                activeLevel={activeLevel}
+                open={showQualityMenu}
+                onToggle={() => {
+                  setShowQualityMenu(!showQualityMenu);
+                  setShowSpeedMenu(false);
+                  setShowCaptionMenu(false);
+                }}
+                onSelect={(index) => {
+                  selectLevel(index);
+                  setShowQualityMenu(false);
+                }}
+              />
 
               {/* PiP */}
               <button

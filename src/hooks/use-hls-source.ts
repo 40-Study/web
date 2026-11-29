@@ -12,9 +12,57 @@
  * thứ hai sau vài giờ vẫn được xin lại một lần nữa.
  */
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { HlsConfig } from "hls.js";
 import { isHlsAuthFailure, playbackErrorMessage } from "@/lib/hls-playback";
+
+/** `hls.currentLevel = -1` = để hls.js tự chọn mức theo băng thông (ABR). */
+export const AUTO_LEVEL = -1;
+
+export interface HlsQualityLevel {
+  /** Chỉ số trong `hls.levels` — giá trị gán vào `hls.currentLevel`. */
+  index: number;
+  height: number;
+  bitrate: number;
+  /** "720p"; manifest thiếu độ phân giải thì theo bitrate ("800 kbps"). */
+  label: string;
+}
+
+/**
+ * Map `hls.levels` sang mức hiển thị, sắp cao → thấp. Giữ `index` gốc vì đó là thứ hls.js cần.
+ * Hai mức cùng chiều cao (khác bitrate) thì thêm bitrate vào nhãn để menu không có hai dòng "720p".
+ */
+export function toQualityLevels(raw: ReadonlyArray<{ height?: number; bitrate?: number }>): HlsQualityLevel[] {
+  const heights = raw.map((l) => l.height ?? 0);
+  return raw
+    .map((l, index) => {
+      const height = l.height ?? 0;
+      const bitrate = l.bitrate ?? 0;
+      const kbps = `${Math.round(bitrate / 1000)} kbps`;
+      const duplicated = height > 0 && heights.filter((h) => h === height).length > 1;
+      const label = height > 0 ? (duplicated ? `${height}p · ${kbps}` : `${height}p`) : kbps;
+      return { index, height, bitrate, label };
+    })
+    .sort((a, b) => b.height - a.height || b.bitrate - a.bitrate);
+}
+
+/** Phần hls.js mà hook điều khiển chất lượng cần — tách để test không phụ thuộc lớp Hls thật. */
+interface HlsLevelControl {
+  currentLevel: number;
+  destroy: () => void;
+}
+
+export interface UseHlsSourceResult {
+  error: string | null;
+  /** Các mức chất lượng của manifest (G15). Rỗng khi không phải hls.js (Safari native, mp4). */
+  levels: HlsQualityLevel[];
+  /** Mức NGƯỜI DÙNG chọn; `AUTO_LEVEL` (-1) = để hls.js tự chọn theo băng thông (ABR). */
+  selectedLevel: number;
+  /** Mức ĐANG phát thật (sau `LEVEL_SWITCHED`); `null` khi chưa biết. */
+  activeLevel: number | null;
+  /** Đổi `hls.currentLevel` — `AUTO_LEVEL` bật lại ABR. */
+  selectLevel: (index: number) => void;
+}
 
 export interface UseHlsSourceOptions {
   /** Vị trí bắt đầu (giây). Đổi giá trị này nạp lại nguồn — giữ đúng hành vi cũ của player. */
@@ -36,8 +84,14 @@ export function useHlsSource(
   videoRef: RefObject<HTMLVideoElement>,
   src: string | null,
   { startPosition = 0, autoPlay = false, refreshSource, hlsConfig }: UseHlsSourceOptions = {}
-): { error: string | null } {
+): UseHlsSourceResult {
   const [error, setError] = useState<string | null>(null);
+  const [levels, setLevels] = useState<HlsQualityLevel[]>([]);
+  const [selectedLevel, setSelectedLevel] = useState(AUTO_LEVEL);
+  const [activeLevel, setActiveLevel] = useState<number | null>(null);
+  const hlsRef = useRef<HlsLevelControl | null>(null);
+  // Mức đã chọn phải sống qua lần nạp lại do URL ký hết hạn (instance hls.js mới).
+  const selectedLevelRef = useRef(AUTO_LEVEL);
   const [activeSrc, setActiveSrc] = useState<string | null>(src);
   // Đợi `<video>` gắn vào DOM (Dialog/Portal có thể mount trễ một nhịp so với effect).
   const [mountTick, setMountTick] = useState(0);
@@ -60,11 +114,26 @@ export function useHlsSource(
   useEffect(() => {
     const key = src ? resourceKeyOf(src) : null;
     if (src !== null && key === resourceKeyRef.current && !errorRef.current) return;
+    // Video KHÁC thì mức chất lượng cũ vô nghĩa (danh sách level khác) — về Tự động.
+    if (key !== resourceKeyRef.current) {
+      selectedLevelRef.current = AUTO_LEVEL;
+      setSelectedLevel(AUTO_LEVEL);
+      setLevels([]);
+      setActiveLevel(null);
+    }
     resourceKeyRef.current = key;
     refreshedRef.current = false;
     setError(null);
     setActiveSrc(src);
   }, [src]);
+
+  const selectLevel = useCallback((index: number) => {
+    selectedLevelRef.current = index;
+    setSelectedLevel(index);
+    // Gán `currentLevel` (không phải `nextLevel`): đổi ngay, xả buffer mức cũ — người dùng chọn
+    // 1080p muốn thấy nét ngay chứ không đợi hết đoạn đã tải.
+    if (hlsRef.current) hlsRef.current.currentLevel = index;
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -108,9 +177,21 @@ export function useHlsSource(
         if (Hls.isSupported()) {
           const instance = new Hls({ startPosition: startAt, ...hlsConfigRef.current });
           hls = instance;
+          hlsRef.current = instance;
           let mediaRecovered = false;
           instance.on(Hls.Events.FRAG_LOADED, () => {
             refreshedRef.current = false;
+          });
+          instance.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
+            if (cancelled) return;
+            const parsed = toQualityLevels(data.levels);
+            setLevels(parsed);
+            // Áp lại lựa chọn cũ sau khi nạp lại (URL ký mới) nếu mức đó vẫn tồn tại.
+            const wanted = selectedLevelRef.current;
+            if (wanted !== AUTO_LEVEL && wanted < data.levels.length) instance.currentLevel = wanted;
+          });
+          instance.on(Hls.Events.LEVEL_SWITCHED, (_event, data) => {
+            if (!cancelled) setActiveLevel(data.level);
           });
           if (autoPlay) {
             instance.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -161,10 +242,11 @@ export function useHlsSource(
 
     return () => {
       cancelled = true;
+      if (hlsRef.current === hls) hlsRef.current = null;
       hls?.destroy();
       video.onerror = null;
     };
   }, [activeSrc, startPosition, autoPlay, videoRef, mountTick]);
 
-  return { error };
+  return { error, levels, selectedLevel, activeLevel, selectLevel };
 }

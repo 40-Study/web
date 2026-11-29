@@ -8,6 +8,7 @@ import { useCourseReviews } from "@/hooks/queries/use-reviews";
 import type { PlayerCourse, PlayerResource } from "@/types/course-player";
 import type { Quiz } from "@/services/quiz.service";
 import { LessonReviewsPanel } from "./lesson-reviews-panel";
+import { LessonAttachmentsPanel } from "./lesson-attachments-panel";
 
 interface PlayerTabsProps {
   course: PlayerCourse;
@@ -17,6 +18,11 @@ interface PlayerTabsProps {
    * câu hỏi" kể cả khi bài có quiz thật.
    */
   lessonQuizzes?: Quiz[];
+  /**
+   * Bài đang học (G29): có thì tab "Tài liệu học tập" đọc tài liệu đính kèm THẬT của bài
+   * (`GET /lessons/:id/attachments`) thay vì `course.resources` (trang học luôn truyền rỗng).
+   */
+  lessonId?: string;
 }
 
 // A5 (QA vòng 2, N7): bỏ tab "Hỏi & Đáp" giữ chỗ ("sẽ sớm ra mắt") — trang học
@@ -59,7 +65,7 @@ export interface PlayerTabsHandle {
 
 /** Light-themed tabs below the video */
 export const PlayerTabs = forwardRef<PlayerTabsHandle, PlayerTabsProps>(
-  function PlayerTabs({ course, lessonQuizzes = [] }, ref) {
+  function PlayerTabs({ course, lessonQuizzes = [], lessonId }, ref) {
     const [activeTab, setActiveTab] = useState<TabKey>("overview");
     // Số đánh giá THẬT (A5) — cùng query key với LessonReviewsPanel nên chỉ gọi API một lần.
     const reviewsQuery = useCourseReviews(course.id);
@@ -194,7 +200,9 @@ export const PlayerTabs = forwardRef<PlayerTabsHandle, PlayerTabsProps>(
             </div>
           )}
 
-          {activeTab === "resources" && (
+          {activeTab === "resources" && lessonId && <LessonAttachmentsPanel lessonId={lessonId} />}
+
+          {activeTab === "resources" && !lessonId && (
             <div className="space-y-3">
               {course.resources.length === 0 ? (
                 <p className="text-sm text-gray-500">Chưa có tài liệu học tập.</p>
