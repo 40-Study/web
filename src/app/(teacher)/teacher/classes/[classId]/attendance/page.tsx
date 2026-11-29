@@ -152,7 +152,11 @@ export default function ClassAttendancePage() {
         </Link>
         <h1 className="text-2xl font-semibold text-gray-900">Điểm danh</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Chọn buổi học rồi đánh dấu trạng thái cho từng học viên.
+          Chọn buổi học rồi đánh dấu trạng thái cho từng học viên.{" "}
+          {/* Backend #164: đơn xin phép vắng của phụ huynh cho lớp này (duyệt thì ghi "Có phép"). */}
+          <Link href={`/teacher/absence-requests?class_id=${classId}`} className="font-medium text-primary-600 hover:underline dark:text-primary-400">
+            Đơn xin phép vắng
+          </Link>
         </p>
       </header>
 

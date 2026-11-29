@@ -1,0 +1,90 @@
+/**
+ * Tab "Xin phép vắng" (backend #164): chọn buổi + lý do rồi gửi đúng body, mã lỗi 409 hiện tiếng Việt, huỷ đơn chờ.
+ */
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const api = vi.hoisted(() => ({ request: vi.fn(), get: vi.fn(), post: vi.fn() }));
+vi.mock("@/lib/api-client", () => ({ api }));
+
+import { ChildAbsenceTab } from "./child-absence-tab";
+import { renderWithProviders } from "@/test/utils";
+
+const env = (data: unknown) => ({ data: { message: "success", data } });
+const ok = (data: unknown, status = 200) => ({ status, data: { message: "success", data }, headers: {} });
+const conflict = (code: string) => ({ status: 409, data: { code, message: "x" }, headers: {} });
+
+const request = (over: Record<string, unknown> = {}) => ({
+  id: "r1", student_id: "c1", student_name: "An", parent_id: "p1", parent_name: "Bình", session_id: "s2", class_id: "k1",
+  class_name: "Toán 9A", session_number: 4, session_date: "2026-12-02", start_time: "08:00", end_time: "09:30",
+  reason: "Con bị sốt", status: "pending", created_at: "2026-11-29T03:00:00Z", ...over,
+});
+
+let createResponse: unknown;
+let listItems: unknown[];
+
+beforeEach(() => {
+  api.get.mockReset();
+  api.request.mockReset();
+  createResponse = ok(request(), 201);
+  listItems = [request()];
+  api.get.mockImplementation(async (url: string) =>
+    url.endsWith("/schedule")
+      ? env({ weekly_schedule: [], upcoming_sessions: [{ id: "s2", class_id: "k1", class_name: "Toán 9A", session_number: 4, date: "2099-12-02", start_time: "08:00", end_time: "09:30" }] })
+      : env({ entries: [] })
+  );
+  api.request.mockImplementation(async (c: { method: string; url: string }) => {
+    if (c.method === "POST" && c.url.endsWith("/absence-requests")) return createResponse;
+    if (c.url.endsWith("/cancel")) return ok(request({ status: "cancelled" }));
+    return ok({ items: listItems, total: listItems.length, page: 1, page_size: 50 });
+  });
+});
+
+async function fillAndSubmit() {
+  renderWithProviders(<ChildAbsenceTab childId="c1" />);
+  const form = within(await screen.findByRole("form", { name: "Gửi đơn xin phép vắng" }));
+  fireEvent.change(form.getByLabelText("Buổi học"), { target: { value: "s2" } });
+  fireEvent.change(form.getByLabelText("Lý do"), { target: { value: "  Con bị sốt  " } });
+  fireEvent.click(form.getByRole("button", { name: "Gửi đơn" }));
+}
+
+describe("ChildAbsenceTab", () => {
+  it("gửi đúng session_id + lý do đã cắt khoảng trắng", async () => {
+    await fillAndSubmit();
+    await waitFor(() =>
+      expect(api.request).toHaveBeenCalledWith(
+        expect.objectContaining({ method: "POST", url: "/parent/children/c1/absence-requests", data: { session_id: "s2", reason: "Con bị sốt" } })
+      )
+    );
+  });
+
+  it.each([
+    ["ERR_ABSENCE_REQUEST_DUPLICATE", /đang chờ duyệt cho buổi này/],
+    ["ERR_ABSENCE_ALREADY_APPROVED", /đã được giảng viên cho phép vắng/],
+    ["ERR_SESSION_CANCELLED", /Buổi học này đã bị huỷ/],
+  ])("409 %s hiện câu tiếng Việt dưới form", async (code, text) => {
+    createResponse = conflict(code);
+    await fillAndSubmit();
+    expect((await screen.findByRole("alert")).textContent).toMatch(text);
+  });
+
+  it("đơn chờ duyệt có nút Huỷ đơn; đơn đã xử lý thì không", async () => {
+    listItems = [request(), request({ id: "r2", status: "approved", review_note: "Đã nhận" })];
+    renderWithProviders(<ChildAbsenceTab childId="c1" />);
+    const list = within(await screen.findByTestId("child-absence-list"));
+    expect(list.getAllByRole("button", { name: "Huỷ đơn" })).toHaveLength(1);
+    expect(list.getByText("Giảng viên ghi chú: Đã nhận")).toBeTruthy();
+    fireEvent.click(list.getByRole("button", { name: "Huỷ đơn" }));
+    await waitFor(() =>
+      expect(api.request).toHaveBeenCalledWith(expect.objectContaining({ url: "/parent/children/c1/absence-requests/r1/cancel" }))
+    );
+  });
+
+  it("lý do trống thì không gửi được", async () => {
+    renderWithProviders(<ChildAbsenceTab childId="c1" />);
+    const form = within(await screen.findByRole("form", { name: "Gửi đơn xin phép vắng" }));
+    fireEvent.change(form.getByLabelText("Buổi học"), { target: { value: "s2" } });
+    fireEvent.change(form.getByLabelText("Lý do"), { target: { value: "   " } });
+    expect((form.getByRole("button", { name: "Gửi đơn" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});

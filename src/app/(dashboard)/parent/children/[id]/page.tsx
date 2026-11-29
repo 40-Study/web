@@ -10,6 +10,7 @@ import {
   BookOpen,
   School,
   Calendar,
+  CalendarX,
   CheckCircle,
   Clock,
   Flame,
@@ -17,6 +18,7 @@ import {
   Loader2,
   Trophy,
   Users,
+  Wallet,
   XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -38,6 +40,8 @@ import { ChildAssignmentsSection } from "@/components/parent/child-assignments-s
 import { ChildAnalyticsTab } from "@/components/parent/child-analytics-tab";
 import { ChildClassesTab } from "@/components/parent/child-classes-tab";
 import { ChildAttendanceTab } from "@/components/parent/child-attendance-tab";
+import { ChildTuitionTab } from "@/components/parent/child-tuition-tab";
+import { ChildAbsenceTab } from "@/components/parent/child-absence-tab";
 import { assignmentTypeLabel, difficultyLabel, gradeTypeLabel, roomLabel } from "@/lib/display-labels";
 import { formatStudyMinutes } from "@/lib/format-study-time";
 import { ApiError } from "@/lib/errors";
@@ -48,7 +52,17 @@ import { ChildSectionError } from "@/components/parent/child-section-error";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
 
-type TabType = "overview" | "analytics" | "courses" | "classes" | "grades" | "schedule" | "attendance" | "assignments";
+type TabType =
+  | "overview"
+  | "analytics"
+  | "courses"
+  | "classes"
+  | "grades"
+  | "schedule"
+  | "attendance"
+  | "assignments"
+  | "tuition"
+  | "absence";
 
 const TABS: { id: TabType; label: string; icon: React.ElementType }[] = [
   { id: "overview", label: "Tổng quan", icon: Users },
@@ -59,6 +73,9 @@ const TABS: { id: TabType; label: string; icon: React.ElementType }[] = [
   { id: "schedule", label: "Lịch học", icon: Calendar },
   { id: "attendance", label: "Điểm danh", icon: CheckCircle },
   { id: "assignments", label: "Bài tập", icon: Trophy },
+  // Discord #8 / #6 (backend #164): trả hộ đơn của con, xin phép vắng một buổi học.
+  { id: "tuition", label: "Học phí", icon: Wallet },
+  { id: "absence", label: "Xin phép vắng", icon: CalendarX },
 ];
 
 /** QA-B-26: "90.0%" thừa ".0", và dùng dấu phẩy thập phân kiểu Việt ("87,5%"). */
@@ -241,8 +258,8 @@ export default function ChildDetailPage() {
 
       {/* Tabs */}
       <div className="bg-white rounded-xl shadow-sm border overflow-hidden dark:bg-gray-950 dark:border-gray-800">
-        {/* E6: 390px chỉ thấy 3/6 tab và không có dấu hiệu cuộn — mobile xếp lưới cho thấy đủ tab (8 tab: 4×2),
-            từ sm trở lên giữ một hàng như cũ. */}
+        {/* E6: 390px chỉ thấy 3/6 tab và không có dấu hiệu cuộn — mobile xếp lưới cho thấy đủ tab (10 tab: 4 cột,
+            3 hàng), từ sm trở lên giữ một hàng như cũ. */}
         <div role="tablist" className="grid grid-cols-4 sm:flex border-b dark:border-gray-800 sm:overflow-x-auto">
           {TABS.map((tab) => (
             <button
@@ -415,6 +432,10 @@ export default function ChildDetailPage() {
             ) : (
               <ProgressDeniedNote />
             ))}
+
+          {/* Quyền thanh toán (`can_make_payments`) backend kiểm, 403 ERR_CHILD_PERMISSION_DENIED -> tab tự báo rõ. */}
+          {activeTab === "tuition" && <ChildTuitionTab childId={dataChildId} />}
+          {activeTab === "absence" && <ChildAbsenceTab childId={dataChildId} />}
 
           {activeTab === "classes" &&
             (overview.can_view_progress ? (
