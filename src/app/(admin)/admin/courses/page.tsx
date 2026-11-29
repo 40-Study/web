@@ -47,8 +47,14 @@ export default function AdminCoursesPage() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [keyword, setKeyword] = useState(() => searchParams.get("keyword") ?? "");
+  const urlKeyword = searchParams.get("keyword") ?? "";
+  const [keyword, setKeyword] = useState(urlKeyword);
   const debouncedKeyword = useDebouncedValue(keyword.trim(), 300);
+  // Back/Forward đổi ?keyword= thì ô tìm theo URL (như admin/contests); bỏ qua khi URL vừa do chính ô này ghi.
+  useEffect(() => {
+    if (urlKeyword !== debouncedKeyword) setKeyword(urlKeyword);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlKeyword]);
   useEffect(() => {
     if ((searchParams.get("keyword") ?? "") === debouncedKeyword) return;
     const qs = new URLSearchParams(searchParams.toString());

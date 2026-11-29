@@ -38,13 +38,17 @@ export function ChildAttendanceTab({ childId }: { childId: string }) {
     <div>
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-          <Stat value={stats.total_sessions} label="Tổng buổi" tone="bg-gray-50" />
-          <Stat value={stats.present_count} label="Có mặt" tone="bg-green-50 text-green-700" />
-          <Stat value={stats.late_count} label="Trễ" tone="bg-yellow-50 text-yellow-700" />
-          <Stat value={stats.absent_count} label="Vắng" tone="bg-red-50 text-red-700" />
+          <Stat value={stats.total_sessions} label="Tổng buổi" tone="bg-gray-50 dark:bg-slate-800" />
+          <Stat value={stats.present_count} label="Có mặt" tone="bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300" />
+          <Stat value={stats.late_count} label="Trễ" tone="bg-yellow-50 text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-300" />
+          <Stat value={stats.absent_count} label="Vắng" tone="bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300" />
           {/* P6: buổi nghỉ có phép phải có thẻ riêng, nếu không present+late+absent không bằng tổng. */}
-          <Stat value={stats.excused_count} label="Có phép" tone="bg-blue-50 text-blue-600" />
-          <Stat value={`${stats.attendance_rate.toFixed(0)}%`} label="Tỷ lệ" tone="bg-primary-50 text-primary-600" />
+          <Stat value={stats.excused_count} label="Có phép" tone="bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300" />
+          <Stat
+            value={`${stats.attendance_rate.toFixed(0)}%`}
+            label="Tỷ lệ"
+            tone="bg-primary-50 text-primary-600 dark:bg-primary-950/40 dark:text-primary-300"
+          />
         </div>
       )}
 
@@ -111,7 +115,7 @@ function Stat({ value, label, tone }: { value: number | string; label: string; t
   return (
     <div className={`text-center p-3 rounded-lg ${tone}`}>
       <p className="text-2xl font-bold">{value}</p>
-      <p className="text-xs text-gray-600">{label}</p>
+      <p className="text-xs text-gray-600 dark:text-slate-300">{label}</p>
     </div>
   );
 }

@@ -111,7 +111,7 @@ export const PlayerTabs = forwardRef<PlayerTabsHandle, PlayerTabsProps>(
             <div
               aria-hidden="true"
               data-testid="player-tabs-more"
-              className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"
+              className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-background to-transparent"
             />
           )}
         </div>

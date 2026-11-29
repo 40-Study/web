@@ -145,4 +145,35 @@ describe("Select — bàn phím và ARIA (UX-C-01)", () => {
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
     expect(onOpenChange).not.toHaveBeenCalled();
   });
+
+  it("Tab khi listbox đang mở và trigger là ô cuối của Dialog: focus vòng lại trong Dialog, không thoát ra ngoài", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Dialog open onOpenChange={() => {}}>
+          <DialogContent>
+            <DialogTitle>Lọc</DialogTitle>
+            <input aria-label="Từ khoá" />
+            <Select value="ALL" onValueChange={() => {}}>
+              <SelectTrigger>
+                <SelectValue placeholder="Chọn vai trò" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">Tất cả vai trò</SelectItem>
+                <SelectItem value="STUDENT">Học viên</SelectItem>
+              </SelectContent>
+            </Select>
+          </DialogContent>
+        </Dialog>
+        <button type="button">Sau dialog</button>
+      </>
+    );
+    trigger().focus();
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(screen.getByRole("listbox"));
+    await user.tab();
+    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(screen.getByRole("button", { name: "Sau dialog" }));
+  });
 });

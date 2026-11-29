@@ -118,7 +118,8 @@ const importsStaleNotice = (source: string) => /import\s*\{[^}]*\bStaleDataNotic
 
 describe("QueryState guard (Q10)", () => {
   const files = walk(SRC);
-  const sources = new Map(files.map((f) => [path.relative(SRC, f), readFileSync(f, "utf8")]));
+  // Khoá miễn trừ viết bằng "/": chuẩn hoá dấu phân cách để Windows (path.relative trả "\") khớp như Linux.
+  const sources = new Map(files.map((f) => [path.relative(SRC, f).split(path.sep).join("/"), readFileSync(f, "utf8")]));
 
   it("quét được các trang thật (không quét trống)", () => {
     const total = [...sources.values()].flatMap((s) => openingTags(s, "QueryState")).length;

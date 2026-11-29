@@ -66,4 +66,19 @@ describe("ContestsPage — tab trên URL", () => {
     render(<ContestsPage />);
     expect(screen.getByRole("tab", { name: "Cuộc thi của tôi" }).getAttribute("aria-selected")).toBe("true");
   });
+
+  // Review 29/11 #4: tab đổi từ URL (Back) không qua selectTab thì trang cũ (3) bị mang sang tab mới.
+  it("tab đổi từ URL (Back) thì về trang 1, không mang trang của tab trước", () => {
+    usePublicContests.mockReturnValue({ data: { items: [], total: 60, page: 1, total_pages: 5 }, isLoading: false, error: null, refetch: vi.fn() });
+    currentParams = new URLSearchParams("tab=ACTIVE");
+    const { rerender } = render(<ContestsPage />);
+    fireEvent.click(screen.getByRole("button", { name: /Sau/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Sau/ }));
+    expect(usePublicContests).toHaveBeenLastCalledWith(expect.objectContaining({ phase: "ACTIVE", page: 3 }));
+
+    currentParams = new URLSearchParams("tab=ENDED");
+    rerender(<ContestsPage />);
+    expect(usePublicContests).toHaveBeenLastCalledWith(expect.objectContaining({ phase: "ENDED", page: 1 }));
+    expect(usePublicContests).not.toHaveBeenCalledWith(expect.objectContaining({ phase: "ENDED", page: 3 }));
+  });
 });

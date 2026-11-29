@@ -19,7 +19,7 @@ export function ParentPurchaseNotice() {
   return (
     <div
       data-testid="parent-cannot-purchase"
-      className="space-y-2.5 rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-600"
+      className="space-y-2.5 rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-600 dark:bg-slate-800 dark:text-slate-300"
     >
       <p>
         {studentRole

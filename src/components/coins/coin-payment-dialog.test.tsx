@@ -72,6 +72,18 @@ describe("CoinPaymentDialog — ngân hàng lỗi / chưa cấu hình (S7)", () 
     await waitFor(() => expect(verify).toHaveBeenCalledTimes(1));
   });
 
+  // Review 29/11 #6: spinner "Đang chờ xác nhận" hiện từ đầu dù chưa poll, học viên tưởng hệ thống đang dò.
+  it("chưa bấm 'Tôi đã chuyển khoản': không có spinner chờ, có hướng dẫn bấm; bấm rồi mới hiện chờ xác nhận", async () => {
+    verify.mockResolvedValue({ ...configured, status: "PENDING" });
+    renderDialog(configured);
+    expect(screen.queryByText(/Đang chờ xác nhận giao dịch/)).toBeNull();
+    expect(screen.getByText(/bấm "Tôi đã chuyển khoản" để hệ thống kiểm tra/)).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Tôi đã chuyển khoản" }));
+    });
+    expect(screen.getByText(/Đang chờ xác nhận giao dịch/)).toBeTruthy();
+  });
+
   it("503 ERR_PAYMENT_PROVIDER_UNAVAILABLE: câu tiếng Việt bình tĩnh, không lộ chuỗi kỹ thuật", async () => {
     verify.mockImplementation(async () => {
       throw new ApiError(503, "ERR_PAYMENT_PROVIDER_UNAVAILABLE", "failed to check transaction: rpc error: connection refused");

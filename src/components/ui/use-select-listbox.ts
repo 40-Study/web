@@ -107,7 +107,9 @@ export function useSelectListbox(value: string, onValueChange: (value: string) =
       closeList(true);
     } else if (event.key === "Tab") {
       // Không preventDefault: trả focus về trigger trước, trình duyệt sẽ Tab tiếp từ trigger sang ô kế bên.
-      closeList(true);
+      // Bẫy focus của Dialog bao ngoài nghe keydown native nên chạy trước handler React này; nếu nó đã xử lý Tab
+      // (preventDefault + tự chuyển focus vòng lại) thì không kéo focus về trigger nữa, kẻo đè mất vị trí mới.
+      closeList(!event.defaultPrevented);
     } else if (isTypeaheadKey(event)) {
       event.preventDefault();
       const match = typeahead(event.key, activeValue);

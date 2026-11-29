@@ -10,12 +10,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
 import { useMyStudents } from "@/hooks/queries/use-classes";
 import { ResourceLoadError, ResourceUnavailable } from "@/components/common/resource-unavailable";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { buildStudentProfile } from "./student-profile-aggregate";
 
 export default function TeacherStudentProfilePage() {
   const params = useParams<{ id: string }>();
 
-  const { data: students = [], isLoading, isError, refetch } = useMyStudents();
+  const { data, isLoading, isError, refetch } = useMyStudents();
+  const students = data ?? [];
 
   if (isLoading) {
     return (
@@ -26,7 +28,8 @@ export default function TeacherStudentProfilePage() {
   }
 
   // Tải danh sách lỗi (5xx/mạng) khác "không có học viên này": cho thử lại, không báo học viên không tồn tại.
-  if (isError) {
+  // Chỉ thay cả trang khi chưa có dữ liệu; refetch nền lỗi (invalidate, mount lại) thì giữ hồ sơ cache + báo cũ.
+  if (isError && !data) {
     return <ResourceLoadError resourceLabel="học viên" onRetry={() => void refetch()} />;
   }
 
@@ -44,6 +47,7 @@ export default function TeacherStudentProfilePage() {
 
   return (
     <div className="space-y-6">
+      {isError && <StaleDataNotice resourceLabel="hồ sơ học viên" onRetry={() => void refetch()} />}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" asChild>

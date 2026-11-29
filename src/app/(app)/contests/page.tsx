@@ -41,7 +41,12 @@ export default function ContestsPage() {
   // "Cuộc thi của tôi" chỉ có với học viên: người khác mở link ?tab=MINE thì rơi về "Tất cả".
   const urlTab = parseTabParam(searchParams.get("tab"));
   const tab: TabValue = urlTab === "MINE" && !isStudent ? "ALL" : urlTab;
-  const [page, setPage] = useState(1);
+  // Tab nằm trên URL nhưng trang là state cục bộ: tab đổi từ URL (Back/Forward, link) chứ không qua selectTab thì
+  // cũng phải về trang 1, kẻo tab mới mở ở trang 3 rỗng. Trang được gắn với tab đã ghi nó và suy ra ngay khi render
+  // (không dùng useEffect) để không gọi API trang cũ của tab mới trước khi reset.
+  const [paging, setPaging] = useState<{ tab: TabValue; page: number }>({ tab, page: 1 });
+  const page = paging.tab === tab ? paging.page : 1;
+  const setPage = (next: number) => setPaging({ tab, page: next });
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim(), 400);
 
@@ -121,14 +126,14 @@ export default function ContestsPage() {
 
       {query.data && query.data.total_pages > 1 && (
         <nav className="flex items-center justify-center gap-3" aria-label="Phân trang">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
             <ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />
             Trước
           </Button>
           <span className="text-sm text-gray-600">
             Trang {query.data.page}/{query.data.total_pages}
           </span>
-          <Button variant="outline" size="sm" disabled={page >= query.data.total_pages} onClick={() => setPage((p) => p + 1)}>
+          <Button variant="outline" size="sm" disabled={page >= query.data.total_pages} onClick={() => setPage(page + 1)}>
             Sau
             <ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" />
           </Button>
