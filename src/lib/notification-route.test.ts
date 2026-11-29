@@ -113,6 +113,9 @@ describe("getNotificationHref — thông báo của giảng viên (Q4-T12)", () 
     expect(getNotificationHref({ notification_type: "absence_request_created", ...ref }, "TEACHER")).toBe("/teacher/absence-requests");
     expect(getNotificationHref({ notification_type: "absence_request_approved", ...ref }, "PARENT")).toBe("/settings/family");
     expect(getNotificationHref({ notification_type: "absence_request_rejected", ...ref }, "PARENT")).toBe("/settings/family");
+    expect(
+      getNotificationHref({ notification_type: "absence_request_approved", ...ref, data: { child_id: "c1" } }, "PARENT"),
+    ).toBe("/parent/children/c1?tab=absence");
   });
 
   it("vai khác giữ cách cũ", () => {
