@@ -25,17 +25,19 @@ export default function TeacherAbsenceRequestsPage() {
   const [classId, setClassId] = useState("");
   const [status, setStatus] = useState<AbsenceRequestStatus | "">("pending");
   // Đọc `?class_id=` một lần khi vào trang (cùng cách trang phụ huynh đọc `?tab=`, không cần Suspense của useSearchParams).
+  // Chưa đọc xong URL thì chưa gọi danh sách: tránh một request "mọi lớp" thừa trước request đã lọc lớp (review #157).
+  const [urlRead, setUrlRead] = useState(false);
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get("class_id");
     if (fromUrl) setClassId(fromUrl);
+    setUrlRead(true);
   }, []);
 
   const { data: classes = [] } = useMyClasses();
-  const { data, isLoading, isError, refetch } = useTeacherAbsenceRequests({
-    class_id: classId,
-    status,
-    page_size: 50,
-  });
+  const { data, isLoading, isError, refetch } = useTeacherAbsenceRequests(
+    { class_id: classId, status, page_size: 50 },
+    { enabled: urlRead }
+  );
   const items = data?.items ?? [];
 
   return (
@@ -80,7 +82,7 @@ export default function TeacherAbsenceRequestsPage() {
       </div>
 
       {isError && data && <StaleDataNotice resourceLabel="danh sách đơn" onRetry={() => refetch()} />}
-      {isLoading ? (
+      {isLoading || !urlRead ? (
         <div className="flex justify-center py-10">
           <Loader2 className="h-6 w-6 animate-spin" aria-label="Đang tải" />
         </div>
