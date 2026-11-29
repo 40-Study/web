@@ -49,6 +49,15 @@ export function getNotificationHref(n: NotificationTarget, role?: string | null)
     }
   }
   switch (n.notification_type) {
+    // Xin phép vắng (backend #164): giảng viên mở danh sách đơn chờ duyệt. Thông báo cho phụ huynh hiện chỉ có id ĐƠN; có
+    // `data.child_id` (nếu backend thêm) thì mở thẳng tab "Xin phép vắng" của con, không thì về trang Gia đình để chọn con.
+    case "absence_request_created":
+      return "/teacher/absence-requests";
+    case "absence_request_approved":
+    case "absence_request_rejected": {
+      const childId = n.data?.child_id;
+      return typeof childId === "string" && childId ? `/parent/children/${childId}?tab=absence` : "/settings/family";
+    }
     case "friend_request":
       return "/friends?tab=requests";
     case "friend_accepted":

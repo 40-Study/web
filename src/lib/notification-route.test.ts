@@ -107,6 +107,17 @@ describe("getNotificationHref — thông báo của giảng viên (Q4-T12)", () 
     expect(getNotificationHref({ notification_type: "child_absent", reference_type: null, reference_id: null })).toBeNull();
   });
 
+  // Backend #164: reference_type "absence_request", reference_id = id đơn (không có id con).
+  it("xin phép vắng: GV mở danh sách đơn, phụ huynh về trang Gia đình", () => {
+    const ref = { reference_type: "absence_request", reference_id: "r1" };
+    expect(getNotificationHref({ notification_type: "absence_request_created", ...ref }, "TEACHER")).toBe("/teacher/absence-requests");
+    expect(getNotificationHref({ notification_type: "absence_request_approved", ...ref }, "PARENT")).toBe("/settings/family");
+    expect(getNotificationHref({ notification_type: "absence_request_rejected", ...ref }, "PARENT")).toBe("/settings/family");
+    expect(
+      getNotificationHref({ notification_type: "absence_request_approved", ...ref, data: { child_id: "c1" } }, "PARENT"),
+    ).toBe("/parent/children/c1?tab=absence");
+  });
+
   it("vai khác giữ cách cũ", () => {
     expect(getNotificationHref({ notification_type: "payment_success" }, "STUDENT")).toBeNull();
     expect(getNotificationHref({ notification_type: "course_update", reference_type: "course", reference_id: "c1" })).toBeNull();

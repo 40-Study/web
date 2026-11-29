@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Calendar,
+  CalendarX,
   BookOpen,
   Users,
   ClipboardList,
@@ -29,6 +30,8 @@ export const TEACHER_MENU_ITEMS: TeacherMenuItem[] = [
   { label: "Lịch giảng dạy", href: "/teacher/schedule", icon: Calendar },
   { label: "Quản lý khoá học", href: "/teacher/courses", icon: BookOpen },
   { label: "Lớp học", href: "/teacher/classes", icon: GraduationCap },
+  // Backend #164: đơn xin phép vắng của phụ huynh cho các lớp giảng viên được phân công.
+  { label: "Đơn xin vắng", href: "/teacher/absence-requests", icon: CalendarX },
   // QA-B-16: menu ghi "học sinh" trong khi tiêu đề trang và các nơi khác ghi "học viên".
   { label: "Quản lý học viên", href: "/teacher/students", icon: Users },
   { label: "Quản lý bài tập", href: "/teacher/assignments", icon: ClipboardList },

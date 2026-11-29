@@ -22,7 +22,12 @@ export type NotificationType =
   // Thông báo phụ huynh về con (contract C1, G27): xem components/parent/child-notification.ts
   | "child_absent"
   | "child_late"
-  | "child_achievement";
+  | "child_achievement"
+  // Xin phép vắng (backend #164): created -> giảng viên lớp; approved/rejected -> phụ huynh gửi đơn.
+  // reference_type "absence_request", reference_id = id đơn.
+  | "absence_request_created"
+  | "absence_request_approved"
+  | "absence_request_rejected";
 
 export interface Notification {
   id: string;
