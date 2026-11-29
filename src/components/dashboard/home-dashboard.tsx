@@ -9,6 +9,7 @@ import {
   ArrowUp,
   Award,
   BookOpen,
+  Bot,
   CalendarDays,
   Check,
   ChevronRight,
@@ -63,12 +64,13 @@ const ICONS: Record<HomeWidgetId, LucideIcon> = {
   recommended: Sparkles,
 };
 
-// Sản phẩm không có AI: ô "Trợ lý AI" trỏ /ai-chat (redirect về /home) là ô chết (QA4 S3).
+// G1 (29/11): AI giữ nguyên, /ai-chat là trang chat thật (không còn redirect như hồi QA4 S3) nên ô quay lại.
 export const SHORTCUTS = [
   { title: "Khoá học", description: "Không gian học của bạn", href: "/my-courses", icon: BookOpen },
   { title: "Lịch học", description: "Buổi học sắp tới của bạn", href: "/schedule", icon: CalendarDays },
   { title: "Cuộc thi", description: "Thử sức và tiến bộ", href: "/contests", icon: Trophy },
   { title: "Chứng chỉ", description: "Ghi dấu thành tích", href: "/certificates", icon: Award },
+  { title: "Trợ lý AI", description: "Hỏi bài, hỏi cách học", href: "/ai-chat", icon: Bot },
 ];
 
 function Widget({
@@ -498,7 +500,8 @@ export function HomeDashboard() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="group flex flex-col items-start gap-2 rounded-xl border border-border p-3 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  // 5 ô trên lưới 2 cột: ô lẻ cuối (Trợ lý AI) trải hết hàng thay vì để trống nửa hàng.
+                  className="group flex flex-col items-start gap-2 rounded-xl border border-border p-3 last:odd:col-span-2 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <item.icon className="h-5 w-5 text-primary" aria-hidden="true" />
                   <span className="text-sm font-medium">{item.title}</span>

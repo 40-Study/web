@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, MessageSquare, ShoppingCart, type LucideIcon } from "lucide-react";
+import { Bell, Bot, MessageSquare, ShoppingCart, type LucideIcon } from "lucide-react";
 import { useCartStore } from "@/stores/cart.store";
 
 interface QuickLink {
@@ -51,6 +51,8 @@ export function HeaderQuickLinks({ isStudent, unreadCount, onNavigate }: HeaderQ
       countLabel: (n) => `${n} thông báo chưa đọc`,
     },
     { label: "Tin nhắn", href: "/messages", icon: MessageSquare },
+    // G1: bottom-nav học viên đã đủ 7 tab ở 390px, nên lối vào trợ lý AI trên mobile nằm ở menu này.
+    ...(isStudent ? [{ label: "Trợ lý AI", href: "/ai-chat", icon: Bot }] : []),
   ];
 
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { HelpCircle, LifeBuoy } from "lucide-react";
+import { Bot, HelpCircle, LifeBuoy } from "lucide-react";
 
 interface SupportCardProps {
   variant?: "default" | "gradient";
@@ -11,6 +11,7 @@ interface SupportCardProps {
  * Thẻ "Cần hỗ trợ". Trước đây trỏ tới /ai-chat (route đã redirect về trang chủ — sản phẩm không
  * làm AI) và hứa "chat với AI hoặc mentor" dù không có kênh chat nào (F3/F4, QA vòng 2). Nay dẫn
  * tới trang Trợ giúp (/help) — nơi có câu hỏi thường gặp và email hỗ trợ thật.
+ * G1 (29/11): AI giữ nguyên, /ai-chat là trang chat thật — thêm lối phụ "Hỏi trợ lý AI" cạnh trang trợ giúp.
  */
 export function SupportCard({ variant = "gradient" }: SupportCardProps) {
   if (variant === "gradient") {
@@ -41,6 +42,13 @@ export function SupportCard({ variant = "gradient" }: SupportCardProps) {
             <HelpCircle className="w-4 h-4" />
             Mở trang trợ giúp
           </Link>
+          <Link
+            href="/ai-chat"
+            className="mt-3 flex items-center gap-1.5 text-sm font-medium text-white/90 underline-offset-4 hover:underline"
+          >
+            <Bot className="w-4 h-4" />
+            Hỏi trợ lý AI
+          </Link>
         </div>
       </div>
     );
@@ -66,6 +74,12 @@ export function SupportCard({ variant = "gradient" }: SupportCardProps) {
         className="block w-full text-center px-4 py-2.5 bg-primary-600 text-white text-sm font-semibold rounded-xl hover:bg-primary-700 transition-colors"
       >
         Mở trang trợ giúp
+      </Link>
+      <Link
+        href="/ai-chat"
+        className="mt-2 block w-full text-center px-4 py-2 text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
+      >
+        Hỏi trợ lý AI
       </Link>
     </div>
   );

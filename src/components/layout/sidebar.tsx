@@ -6,7 +6,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Home, BookOpen, MessageSquare, Calendar, Award, Users,
   Trophy, Coins, UsersRound, ChevronLeft, ChevronRight, GraduationCap,
-  CalendarCheck, ScrollText, UserCheck, Radio,
+  CalendarCheck, ScrollText, UserCheck, Radio, Bot,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FriendsNavBadge } from "@/components/friends/friends-nav-badge";
@@ -48,7 +48,7 @@ function rolesFromRouteTable(href: string): SidebarRole[] {
 }
 
 /**
- * Menu data-driven theo role (M-19 phụ huynh, S-P1-4 bạn bè, H8 AI Chat) — một
+ * Menu data-driven theo role (M-19 phụ huynh, S-P1-4 bạn bè, G1 Trợ lý AI) — một
  * mảng duy nhất thay vì if/else rải rác. `roles` là danh sách vai trò được
  * thấy mục đó; không khai báo role hiện tại => tự ẩn, không cần nhánh riêng.
  *
@@ -86,6 +86,10 @@ function buildSidebarItems(homeHref: string, familyLabel: string): SidebarNavIte
     { label: "Xu", href: "/coins", icon: Coins, roles: rolesFromRouteTable("/coins") },
     { label: familyLabel, href: "/settings/family", icon: Users, roles: rolesFromRouteTable("/settings/family") },
     { label: "Thành tích", href: "/achievements", icon: Award, roles: rolesFromRouteTable("/achievements") },
+    // G1 (29/11): AI giữ nguyên trong sản phẩm, mục trợ lý quay lại cho học viên. /ai-chat không nằm trong
+    // ROLE_SCOPED_ROUTES (mọi vai đăng nhập vào được, backend chỉ cần đăng nhập) nên roles khai báo tại chỗ.
+    // Giảng viên đã có AI Studio trong menu riêng.
+    { label: "Trợ lý AI", href: "/ai-chat", icon: Bot, roles: ["STUDENT"] },
   ];
 }
 

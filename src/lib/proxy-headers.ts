@@ -23,8 +23,20 @@ const LONG_RUNNING_POST_PATHS: readonly RegExp[] = [
   /^submissions\/(run|run-custom)$/,
 ];
 
+// ─── Lane C (contract C2, 29/11): trợ lý AI ────────────────────────────────
+// Qwen chạy CPU: backend chờ tới 60 s cho chat/code-hint (vừa trong 100 s) và 120 s cho tạo quiz (cần mức riêng).
+// Chỉ 3 path này được nới; mọi path khác giữ nguyên mức cũ.
+const AI_LONG_POST_PATHS: readonly RegExp[] = [/^ai\/(chat|code-hint)$/];
+const AI_QUIZ_POST_PATH = /^ai\/quiz\/generate$/;
+const AI_QUIZ_TIMEOUT_MS = 130_000;
+/** Path SSE duy nhất được chuyển tiếp dạng luồng (không gom buffer, không timeout của proxy). */
+const AI_STREAM_POST_PATH = "ai/chat/stream";
+
 function backendTimeoutMs(method: string, encodedPath: string): number {
-  const long = method === "POST" && LONG_RUNNING_POST_PATHS.some((pattern) => pattern.test(encodedPath));
+  if (method === "POST" && AI_QUIZ_POST_PATH.test(encodedPath)) return AI_QUIZ_TIMEOUT_MS;
+  const long =
+    method === "POST" &&
+    [...LONG_RUNNING_POST_PATHS, ...AI_LONG_POST_PATHS].some((pattern) => pattern.test(encodedPath));
   return long ? LONG_BACKEND_TIMEOUT_MS : BACKEND_TIMEOUT_MS;
 }
 
@@ -150,6 +162,10 @@ export async function proxyRequest(request: NextRequest, path: string[]) {
   const requestBody =
     request.method !== "GET" && request.method !== "HEAD" ? await request.arrayBuffer() : undefined;
 
+  if (request.method === "POST" && encodedPath === AI_STREAM_POST_PATH) {
+    return proxyEventStream(request, targetUrl, requestHeaders, requestBody);
+  }
+
   try {
     const response = await axios.request<ArrayBuffer>({
       url: targetUrl,
@@ -192,4 +208,46 @@ export async function proxyRequest(request: NextRequest, path: string[]) {
   } catch {
     return NextResponse.json(PROXY_FAILURE, { status: 502 });
   }
+}
+
+/**
+ * Lane C: chuyển tiếp `POST /api/ai/chat/stream` (SSE) theo luồng. Nhánh axios ở trên đọc TOÀN BỘ body (arraybuffer)
+ * rồi mới trả, nên chữ chỉ tới trình duyệt khi AI viết xong. Ở đây trả thẳng `upstream.body` (ReadableStream).
+ *
+ * - Lọc header y như nhánh axios (hop-by-hop, Set-Cookie chuẩn hoá lại), chuyển tiếp X-AI-Session-Id cùng các header khác.
+ * - Bỏ content-encoding/content-length: fetch đã giải nén body, giữ lại thì trình duyệt giải nén lần hai.
+ * - Không đặt timeout ở proxy (backend tự giới hạn 120 s); `request.signal` huỷ fetch upstream khi client ngắt.
+ * - Lỗi trước khi có response (backend tắt) trả 502 như nhánh axios; 503 JSON của backend đi qua nguyên vẹn.
+ */
+async function proxyEventStream(
+  request: NextRequest,
+  targetUrl: string,
+  requestHeaders: Headers,
+  requestBody: ArrayBuffer | undefined
+): Promise<Response> {
+  let upstream: Response;
+  // fetch tự tính độ dài body; giữ content-length của request gốc thì undici có thể từ chối.
+  const forwardHeaders = new Headers(requestHeaders);
+  forwardHeaders.delete("content-length");
+  try {
+    upstream = await fetch(targetUrl, {
+      method: "POST",
+      headers: forwardHeaders,
+      body: requestBody,
+      signal: request.signal,
+      redirect: "manual",
+    });
+  } catch {
+    return NextResponse.json(PROXY_FAILURE, { status: 502 });
+  }
+  const headers = copyEndToEndHeaders(upstream.headers, { request: false });
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  const setCookies = typeof upstream.headers.getSetCookie === "function" ? upstream.headers.getSetCookie() : [];
+  for (const cookie of setCookies) headers.append("set-cookie", normalizeSetCookie(cookie, request));
+  if ((upstream.headers.get("content-type") ?? "").includes("text/event-stream")) {
+    headers.set("cache-control", "no-cache");
+    headers.set("x-accel-buffering", "no");
+  }
+  return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText || undefined, headers });
 }

@@ -21,6 +21,9 @@ import { getErrorMessage } from "@/lib/error-messages";
 import { NonVideoLessonContent, useMarkLessonCompleted } from "./non-video-lesson-content";
 import { LessonCodeHistory } from "./lesson-code-history";
 import { InlineCodeText } from "./inline-code-text";
+// Lane C (G5/G11): gợi ý AI và bố cục chia màn hình.
+import { CodeHintPanel } from "@/components/ai/code-hint-panel";
+import { CodeLayoutToggle, useCodeWorkspaceLayout } from "@/components/code-workspace/code-layout-toggle";
 import { hasPassingSubmission } from "./lesson-code-best-submission";
 import {
   readLessonCodeDraft,
@@ -46,9 +49,12 @@ export function LessonCodeWorkspace({
   courseSlug,
   completed,
   onProgress,
+  contentId,
 }: {
   lessonId: string;
   exerciseId: string;
+  /** Lane C (G5): id lesson content loại exercise — `lesson_content_id` của POST /api/ai/code-hint. */
+  contentId?: string;
   courseId: string;
   courseSlug: string;
   completed: boolean;
@@ -96,6 +102,8 @@ export function LessonCodeWorkspace({
     : languages[0]?.id || "python";
   const storageKey = `fortex:lesson-code:${userID}:${lessonId}:${exerciseId}`;
   const mark = useMarkLessonCompleted({ lessonId, courseId, onProgress });
+  // Lane C (G11): bố cục chia màn hình đã nhớ.
+  const [layout, setLayout] = useCodeWorkspaceLayout();
   useEffect(() => {
     drafts.current = readLessonCodeDraft(storageKey);
     setLanguage(drafts.current.language ?? "");
@@ -258,7 +266,7 @@ export function LessonCodeWorkspace({
           {error}
         </p>
       )}
-      <div className="code-contest-columns">
+      <div className="code-contest-columns" data-layout={layout}>
         <section aria-label="Đề bài" className="code-problem-panel code-problem-body">
           <p className="text-xs text-muted-foreground">
             {exercise.difficulty} · {exercise.time_limit}s · {exercise.memory_limit} MB · Đạt{" "}
@@ -316,7 +324,8 @@ export function LessonCodeWorkspace({
                 ))}
               </select>
             </label>
-            <span className="text-xs text-muted-foreground">Code editor</span>
+            {/* Lane C (G11): chọn bố cục Đề | Code, Code | Kết quả, Xếp dọc. */}
+            <CodeLayoutToggle value={layout} onChange={setLayout} />
           </div>
           <MonacoSourceEditor
             label="Mã nguồn bài tập"
@@ -325,6 +334,13 @@ export function LessonCodeWorkspace({
             language={selected}
             modelPath={`lesson/${userID}/${lessonId}/${exerciseId}/${selected}`}
             readOnly={!!busy}
+            // Lane C (G11): Ctrl/⌘+Enter chạy thử, Ctrl/⌘+Shift+Enter nộp, Ctrl/⌘+S lưu nháp (nháp vốn tự lưu khi gõ;
+            // Ctrl+S không nộp để thói quen bấm lưu không tạo một lượt nộp có chấm điểm).
+            shortcuts={{
+              onRun: () => void judge(false),
+              onSubmit: () => void judge(true),
+              onSave: () => save(code),
+            }}
           />
           <div className="code-editor-actions">
             <p className="text-xs text-muted-foreground">Chạy thử không tính điểm</p>
@@ -401,6 +417,18 @@ export function LessonCodeWorkspace({
           </div>
         </section>
       </div>
+      {/* Lane C (G5): gợi ý AI 3 mức cho bài này, gửi mã đang viết + bài nộp gần nhất. */}
+      {contentId && (
+        <div className="px-[14px] pb-[14px]">
+          <CodeHintPanel
+            lessonContentId={contentId}
+            language={selected}
+            sourceCode={code}
+            lastSubmissionId={last?.id}
+            disabled={!!busy}
+          />
+        </div>
+      )}
     </section>
   );
 }
