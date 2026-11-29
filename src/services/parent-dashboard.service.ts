@@ -178,6 +178,140 @@ export interface TimetableResponse {
   week?: string;
 }
 
+// ─── Route đọc mới của phụ huynh (backend PR #163, internal/dto/parent_child_*_dto.go) ───────────────────────────
+
+/** Giá trị `?status=` backend nhận cho /assignments (repository.IsStudentAssignmentStatus); rỗng = mọi bài. */
+export type ChildAssignmentStatusFilter = "" | "not_started" | "in_progress" | "completed" | "overdue";
+
+export type InsightPeriod = "week" | "month";
+
+/** `dto.InsightTrendMetricDto`: value/previous null = kỳ đó không có dữ liệu hoặc PH bị tắt quyền xem. */
+export interface InsightTrendMetric {
+  value: number | null;
+  previous: number | null;
+  trend: "up" | "down" | "flat";
+  formula: string;
+}
+
+/** `dto.InsightCountMetricDto` */
+export interface InsightCountMetric {
+  value: number;
+  formula: string;
+}
+
+/** `dto.ParentChildInsightsDto`. Điểm và chuyên cần là phần trăm 0..100. */
+export interface ChildInsights {
+  period: InsightPeriod;
+  range: { from: string; to: string };
+  previous_range: { from: string; to: string };
+  metrics: {
+    average_score: InsightTrendMetric;
+    submitted_count: InsightCountMetric;
+    overdue_count: InsightCountMetric;
+    attendance_rate: InsightTrendMetric;
+  };
+  /** Một mốc mỗi ngày (week) hoặc mỗi tuần (month). */
+  series: { bucket_start: string; average_score: number | null; submitted_count: number }[];
+  notes: string[];
+}
+
+/** `dto.RecommendedCourseDto` = CourseResponseDTO + reason; chỉ khai các trường web dùng. */
+export interface RecommendedCourse {
+  id: string;
+  title: string;
+  slug: string;
+  short_description?: string;
+  thumbnail_url?: string;
+  level: string;
+  is_free: boolean;
+  total_lessons: number;
+  reason: string;
+}
+
+/** `dto.ParentChildClassItemDto` */
+export interface ChildClassItem {
+  id: string;
+  name: string;
+  course_id: string | null;
+  teacher_name: string;
+  instructor_id: string;
+  schedule_summary: string;
+  status: string;
+}
+
+export interface ChildClassesResponse {
+  items: ChildClassItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+/** `dto.ParentChildClassDetailDto`. PH bị tắt quyền xem điểm → `grades` rỗng; tắt quyền điểm danh → `attendance` toàn 0
+ * và `attendance_status` của mọi buổi là null. Web đọc cờ `can_view_*` của overview để nói đúng lý do. */
+export interface ChildClassDetail {
+  id: string;
+  name: string;
+  course_id: string | null;
+  status: string;
+  teacher: { instructor_id: string; name: string; avatar_url: string | null } | null;
+  sessions: {
+    id: string;
+    title: string;
+    start_time: string;
+    end_time: string;
+    status: string;
+    attendance_status: string | null;
+  }[];
+  grades: { assignment_id: string | null; title: string; score: number; max_score: number; graded_at: string }[];
+  attendance: { total_sessions: number; present: number; absent: number; late: number; excused: number };
+}
+
+/** `dto.ParentChildAssignmentDetailDto`. Điểm/nhận xét null khi chưa chấm hoặc PH bị tắt quyền xem điểm. */
+export interface ChildAssignmentDetail {
+  id: string;
+  title: string;
+  description: string;
+  due_date: string | null;
+  attachments: { name: string; url: string }[];
+  class_id: string;
+  class_name: string;
+  teacher_name: string;
+  status: string;
+  submission: {
+    status: string;
+    submitted_at: string;
+    score: number | null;
+    max_score: number | null;
+    feedback: string | null;
+    graded_at: string | null;
+  } | null;
+}
+
+/** Contract C1 `GET /parent/children/:id/focus` (backend lane BE-TRACK, rule-based). */
+export interface ChildFocus {
+  period: InsightPeriod;
+  series: { bucket_start: string; focus_score: number | null; study_minutes: number }[];
+}
+
+/** Contract C1 `GET /parent/children/:id/ai-report`. `source` hiện luôn "rule_based" (tính theo luật ở backend). */
+export interface ChildAiReportItem {
+  value: number | null;
+  text: string;
+}
+
+export interface ChildAiReport {
+  summary: string;
+  attendance: ChildAiReportItem;
+  attitude: ChildAiReportItem;
+  focus: ChildAiReportItem;
+  progress_vs_goal: ChildAiReportItem;
+  risk_level: "low" | "medium" | "high";
+  generated_at: string;
+  source: string;
+}
+
+type Envelope<T> = { message: string; data: T };
+
 // API functions
 export const parentDashboardService = {
   getChildOverview: (childId: string) =>
@@ -216,11 +350,49 @@ export const parentDashboardService = {
       )
       .then((r) => r.data.data),
 
-  getChildAssignments: (childId: string, page = 1, pageSize = 20) =>
+  /** `status` rỗng = không lọc (không gửi tham số, giữ đúng request cũ). Ô thống kê `stats` không theo bộ lọc. */
+  getChildAssignments: (childId: string, page = 1, pageSize = 20, status: ChildAssignmentStatusFilter = "") =>
     api
       .get<{ message: string; data: ChildAssignmentsResponse }>(
         `/parent/children/${childId}/assignments`,
-        { params: { page, page_size: pageSize } }
+        { params: status ? { page, page_size: pageSize, status } : { page, page_size: pageSize } }
       )
+      .then((r) => r.data.data),
+
+  getChildAssignment: (childId: string, assignmentId: string) =>
+    api
+      .get<Envelope<ChildAssignmentDetail>>(`/parent/children/${childId}/assignments/${assignmentId}`)
+      .then((r) => r.data.data),
+
+  getChildClasses: (childId: string, page = 1, pageSize = 20) =>
+    api
+      .get<Envelope<ChildClassesResponse>>(`/parent/children/${childId}/classes`, {
+        params: { page, page_size: pageSize },
+      })
+      .then((r) => r.data.data),
+
+  getChildClass: (childId: string, classId: string) =>
+    api.get<Envelope<ChildClassDetail>>(`/parent/children/${childId}/classes/${classId}`).then((r) => r.data.data),
+
+  getChildInsights: (childId: string, period: InsightPeriod) =>
+    api
+      .get<Envelope<ChildInsights>>(`/parent/children/${childId}/insights`, { params: { period } })
+      .then((r) => r.data.data),
+
+  getChildRecommendedCourses: (childId: string, limit = 6) =>
+    api
+      .get<Envelope<{ items: RecommendedCourse[] }>>(`/parent/children/${childId}/recommended-courses`, {
+        params: { limit },
+      })
+      .then((r) => r.data.data.items ?? []),
+
+  getChildFocus: (childId: string, period: InsightPeriod) =>
+    api
+      .get<Envelope<ChildFocus>>(`/parent/children/${childId}/focus`, { params: { period } })
+      .then((r) => r.data.data),
+
+  getChildAiReport: (childId: string, period: InsightPeriod) =>
+    api
+      .get<Envelope<ChildAiReport>>(`/parent/children/${childId}/ai-report`, { params: { period } })
       .then((r) => r.data.data),
 };

@@ -6,7 +6,9 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft,
+  BarChart3,
   BookOpen,
+  School,
   Calendar,
   CheckCircle,
   Clock,
@@ -32,7 +34,9 @@ import {
 import type { TimetableEntry } from "@/services/parent-dashboard.service";
 import { ChildCoursesTab } from "@/components/parent/child-courses-tab";
 import { ChildOverviewTab } from "@/components/parent/child-overview-tab";
-import { ChildAssignmentsTab } from "@/components/parent/child-assignments-tab";
+import { ChildAssignmentsSection } from "@/components/parent/child-assignments-section";
+import { ChildAnalyticsTab } from "@/components/parent/child-analytics-tab";
+import { ChildClassesTab } from "@/components/parent/child-classes-tab";
 import { ChildAttendanceTab } from "@/components/parent/child-attendance-tab";
 import { assignmentTypeLabel, difficultyLabel, gradeTypeLabel, roomLabel } from "@/lib/display-labels";
 import { formatStudyMinutes } from "@/lib/format-study-time";
@@ -44,11 +48,13 @@ import { ChildSectionError } from "@/components/parent/child-section-error";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
 
-type TabType = "overview" | "courses" | "grades" | "schedule" | "attendance" | "assignments";
+type TabType = "overview" | "analytics" | "courses" | "classes" | "grades" | "schedule" | "attendance" | "assignments";
 
 const TABS: { id: TabType; label: string; icon: React.ElementType }[] = [
   { id: "overview", label: "Tổng quan", icon: Users },
+  { id: "analytics", label: "Phân tích", icon: BarChart3 },
   { id: "courses", label: "Khoá học", icon: BookOpen },
+  { id: "classes", label: "Lớp học", icon: School },
   { id: "grades", label: "Điểm số", icon: GraduationCap },
   { id: "schedule", label: "Lịch học", icon: Calendar },
   { id: "attendance", label: "Điểm danh", icon: CheckCircle },
@@ -73,6 +79,14 @@ function ScheduleGrid({ entries }: { entries: TimetableEntry[] }) {
     <WeekCalendarGrid events={events} onEventClick={setDetail} railLabel="Lịch học của con" headingLevel="h2" />
     <ScheduleEventDetailDialog event={detail} open={!!detail} onOpenChange={open => { if (!open) setDetail(null); }} />
   </>;
+}
+
+function ProgressDeniedNote() {
+  return (
+    <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+      Bạn chưa được cấp quyền xem tiến độ học tập của con.
+    </p>
+  );
 }
 
 /** Lỗi "con này không có/không xem được" (khác sự cố tải tạm thời). Xem Q7-PG-03. */
@@ -107,7 +121,7 @@ export default function ChildDetailPage() {
   const { data: gradesData, isLoading: loadingGrades, isError: gradesError, refetch: refetchGrades } = useChildGrades(activeTab === "grades" ? dataChildId : "");
   const { data: timetableData, isLoading: loadingTimetable, isError: timetableError, refetch: refetchTimetable } = useChildTimetable(activeTab === "schedule" ? dataChildId : "");
   const { data: attendanceData } = useChildAttendance(dataChildId);
-  const { data: assignmentsData, isLoading: loadingAssignments, isError: assignmentsError, refetch: refetchAssignments } = useChildAssignments(dataChildId);
+  const { data: assignmentsData, isError: assignmentsError, refetch: refetchAssignments } = useChildAssignments(dataChildId);
   const stale = staleQueries([
     { isError: !!overviewError, data: overview, refetch: refetchOverview },
     { isError: coursesError, data: coursesData, refetch: refetchCourses },
@@ -226,10 +240,10 @@ export default function ChildDetailPage() {
       )}
 
       {/* Tabs */}
-      <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
-        {/* E6: 390px chỉ thấy 3/6 tab và không có dấu hiệu cuộn — mobile xếp lưới 3×2 cho thấy
-            đủ 6 tab, từ sm trở lên giữ một hàng như cũ. */}
-        <div role="tablist" className="grid grid-cols-3 sm:flex border-b sm:overflow-x-auto">
+      <div className="bg-white rounded-xl shadow-sm border overflow-hidden dark:bg-gray-950 dark:border-gray-800">
+        {/* E6: 390px chỉ thấy 3/6 tab và không có dấu hiệu cuộn — mobile xếp lưới cho thấy đủ tab (8 tab: 4×2),
+            từ sm trở lên giữ một hàng như cũ. */}
+        <div role="tablist" className="grid grid-cols-4 sm:flex border-b dark:border-gray-800 sm:overflow-x-auto">
           {TABS.map((tab) => (
             <button
               key={tab.id}
@@ -239,8 +253,8 @@ export default function ChildDetailPage() {
               className={cn(
                 "flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-4 py-3 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors",
                 activeTab === tab.id
-                  ? "text-primary-600 border-b-2 border-primary-600 bg-primary-50"
-                  : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                  ? "text-primary-600 border-b-2 border-primary-600 bg-primary-50 dark:bg-primary-950/30 dark:text-primary-400"
+                  : "text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900"
               )}
             >
               <tab.icon className="w-4 h-4" />
@@ -385,16 +399,33 @@ export default function ChildDetailPage() {
           {/* Attendance Tab */}
           {activeTab === "attendance" && <ChildAttendanceTab childId={dataChildId} />}
 
-          {/* Assignments Tab */}
+          {/* Assignments Tab: lọc theo trạng thái + mở chi tiết (G8). Bộ lọc "Tất cả" dùng chung cache với tab Tổng quan. */}
           {activeTab === "assignments" && (
-            <ChildAssignmentsTab
-              data={assignmentsData}
-              isLoading={loadingAssignments}
-              isError={assignmentsError}
-              onRetry={() => refetchAssignments()}
-              showStaleNotice={false}
-            />
+            <ChildAssignmentsSection childId={dataChildId} canViewGrades={overview.can_view_grades} />
           )}
+
+          {/* G6/G7/G8: xu hướng, mức tập trung, báo cáo nhận xét, khoá gợi ý. Cả nhóm route cần quyền xem tiến độ. */}
+          {activeTab === "analytics" &&
+            (overview.can_view_progress ? (
+              <ChildAnalyticsTab
+                childId={dataChildId}
+                canViewGrades={overview.can_view_grades}
+                canViewAttendance={overview.can_view_attendance}
+              />
+            ) : (
+              <ProgressDeniedNote />
+            ))}
+
+          {activeTab === "classes" &&
+            (overview.can_view_progress ? (
+              <ChildClassesTab
+                childId={dataChildId}
+                canViewGrades={overview.can_view_grades}
+                canViewAttendance={overview.can_view_attendance}
+              />
+            ) : (
+              <ProgressDeniedNote />
+            ))}
         </div>
       </div>
     </div>

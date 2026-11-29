@@ -1,5 +1,10 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { parentDashboardService } from "@/services/parent-dashboard.service";
+import {
+  parentDashboardService,
+  type ChildAssignmentStatusFilter,
+  type InsightPeriod,
+} from "@/services/parent-dashboard.service";
+import { retryUnlessFeatureUnavailable } from "@/services/analytics.service";
 
 export const parentDashboardKeys = {
   all: ["parent-dashboard"] as const,
@@ -10,6 +15,15 @@ export const parentDashboardKeys = {
   timetable: (childId: string) => [...parentDashboardKeys.all, "timetable", childId] as const,
   attendance: (childId: string) => [...parentDashboardKeys.all, "attendance", childId] as const,
   assignments: (childId: string) => [...parentDashboardKeys.all, "assignments", childId] as const,
+  assignmentDetail: (childId: string, assignmentId: string) =>
+    [...parentDashboardKeys.all, "assignment-detail", childId, assignmentId] as const,
+  classes: (childId: string) => [...parentDashboardKeys.all, "classes", childId] as const,
+  classDetail: (childId: string, classId: string) =>
+    [...parentDashboardKeys.all, "class-detail", childId, classId] as const,
+  insights: (childId: string, period: string) => [...parentDashboardKeys.all, "insights", childId, period] as const,
+  recommended: (childId: string) => [...parentDashboardKeys.all, "recommended-courses", childId] as const,
+  focus: (childId: string, period: string) => [...parentDashboardKeys.all, "focus", childId, period] as const,
+  aiReport: (childId: string, period: string) => [...parentDashboardKeys.all, "ai-report", childId, period] as const,
 };
 
 export function useChildOverview(childId: string) {
@@ -94,10 +108,82 @@ export function useChildAttendancePages(childId: string, pageCount: number, page
   };
 }
 
-export function useChildAssignments(childId: string, page = 1, pageSize = 20) {
+/** `status` rỗng dùng CHUNG khoá với tab Tổng quan (cùng request không lọc). */
+export function useChildAssignments(
+  childId: string,
+  page = 1,
+  pageSize = 20,
+  status: ChildAssignmentStatusFilter = "",
+) {
   return useQuery({
-    queryKey: [...parentDashboardKeys.assignments(childId), page, pageSize],
-    queryFn: () => parentDashboardService.getChildAssignments(childId, page, pageSize),
+    queryKey: status
+      ? [...parentDashboardKeys.assignments(childId), page, pageSize, status]
+      : [...parentDashboardKeys.assignments(childId), page, pageSize],
+    queryFn: () => parentDashboardService.getChildAssignments(childId, page, pageSize, status),
     enabled: !!childId,
+  });
+}
+
+export function useChildAssignmentDetail(childId: string, assignmentId: string) {
+  return useQuery({
+    queryKey: parentDashboardKeys.assignmentDetail(childId, assignmentId),
+    queryFn: () => parentDashboardService.getChildAssignment(childId, assignmentId),
+    enabled: !!childId && !!assignmentId,
+  });
+}
+
+export function useChildClasses(childId: string, page = 1, pageSize = 20) {
+  return useQuery({
+    queryKey: [...parentDashboardKeys.classes(childId), page, pageSize],
+    queryFn: () => parentDashboardService.getChildClasses(childId, page, pageSize),
+    enabled: !!childId,
+  });
+}
+
+export function useChildClass(childId: string, classId: string) {
+  return useQuery({
+    queryKey: parentDashboardKeys.classDetail(childId, classId),
+    queryFn: () => parentDashboardService.getChildClass(childId, classId),
+    enabled: !!childId && !!classId,
+  });
+}
+
+export function useChildInsights(childId: string, period: InsightPeriod) {
+  return useQuery({
+    queryKey: parentDashboardKeys.insights(childId, period),
+    queryFn: () => parentDashboardService.getChildInsights(childId, period),
+    enabled: !!childId,
+  });
+}
+
+export function useChildRecommendedCourses(childId: string) {
+  return useQuery({
+    queryKey: parentDashboardKeys.recommended(childId),
+    queryFn: () => parentDashboardService.getChildRecommendedCourses(childId),
+    enabled: !!childId,
+  });
+}
+
+/**
+ * Focus và báo cáo nhận xét (contract C1) do lane backend BE-TRACK làm song song. Khi route chưa có (404/501) hoặc
+ * tạm tắt (503) thì đừng thử lại 3 lần: UI hiện "chưa có dữ liệu" ngay. Lỗi khác vẫn retry như mặc định.
+ */
+const retryUnlessUnavailable = retryUnlessFeatureUnavailable;
+
+export function useChildFocus(childId: string, period: InsightPeriod) {
+  return useQuery({
+    queryKey: parentDashboardKeys.focus(childId, period),
+    queryFn: () => parentDashboardService.getChildFocus(childId, period),
+    enabled: !!childId,
+    retry: retryUnlessUnavailable,
+  });
+}
+
+export function useChildAiReport(childId: string, period: InsightPeriod) {
+  return useQuery({
+    queryKey: parentDashboardKeys.aiReport(childId, period),
+    queryFn: () => parentDashboardService.getChildAiReport(childId, period),
+    enabled: !!childId,
+    retry: retryUnlessUnavailable,
   });
 }
