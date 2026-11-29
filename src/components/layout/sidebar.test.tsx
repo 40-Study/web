@@ -2,8 +2,8 @@
  * QA 260927 M-19/S-P1-4/H8 — sidebar menu data-driven theo role.
  *
  * Proves: phụ huynh KHÔNG thấy Nhóm/Xu/Bạn bè/AI Chat (nhưng thấy Cuộc thi), học sinh vẫn
- * thấy đủ; "Gia đình" đổi nhãn "Con của tôi" khi xem bằng vai phụ huynh; "AI Chat" đã bỏ
- * khỏi menu MỌI vai trò. "Bạn bè" (plans/260930-groups-friends Q1) CHỈ học sinh thấy, kèm badge lời mời chờ.
+ * thấy đủ; "Gia đình" đổi nhãn "Con của tôi" khi xem bằng vai phụ huynh; "Trợ lý AI" (G1, 29/11)
+ * chỉ học sinh thấy. "Bạn bè" (plans/260930-groups-friends Q1) CHỈ học sinh thấy, kèm badge lời mời chờ.
  *
  * Dự án chưa cài `@testing-library/jest-dom` (không có trong `vitest.setup.ts`),
  * nên dùng thẳng `queryByText`/`getByText` trả về `null` hay `HTMLElement`
@@ -57,7 +57,7 @@ describe("Sidebar — menu data-driven theo role", () => {
     expect(screen.getByText("Cuộc thi")).toBeTruthy();
   });
 
-  it("học sinh: thấy Cuộc thi/Nhóm/Xu/Bạn bè, nhưng KHÔNG có AI Chat", () => {
+  it("học sinh: thấy Cuộc thi/Nhóm/Xu/Bạn bè và Trợ lý AI", () => {
     setRole("STUDENT", true);
     render(<Sidebar />);
 
@@ -69,8 +69,17 @@ describe("Sidebar — menu data-driven theo role", () => {
     // Bạn bè đã có backend thật: mục quay lại cho học sinh, trỏ /friends.
     expect(screen.getByText("Bạn bè")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Bạn bè/ }).getAttribute("href")).toBe("/friends");
-    // H8: sản phẩm không làm AI
-    expect(screen.queryByText("AI Chat")).toBeNull();
+    // G1 (29/11): AI giữ nguyên, mục trợ lý quay lại cho học viên.
+    expect(screen.getByRole("link", { name: /Trợ lý AI/ }).getAttribute("href")).toBe("/ai-chat");
+  });
+
+  it("chỉ học viên có mục Trợ lý AI (phụ huynh, giảng viên, khách, admin không)", () => {
+    for (const [role, authed] of [["PARENT", true], ["TEACHER", true], [null, false], ["ADMIN", true]] as const) {
+      setRole(role, authed);
+      const r = render(<Sidebar />);
+      expect(screen.queryByText("Trợ lý AI")).toBeNull();
+      r.unmount();
+    }
   });
 
   it("học sinh: có mục Điểm của tôi -> /my-grades; vai khác không có", () => {

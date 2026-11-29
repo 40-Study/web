@@ -1,0 +1,147 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getErrorMessage } from "@/lib/error-messages";
+import { aiService, isAiUnavailable } from "@/services/ai.service";
+import { StreamNotSupportedError, streamChat } from "./chat-stream-client";
+import {
+  chatStorageKey,
+  newSessionId,
+  readChat,
+  writeChat,
+  type ChatMessage,
+  type StoredChat,
+} from "./chat-storage";
+
+export const MESSAGE_MAX_LENGTH = 4000;
+
+const newId = () => newSessionId();
+
+/**
+ * Trạng thái một cuộc trò chuyện với trợ lý AI: gửi (stream SSE, rơi về POST khi không stream được), dừng sinh,
+ * thử lại câu cuối khi AI không khả dụng, bắt đầu cuộc trò chuyện mới. Lưu theo người dùng (chat-storage).
+ */
+export function useAiChat(userId: string) {
+  const key = chatStorageKey(userId);
+  const [chat, setChat] = useState<StoredChat>({ sessionId: "", messages: [] });
+  const [isSending, setIsSending] = useState(false);
+  const controller = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    setChat(readChat(key));
+  }, [key]);
+
+  // Huỷ luồng đang chạy khi rời trang để không ghi chữ vào component đã gỡ.
+  useEffect(() => () => controller.current?.abort(), []);
+
+  const update = useCallback(
+    (fn: (prev: StoredChat) => StoredChat) => {
+      setChat((prev) => {
+        const next = fn(prev);
+        writeChat(key, next);
+        return next;
+      });
+    },
+    [key]
+  );
+
+  const patchMessage = useCallback(
+    (id: string, patch: Partial<ChatMessage> | ((m: ChatMessage) => Partial<ChatMessage>)) =>
+      update((prev) => ({
+        ...prev,
+        messages: prev.messages.map((m) =>
+          m.id === id ? { ...m, ...(typeof patch === "function" ? patch(m) : patch) } : m
+        ),
+      })),
+    [update]
+  );
+
+  const ask = useCallback(
+    async (text: string, sessionId: string, replyId: string) => {
+      const abort = new AbortController();
+      controller.current = abort;
+      setIsSending(true);
+      let received = false;
+      try {
+        const outcome = await streamChat(
+          { session_id: sessionId, message: text },
+          (piece) => {
+            received = true;
+            patchMessage(replyId, (m) => ({ content: m.content + piece }));
+          },
+          abort.signal
+        );
+        patchMessage(replyId, { status: outcome === "aborted" ? "stopped" : "done" });
+      } catch (error) {
+        if (error instanceof StreamNotSupportedError && !received) {
+          await fallback(text, sessionId, replyId, abort.signal);
+        } else {
+          markFailed(replyId, error);
+        }
+      } finally {
+        if (controller.current === abort) controller.current = null;
+        setIsSending(false);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [patchMessage]
+  );
+
+  async function fallback(text: string, sessionId: string, replyId: string, signal: AbortSignal) {
+    try {
+      const out = await aiService.chat({ session_id: sessionId, message: text }, signal);
+      patchMessage(replyId, { content: out.response, status: "done" });
+      if (out.session_id && out.session_id !== sessionId) update((prev) => ({ ...prev, sessionId: out.session_id }));
+    } catch (error) {
+      if (signal.aborted) patchMessage(replyId, { status: "stopped" });
+      else markFailed(replyId, error);
+    }
+  }
+
+  function markFailed(replyId: string, error: unknown) {
+    if (isAiUnavailable(error)) patchMessage(replyId, { status: "unavailable" });
+    else patchMessage(replyId, { status: "error", error: getErrorMessage(error) });
+  }
+
+  const send = useCallback(
+    (raw: string) => {
+      const text = raw.trim();
+      if (!text || text.length > MESSAGE_MAX_LENGTH || controller.current) return false;
+      const replyId = newId();
+      const sessionId = chat.sessionId || newSessionId();
+      update((prev) => ({
+        sessionId,
+        messages: [
+          ...prev.messages,
+          { id: newId(), role: "user", content: text, status: "done" },
+          { id: replyId, role: "assistant", content: "", status: "streaming" },
+        ],
+      }));
+      void ask(text, sessionId, replyId);
+      return true;
+    },
+    [ask, chat.sessionId, update]
+  );
+
+  /** Thử lại câu trả lời lỗi: sinh lại vào chính tin đó, dùng câu hỏi ngay trước nó. */
+  const retry = useCallback(
+    (replyId: string) => {
+      if (controller.current) return;
+      const index = chat.messages.findIndex((m) => m.id === replyId);
+      const question = chat.messages.slice(0, index).reverse().find((m) => m.role === "user");
+      if (index < 0 || !question) return;
+      patchMessage(replyId, { content: "", status: "streaming", error: undefined });
+      void ask(question.content, chat.sessionId, replyId);
+    },
+    [ask, chat.messages, chat.sessionId, patchMessage]
+  );
+
+  const stop = useCallback(() => controller.current?.abort(), []);
+
+  const reset = useCallback(() => {
+    controller.current?.abort();
+    update(() => ({ sessionId: newSessionId(), messages: [] }));
+  }, [update]);
+
+  return { messages: chat.messages, isSending, send, retry, stop, reset };
+}

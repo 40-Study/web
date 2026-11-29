@@ -1,0 +1,136 @@
+/**
+ * Hiển thị câu trả lời AI dạng markdown tối giản và AN TOÀN: chỉ dựng React node từ chữ (không bao giờ
+ * dangerouslySetInnerHTML), nên HTML/script trong câu trả lời hiện ra như chữ thường. Hỗ trợ đủ cho câu trả lời
+ * học tập: khối code ``` (có tên ngôn ngữ), `code` inline, **đậm**, tiêu đề #, danh sách - / 1., đoạn văn.
+ * package.json không có thư viện markdown và lane này không được thêm dependency.
+ */
+import { Fragment, type ReactNode } from "react";
+
+type Block =
+  | { kind: "code"; lang: string; text: string }
+  | { kind: "heading"; text: string }
+  | { kind: "list"; ordered: boolean; items: string[] }
+  | { kind: "paragraph"; text: string };
+
+const FENCE = /^```\s*([\w+#.-]*)\s*$/;
+const BULLET = /^\s*[-*]\s+(.*)$/;
+const ORDERED = /^\s*\d+[.)]\s+(.*)$/;
+
+export function parseBlocks(source: string): Block[] {
+  const lines = source.replace(/\r\n/g, "\n").split("\n");
+  const blocks: Block[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const fence = FENCE.exec(line.trim());
+    if (fence) {
+      const body: string[] = [];
+      i += 1;
+      // Khối code chưa đóng (đang stream dở) vẫn hiện như code tới hết chữ hiện có.
+      while (i < lines.length && !FENCE.test(lines[i].trim())) body.push(lines[i++]);
+      i += 1;
+      blocks.push({ kind: "code", lang: fence[1], text: body.join("\n") });
+      continue;
+    }
+    if (!line.trim()) {
+      i += 1;
+      continue;
+    }
+    const heading = /^#{1,6}\s+(.*)$/.exec(line);
+    if (heading) {
+      blocks.push({ kind: "heading", text: heading[1] });
+      i += 1;
+      continue;
+    }
+    const ordered = ORDERED.test(line);
+    if (ordered || BULLET.test(line)) {
+      const pattern = ordered ? ORDERED : BULLET;
+      const items: string[] = [];
+      while (i < lines.length && pattern.test(lines[i])) items.push(pattern.exec(lines[i++])![1]);
+      blocks.push({ kind: "list", ordered, items });
+      continue;
+    }
+    const para: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !FENCE.test(lines[i].trim()) &&
+      !BULLET.test(lines[i]) &&
+      !ORDERED.test(lines[i]) &&
+      !/^#{1,6}\s/.test(lines[i])
+    )
+      para.push(lines[i++]);
+    blocks.push({ kind: "paragraph", text: para.join("\n") });
+  }
+  return blocks;
+}
+
+/** `code` và **đậm** trong một dòng; phần còn lại là chữ thuần (React tự escape). */
+export function renderInline(text: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const pattern = /(`[^`\n]+`|\*\*[^*\n]+\*\*)/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  let n = 0;
+  while ((match = pattern.exec(text))) {
+    if (match.index > last) nodes.push(text.slice(last, match.index));
+    const token = match[0];
+    nodes.push(
+      token.startsWith("`") ? (
+        <code key={n++} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em] dark:bg-gray-800">
+          {token.slice(1, -1)}
+        </code>
+      ) : (
+        <strong key={n++}>{token.slice(2, -2)}</strong>
+      )
+    );
+    last = match.index + token.length;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+  return nodes;
+}
+
+export function AiMarkdown({ text }: { text: string }) {
+  return (
+    <div className="space-y-2 break-words text-sm leading-relaxed">
+      {parseBlocks(text).map((block, i) => {
+        if (block.kind === "code")
+          return (
+            <pre
+              key={i}
+              data-lang={block.lang || undefined}
+              className="overflow-x-auto rounded-lg bg-gray-900 p-3 font-mono text-xs leading-5 text-gray-100 dark:bg-black/60"
+            >
+              <code>{block.text}</code>
+            </pre>
+          );
+        if (block.kind === "heading")
+          return (
+            <p key={i} className="font-semibold">
+              {renderInline(block.text)}
+            </p>
+          );
+        if (block.kind === "list") {
+          const List = block.ordered ? "ol" : "ul";
+          return (
+            <List key={i} className={block.ordered ? "list-decimal space-y-1 pl-5" : "list-disc space-y-1 pl-5"}>
+              {block.items.map((item, j) => (
+                <li key={j}>{renderInline(item)}</li>
+              ))}
+            </List>
+          );
+        }
+        return (
+          <p key={i} className="whitespace-pre-wrap">
+            {block.text.split("\n").map((line, j) => (
+              <Fragment key={j}>
+                {j > 0 && "\n"}
+                {renderInline(line)}
+              </Fragment>
+            ))}
+          </p>
+        );
+      })}
+    </div>
+  );
+}

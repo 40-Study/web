@@ -6,6 +6,7 @@ import { useQuiz } from "@/hooks/queries/use-quiz";
 import { validateQuizSettings } from "@/lib/quiz-settings";
 import { validateTimeLimit } from "@/lib/quiz-time-limit";
 import { QuizQuestionsEditor } from "./quiz-questions-editor";
+import { AiQuizGenerator } from "@/components/ai/ai-quiz-generator";
 import type { UpdateQuizDTO } from "@/services/quiz.service";
 
 /**
@@ -142,6 +143,8 @@ export function QuizSettingsEditor({ quizId, onChange }: QuizSettingsEditorProps
     </div>
     {/* Câu hỏi và đáp án của quiz đã tạo: mỗi câu có nút lưu riêng (PUT /quizzes/:id/questions/:id). */}
     <QuizQuestionsEditor quizId={quizId} onUnsavedChange={handleUnsavedChange} />
+    {/* G32 (lane C): AI sinh câu nháp, giảng viên chọn câu thêm vào quiz qua POST /quizzes/:id/questions. */}
+    <AiQuizGenerator quizId={quizId} />
     </div>
   );
 }

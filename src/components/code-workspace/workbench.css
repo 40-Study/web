@@ -41,6 +41,33 @@
 .monaco-filebar button:hover {
   background: #e2e8f0;
 }
+/* G11: chọn theme + gợi ý phím tắt trên thanh tên file. */
+.monaco-filebar select {
+  height: 26px;
+  border: 1px solid #d5dde7;
+  border-radius: 5px;
+  background: white;
+  color: #334155;
+  font-size: 11px;
+  padding: 0 4px;
+}
+.monaco-shortcut-hint {
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .monaco-shortcut-hint {
+    display: none;
+  }
+}
+.monaco-workbench[data-dark="true"] .monaco-filebar select {
+  background: #1e232b;
+  border-color: #354052;
+  color: #dde5ef;
+}
 .monaco-workbench[data-dark="true"] {
   background: #1e1e1e;
   border-color: #354052;
@@ -388,6 +415,80 @@
 }
 .lesson-code-workbench .code-problem-body {
   max-height: 760px;
+}
+/*
+ * G11: bố cục chia màn hình của bài code trong bài học (data-layout trên .code-contest-columns).
+ * problem-code (mặc định): đề | code như cũ. stacked: đề trên, code dưới.
+ * code-output: trong khung làm bài, editor bên trái, nút chạy/nộp + kết quả bên phải; đề xuống dưới (không ẩn).
+ * Màn ≤ 900px vẫn xếp một cột như cũ (khối @media cuối file).
+ */
+.lesson-code-workbench .code-contest-columns[data-layout="stacked"],
+.lesson-code-workbench .code-contest-columns[data-layout="code-output"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lesson-code-workbench .code-contest-columns[data-layout="code-output"] .code-problem-panel {
+  order: 2;
+}
+@media (min-width: 901px) {
+  .code-contest-columns[data-layout="code-output"] .code-editor-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .code-contest-columns[data-layout="code-output"] .code-editor-toolbar {
+    grid-column: 1 / -1;
+  }
+  .code-contest-columns[data-layout="code-output"] .code-editor-panel > .monaco-workbench {
+    grid-column: 1;
+    grid-row: 2 / span 3;
+    border-right: 1px solid #e7ecf2;
+  }
+  .code-contest-columns[data-layout="code-output"] .code-editor-actions,
+  .code-contest-columns[data-layout="code-output"] .code-panel-tabs,
+  .code-contest-columns[data-layout="code-output"] .code-panel-body {
+    grid-column: 2;
+  }
+  .code-contest-columns[data-layout="code-output"] .code-editor-actions {
+    border-top: 0;
+    flex-wrap: wrap;
+  }
+}
+.code-layout-toggle {
+  display: inline-flex;
+  border: 1px solid #d5dde7;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.code-layout-toggle button {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: #64748b;
+  background: white;
+}
+.code-layout-toggle button + button {
+  border-left: 1px solid #d5dde7;
+}
+.code-layout-toggle button[aria-pressed="true"] {
+  background: #effaf4;
+  color: #087a50;
+  font-weight: 600;
+}
+:is(.dark) .code-layout-toggle,
+:is(.dark) .code-layout-toggle button + button {
+  border-color: #354052;
+}
+:is(.dark) .code-layout-toggle button {
+  background: #1e232b;
+  color: #a7b3c6;
+}
+:is(.dark) .code-layout-toggle button[aria-pressed="true"] {
+  background: #12392b;
+  color: #6ee7b7;
+}
+@media (max-width: 900px) {
+  .code-layout-toggle {
+    display: none;
+  }
 }
 .judge-result {
   font-size: 12px;
