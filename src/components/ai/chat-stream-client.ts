@@ -3,15 +3,23 @@
  * Xác thực bằng cookie httpOnly (như axios `withCredentials`), nên chỉ cần `credentials: "include"`; 401 thì làm
  * mới phiên một lần qua cùng `refreshSession()` của api-client rồi gọi lại.
  *
- * Luồng SSE không trả `session_id` (contract C2), nên phía web tự cấp id (≤100 ký tự, backend chấp nhận chuỗi bất kỳ)
- * và gửi lại ở mọi lượt sau để AI nhớ ngữ cảnh.
+ * Phiên đầu web tự cấp `session_id` (≤100 ký tự, backend chấp nhận chuỗi bất kỳ) và gửi lại ở mọi lượt sau để AI nhớ
+ * ngữ cảnh. Backend trả lại id thật qua header `X-AI-Session-Id` hoặc event cuối (contract C2 cập nhật 29/11); có thì
+ * nơi gọi lưu id đó.
  */
 import { refreshSession } from "@/lib/api-client";
 import { ApiError, AuthError, NetworkError, RateLimitError } from "@/lib/errors";
 import { AiUnavailableError, type AiChatRequest } from "@/services/ai.service";
 import { SseParser } from "./sse-parser";
 
-export type StreamOutcome = "completed" | "aborted";
+/**
+ * `sessionId`: id backend đã dùng, đọc từ header `X-AI-Session-Id` hoặc event cuối (contract C2 cập nhật 29/11,
+ * cái nào có; event cuối thắng vì tới sau). Không có thì nơi gọi giữ id mình đã gửi.
+ */
+export interface StreamResult {
+  outcome: "completed" | "aborted";
+  sessionId?: string;
+}
 
 /** Lỗi trước khi có chunk nào: nơi gọi có thể chuyển sang POST /ai/chat thay vì báo lỗi ngay. */
 export class StreamNotSupportedError extends Error {
@@ -66,7 +74,7 @@ export async function streamChat(
   input: AiChatRequest,
   onChunk: (text: string) => void,
   signal: AbortSignal
-): Promise<StreamOutcome> {
+): Promise<StreamResult> {
   const send = async (): Promise<Response | null> => {
     try {
       return await post(input, signal);
@@ -84,18 +92,20 @@ export async function streamChat(
     }
     res = await send();
   }
-  if (!res) return "aborted";
+  if (!res) return { outcome: "aborted" };
   if (!res.ok) throw await failure(res);
   if (!res.body || !(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
     // Proxy/backend trả JSON thay vì SSE: không đọc được luồng, để nơi gọi dùng POST thường.
     throw new StreamNotSupportedError();
   }
 
+  let sessionId = res.headers.get("x-ai-session-id")?.trim() || undefined;
   const reader = res.body.getReader();
   const parser = new SseParser();
   const handle = (events: ReturnType<SseParser["push"]>): boolean => {
     for (const event of events) {
       if (event.kind === "error") throw new AiUnavailableError();
+      if (event.sessionId) sessionId = event.sessionId;
       if (event.chunk) onChunk(event.chunk);
       if (event.isFinal) return true;
     }
@@ -106,15 +116,15 @@ export async function streamChat(
       const { done, value } = await reader.read();
       if (done) {
         handle(parser.end());
-        return "completed";
+        return { outcome: "completed", sessionId };
       }
       if (handle(parser.push(value))) {
         await reader.cancel().catch(() => undefined);
-        return "completed";
+        return { outcome: "completed", sessionId };
       }
     }
   } catch (error) {
-    if (signal.aborted) return "aborted";
+    if (signal.aborted) return { outcome: "aborted", sessionId };
     if (error instanceof AiUnavailableError) throw error;
     throw new NetworkError();
   }

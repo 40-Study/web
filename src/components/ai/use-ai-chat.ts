@@ -63,7 +63,7 @@ export function useAiChat(userId: string) {
       setIsSending(true);
       let received = false;
       try {
-        const outcome = await streamChat(
+        const result = await streamChat(
           { session_id: sessionId, message: text },
           (piece) => {
             received = true;
@@ -71,7 +71,8 @@ export function useAiChat(userId: string) {
           },
           abort.signal
         );
-        patchMessage(replyId, { status: outcome === "aborted" ? "stopped" : "done" });
+        patchMessage(replyId, { status: result.outcome === "aborted" ? "stopped" : "done" });
+        adoptSessionId(sessionId, result.sessionId);
       } catch (error) {
         if (error instanceof StreamNotSupportedError && !received) {
           await fallback(text, sessionId, replyId, abort.signal);
@@ -91,11 +92,17 @@ export function useAiChat(userId: string) {
     try {
       const out = await aiService.chat({ session_id: sessionId, message: text }, signal);
       patchMessage(replyId, { content: out.response, status: "done" });
-      if (out.session_id && out.session_id !== sessionId) update((prev) => ({ ...prev, sessionId: out.session_id }));
+      adoptSessionId(sessionId, out.session_id);
     } catch (error) {
       if (signal.aborted) patchMessage(replyId, { status: "stopped" });
       else markFailed(replyId, error);
     }
+  }
+
+  /** Backend trả id khác id đã gửi thì lượt sau dùng id của backend; chỉ thay khi phiên chưa bị "mới" đè. */
+  function adoptSessionId(sent: string, returned: string | undefined) {
+    if (!returned || returned === sent) return;
+    update((prev) => (prev.sessionId === sent ? { ...prev, sessionId: returned } : prev));
   }
 
   function markFailed(replyId: string, error: unknown) {

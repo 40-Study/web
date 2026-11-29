@@ -816,7 +816,7 @@ export default function CourseLessonPage() {
         <div className="flex-1 min-w-0 overflow-y-auto p-3 sm:p-5 pb-40 lg:pb-5 space-y-4">
           {lessonKind === "exercise" && primaryContent?.exercise_id ? (
             <LessonCodeWorkspace key={primaryContent.exercise_id} lessonId={lessonId} exerciseId={primaryContent.exercise_id}
-              courseId={course.id} courseSlug={courseSlug} completed={currentLesson.completed} onProgress={handleLessonProgress} />
+              courseId={course.id} courseSlug={courseSlug} completed={currentLesson.completed} onProgress={handleLessonProgress} contentId={primaryContent.id} />
           ) : <NonVideoLessonContent
             kind={lessonKind}
             lessonId={lessonId}

@@ -50,7 +50,7 @@ describe("AiChatPanel", () => {
     stream.mockImplementation(async (_input: unknown, onChunk: (s: string) => void) => {
       onChunk("Vòng lặp ");
       onChunk("`for`");
-      return "completed";
+      return { outcome: "completed" };
     });
     renderPanel();
     sendText("for là gì?");
@@ -74,11 +74,25 @@ describe("AiChatPanel", () => {
 
     stream.mockImplementationOnce(async (_i: unknown, onChunk: (s: string) => void) => {
       onChunk("Chào bạn");
-      return "completed";
+      return { outcome: "completed" };
     });
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
     await screen.findByText("Chào bạn");
     expect(stream.mock.calls[1][0]).toEqual(stream.mock.calls[0][0]);
+  });
+
+  it("backend trả session_id khác (header/event cuối) -> lưu và gửi lại ở lượt sau", async () => {
+    stream.mockImplementation(async (_i: unknown, onChunk: (s: string) => void) => {
+      onChunk("ok");
+      return { outcome: "completed", sessionId: "srv-7" };
+    });
+    renderPanel();
+    sendText("một");
+    await screen.findByText("ok");
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(chatStorageKey("u1"))!).sessionId).toBe("srv-7"));
+    sendText("hai");
+    await waitFor(() => expect(stream).toHaveBeenCalledTimes(2));
+    expect(stream.mock.calls[1][0]).toEqual({ session_id: "srv-7", message: "hai" });
   });
 
   it("stream không hỗ trợ -> rơi về POST /ai/chat", async () => {
@@ -95,7 +109,7 @@ describe("AiChatPanel", () => {
       (_i: unknown, onChunk: (s: string) => void, signal: AbortSignal) =>
         new Promise((resolve) => {
           onChunk("Đang viết");
-          signal.addEventListener("abort", () => resolve("aborted"));
+          signal.addEventListener("abort", () => resolve({ outcome: "aborted" }));
         })
     );
     renderPanel();

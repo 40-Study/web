@@ -7,14 +7,16 @@
  * tự tiếng Việt bị cắt đôi giữa hai chunk không thành ký tự lỗi.
  */
 
+/** `sessionId`: contract C2 (cập nhật 29/11) — event cuối mang `session_id` backend đã dùng. */
 export type ChatStreamEvent =
-  | { kind: "chunk"; chunk: string; isFinal: boolean }
+  | { kind: "chunk"; chunk: string; isFinal: boolean; sessionId?: string }
   | { kind: "error"; error: string };
 
 interface RawEvent {
   chunk?: unknown;
   is_final?: unknown;
   error?: unknown;
+  session_id?: unknown;
 }
 
 function toEvent(data: string): ChatStreamEvent | null {
@@ -31,6 +33,7 @@ function toEvent(data: string): ChatStreamEvent | null {
     kind: "chunk",
     chunk: typeof raw.chunk === "string" ? raw.chunk : "",
     isFinal: raw.is_final === true,
+    ...(typeof raw.session_id === "string" && raw.session_id ? { sessionId: raw.session_id } : {}),
   };
 }
 

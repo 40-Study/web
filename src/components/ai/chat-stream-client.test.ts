@@ -37,7 +37,7 @@ describe("streamChat", () => {
     );
     const chunks: string[] = [];
     const out = await streamChat({ session_id: "s1", message: "hi" }, (c) => chunks.push(c), new AbortController().signal);
-    expect(out).toBe("completed");
+    expect(out).toEqual({ outcome: "completed", sessionId: undefined });
     expect(chunks.join("")).toBe("Xin chào");
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/ai/chat/stream");
@@ -88,6 +88,18 @@ describe("streamChat", () => {
     );
     const pending = streamChat({ message: "hi" }, () => {}, abort.signal);
     abort.abort();
-    await expect(pending).resolves.toBe("aborted");
+    await expect(pending).resolves.toEqual({ outcome: "aborted" });
+  });
+
+  it("session_id: đọc header X-AI-Session-Id; event cuối có session_id thì thắng", async () => {
+    const withHeader = (parts: string[]) => {
+      const r = sse(parts);
+      r.headers.set("X-AI-Session-Id", "hdr-1");
+      return r;
+    };
+    fetchMock.mockResolvedValueOnce(withHeader(['data: {"chunk":"a","is_final":true}\n\n']));
+    expect((await streamChat({ message: "hi" }, () => {}, new AbortController().signal)).sessionId).toBe("hdr-1");
+    fetchMock.mockResolvedValueOnce(withHeader(['data: {"chunk":"a","is_final":false}\n\ndata: {"chunk":"","is_final":true,"session_id":"evt-2"}\n\n']));
+    expect((await streamChat({ message: "hi" }, () => {}, new AbortController().signal)).sessionId).toBe("evt-2");
   });
 });
