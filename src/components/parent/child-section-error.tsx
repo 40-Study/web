@@ -21,15 +21,19 @@ export function ChildSectionError({
 }) {
   if (compact) {
     return (
-      <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-red-700">
+      <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-red-700 dark:text-red-300">
         <span>Không tải được {label}.</span>
-        <RetryButton asLink onRetry={onRetry} className="font-medium underline underline-offset-2 hover:text-red-800 disabled:opacity-60" />
+        <RetryButton
+          asLink
+          onRetry={onRetry}
+          className="font-medium underline underline-offset-2 hover:text-red-800 disabled:opacity-60 dark:hover:text-red-200"
+        />
       </div>
     );
   }
   return (
     <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
-      <p className="text-sm text-red-700">Không tải được {label}. Vui lòng thử lại.</p>
+      <p className="text-sm text-red-700 dark:text-red-300">Không tải được {label}. Vui lòng thử lại.</p>
       <RetryButton onRetry={onRetry} />
     </div>
   );

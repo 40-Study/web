@@ -300,7 +300,7 @@ export function AccountSettings({
           <DialogHeader><DialogTitle className="text-red-600">Xoá tài khoản</DialogTitle></DialogHeader>
           <p className="text-gray-600 text-sm">{ACCOUNT_DELETE_COMMON_WARNING}</p>
           {hasTeacherRole(myRolesData?.roles ?? roles ?? []) && (
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{ACCOUNT_DELETE_TEACHER_WARNING}</p>
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">{ACCOUNT_DELETE_TEACHER_WARNING}</p>
           )}
           <form onSubmit={deleteForm.handleSubmit(handleDeleteSubmit)} className="space-y-4 mt-2">
             <Input label="Mật khẩu xác nhận" type="password" autoComplete="current-password" placeholder="Nhập mật khẩu để xác nhận" {...deleteForm.register("password")} error={deleteForm.formState.errors.password?.message} />
