@@ -6,6 +6,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "sonner";
 import { orderService, type CreateOrderDTO, type PaymentIntentDTO } from "@/services/order.service";
 import { ApiError } from "@/lib/errors";
+import { formatVnDate, formatVnDateTime } from "@/lib/vn-datetime";
 
 /** HTTP 402 = khoá học trong đơn cần thanh toán trước khi enroll (backend trả message tiếng Việt). */
 function orderErrorMessage(error: unknown, fallback: string): string {
@@ -55,9 +56,11 @@ export function rebuyRetryMessage(error: unknown, now: Date = new Date()): strin
   if (typeof raw !== "string") return null;
   const at = new Date(raw);
   if (Number.isNaN(at.getTime())) return null;
-  const time = at.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
-  const sameDay = at.toDateString() === now.toDateString();
-  const when = sameDay ? time : `${time} ngày ${at.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })}`;
+  // Giờ và "cùng ngày" đều theo giờ Việt Nam (formatter chung), không theo múi giờ máy người dùng.
+  // formatVnDateTime trả "dd/MM/yyyy HH:mm".
+  const [day, time] = formatVnDateTime(at).split(" ");
+  const sameDay = day === formatVnDate(now);
+  const when = sameDay ? time : `${time} ngày ${day.slice(0, 5)}`;
   return `Đơn trước của bạn đã huỷ. Có thể mua lại sau ${when}.`;
 }
 

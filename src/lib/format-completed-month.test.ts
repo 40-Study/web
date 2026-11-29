@@ -14,6 +14,20 @@ describe("formatCompletedMonth (S5-08)", () => {
     expect(formatCompletedMonth(new Date("không phải ngày"))).toBe("");
   });
 
+  // Review 29/11 #8: getMonth() theo múi giờ trình duyệt. Đổi TZ của tiến trình sang UTC để mốc 01:00 giờ VN ngày 1/11
+  // (= 18:00 UTC 31/10) phân biệt được cách đọc theo giờ máy và theo giờ VN, chạy ở máy nào cũng như nhau.
+  it("tháng theo giờ Việt Nam, không theo múi giờ máy", () => {
+    const savedTz = process.env.TZ;
+    process.env.TZ = "UTC";
+    try {
+      expect(formatCompletedMonth("2026-10-31T18:00:00Z")).toBe("Hoàn thành tháng 11/2026");
+      expect(formatCompletedMonth("2026-12-31T17:30:00Z")).toBe("Hoàn thành tháng 1/2027");
+    } finally {
+      if (savedTz === undefined) delete process.env.TZ;
+      else process.env.TZ = savedTz;
+    }
+  });
+
   it("thiếu hoặc không hợp lệ -> chuỗi rỗng", () => {
     expect(formatCompletedMonth(undefined)).toBe("");
     expect(formatCompletedMonth("không phải ngày")).toBe("");
