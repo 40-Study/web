@@ -8,6 +8,10 @@ import {
   CertificatePrintButton,
   CertificateView,
 } from "@/components/certificate/certificate-view";
+import {
+  CertificateQrCode,
+  DownloadCertificateQrButton,
+} from "@/components/certificate/certificate-qr-code";
 import { useCertificate } from "@/hooks/queries/use-certificates";
 import { SITE_URL } from "@/lib/seo";
 
@@ -76,6 +80,7 @@ export default function CertificateDetailPage() {
           >
             {copied ? "Đã sao chép" : "Copy link xác minh"}
           </button>
+          <DownloadCertificateQrButton value={verifyUrl} certificateNumber={certificate.certificate_number} />
           <CertificatePrintButton />
         </div>
       </div>
@@ -86,6 +91,7 @@ export default function CertificateDetailPage() {
         certificateNumber={certificate.certificate_number}
         issuedAt={certificate.issued_at}
         verifyUrl={verifyUrl}
+        qrCode={<CertificateQrCode value={verifyUrl} className="shrink-0" />}
       />
 
       {/* certificate_url hiện luôn null (backend chưa có worker sinh PDF);

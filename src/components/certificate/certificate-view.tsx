@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { formatVnDate } from "@/lib/vn-datetime";
 
@@ -24,6 +25,7 @@ export function CertificateView({
   certificateNumber,
   issuedAt,
   verifyUrl,
+  qrCode,
   className,
 }: {
   userName: string;
@@ -31,6 +33,7 @@ export function CertificateView({
   certificateNumber: string;
   issuedAt?: string;
   verifyUrl?: string;
+  qrCode?: ReactNode;
   className?: string;
 }) {
   return (
@@ -64,16 +67,20 @@ export function CertificateView({
         </p>
       )}
 
-      <div className="mt-8 border-t border-gray-200 pt-4 text-xs text-gray-500">
-        <p>
-          Mã chứng chỉ:{" "}
-          <span className="font-mono font-medium text-gray-700">
-            {certificateNumber}
-          </span>
-        </p>
-        {verifyUrl && (
-          <p className="mt-1 break-all">Xác minh tại: {verifyUrl}</p>
-        )}
+      <div className="mt-8 flex items-center justify-center gap-4 border-t border-gray-200 pt-4 text-xs text-gray-500">
+        {/* G24: mã QR xác minh in cùng tấm chứng chỉ (truyền từ trang; trang công khai không cần). */}
+        {qrCode}
+        <div className={qrCode ? "min-w-0 text-left" : undefined}>
+          <p>
+            Mã chứng chỉ:{" "}
+            <span className="font-mono font-medium text-gray-700">
+              {certificateNumber}
+            </span>
+          </p>
+          {verifyUrl && (
+            <p className="mt-1 break-all">Xác minh tại: {verifyUrl}</p>
+          )}
+        </div>
       </div>
     </div>
   );

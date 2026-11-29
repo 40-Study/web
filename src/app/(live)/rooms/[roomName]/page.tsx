@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { BackToClassesLink } from './back-to-classes-link';
 import RoomClient from './RoomClient';
 import { joinLivestream } from './join-livestream';
@@ -44,6 +45,14 @@ export default async function RoomPage({
         <div>
           <p className="text-lg font-medium">{heading}</p>
           <p className="mt-2 text-sm text-gray-400">{detail}</p>
+          {/* C3: buổi đã kết thúc vẫn xem lại được bản ghi; người ngoài lớp / bị mời ra thì backend chặn nên không gợi ý. */}
+          {!isNotMember && !isKicked && (
+            <p className="mt-4 text-sm">
+              <Link href={`/rooms/${encodeURIComponent(roomName)}/recordings`} className="text-primary-300 underline hover:text-primary-200">
+                Xem bản ghi của buổi học
+              </Link>
+            </p>
+          )}
           <BackToClassesLink />
         </div>
       </div>

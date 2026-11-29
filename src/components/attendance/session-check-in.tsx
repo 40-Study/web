@@ -8,12 +8,9 @@ import { cn } from "@/lib/utils";
  *
  * Backend (schedule_service.go StudentCheckIn/StudentCheckOut):
  * - check-in là upsert: chưa có bản ghi thì tạo mới với status = "present";
- *   đã có thì chỉ cập nhật check_in_time.
+ *   đã có thì chỉ cập nhật check_in_time. Chỉ mở trong NGÀY của buổi (giờ VN), buổi chưa huỷ/kết thúc (khác: 409).
  * - check-out BÁO LỖI nếu chưa từng check-in ("no check-in found").
  *   => nút check-out chỉ hiện sau khi đã check-in.
- *
- * Chưa có policy giới hạn thời gian/vị trí phía backend — xem câu hỏi mở
- * trong plan phase 03.
  */
 export function SessionCheckIn({
   sessionId,
@@ -32,7 +29,7 @@ export function SessionCheckIn({
 
   if (checkedOutAt) {
     return (
-      <p className={cn("text-sm text-gray-500", className)}>
+      <p className={cn("text-sm text-gray-500 dark:text-gray-400", className)}>
         Đã điểm danh xong buổi này.
       </p>
     );
@@ -54,7 +51,7 @@ export function SessionCheckIn({
           type="button"
           disabled={busy}
           onClick={() => checkOut.mutate()}
-          className="rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          className="rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
         >
           {checkOut.isPending ? "Đang check-out…" : "Check-out"}
         </button>

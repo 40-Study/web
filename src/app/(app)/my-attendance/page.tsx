@@ -8,6 +8,8 @@ import {
 import { AttendanceWhen } from "@/components/attendance/attendance-when";
 import { AttendanceStatusBadge } from "@/components/attendance/attendance-status-badge";
 import { MyAttendanceCardList } from "@/components/attendance/my-attendance-card-list";
+import { TodayCheckInPanel } from "@/components/attendance/today-check-in-panel";
+import type { SessionAttendance } from "@/services/session.service";
 import { QueryState } from "@/components/common/query-state";
 import { RetryButton } from "@/components/common/retry-button";
 import { useAllMyAttendances, useMyAttendances } from "@/hooks/queries/use-sessions";
@@ -17,6 +19,11 @@ import { staleQueries } from "@/components/common/stale-queries";
 
 /** Backend ép page_size tối đa 50 (schedule_service.go GetMyAttendances) */
 const PAGE_SIZE = 20;
+
+/** `early_leave_minutes` có trong dto.SessionAttendanceResponseDTO nhưng type chung SessionAttendance chưa khai báo. */
+function earlyLeaveMinutes(a: SessionAttendance): number {
+  return (a as SessionAttendance & { early_leave_minutes?: number }).early_leave_minutes ?? 0;
+}
 
 export default function MyAttendancePage() {
   const [page, setPage] = useState(1);
@@ -62,6 +69,9 @@ export default function MyAttendancePage() {
       </header>
 
       {stale.isStale && <StaleDataNotice resourceLabel="lịch sử điểm danh" onRetry={stale.retry} />}
+
+      {/* G26: nút tự check-in/check-out cho buổi học hôm nay (đọc trạng thái vào/ra từ toàn bộ lịch sử). */}
+      <TodayCheckInPanel attendances={allAttendances} />
 
       {isLoading ? (
         <div className="rounded-lg border border-gray-200 p-8 text-center text-sm text-gray-500">
@@ -119,6 +129,7 @@ export default function MyAttendancePage() {
                   <th className="whitespace-nowrap px-4 py-3 font-medium">Thời gian</th>
                   <th className="whitespace-nowrap px-4 py-3 font-medium">Trạng thái</th>
                   <th className="whitespace-nowrap px-4 py-3 font-medium">Trễ</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-medium">Về sớm</th>
                   <th className="whitespace-nowrap px-4 py-3 font-medium">Ghi chú</th>
                 </tr>
               </thead>
@@ -137,6 +148,9 @@ export default function MyAttendancePage() {
                     </td>
                     <td className="px-4 py-3 text-gray-600">
                       {a.late_minutes ? `${a.late_minutes}′` : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-gray-600">
+                      {earlyLeaveMinutes(a) ? `${earlyLeaveMinutes(a)}′` : "—"}
                     </td>
                     <td className="px-4 py-3 text-gray-600">{a.note || "—"}</td>
                   </tr>

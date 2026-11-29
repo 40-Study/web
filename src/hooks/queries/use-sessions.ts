@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-messages";
 import { describeScheduleError } from "@/lib/class-schedule-errors";
+import { describeCheckInError } from "@/components/attendance/check-in-errors";
 import { ApiError } from "@/lib/errors";
 import { scheduleOverlapSummary, scheduleWarningsFrom } from "@/lib/schedule-overlap-warnings";
 import { classScheduleKeys } from "@/hooks/queries/use-class-schedule";
@@ -247,7 +248,7 @@ export function useCheckIn(sessionId: string) {
       queryClient.invalidateQueries({ queryKey: sessionKeys.myAttendances() });
       toast.success("Đã check-in thành công");
     },
-    onError: (err) => toast.error("Không thể check-in", { description: getErrorMessage(err) }),
+    onError: (err) => toast.error("Không thể check-in", { description: describeCheckInError(err, "check-in") }),
   });
 }
 
@@ -260,7 +261,7 @@ export function useCheckOut(sessionId: string) {
       queryClient.invalidateQueries({ queryKey: sessionKeys.myAttendances() });
       toast.success("Đã check-out thành công");
     },
-    onError: (err) => toast.error("Không thể check-out", { description: getErrorMessage(err) }),
+    onError: (err) => toast.error("Không thể check-out", { description: describeCheckInError(err, "check-out") }),
   });
 }
 

@@ -7,23 +7,33 @@ import { cn } from "@/lib/utils";
 
 interface StreakFreezeProps {
   streakFreezes: number;
+  /** Số ô hiển thị tối thiểu. Backend (C3) không giới hạn số thẻ nên đây chỉ là hiển thị, không chặn mua. */
   maxFreezes?: number;
+  /** Giá một thẻ (xu), lấy từ `freeze_price_coins` của GET /gamification/streak/me. */
+  priceCoins?: number;
+  buying?: boolean;
+  /** Lỗi mua gần nhất (vd. thiếu xu) hiển thị ngay dưới nút. */
+  error?: string | null;
   onUseFreeze?: () => void;
   onBuyFreeze?: () => void;
   className?: string;
 }
 
 /**
- * Streak freeze display component
- * Shows available freezes and options to use/buy more
+ * Thẻ đóng băng chuỗi. Backend tự tiêu 1 thẻ khi lỡ đúng 1 ngày (contract C3), nên màn học viên không truyền
+ * `onUseFreeze`; nút "Dùng thẻ" chỉ còn cho nơi nào có luồng dùng tay.
  */
 export function StreakFreeze({
   streakFreezes,
   maxFreezes = 3,
+  priceCoins,
+  buying = false,
+  error,
   onUseFreeze,
   onBuyFreeze,
   className,
 }: StreakFreezeProps) {
+  const slots = Math.max(maxFreezes, streakFreezes);
   return (
     <Card className={cn("p-4", className)}>
       <div className="flex items-center justify-between mb-3">
@@ -33,14 +43,14 @@ export function StreakFreeze({
             Thẻ bảo vệ chuỗi
           </h3>
         </div>
-        <span className="text-sm text-muted-foreground">
-          {streakFreezes}/{maxFreezes}
+        <span className="text-sm text-muted-foreground" data-testid="freeze-count">
+          {streakFreezes} thẻ
         </span>
       </div>
 
       {/* Freeze indicators */}
-      <div className="flex gap-2 mb-4">
-        {Array.from({ length: maxFreezes }).map((_, idx) => (
+      <div className="flex flex-wrap gap-2 mb-4">
+        {Array.from({ length: slots }).map((_, idx) => (
           <div
             key={idx}
             className={cn(
@@ -56,7 +66,7 @@ export function StreakFreeze({
       </div>
 
       <p className="text-sm text-muted-foreground mb-4">
-        Dùng thẻ bảo vệ để giữ chuỗi ngày học khi bạn bỏ lỡ một ngày.
+        Lỡ đúng một ngày học, hệ thống tự dùng một thẻ để giữ chuỗi ngày học của bạn.
       </p>
 
       <div className="flex gap-2">
@@ -76,13 +86,22 @@ export function StreakFreeze({
             variant="secondary"
             size="sm"
             onClick={onBuyFreeze}
-            disabled={streakFreezes >= maxFreezes}
+            disabled={buying}
             className="flex-1"
           >
-            Nhận thêm
+            {buying
+              ? "Đang mua…"
+              : priceCoins
+                ? `Mua thêm (${new Intl.NumberFormat("vi-VN").format(priceCoins)} xu)`
+                : "Mua thêm"}
           </Button>
         )}
       </div>
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      )}
     </Card>
   );
 }

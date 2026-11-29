@@ -52,11 +52,32 @@ export function useContestDetail(slug: string) {
   return sessionResolved ? query : { ...query, isLoading: true };
 }
 
-export function useContestLeaderboard(contestId: string | undefined, page: number, enabled: boolean) {
+/** Bảng xếp hạng trực tiếp (G25): tải lại mỗi 10 giây khi cuộc thi đang diễn ra. */
+export const CONTEST_LEADERBOARD_POLL_MS = 10_000;
+
+/**
+ * Khoảng poll BXH: chỉ khi có mốc kết thúc (`pollUntil`, theo đồng hồ máy khách) và chưa qua mốc. Nhịp cuối rút ngắn
+ * để lần tải cuối rơi đúng giờ kết thúc (BXH lúc chốt), sau đó dừng hẳn, không chờ trang chi tiết tải lại phase mới
+ * (phase có thể còn ACTIVE trong cache 30 giây). React Query tính lại khoảng này sau mỗi lần tải.
+ */
+export function contestLeaderboardPollInterval(pollUntil: number | null | undefined, now = Date.now()): number | false {
+  if (pollUntil == null || now >= pollUntil) return false;
+  return Math.max(Math.min(CONTEST_LEADERBOARD_POLL_MS, pollUntil - now), 1_000);
+}
+
+export function useContestLeaderboard(
+  contestId: string | undefined,
+  page: number,
+  enabled: boolean,
+  pollUntil?: number | null
+) {
   return useQuery({
     queryKey: contestKeys.leaderboard(contestId ?? "", page),
     queryFn: () => contestService.leaderboard(contestId as string, { page, limit: 20 }),
     enabled: !!contestId && enabled,
+    refetchInterval: () => contestLeaderboardPollInterval(pollUntil),
+    // Tab ẩn thì không poll (mặc định của React Query, ghi rõ vì đây là yêu cầu G25).
+    refetchIntervalInBackground: false,
   });
 }
 

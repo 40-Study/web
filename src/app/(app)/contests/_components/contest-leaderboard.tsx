@@ -39,7 +39,13 @@ export function ContestLeaderboard({ contestId, phase, endTime, serverTime, rece
   const revealAt = contestRevealAt(endTime);
   const revealRemaining = useServerCountdown(phase === "ENDED" ? revealAt : null, serverTime, undefined, receivedAt);
   const visibility = live ? { visible: true as const } : resolveLeaderboardVisibility(phase, revealAt, revealRemaining);
-  const query = useContestLeaderboard(contestId, page, visibility.visible);
+  // G25: BXH trực tiếp poll tới giờ kết thúc. Đổi giờ server sang đồng hồ máy khách bằng độ lệch lúc nhận chi tiết
+  // (receivedAt - server_time) để máy lệch giờ không poll quá hoặc dừng sớm.
+  const serverMs = Date.parse(serverTime);
+  const clockSkew = receivedAt !== undefined && Number.isFinite(serverMs) ? receivedAt - serverMs : 0;
+  const endMs = Date.parse(endTime);
+  const pollUntil = live && phase === "ACTIVE" && Number.isFinite(endMs) ? endMs + clockSkew : null;
+  const query = useContestLeaderboard(contestId, page, visibility.visible, pollUntil);
 
   if (!visibility.visible) {
     return (
