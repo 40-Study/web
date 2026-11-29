@@ -56,6 +56,12 @@ export interface BankTransferDialogProps {
   awaitServerAfterExpiry?: boolean;
   /** Nội dung màn "reconciling". */
   reconcilingDescription?: React.ReactNode;
+  /**
+   * Hệ thống có đang dò giao dịch không. Đơn khoá học poll ngay từ đầu (mặc định true); mua xu (Contract 7) chỉ
+   * kiểm tra sau khi bấm "Tôi đã chuyển khoản", nên trước đó không được hiện spinner "Đang chờ xác nhận" kẻo học
+   * viên tưởng hệ thống đang dò và chờ mà không bấm nút.
+   */
+  isAwaitingConfirmation?: boolean;
 }
 
 function CopyRow({ label, value }: { label: string; value: string }) {
@@ -130,6 +136,7 @@ export function BankTransferDialog({
   retryExpiredLabel = "Tạo lại",
   awaitServerAfterExpiry = false,
   reconcilingDescription,
+  isAwaitingConfirmation = true,
 }: BankTransferDialogProps) {
   const remainingMs = useCountdown(open ? expiresAt : null);
   const countdownOver = status === "pending" && remainingMs !== null && remainingMs <= 0;
@@ -267,11 +274,16 @@ export function BankTransferDialog({
               )
             )}
 
-            {bankConfigured && (
+            {bankConfigured && isAwaitingConfirmation && (
               <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed py-3 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Đang chờ xác nhận giao dịch...
               </div>
+            )}
+            {bankConfigured && !isAwaitingConfirmation && onCheckNow && (
+              <p className="rounded-lg border border-dashed py-3 text-center text-sm text-muted-foreground">
+                Chuyển khoản xong, bấm &quot;Tôi đã chuyển khoản&quot; để hệ thống kiểm tra giao dịch.
+              </p>
             )}
 
             <div className="flex gap-2">

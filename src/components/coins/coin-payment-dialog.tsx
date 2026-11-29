@@ -111,6 +111,7 @@ export function CoinPaymentDialog({ purchase, open, onOpenChange }: CoinPaymentD
       }
       onCheckNow={handleCheckNow}
       isCheckingNow={isFetching}
+      isAwaitingConfirmation={transferReported}
       status={dialogStatus}
       errorMessage={errorMessage}
       successTitle="Thanh toán thành công!"
