@@ -23,6 +23,8 @@ vi.mock("./tabs/VideoTab", () => ({
   },
 }));
 vi.mock("./tabs/WhiteboardTab", () => ({ default: () => null }));
+// Ghi hình (C3) dùng React Query; có test riêng ở recording-controls.test.tsx.
+vi.mock("./recording-controls", () => ({ RecordingControls: () => null }));
 vi.mock("./tabs/SandboxTab", () => ({ default: () => null }));
 vi.mock("./tabs/ChatTab", () => ({ default: () => null }));
 vi.mock("./tabs/ExercisePanel", () => ({ default: () => null }));

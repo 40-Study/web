@@ -15,6 +15,7 @@ import { resolveTimerRestartDuration } from './room-timer';
 import { useIsMobile } from '@/lib/meet/use-is-mobile';
 import { applyWhiteboardLock } from './whiteboard-lock';
 import { parseSessionSettings } from './session-settings';
+import { RecordingControls } from './recording-controls';
 import { livestreamService } from '@/services/livestream.service';
 import { useAuthStore } from '@/stores/auth.store';
 import { resolveRoleAwareHref } from '@/lib/routes';
@@ -58,7 +59,6 @@ export default function RoomClient({
   const [showSandbox, setShowSandbox] = useState(false);
   const [showWhiteboard, setShowWhiteboard] = useState(false);
   const [showExercises, setShowExercises] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
 
   // Z-index management for floating panels
   const [zIndexCounter, setZIndexCounter] = useState(200);
@@ -1135,35 +1135,8 @@ export default function RoomClient({
           {/* Divider */}
           <div style={{ width: '20px', height: '1px', background: 'rgba(255,255,255,0.1)', margin: '4px 0' }} />
 
-          {/* Record button */}
-          {isHost && (
-            <button
-              onClick={() => setIsRecording(!isRecording)}
-              title={isRecording ? 'Dừng ghi' : 'Ghi hình'}
-              className={`rc-sidebar-btn ${isRecording ? 'active' : ''}`}
-              style={{
-                background: isRecording ? 'rgba(255,60,60,0.2)' : 'transparent',
-                border: 'none',
-                borderRadius: '10px',
-                width: '34px',
-                height: '34px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                color: isRecording ? '#ff4040' : '#fff',
-                opacity: isRecording ? 1 : undefined,
-              }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill={isRecording ? '#ff4040' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10"/>
-                {isRecording
-                  ? <rect x="9" y="9" width="6" height="6" rx="1" fill="#fff" stroke="none"/>
-                  : <circle cx="12" cy="12" r="4" fill="currentColor"/>
-                }
-              </svg>
-            </button>
-          )}
+          {/* Ghi hình thật (contract C3): nút start/stop chỉ host thấy, danh sách bản ghi mọi người trong phòng xem được. */}
+          <RecordingControls sessionId={sessionId} isHost={isHost} />
 
         </div>
       </div>

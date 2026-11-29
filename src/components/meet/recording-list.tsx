@@ -1,0 +1,117 @@
+"use client";
+
+import { useState } from "react";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { RetryButton } from "@/components/common/retry-button";
+import { liveGameErrorMessage } from "@/lib/live-game-errors";
+import { formatVnDateTime } from "@/lib/vn-datetime";
+import { cn } from "@/lib/utils";
+import type { LivestreamRecording, RecordingStatus } from "@/services/livestream-recording.service";
+
+const STATUS_LABEL: Record<RecordingStatus, string> = {
+  active: "Đang ghi",
+  completed: "Đã lưu",
+  failed: "Lỗi",
+};
+
+const STATUS_CLASS: Record<RecordingStatus, string> = {
+  active: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300",
+  completed: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  failed: "bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300",
+};
+
+/** "1 giờ 05 phút" / "12 phút 30 giây"; null khi backend chưa có thời lượng. */
+export function formatRecordingDuration(seconds: number | null): string | null {
+  if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return null;
+  const total = Math.round(seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h} giờ ${String(m).padStart(2, "0")} phút`;
+  if (m > 0) return `${m} phút ${String(s).padStart(2, "0")} giây`;
+  return `${s} giây`;
+}
+
+/**
+ * Danh sách bản ghi xem lại của một phiên live (GET /livestream/:id/recordings). `playback_url` là presigned MinIO hạn
+ * 1 giờ: video báo lỗi tải (thường do URL hết hạn) thì tải lại danh sách để lấy URL mới thay vì để player chết.
+ */
+export function RecordingList({
+  query,
+  className,
+}: {
+  query: Pick<UseQueryResult<LivestreamRecording[]>, "data" | "isLoading" | "isError" | "error" | "refetch">;
+  className?: string;
+}) {
+  const [playingId, setPlayingId] = useState<string | null>(null);
+
+  if (query.isLoading) {
+    return <p className={cn("text-sm text-gray-500 dark:text-gray-400", className)}>Đang tải bản ghi…</p>;
+  }
+  if (query.isError && !query.data) {
+    return (
+      <p role="alert" className={cn("text-sm text-red-600 dark:text-red-400", className)}>
+        {liveGameErrorMessage(query.error, "Không tải được danh sách bản ghi.", "Không tìm thấy buổi học.")}{" "}
+        <RetryButton asLink onRetry={() => query.refetch()} className="font-medium underline disabled:opacity-60" />
+      </p>
+    );
+  }
+  const recordings = query.data ?? [];
+  if (recordings.length === 0) {
+    return <p className={cn("text-sm text-gray-500 dark:text-gray-400", className)}>Buổi học này chưa có bản ghi nào.</p>;
+  }
+
+  return (
+    <ul className={cn("space-y-3", className)} aria-label="Bản ghi buổi học">
+      {recordings.map((rec) => {
+        const duration = formatRecordingDuration(rec.duration_seconds);
+        const canPlay = rec.status === "completed" && !!rec.playback_url;
+        return (
+          <li
+            key={rec.id}
+            className="rounded-lg border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-white/5"
+            data-testid="recording-item"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{formatVnDateTime(rec.started_at)}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {duration ? `Thời lượng ${duration}` : rec.status === "active" ? "Đang ghi…" : "Chưa có thời lượng"}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_CLASS[rec.status])}>
+                  {STATUS_LABEL[rec.status] ?? rec.status}
+                </span>
+                {canPlay && (
+                  <button
+                    type="button"
+                    onClick={() => setPlayingId((id) => (id === rec.id ? null : rec.id))}
+                    className="rounded-md bg-primary-600 px-3 py-1 text-xs font-medium text-white hover:bg-primary-700"
+                  >
+                    {playingId === rec.id ? "Ẩn video" : "Xem lại"}
+                  </button>
+                )}
+              </div>
+            </div>
+            {rec.status === "completed" && !rec.playback_url && (
+              <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+                Chưa lấy được đường dẫn xem lại. <RetryButton asLink onRetry={() => query.refetch()} className="underline" />
+              </p>
+            )}
+            {canPlay && playingId === rec.id && (
+              <video
+                key={rec.playback_url}
+                src={rec.playback_url ?? undefined}
+                controls
+                preload="metadata"
+                className="mt-3 w-full rounded-md bg-black"
+                onError={() => void query.refetch()}
+              />
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

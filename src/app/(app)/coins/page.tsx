@@ -42,6 +42,8 @@ import Link from "next/link";
 import { QueryState } from "@/components/common/query-state";
 import type { CoinPurchase, CoinTransaction } from "@/services/coin.service";
 import { CoinPaymentDialog } from "@/components/coins/coin-payment-dialog";
+import { CoinRewardStore } from "@/components/coins/coin-reward-store";
+import { StreakPanel } from "@/components/gamification/streak-panel";
 import { coinBonusLabel } from "@/lib/coin-package-label";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
@@ -65,6 +67,7 @@ function TransactionRow({ tx }: { tx: CoinTransaction }) {
     SPEND_HINT: "Mua gợi ý",
     SPEND_STREAK_FREEZE: "Đóng băng chuỗi ngày",
     SPEND_GIFT: "Tặng xu",
+    SPEND_REWARD_REDEEM: "Đổi quà",
     RECEIVE_GIFT: "Nhận xu từ bạn bè",
     REFUND: "Hoàn xu",
     ADMIN_ADJUST: "Điều chỉnh",
@@ -318,7 +321,19 @@ export default function CoinsPage() {
             <History className="mr-2 h-3.5 w-3.5" />
             Biến động số dư
           </TabsTrigger>
+          <TabsTrigger value="rewards">
+            <Gift className="mr-2 h-3.5 w-3.5" />
+            Đổi quà
+          </TabsTrigger>
         </TabsList>
+        {/* G19 + G21: chuỗi ngày học / thẻ đóng băng và cửa hàng đổi xu lấy voucher (contract C3). */}
+        <TabsContent value="rewards" className="space-y-6">
+          <StreakPanel />
+          <section>
+            <h2 className="mb-3 text-base font-semibold">Đổi xu lấy voucher</h2>
+            <CoinRewardStore balance={wallet.data?.balance} enabled={tab === "rewards"} />
+          </section>
+        </TabsContent>
         <TabsContent value="packages">
           <QueryState
             showStaleNotice={false}
