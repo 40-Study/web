@@ -100,7 +100,13 @@ describe("useCreateOrder — lỗi 409", () => {
 
   it("S5-03: 409 kèm retry_after_at -> toast 'Có thể mua lại sau HH:mm'", async () => {
     const at = new Date(Date.now() + 20 * 60 * 1000);
-    const hhmm = at.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
+    // Giờ kỳ vọng theo giờ Việt Nam như code (không theo múi giờ máy: CI chạy UTC).
+    const hhmm = new Intl.DateTimeFormat("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(at);
     const err = new ApiError(409, "ERR_PAYMENT_VERIFYING", "đang được đối chiếu với ngân hàng", undefined, {
       retry_after_at: at.toISOString(),
     });
