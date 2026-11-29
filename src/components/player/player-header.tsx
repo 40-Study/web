@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Focus } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { useAuthStore } from "@/stores/auth.store";
 import { resolveRoleAwareHref } from "@/lib/routes";
@@ -11,10 +11,12 @@ interface PlayerHeaderProps {
   courseTitle?: string;
   courseSlug: string;
   exerciseCount?: number;
+  /** Bật chế độ tập trung (G28) — header bị ẩn khi đang tập trung nên chỉ cần nút BẬT. */
+  onEnterFocusMode?: () => void;
 }
 
 /** Light minimal header for course player */
-export function PlayerHeader({ courseTitle, courseSlug, exerciseCount = 0 }: PlayerHeaderProps) {
+export function PlayerHeader({ courseTitle, courseSlug, exerciseCount = 0, onEnterFocusMode }: PlayerHeaderProps) {
   // A8 (QA vòng 2, N8): avatar trước đây ghi cứng "TK" cho mọi người học.
   const user = useAuthStore((s) => s.user);
   // Q5-T15 (L2): giảng viên xem thử khoá (player) bấm "Khoá học của tôi" phải tới /teacher/courses, không bị guard đá lại.
@@ -37,6 +39,18 @@ export function PlayerHeader({ courseTitle, courseSlug, exerciseCount = 0 }: Pla
 
       {/* Right: My courses link + Exercises + avatar */}
       <div className="flex items-center gap-4 sm:gap-5">
+        {onEnterFocusMode && (
+          <button
+            type="button"
+            onClick={onEnterFocusMode}
+            title="Chế độ tập trung (phím T)"
+            aria-label="Bật chế độ tập trung (phím T)"
+            className="flex items-center gap-1.5 rounded-full px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-100"
+          >
+            <Focus className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Tập trung</span>
+          </button>
+        )}
         <Link
           href={resolveRoleAwareHref("/my-courses", role)}
           className="text-sm text-gray-700 hover:text-gray-900 transition-colors whitespace-nowrap"

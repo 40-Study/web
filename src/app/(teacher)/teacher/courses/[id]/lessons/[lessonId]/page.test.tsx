@@ -58,6 +58,8 @@ vi.mock("@/hooks/queries/use-courses", () => ({
 }));
 
 vi.mock("@/components/teacher/subtitle-upload-field", () => ({ SubtitleUploadField: () => null }));
+// Trình quản lý tài liệu có test riêng (lesson-attachments-manager.test.tsx); ở đây chỉ kiểm trang.
+vi.mock("./lesson-attachments-manager", () => ({ LessonAttachmentsManager: () => null }));
 
 // eslint-disable-next-line import/first
 import TeacherLessonDetailPage from "./page";
