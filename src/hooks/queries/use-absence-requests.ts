@@ -54,10 +54,11 @@ export function useCancelAbsenceRequest(childId: string) {
   });
 }
 
-export function useTeacherAbsenceRequests(params: AbsenceListParams) {
+export function useTeacherAbsenceRequests(params: AbsenceListParams, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: absenceKeys.teacherList(params),
     queryFn: () => absenceRequestService.listForTeacher(params),
+    enabled: options.enabled ?? true,
     placeholderData: keepPreviousData,
   });
 }

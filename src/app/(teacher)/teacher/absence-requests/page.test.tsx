@@ -47,6 +47,18 @@ describe("TeacherAbsenceRequestsPage", () => {
     );
   });
 
+  it("?class_id= trên URL: request ĐẦU TIÊN đã lọc lớp (không gọi danh sách mọi lớp trước)", async () => {
+    window.history.replaceState(null, "", "/teacher/absence-requests?class_id=k2");
+    try {
+      renderWithProviders(<TeacherAbsenceRequestsPage />);
+      await screen.findByTestId("teacher-absence-list");
+      const lists = api.request.mock.calls.filter(([c]) => c.url === "/absence-requests");
+      expect(lists[0][0].params).toEqual({ class_id: "k2", status: "pending", page_size: 50 });
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("Cho phép vắng gửi ghi chú và làm mới điểm danh của buổi", async () => {
     const { queryClient } = renderWithProviders(<TeacherAbsenceRequestsPage />);
     const spy = vi.spyOn(queryClient, "invalidateQueries");
