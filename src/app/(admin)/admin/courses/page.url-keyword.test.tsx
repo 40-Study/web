@@ -67,4 +67,19 @@ describe("/admin/courses — QA4-A16: từ khoá đồng bộ với URL", () => 
     act(() => vi.advanceTimersByTime(350));
     expect(replace).toHaveBeenLastCalledWith("/admin/courses", { scroll: false });
   });
+
+  // Review 29/11 #3: trước đây keyword chỉ đọc URL lúc mount, Back về URL không keyword vẫn giữ từ cũ.
+  it("Back về URL không có ?keyword=: ô tìm và truy vấn bỏ từ khoá cũ, không ghi lại URL", () => {
+    search = "keyword=nhom";
+    const { rerender } = render(<AdminCoursesPage />);
+    act(() => vi.advanceTimersByTime(350));
+
+    search = "";
+    rerender(<AdminCoursesPage />);
+    act(() => vi.advanceTimersByTime(350));
+
+    expect((screen.getByLabelText("Tìm khoá học") as HTMLInputElement).value).toBe("");
+    expect(mockUseAdminCourses).toHaveBeenLastCalledWith(expect.objectContaining({ keyword: undefined }));
+    expect(replace).not.toHaveBeenCalled();
+  });
 });
