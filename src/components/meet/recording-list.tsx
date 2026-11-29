@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { RetryButton } from "@/components/common/retry-button";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { liveGameErrorMessage } from "@/lib/live-game-errors";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { cn } from "@/lib/utils";
@@ -62,7 +63,9 @@ export function RecordingList({
   }
 
   return (
-    <ul className={cn("space-y-3", className)} aria-label="Bản ghi buổi học">
+    <div className={className}>
+    {query.isError && <StaleDataNotice resourceLabel="danh sách bản ghi" onRetry={() => query.refetch()} className="mb-3" />}
+    <ul className="space-y-3" aria-label="Bản ghi buổi học">
       {recordings.map((rec) => {
         const duration = formatRecordingDuration(rec.duration_seconds);
         const canPlay = rec.status === "completed" && !!rec.playback_url;
@@ -113,5 +116,6 @@ export function RecordingList({
         );
       })}
     </ul>
+    </div>
   );
 }

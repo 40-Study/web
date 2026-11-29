@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import type { SessionAttendance } from "@/services/session.service";
@@ -29,7 +30,7 @@ export function todaySessions(entries: TimetableEntry[], today: string): Timetab
 export function TodayCheckInPanel({ attendances }: { attendances: SessionAttendance[] | undefined }) {
   const today = vnTodayYmd();
   const range = useMemo(() => ({ from: today, to: today }), [today]);
-  const { data, isLoading, isError } = useMyTimetableEntries(range);
+  const { data, isLoading, isError, refetch } = useMyTimetableEntries(range);
   const sessions = useMemo(() => todaySessions(data?.entries ?? [], today), [data, today]);
 
   if (isLoading) return null;
@@ -46,6 +47,7 @@ export function TodayCheckInPanel({ attendances }: { attendances: SessionAttenda
       className="mb-6 rounded-lg border border-primary-200 bg-primary-50/50 p-4 dark:border-primary-800 dark:bg-primary-950/30"
     >
       <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Buổi học hôm nay</h2>
+      {isError && <StaleDataNotice resourceLabel="lịch hôm nay" onRetry={() => refetch()} className="mt-2" />}
       <ul className="mt-3 space-y-3">
         {sessions.map((s) => {
           const att = attendances?.find((a) => a.session_id === s.session_id) as AttendanceWithEarlyLeave | undefined;

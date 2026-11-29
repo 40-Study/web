@@ -3,6 +3,7 @@
 import { Flame, Trophy } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { RetryButton } from "@/components/common/retry-button";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { useMyStreak, usePurchaseStreakFreeze } from "@/hooks/queries/use-streak";
 import { liveGameErrorMessage } from "@/lib/live-game-errors";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,9 @@ export function StreakPanel({ className }: { className?: string }) {
 
   return (
     <div className={cn("grid gap-4 sm:grid-cols-2", className)}>
+      {streak.isError && (
+        <StaleDataNotice resourceLabel="chuỗi ngày học" onRetry={() => streak.refetch()} className="sm:col-span-2" />
+      )}
       <Card className="p-4">
         <div className="flex items-center gap-3">
           <div className="grid h-12 w-12 place-items-center rounded-xl bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300">

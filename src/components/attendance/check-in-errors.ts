@@ -10,6 +10,8 @@ import { ApiError } from "@/lib/errors";
  */
 export function describeCheckInError(error: unknown, action: "check-in" | "check-out"): string {
   if (!(error instanceof ApiError)) return "Có lỗi xảy ra, vui lòng thử lại.";
+  // Lớp lưu trữ (409 CLASS_ARCHIVED): backend đã có câu tiếng Việt, giữ nguyên (class-archived-errors.test.tsx).
+  if (error.code === "CLASS_ARCHIVED") return error.message;
   if (error.status === 409) return "Chỉ điểm danh được trong ngày của buổi học, và buổi chưa bị huỷ hay kết thúc.";
   if (error.code === "ERR_SESSION_NOT_STARTED") return "Buổi học chưa bắt đầu.";
   if (error.status === 404) return "Không tìm thấy buổi học hoặc bạn không thuộc lớp này.";

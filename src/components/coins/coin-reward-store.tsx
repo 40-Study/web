@@ -116,7 +116,6 @@ export function CoinRewardStore({ balance, enabled = true }: { balance?: number;
 
   return (
     <QueryState
-      showStaleNotice={false}
       hasData={rewards.data !== undefined}
       isLoading={rewards.isLoading}
       isError={rewards.isError}
