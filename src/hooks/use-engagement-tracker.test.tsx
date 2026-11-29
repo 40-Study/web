@@ -285,6 +285,35 @@ describe("useEngagementTracker — kết thúc phiên", () => {
     expect(svc.endKeepalive).toHaveBeenCalledWith("s-1");
   });
 
+  it("đổi bài với hàng đợi > 200 → beacon HẾT theo lô ≤ 200 rồi mới end", async () => {
+    const { rerender, fire } = await mountTracker("lesson-1");
+    act(() => {
+      for (let i = 0; i < 450; i++) fire("pause");
+    });
+    rerender({ lessonId: "lesson-2" });
+    await flushMicrotasks();
+    expect(svc.beaconEvents.mock.calls.map((c) => [c[0], c[1].length])).toEqual([
+      ["s-1", 200],
+      ["s-1", 200],
+      ["s-1", 50],
+    ]);
+    expect(svc.sendEvents).not.toHaveBeenCalled();
+    expect(svc.end).toHaveBeenCalledWith("s-1");
+  });
+
+  it("beacon bị từ chối giữa chừng → phần còn lại gửi bằng fetch từng lô, không mất sự kiện", async () => {
+    const { unmount, fire } = await mountTracker("lesson-1");
+    svc.beaconEvents.mockReturnValueOnce(true).mockReturnValue(false);
+    act(() => {
+      for (let i = 0; i < 450; i++) fire("pause");
+    });
+    unmount();
+    await flushMicrotasks();
+    expect(svc.sendEvents.mock.calls.map((c) => c[1].length)).toEqual([200, 50]);
+    expect(svc.end).toHaveBeenCalledWith("s-1");
+    expect(svc.sendEvents.mock.invocationCallOrder.at(-1)!).toBeLessThan(svc.end.mock.invocationCallOrder[0]);
+  });
+
   it("đổi bài → kết thúc phiên cũ, tạo phiên cho bài mới", async () => {
     const { rerender } = await mountTracker("lesson-1");
     svc.create.mockResolvedValueOnce("s-2");

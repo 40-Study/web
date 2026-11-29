@@ -23,6 +23,15 @@ describe("useFocusMode", () => {
     expect(window.localStorage.getItem(FOCUS_MODE_STORAGE_KEY)).toBe("0");
   });
 
+  it("giữ phím T (keydown repeat) chỉ bật một lần", () => {
+    const { result } = renderHook(() => useFocusMode());
+    press("KeyT");
+    press("KeyT", window, { repeat: true });
+    press("KeyT", window, { repeat: true });
+    press("KeyT", window, { repeat: true });
+    expect(result.current.focusMode).toBe(true);
+  });
+
   it("nhớ lựa chọn từ lần trước khi mount lại", () => {
     window.localStorage.setItem(FOCUS_MODE_STORAGE_KEY, "1");
     const { result } = renderHook(() => useFocusMode());
