@@ -75,12 +75,18 @@ vi.mock("./new-conversation-dialog", () => ({ NewConversationDialog: () => null 
 // `window.location` đổi). null = chưa có router điều hướng, đọc từ URL trình duyệt như lúc tải thẳng trang.
 const routerState = vi.hoisted(() => ({ query: null as string | null }));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   useSearchParams: () =>
     new URLSearchParams(routerState.query ?? (typeof window === "undefined" ? "" : window.location.search)),
 }));
 
 // eslint-disable-next-line import/first
 import MessagesPage from "./page";
+
+vi.mock("@/hooks/queries/use-teacher-messaging-contacts", () => ({
+  BASE_TEACHER_CONTACTS_PARAMS: { limit: 500 },
+  useTeacherMessagingContacts: () => ({ data: undefined }),
+}));
 
 const hiddenBelowMd = (el: HTMLElement) => el.classList.contains("hidden") && el.classList.contains("md:flex");
 

@@ -1,10 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { BookOpen, Loader2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useCreateDirectConversation } from "@/hooks/queries/use-conversations";
+import { useStartDirectChat } from "@/hooks/use-start-direct-chat";
 import type { ChildCourse } from "@/services/parent-dashboard.service";
 import { ChildSectionError } from "./child-section-error";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
@@ -30,11 +29,10 @@ export function ChildCoursesTab({
   /** false khi trang cha đã dựng MỘT thông báo "dữ liệu cũ" cấp trang (Q10 #148 M3). */
   showStaleNotice?: boolean;
 }) {
-  const router = useRouter();
   // Backend cho phụ huynh nhắn giảng viên đang dạy lớp/khoá mà con (liên kết đã xác nhận) ghi danh. Khi vẫn bị
   // từ chối (vd. giảng viên đã thôi dạy con, hoặc quyền liên hệ giảng viên của liên kết bị tắt) nói đúng điều
   // kiện đó thay vì danh sách quan hệ chung của backend (QA hồi quy A-06).
-  const createConv = useCreateDirectConversation({
+  const startChat = useStartDirectChat({
     forbiddenMessage:
       "Chưa nhắn được giảng viên này. Bạn chỉ nhắn được giảng viên đang dạy lớp hoặc khoá mà con bạn đang học, khi liên kết với con đã được xác nhận và còn quyền liên hệ giảng viên.",
   });
@@ -59,10 +57,7 @@ export function ChildCoursesTab({
     );
   }
 
-  const messageTeacher = (teacherId: string) =>
-    createConv.mutate(teacherId, {
-      onSuccess: (conv) => router.push(`/messages?conversation=${conv.id}`),
-    });
+  const messageTeacher = startChat.start;
 
   return (
     <div className="space-y-3">
@@ -91,7 +86,7 @@ export function ChildCoursesTab({
               size="sm"
               variant="outline"
               className="w-full sm:w-auto"
-              disabled={createConv.isPending}
+              disabled={startChat.isPending}
               onClick={() => messageTeacher(course.instructor_id!)}
             >
               <MessageCircle className="w-4 h-4 mr-1.5" />

@@ -20,6 +20,7 @@ import { useMyStudents } from "@/hooks/queries/use-classes";
 import { useCourse } from "@/hooks/queries/use-courses";
 import { useAuthStore } from "@/stores/auth.store";
 import { matchesSearchQuery } from "@/lib/text-search";
+import { MessageUserButton } from "@/components/chat/message-user-button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ResourceLoadError, ResourceUnavailable, isResourceUnavailableError, unavailableStatus } from "@/components/common/resource-unavailable";
 
@@ -148,12 +149,15 @@ export default function TeacherCourseMembersPage() {
                       <TableCell>{member.student_id ?? "—"}</TableCell>
                       <TableCell>{member.parent_name ?? "—"}</TableCell>
                       <TableCell className="text-right">
-                        <Link
-                          href={`/teacher/students/${member.id}`}
-                          className="text-sm text-primary-600 hover:underline"
-                        >
-                          Hồ sơ
-                        </Link>
+                        <div className="flex items-center justify-end gap-2">
+                          <MessageUserButton userId={member.id} name={member.name} />
+                          <Link
+                            href={`/teacher/students/${member.id}`}
+                            className="text-sm text-primary-600 hover:underline"
+                          >
+                            Hồ sơ
+                          </Link>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))

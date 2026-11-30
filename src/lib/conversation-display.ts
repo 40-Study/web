@@ -25,11 +25,25 @@ export function conversationDisplayName(
 
 /**
  * Dòng phụ dưới tên ở đầu khung chat: nhóm hiện số thành viên; DM 1-1 không hiện gì (QA hồi quy A-12: "2 thành
- * viên" cho một cuộc trò chuyện hai người là thừa và gây khó hiểu).
+ * viên" cho một cuộc trò chuyện hai người là thừa và gây khó hiểu). Ngoại lệ: hộp thư giáo viên truyền
+ * `roleLabel` (vd. "Học viên · 10A1", "Phụ huynh của An") lấy từ danh bạ đã cache để DM cũng nói rõ người kia là ai.
  */
-export function conversationSubtitle(conv: Pick<Conversation, "type" | "participants"> | undefined): string | null {
-  if (!conv || conv.type === "DIRECT") return null;
+export function conversationSubtitle(
+  conv: Pick<Conversation, "type" | "participants"> | undefined,
+  ctx?: { roleLabel?: string | null }
+): string | null {
+  if (!conv) return null;
+  if (conv.type === "DIRECT") return ctx?.roleLabel ?? null;
   return `${conv.participants?.length ?? 0} thành viên`;
+}
+
+/** user_id của người còn lại trong DM 1-1 (undefined với nhóm hoặc khi không xác định được). */
+export function directOtherUserId(
+  conv: Pick<Conversation, "type" | "participants"> | undefined,
+  currentUserId: string
+): string | undefined {
+  if (conv?.type !== "DIRECT") return undefined;
+  return conv.participants?.find((p) => p.user_id !== currentUserId)?.user_id;
 }
 
 /** Khớp ô tìm kiếm theo tên nhóm, họ tên hoặc user_name của người tham gia. */

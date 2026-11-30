@@ -12,6 +12,8 @@ vi.mock("@/hooks/queries/use-classes", () => ({
 // eslint-disable-next-line import/first
 import TeacherStudentsPage from "./page";
 
+vi.mock("@/components/chat/message-user-button", () => ({ MessageUserButton: () => null }));
+
 beforeEach(() => refetch.mockReset());
 
 describe("/teacher/students — danh sách lỗi (Q9-T-02)", () => {

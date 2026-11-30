@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MessageUserButton } from "@/components/chat/message-user-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { withClassPrefix } from "@/lib/class-label";
@@ -32,15 +33,18 @@ export function StudentMobileCard({ student }: { student: GroupedStudent }) {
           </li>
         ))}
       </ul>
-      <div className="flex items-center justify-between text-sm">
+      <div className="flex items-center justify-between gap-2 text-sm">
         {student.parentName ? (
           <ParentContact name={student.parentName} phone={student.parentPhone} prefix="PH: " />
         ) : (
           <span className="text-muted-foreground">PH: —</span>
         )}
-        <Link href={`/teacher/students/${student.id}`} className="text-primary-600 hover:underline">
-          Hồ sơ
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <MessageUserButton userId={student.id} name={student.name} />
+          <Link href={`/teacher/students/${student.id}`} className="text-primary-600 hover:underline">
+            Hồ sơ
+          </Link>
+        </div>
       </div>
     </li>
   );

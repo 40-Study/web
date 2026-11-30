@@ -4,6 +4,7 @@ import {
   conversationDisplayName,
   conversationMatchesQuery,
   conversationSubtitle,
+  directOtherUserId,
   participantDisplayName,
 } from "./conversation-display";
 
@@ -42,5 +43,20 @@ describe("hiển thị hội thoại (QA hồi quy A-12)", () => {
     expect(conversationMatchesQuery(c, "STUDENT2")).toBe(true);
     expect(conversationMatchesQuery(c, "không có")).toBe(false);
     expect(conversationMatchesQuery(c, "  ")).toBe(true);
+  });
+
+  it("DM có nhãn vai trò (hộp thư giáo viên) thì hiện nhãn; nhóm vẫn hiện số thành viên", () => {
+    expect(conversationSubtitle(dm({ user_name: "x" }), { roleLabel: "Học viên · 10A1" })).toBe("Học viên · 10A1");
+    expect(conversationSubtitle(dm({ user_name: "x" }), { roleLabel: undefined })).toBeNull();
+    expect(
+      conversationSubtitle({ type: "GROUP", participants: [{}, {}] } as unknown as Conversation, { roleLabel: "X" })
+    ).toBe("2 thành viên");
+  });
+
+  it("directOtherUserId: người còn lại của DM, undefined với nhóm", () => {
+    const conv = { type: "DIRECT", participants: [{ user_id: "me" }, { user_id: "u2" }] } as unknown as Conversation;
+    expect(directOtherUserId(conv, "me")).toBe("u2");
+    expect(directOtherUserId({ ...conv, type: "GROUP" } as Conversation, "me")).toBeUndefined();
+    expect(directOtherUserId(undefined, "me")).toBeUndefined();
   });
 });

@@ -23,6 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { MessageUserButton } from "@/components/chat/message-user-button";
 import { QueryState } from "@/components/common/query-state";
 import { useMyStudents } from "@/hooks/queries/use-classes";
 import { buildCsv, downloadCsv } from "@/lib/csv-export";
@@ -231,9 +232,12 @@ export default function TeacherStudentsPage() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <Link href={`/teacher/students/${student.id}`} className="text-sm text-primary-600 hover:underline">
-                          Hồ sơ
-                        </Link>
+                        <div className="flex items-center gap-2">
+                          <MessageUserButton userId={student.id} name={student.name} />
+                          <Link href={`/teacher/students/${student.id}`} className="text-sm text-primary-600 hover:underline">
+                            Hồ sơ
+                          </Link>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))

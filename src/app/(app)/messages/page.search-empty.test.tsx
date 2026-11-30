@@ -34,10 +34,18 @@ vi.mock("@/hooks/queries/use-conversations", () => ({
 }));
 vi.mock("@/components/chat/conversation-chat", () => ({ ConversationChat: () => null }));
 vi.mock("./new-conversation-dialog", () => ({ NewConversationDialog: () => null }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("") }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(""),
+}));
 
 // eslint-disable-next-line import/first
 import MessagesPage from "./page";
+
+vi.mock("@/hooks/queries/use-teacher-messaging-contacts", () => ({
+  BASE_TEACHER_CONTACTS_PARAMS: { limit: 500 },
+  useTeacherMessagingContacts: () => ({ data: undefined }),
+}));
 
 const EMPTY_TEXT = "Không tìm thấy cuộc trò chuyện";
 

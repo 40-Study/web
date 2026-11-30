@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Ban, MessageCircle, Search, UserMinus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,7 +9,7 @@ import { QueryState } from "@/components/common/query-state";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PaginationControls } from "@/components/common/pagination-controls";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { useCreateDirectConversation } from "@/hooks/queries/use-conversations";
+import { useStartDirectChat } from "@/hooks/use-start-direct-chat";
 import { SEARCH_DEBOUNCE_MS, useBlockUser, useFriends, useUnfriend } from "@/hooks/queries/use-friends";
 import { friendDisplayName, type FriendItem } from "@/services/friend.service";
 import { PersonRow } from "./person-row";
@@ -26,7 +25,6 @@ function formatSince(iso: string): string {
 }
 
 export function FriendList() {
-  const router = useRouter();
   const [keyword, setKeyword] = useState("");
   const [page, setPage] = useState(1);
   const [pending, setPending] = useState<Pending>(null);
@@ -38,7 +36,7 @@ export function FriendList() {
   });
   const unfriend = useUnfriend();
   const block = useBlockUser();
-  const startChat = useCreateDirectConversation();
+  const startChat = useStartDirectChat();
 
   const friends = data?.friends ?? [];
   const closePending = () => setPending(null);
@@ -91,11 +89,7 @@ export function FriendList() {
                       variant="outline"
                       aria-label={`Nhắn tin cho ${name}`}
                       disabled={startChat.isPending}
-                      onClick={() =>
-                        startChat.mutate(item.user.user_id, {
-                          onSuccess: (conv) => router.push(`/messages?conversation=${conv.id}`),
-                        })
-                      }
+                      onClick={() => startChat.start(item.user.user_id)}
                     >
                       <MessageCircle className="mr-1.5 h-4 w-4" aria-hidden="true" />
                       Nhắn tin

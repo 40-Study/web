@@ -46,6 +46,21 @@ beforeEach(() => {
   toastSuccess.mockClear();
 });
 
+describe("ClassManagePanel — nút nhắn tin", () => {
+  it("trang lớp của giáo viên (showMessageButton): có nút 'Nhắn tin' ở từng học viên", async () => {
+    serve({ status: "active", can_manage: true, can_assign_teachers: true });
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} showMessageButton />);
+    expect(await screen.findByRole("button", { name: "Nhắn tin cho Bé Minh" })).toBeTruthy();
+  });
+
+  it("trang lớp của chủ tổ chức (mặc định): không có nút nhắn tin", async () => {
+    serve({ status: "active", can_manage: true, can_assign_teachers: true });
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+    expect(await screen.findByText("Bé Minh")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Nhắn tin cho/ })).toBeNull();
+  });
+});
+
 describe("ClassManagePanel", () => {
   it("người quản lý lớp nháp: thấy 'Kích hoạt lớp' và nhãn tiếng Việt, bấm thì PUT status=active", async () => {
     serve({ status: "draft", can_manage: true, can_assign_teachers: true });

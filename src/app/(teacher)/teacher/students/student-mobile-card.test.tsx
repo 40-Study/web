@@ -1,8 +1,14 @@
 /** Q3-21: thẻ mobile phải có trạng thái (không xuống dòng) và liên kết hồ sơ mà bảng 6 cột làm bị cắt ở 390px. */
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { StudentMobileCard } from "./student-mobile-card";
 import type { GroupedStudent } from "./group-students";
+
+vi.mock("@/components/chat/message-user-button", () => ({
+  MessageUserButton: ({ userId, name }: { userId: string; name: string }) => (
+    <button type="button" data-user-id={userId} aria-label={`Nhắn tin cho ${name}`} />
+  ),
+}));
 
 const student: GroupedStudent = {
   id: "s1",
@@ -45,5 +51,15 @@ describe("StudentMobileCard", () => {
       </ul>
     );
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("có nút nhắn tin trỏ đúng user_id của học viên, cạnh liên kết Hồ sơ", () => {
+    render(
+      <ul>
+        <StudentMobileCard student={student} />
+      </ul>
+    );
+    expect(screen.getByRole("button", { name: "Nhắn tin cho Hoc Vien Mot" }).getAttribute("data-user-id")).toBe("s1");
+    expect(screen.getByRole("link", { name: "Hồ sơ" })).toBeTruthy();
   });
 });
