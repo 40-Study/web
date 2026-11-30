@@ -38,9 +38,11 @@ describe("CartItemClassPicker", () => {
   it("chưa chọn: nhắc chọn lớp, ô đánh dấu aria-invalid và trỏ tới lời nhắc", () => {
     setup();
     const select = screen.getByRole("combobox");
-    expect(screen.getByRole("status").textContent).toBe("Chọn lớp để thanh toán.");
+    const warning = screen.getByText("Chọn lớp để thanh toán.");
+    // Từng dòng KHÔNG là vùng live (giỏ có MỘT vùng live chung): lời nhắc chỉ gắn với ô chọn qua aria-describedby.
+    expect(screen.queryByRole("status")).toBeNull();
     expect(select.getAttribute("aria-invalid")).toBe("true");
-    expect(select.getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
+    expect(select.getAttribute("aria-describedby")).toBe(warning.id);
   });
 
   it("đổi lớp gọi onChange(classId); chọn 'Chọn lớp…' gọi onChange(null)", () => {
@@ -65,7 +67,8 @@ describe("CartItemClassPicker", () => {
       pickedClassName: "Lớp tối",
       status: "invalid",
     });
-    expect(screen.getByRole("status").textContent).toContain("Lớp Lớp tối đã hết chỗ hoặc không còn mở. Chọn lớp khác để thanh toán.");
+    expect(screen.getByText(/Lớp Lớp tối đã hết chỗ hoặc không còn mở\. Chọn lớp khác để thanh toán\./)).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("lớp đã chọn đóng hẳn và không còn lớp nào khác: có nút 'Bỏ lớp đã chọn'", () => {

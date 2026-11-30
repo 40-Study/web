@@ -9,6 +9,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 // Chọn lớp (contract class-selection): khoá không có endpoint lớp (null) nên trang không thêm mục nào.
 vi.mock("@/hooks/queries/use-class-selection", () => ({
   useOpenClasses: () => ({ data: null, isLoading: false, isError: false, error: null, refetch: vi.fn() }),
+  useMyClass: () => ({ data: undefined }),
 }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("next/navigation", () => ({

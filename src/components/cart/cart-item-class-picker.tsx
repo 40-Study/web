@@ -79,7 +79,9 @@ export function CartItemClassPicker({
         ))}
       </select>
       {blocking && (
-        <p id={warningId} className="mt-1 text-sm text-amber-900" role="status">
+        // Không role="status": mỗi dòng một vùng live làm trình đọc màn hình đọc dồn khi giỏ tải xong. Giỏ hàng có MỘT vùng live
+        // chung (cart-class-hint) cho mọi dòng đang chặn; ở đây chỉ gắn với ô chọn qua aria-describedby.
+        <p id={warningId} className="mt-1 text-sm text-amber-900">
           {status === "invalid"
             ? `Lớp ${pickedClassName ?? "đã chọn"} đã hết chỗ hoặc không còn mở. ${hasAlternative ? "Chọn lớp khác để thanh toán." : ""}`
             : "Chọn lớp để thanh toán."}

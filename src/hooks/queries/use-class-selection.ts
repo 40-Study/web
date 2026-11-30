@@ -8,10 +8,11 @@ import { getErrorMessage } from "@/lib/error-messages";
 import { isClassConflictError } from "@/lib/class-selection";
 import { cartService } from "@/services/cart.service";
 import { openClassService, type OpenClass } from "@/services/open-class.service";
+import { myClassService, type MyClassResult } from "@/services/my-class.service";
 import { cartKeys } from "./use-cart";
-import { openClassKeys } from "./open-class-keys";
+import { myClassKeys, openClassKeys } from "./open-class-keys";
 
-export { openClassKeys };
+export { openClassKeys, myClassKeys };
 
 /** Số chỗ còn lại đổi theo từng đơn nên không cache lâu; đủ ngắn để chọn lớp xong không thấy số cũ. */
 const OPEN_CLASSES_STALE_MS = 30_000;
@@ -49,6 +50,32 @@ export function useOpenClassesByCourse(courseIds: string[]) {
         byCourse[id] = { classes: r?.data, isError: !!r?.isError, isLoading: !!r?.isLoading, refetch: () => r?.refetch() };
       });
       return { byCourse, isLoading: results.some((r) => r.isLoading) };
+    },
+  });
+}
+
+const myClassQuery = (courseId: string, enabled: boolean) => ({
+  queryKey: myClassKeys.course(courseId),
+  queryFn: () => myClassService.get(courseId),
+  staleTime: OPEN_CLASSES_STALE_MS,
+  enabled: enabled && Boolean(courseId),
+});
+
+/** Lớp của học viên trong MỘT khoá (cả lớp đã kết thúc). `data`: `undefined` khi tắt/đang tải/lỗi. Chỉ hỏi khi `enabled` (đã ghi danh). */
+export function useMyClass(courseId: string, enabled: boolean) {
+  return useQuery(myClassQuery(courseId, enabled));
+}
+
+/** Lớp của học viên theo nhiều khoá ("Khoá học của tôi"). Khoá chưa tải hoặc lỗi thì `undefined` (chưa biết, không đoán). */
+export function useMyClassByCourse(courseIds: string[]) {
+  return useQueries({
+    queries: courseIds.map((id) => myClassQuery(id, true)),
+    combine: (results) => {
+      const byCourse: Record<string, MyClassResult | undefined> = {};
+      courseIds.forEach((id, index) => {
+        byCourse[id] = results[index]?.data;
+      });
+      return byCourse;
     },
   });
 }

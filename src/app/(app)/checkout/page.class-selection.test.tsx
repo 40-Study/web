@@ -111,6 +111,22 @@ describe("/checkout — chọn lớp", () => {
     expect(refreshOpenClasses).toHaveBeenCalledWith(expect.anything(), "c1");
   });
 
+  it("409 kèm class_name trong body: dùng luôn tên đó, KHÔNG tải lại từng danh sách lớp để đoán", async () => {
+    state.cart = cartOf([
+      item("c1", { class_id: "k1", class_name: "Lớp tối" }),
+      item("c2", { class_id: "k2", class_name: "Lớp sáng" }),
+    ]);
+    state.byCourse = { c1: entry([makeOpenClass({ id: "k1" })]), c2: entry([makeOpenClass({ id: "k2" })]) };
+    mutateAsync.mockRejectedValue(
+      new ApiError(409, "CLASS_FULL", "class is full", undefined, { course_id: "c2", class_id: "k2", class_name: "Lớp sáng" })
+    );
+    renderPage();
+    fireEvent.click(payButton());
+    expect((await screen.findByRole("alert")).textContent).toBe("Lớp Lớp sáng vừa hết chỗ, chọn lớp khác trong giỏ hàng.");
+    expect(refreshOpenClasses).not.toHaveBeenCalled();
+    expect(refetch).toHaveBeenCalled();
+  });
+
   it("400 CLASS_NOT_OPEN: câu báo nói lớp không còn mở", async () => {
     state.cart = cartOf([item("c1", { class_id: "k1", class_name: "Lớp tối" })]);
     state.byCourse = { c1: entry([makeOpenClass({ id: "k1", name: "Lớp tối" })]) };

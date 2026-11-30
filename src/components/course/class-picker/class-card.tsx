@@ -11,23 +11,28 @@ import {
 } from "@/lib/class-selection";
 import type { OpenClass } from "@/services/open-class.service";
 
-function SeatsBadge({ openClass }: { openClass: OpenClass }) {
+function SeatsBadge({ openClass, id }: { openClass: OpenClass; id?: string }) {
   const tone = openClass.is_full
     ? "bg-red-100 text-red-800"
     : openClass.seats_left === null
       ? "bg-gray-100 text-gray-700"
       : "bg-green-100 text-green-800";
-  return <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", tone)}>{seatsLabel(openClass)}</span>;
+  return (
+    <span id={id} className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", tone)}>
+      {seatsLabel(openClass)}
+    </span>
+  );
 }
 
-function ClassCardBody({ openClass }: { openClass: OpenClass }) {
+/** `nameId` / `seatsId`: chỉ có ở thẻ radio, để input lấy TÊN từ tên lớp và MÔ TẢ từ số chỗ (không đọc cả thẻ mỗi lần bấm mũi tên). */
+function ClassCardBody({ openClass, nameId, seatsId }: { openClass: OpenClass; nameId?: string; seatsId?: string }) {
   const dates = formatClassDates(openClass);
   const teachers = teachersLabel(openClass);
   return (
     <div className="min-w-0 flex-1 space-y-2 text-sm text-gray-600">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="font-semibold text-gray-900">
-          {openClass.name}
+          <span id={nameId}>{openClass.name}</span>
           {openClass.organization_name && (
             <span className="ml-2 text-xs font-normal text-gray-600">{openClass.organization_name}</span>
           )}
@@ -36,7 +41,7 @@ function ClassCardBody({ openClass }: { openClass: OpenClass }) {
           {openClass.is_member && (
             <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-xs font-medium text-primary-800">Lớp của bạn</span>
           )}
-          <SeatsBadge openClass={openClass} />
+          <SeatsBadge openClass={openClass} id={seatsId} />
         </div>
       </div>
       {dates && (
@@ -83,11 +88,13 @@ interface ClassCardProps {
   selected?: boolean;
   /** Tên chung của radio group. */
   groupName?: string;
+  /** Nhóm cần chọn một lớp (có lớp còn chỗ): trình đọc màn hình đọc "bắt buộc". */
+  required?: boolean;
   onSelect?: (classId: string) => void;
 }
 
 /** Một lớp: radio thật (bàn phím + trình đọc màn hình dùng được) khi chọn được, thẻ tĩnh khi chỉ xem. */
-export function ClassCard({ openClass, selectable, selected = false, groupName, onSelect }: ClassCardProps) {
+export function ClassCard({ openClass, selectable, selected = false, groupName, required, onSelect }: ClassCardProps) {
   if (!selectable) {
     return (
       <div
@@ -102,6 +109,8 @@ export function ClassCard({ openClass, selectable, selected = false, groupName, 
   }
 
   const disabled = openClass.is_full;
+  const nameId = `class-card-name-${openClass.id}`;
+  const seatsId = `class-card-seats-${openClass.id}`;
   return (
     <label
       className={cn(
@@ -117,6 +126,9 @@ export function ClassCard({ openClass, selectable, selected = false, groupName, 
         value={openClass.id}
         checked={selected}
         disabled={disabled}
+        required={required}
+        aria-labelledby={nameId}
+        aria-describedby={seatsId}
         onChange={() => onSelect?.(openClass.id)}
         className="peer sr-only"
       />
@@ -130,7 +142,7 @@ export function ClassCard({ openClass, selectable, selected = false, groupName, 
       >
         {selected && <span className="h-2.5 w-2.5 rounded-full bg-primary-600" />}
       </span>
-      <ClassCardBody openClass={openClass} />
+      <ClassCardBody openClass={openClass} nameId={nameId} seatsId={seatsId} />
     </label>
   );
 }

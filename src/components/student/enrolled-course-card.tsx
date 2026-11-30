@@ -5,9 +5,10 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import type { EnrolledCourse } from "@/types/course";
 import { formatProgressPercent } from "@/lib/format-progress-percent";
+import type { EnrolledClassLabel } from "@/lib/class-selection";
 
-/** Lớp của học viên trong khoá: đã vào lớp `name`, hoặc khoá có lớp mà chưa được xếp (`pending`). */
-export type EnrolledCourseClassLabel = { kind: "member"; name: string } | { kind: "pending" };
+/** Lớp của học viên trong khoá: đã vào lớp `name` (`ended` = lớp đã kết thúc), hoặc khoá có lớp mở mà chưa được xếp (`pending`). */
+export type EnrolledCourseClassLabel = EnrolledClassLabel;
 
 interface EnrolledCourseCardProps {
   course: EnrolledCourse;
@@ -50,7 +51,10 @@ export function EnrolledCourseCard({ course, classLabel, priority = false }: Enr
           </h3>
 
           {classLabel?.kind === "member" && (
-            <p className="mb-2 truncate text-xs text-gray-700">Lớp: {classLabel.name}</p>
+            <p className="mb-2 truncate text-xs text-gray-700">
+              Lớp: {classLabel.name}
+              {classLabel.ended && " (đã kết thúc)"}
+            </p>
           )}
           {classLabel?.kind === "pending" && (
             <p className="mb-2">

@@ -6,6 +6,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
+import { ApiError } from "@/lib/errors";
 import type { Order } from "@/services/order.service";
 import MyOrdersPage from "./page";
 
@@ -95,6 +96,55 @@ describe("MyOrdersPage", () => {
 
     act(() => callbacks.onSuccess(makeOrder({ id: "order-new", status: "pending" })));
     expect(screen.getByTestId("payment-dialog").textContent).toBe("order-new");
+  });
+
+  // Review web #163 M2: buy_now chỉ nhận lớp qua class_selections, nên đặt lại phải gửi lớp đã chọn ở đơn cũ.
+  it("đặt lại đơn hết hạn: gửi lại lớp đã chọn của từng khoá (class_selections), khoá không có lớp thì bỏ qua", async () => {
+    mockCheckPayment.mockResolvedValue({ order_id: "old", status: "expired", amount: 1 });
+    mockOrders = [
+      makeOrder({
+        id: "old",
+        status: "expired",
+        expires_at: null,
+        items: [
+          { id: "i1", course_id: "course-1", course_name: "A", price: 1, discount_amount: 0, final_price: 1, class_id: "k1", class_name: "Lớp tối" },
+          { id: "i2", course_id: "course-2", course_name: "B", price: 1, discount_amount: 0, final_price: 1, class_id: null },
+        ],
+      }),
+    ];
+    render(<MyOrdersPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Tạo đơn mới" }));
+    await waitFor(() => expect(mockCreateOrder).toHaveBeenCalledTimes(1));
+    expect(mockCreateOrder.mock.calls[0][0]).toMatchObject({
+      course_ids: ["course-1", "course-2"],
+      class_selections: [{ course_id: "course-1", class_id: "k1" }],
+    });
+  });
+
+  it("đặt lại đơn không có lớp: KHÔNG gửi class_selections (payload cũ)", async () => {
+    mockCheckPayment.mockResolvedValue({ order_id: "old", status: "expired", amount: 1 });
+    mockOrders = [makeOrder({ id: "old", status: "expired", expires_at: null })];
+    render(<MyOrdersPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Tạo đơn mới" }));
+    await waitFor(() => expect(mockCreateOrder).toHaveBeenCalledTimes(1));
+    expect(mockCreateOrder.mock.calls[0][0]).not.toHaveProperty("class_selections");
+  });
+
+  it("lớp cũ đã đầy (409 CLASS_FULL): useCreateOrder không toast nên trang tự báo tên lớp và chỉ đường về trang khoá học", async () => {
+    mockCheckPayment.mockResolvedValue({ order_id: "old", status: "expired", amount: 1 });
+    mockOrders = [
+      makeOrder({
+        id: "old",
+        status: "expired",
+        expires_at: null,
+        items: [{ id: "i1", course_id: "course-1", course_name: "A", price: 1, discount_amount: 0, final_price: 1, class_id: "k1", class_name: "Lớp tối" }],
+      }),
+    ];
+    render(<MyOrdersPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Tạo đơn mới" }));
+    await waitFor(() => expect(mockCreateOrder).toHaveBeenCalledTimes(1));
+    act(() => mockCreateOrder.mock.calls[0][1].onError(new ApiError(409, "CLASS_FULL", "full", undefined, { class_id: "k1" })));
+    expect(toast.error).toHaveBeenCalledWith("Lớp Lớp tối vừa hết chỗ, chọn lớp khác ở trang khoá học rồi đặt lại.");
   });
 
   it.each([

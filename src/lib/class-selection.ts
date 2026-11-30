@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/errors";
 import { formatVnDateOnly } from "@/lib/vn-datetime";
 import { toDateOnly } from "@/lib/class-schedule-validation";
 import type { OpenClass, OpenClassNextSession, OpenClassSchedule } from "@/services/open-class.service";
+import type { MyClassResult } from "@/services/my-class.service";
 
 /** 409: lớp đã đủ chỗ. */
 export const CLASS_FULL_CODE = "CLASS_FULL";
@@ -106,6 +107,21 @@ export function classPickStatus(pickedId: string | null | undefined, classes: Op
 /** Trạng thái chặn thanh toán: phải chọn (lại) lớp trước. */
 export const isClassPickBlocking = (status: ClassPickStatus) => status === "needs-pick" || status === "invalid";
 
+/**
+ * Tên lớp vi phạm theo body lỗi của backend (`class_name`, #172 gửi kèm `class_id`, `course_title`). Không có tên trong body
+ * thì tra `class_id` trong `picked` (lớp web đã biết). Không xác định được -> `undefined`, nơi gọi tự chọn câu chung.
+ */
+export function conflictClassName(
+  error: ApiError,
+  picked: { class_id?: string | null; class_name?: string | null }[] = []
+): string | undefined {
+  const body = error.responseBody;
+  const fromBody = typeof body?.class_name === "string" ? body.class_name.trim() : "";
+  if (fromBody) return fromBody;
+  const classId = typeof body?.class_id === "string" ? body.class_id : null;
+  return classId ? picked.find((p) => p.class_id === classId)?.class_name?.trim() || undefined : undefined;
+}
+
 /** Tên các lớp ĐÃ CHỌN trong giỏ mà bản tải mới cho thấy hết chỗ/đã đóng, để nêu trong câu báo lỗi. */
 export function unavailablePickedClassNames(
   items: { course_id: string; class_id?: string | null; class_name?: string | null }[],
@@ -116,9 +132,33 @@ export function unavailablePickedClassNames(
     .map((item) => item.class_name || "đã chọn");
 }
 
-/** Câu báo lỗi chọn lớp ở checkout: nêu tên lớp khi xác định được. */
-export function classConflictMessage(names: string[], error: ApiError): string {
+/** Câu báo lỗi chọn lớp: nêu tên lớp khi xác định được, `where` = nơi chọn lại ("trong giỏ hàng" mặc định). */
+export function classConflictMessage(names: string[], error: ApiError, where = "trong giỏ hàng"): string {
   const reason = classConflictReason(error);
   const subject = names.length > 0 ? `Lớp ${names.join(", ")}` : "Một lớp bạn chọn";
-  return `${subject} ${reason}, chọn lớp khác trong giỏ hàng.`;
+  return `${subject} ${reason}, chọn lớp khác ${where}.`;
+}
+
+// ─── Lớp của học viên đã ghi danh ───────────────────────────────────────────
+
+/** Lớp của học viên trong khoá: đã vào lớp `name` (`ended` = lớp đã kết thúc), hoặc khoá có lớp mở mà chưa được xếp. */
+export type EnrolledClassLabel = { kind: "member"; name: string; ended?: boolean } | { kind: "pending" };
+
+/**
+ * "Lớp của bạn" / "Chờ xếp lớp" của một khoá đã ghi danh.
+ * - `my-class` hỏi được: tin nó (thấy cả lớp đã kết thúc). Không ở lớp nào + khoá có lớp đang mở -> `pending`.
+ * - Backend cũ (404): quay về `is_member` của các lớp đang mở (chỉ thấy lớp còn mở, nên chỉ là ước lượng).
+ * - Chưa biết (đang tải / lỗi): `null`, không khẳng định gì (không nói "Chờ xếp lớp" khi chưa chắc).
+ */
+export function enrolledClassLabel(
+  my: MyClassResult | undefined,
+  openClasses: OpenClass[] | null | undefined
+): EnrolledClassLabel | null {
+  if (!my) return null;
+  if (my.supported && my.myClass) {
+    return { kind: "member", name: my.myClass.class_name, ...(my.myClass.is_ended ? { ended: true } : {}) };
+  }
+  if (!Array.isArray(openClasses) || openClasses.length === 0) return null;
+  const mine = my.supported ? undefined : openClasses.find((c) => c.is_member);
+  return mine ? { kind: "member", name: mine.name } : { kind: "pending" };
 }

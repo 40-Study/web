@@ -13,7 +13,7 @@ import { openClassService } from "@/services/open-class.service";
 import { orderService } from "@/services/order.service";
 import { useEnrollCourse } from "@/hooks/use-courses";
 import { useAddToCart } from "./use-cart";
-import { useCreateOrder } from "./use-orders";
+import { useCheckPayment, useCreateOrder } from "./use-orders";
 import { useOpenClassesByCourse, useSetCartItemClass } from "./use-class-selection";
 
 function setup() {
@@ -94,6 +94,7 @@ describe("useEnrollCourse với lớp", () => {
     act(() => result.current.mutate({ courseId: "c1", classId: "k1" }));
     await waitFor(() => expect(enroll).toHaveBeenCalledWith("c1", "k1"));
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["open-classes", "c1"] }));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["my-class", "c1"] }));
   });
 
   it("không chọn lớp: courseService.enroll(courseId) như cũ", async () => {
@@ -127,5 +128,55 @@ describe("useCreateOrder khi lớp hết chỗ", () => {
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["open-classes"] });
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+const order = (over: Record<string, unknown>) =>
+  ({
+    id: "o1", order_number: "ORD-1", subtotal: 0, discount_amount: 0, tax_amount: 0, total_amount: 500000,
+    currency: "VND", status: "pending", items: [{ id: "i1", course_id: "c1" }], created_at: "2026-01-01T00:00:00Z", ...over,
+  }) as never;
+const invalidatedKeys = (invalidate: { mock: { calls: unknown[][] } }) =>
+  invalidate.mock.calls.map(([arg]) => JSON.stringify((arg as { queryKey: unknown }).queryKey));
+
+describe("làm mới lớp sau khi mua (cache 30 giây không được hiện 'Chờ xếp lớp' sai)", () => {
+  it("đơn 0đ hoàn tất ngay: làm mới lớp + my-class của các khoá trong đơn", async () => {
+    vi.spyOn(orderService, "createOrder").mockResolvedValueOnce(order({ status: "completed", total_amount: 0 }));
+    const { wrapper, invalidate } = setup();
+    const { result } = renderHook(() => useCreateOrder(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ source: "buy_now", course_ids: ["c1"], idempotency_key: "k" });
+    });
+    expect(invalidatedKeys(invalidate)).toEqual(expect.arrayContaining(['["open-classes","c1"]', '["my-class","c1"]']));
+  });
+
+  it("đơn còn chờ thanh toán: chưa làm mới lớp (chưa ghi danh)", async () => {
+    vi.spyOn(orderService, "createOrder").mockResolvedValueOnce(order({ status: "pending" }));
+    const { wrapper, invalidate } = setup();
+    const { result } = renderHook(() => useCreateOrder(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ source: "buy_now", course_ids: ["c1"], idempotency_key: "k" });
+    });
+    expect(invalidatedKeys(invalidate).some((k) => k.includes("open-classes") || k.includes("my-class"))).toBe(false);
+  });
+
+  it("kiểm tra thanh toán ra completed: làm mới mọi lớp", async () => {
+    vi.spyOn(orderService, "checkPayment").mockResolvedValueOnce({ order_id: "o1", status: "completed", amount: 1 } as never);
+    const { wrapper, invalidate } = setup();
+    const { result } = renderHook(() => useCheckPayment(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync("o1");
+    });
+    expect(invalidatedKeys(invalidate)).toEqual(expect.arrayContaining(['["open-classes"]', '["my-class"]']));
+  });
+
+  it("kiểm tra thanh toán chưa xong: không làm mới lớp", async () => {
+    vi.spyOn(orderService, "checkPayment").mockResolvedValueOnce({ order_id: "o1", status: "processing", amount: 1 } as never);
+    const { wrapper, invalidate } = setup();
+    const { result } = renderHook(() => useCheckPayment(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync("o1");
+    });
+    expect(invalidatedKeys(invalidate).some((k) => k.includes("open-classes"))).toBe(false);
   });
 });

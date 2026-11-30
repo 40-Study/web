@@ -127,6 +127,8 @@ export default function CourseDetailPage() {
       handleStartLearning();
       return;
     }
+    // Nút đã khoá lúc này, đây là lớp bảo vệ thứ hai: chưa biết khoá có lớp không / chưa chọn lớp thì không ghi danh không lớp.
+    if (classPick.pending || (classPick.required && !classPick.classId)) return;
     try {
       await enrollMutation.mutateAsync(
         classPick.classId ? { courseId: String(course.id), classId: classPick.classId } : String(course.id)
@@ -178,7 +180,12 @@ export default function CourseDetailPage() {
               onEnroll={handleEnroll}
               onStartLearning={handleStartLearning}
               onTrial={handleTrial}
-              classSelection={{ classId: classPick.classId, className: classPick.className, required: classPick.required }}
+              classSelection={{
+                classId: classPick.classId,
+                className: classPick.className,
+                required: classPick.required,
+                pending: classPick.pending,
+              }}
             />
           </div>
         </div>

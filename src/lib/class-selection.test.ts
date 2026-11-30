@@ -4,6 +4,8 @@ import type { OpenClass } from "@/services/open-class.service";
 import {
   classConflictMessage,
   classPickStatus,
+  conflictClassName,
+  enrolledClassLabel,
   formatClassDates,
   formatNextSession,
   formatScheduleLine,
@@ -134,5 +136,60 @@ describe("splitCourseClassVars", () => {
     expect(splitCourseClassVars("c1")).toEqual({ courseId: "c1", classId: null });
     expect(splitCourseClassVars({ courseId: "c1", classId: "k1" })).toEqual({ courseId: "c1", classId: "k1" });
     expect(splitCourseClassVars({ courseId: "c1" })).toEqual({ courseId: "c1", classId: null });
+  });
+});
+
+describe("conflictClassName (tên lớp từ body lỗi của backend)", () => {
+  const err = (body?: Record<string, unknown>) => new ApiError(409, "CLASS_FULL", "x", undefined, body);
+
+  it("ưu tiên class_name trong body", () => {
+    expect(conflictClassName(err({ class_id: "k1", class_name: "  Lớp tối " }))).toBe("Lớp tối");
+  });
+
+  it("body chỉ có class_id: tra trong các lớp web đã biết", () => {
+    expect(conflictClassName(err({ class_id: "k2" }), [{ class_id: "k1", class_name: "A" }, { class_id: "k2", class_name: "B" }])).toBe("B");
+  });
+
+  it("không xác định được (không body / id lạ / tên rỗng) -> undefined, không đoán", () => {
+    expect(conflictClassName(err())).toBeUndefined();
+    expect(conflictClassName(err({ class_id: "k9" }), [{ class_id: "k1", class_name: "A" }])).toBeUndefined();
+    expect(conflictClassName(err({ class_name: "   " }))).toBeUndefined();
+    expect(conflictClassName(err({ class_name: 42 }))).toBeUndefined();
+  });
+
+  it("classConflictMessage đổi được nơi chọn lại", () => {
+    expect(classConflictMessage(["Lớp tối"], err(), "ở trang khoá học rồi đặt lại")).toBe(
+      "Lớp Lớp tối vừa hết chỗ, chọn lớp khác ở trang khoá học rồi đặt lại."
+    );
+  });
+});
+
+describe("enrolledClassLabel", () => {
+  const mine = { class_id: "k1", class_name: "Lớp cũ", status: "active", is_ended: false };
+
+  it("my-class có lớp: member (kèm ended khi lớp đã kết thúc), bất kể danh sách lớp mở", () => {
+    expect(enrolledClassLabel({ supported: true, myClass: mine }, undefined)).toEqual({ kind: "member", name: "Lớp cũ" });
+    expect(enrolledClassLabel({ supported: true, myClass: { ...mine, is_ended: true } }, [])).toEqual({
+      kind: "member",
+      name: "Lớp cũ",
+      ended: true,
+    });
+  });
+
+  it("không ở lớp nào + khoá có lớp mở -> pending; khoá không có lớp mở / không có endpoint -> null", () => {
+    const none = { supported: true as const, myClass: null };
+    expect(enrolledClassLabel(none, [openClass()])).toEqual({ kind: "pending" });
+    expect(enrolledClassLabel(none, [])).toBeNull();
+    expect(enrolledClassLabel(none, null)).toBeNull();
+    expect(enrolledClassLabel(none, undefined)).toBeNull();
+  });
+
+  it("chưa biết (my-class đang tải / lỗi): null, KHÔNG nói 'chờ xếp lớp'", () => {
+    expect(enrolledClassLabel(undefined, [openClass()])).toBeNull();
+  });
+
+  it("backend cũ (404): quay về is_member; không có thì pending", () => {
+    expect(enrolledClassLabel({ supported: false }, [openClass({ is_member: true })])).toEqual({ kind: "member", name: "Lớp tối" });
+    expect(enrolledClassLabel({ supported: false }, [openClass()])).toEqual({ kind: "pending" });
   });
 });

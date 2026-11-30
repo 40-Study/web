@@ -78,7 +78,9 @@ describe("CartPage — chọn lớp", () => {
       c1: entry([makeOpenClass({ id: "k1", name: "Lớp tối", is_full: true, seats_left: 0 }), makeOpenClass({ id: "k3", name: "Lớp khác" })]),
     };
     render(<CartPage />);
-    expect(screen.getByRole("status").textContent).toContain("đã hết chỗ hoặc không còn mở");
+    expect(screen.getByText(/đã hết chỗ hoặc không còn mở/)).toBeTruthy();
+    // Một vùng live chung cho cả giỏ, không phải một vùng mỗi dòng.
+    expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(payButton().disabled).toBe(true);
   });
 

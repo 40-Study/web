@@ -333,8 +333,14 @@ export default function CartPage() {
                   </Link>
                 )}
 
+                {/* MỘT vùng live cho mọi dòng giỏ đang chặn thanh toán: từng dòng không có role="status" (nhiều dòng = đọc dồn). */}
                 {classBlocked && (
-                  <p id="cart-class-hint" className="text-xs text-center text-amber-900 mt-2" data-testid="cart-class-hint">
+                  <p
+                    id="cart-class-hint"
+                    role="status"
+                    className="text-xs text-center text-amber-900 mt-2"
+                    data-testid="cart-class-hint"
+                  >
                     {classesLoading ? "Đang tải danh sách lớp…" : "Chọn lớp cho các khoá học đã chọn để thanh toán."}
                   </p>
                 )}

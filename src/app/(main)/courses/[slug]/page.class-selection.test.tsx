@@ -6,7 +6,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeOpenClass } from "@/test/open-class-fixture";
 
-const state = vi.hoisted(() => ({ classes: null as unknown, enrolled: false, role: "STUDENT" }));
+const state = vi.hoisted(() => ({
+  classes: null as unknown,
+  loading: false,
+  my: undefined as unknown,
+  enrolled: false,
+  role: "STUDENT",
+}));
 const mutateAsync = vi.hoisted(() => vi.fn());
 const sidebar = vi.hoisted(() => vi.fn());
 
@@ -27,7 +33,8 @@ vi.mock("@/hooks/use-courses", () => ({
   useEnrollCourse: () => ({ mutateAsync }),
 }));
 vi.mock("@/hooks/queries/use-class-selection", () => ({
-  useOpenClasses: () => ({ data: state.classes, isLoading: false, isError: false, error: null, refetch: vi.fn() }),
+  useOpenClasses: () => ({ data: state.classes, isLoading: state.loading, isError: false, error: null, refetch: vi.fn() }),
+  useMyClass: () => ({ data: state.my }),
 }));
 vi.mock("@/hooks/queries/use-reviews", () => ({ useCourseReviews: () => ({ data: undefined }) }));
 vi.mock("@/components/course/course-detail-header", () => ({ CourseDetailHeader: () => null }));
@@ -48,6 +55,8 @@ beforeEach(() => {
   mutateAsync.mockReset().mockResolvedValue({});
   sidebar.mockReset();
   state.classes = classes;
+  state.loading = false;
+  state.my = undefined;
   state.enrolled = false;
   state.role = "STUDENT";
 });
@@ -56,13 +65,13 @@ describe("CourseDetailPage — chọn lớp", () => {
   it("hiện mục lớp và báo sidebar 'bắt chọn' khi chưa chọn", () => {
     render(<CourseDetailPage />);
     expect(screen.getByRole("heading", { name: "Lớp học & lịch học" })).toBeTruthy();
-    expect(lastSelection()).toEqual({ classId: null, className: undefined, required: true });
+    expect(lastSelection()).toEqual({ classId: null, className: undefined, required: true, pending: false });
   });
 
   it("chọn một lớp -> sidebar nhận classId + tên lớp", () => {
     render(<CourseDetailPage />);
     fireEvent.click(screen.getByRole("radio", { name: /Lớp tối/ }));
-    expect(lastSelection()).toEqual({ classId: "k1", className: "Lớp tối", required: true });
+    expect(lastSelection()).toEqual({ classId: "k1", className: "Lớp tối", required: true, pending: false });
   });
 
   it("đăng ký miễn phí gửi kèm lớp đã chọn", async () => {
@@ -87,7 +96,23 @@ describe("CourseDetailPage — chọn lớp", () => {
     expect(lastSelection()).toMatchObject({ classId: null, required: false });
   });
 
+  it("danh sách lớp còn đang tải: sidebar nhận `pending`, và đăng ký không chạy (không ghi danh không lớp)", () => {
+    state.classes = undefined;
+    state.loading = true;
+    render(<CourseDetailPage />);
+    expect(lastSelection()).toMatchObject({ pending: true });
+    fireEvent.click(screen.getByText("enroll"));
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("còn lớp trống mà chưa chọn: đăng ký không chạy (lớp bảo vệ thứ hai ngoài nút bị khoá)", () => {
+    render(<CourseDetailPage />);
+    fireEvent.click(screen.getByText("enroll"));
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
   it("đã ghi danh: 'Lớp của bạn' thay cho radio, không bắt chọn", () => {
+    state.my = { supported: true, myClass: { class_id: "k1", class_name: "Lớp tối", status: "active", is_ended: false } };
     state.enrolled = true;
     state.classes = [makeOpenClass({ id: "k1", name: "Lớp tối", is_member: true })];
     render(<CourseDetailPage />);

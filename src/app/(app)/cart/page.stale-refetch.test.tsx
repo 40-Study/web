@@ -17,6 +17,11 @@ vi.mock("@/hooks/queries/use-cart", () => ({
   useRemoveFromCart: () => ({ mutate: vi.fn(), isPending: false }),
   useClearCart: () => ({ mutate: vi.fn(), isPending: false }),
 }));
+// Chọn lớp (contract class-selection): test này không bàn về lớp nên khoá không có lớp mở nào.
+vi.mock("@/hooks/queries/use-class-selection", () => ({
+  useOpenClassesByCourse: () => ({ byCourse: {}, isLoading: false }),
+  useSetCartItemClass: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 beforeEach(() => refetch.mockClear());

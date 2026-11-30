@@ -8,10 +8,12 @@ const state = vi.hoisted(() => ({
   isLoading: false,
   isError: false,
   role: "STUDENT",
+  my: undefined as unknown,
 }));
 const refetch = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/queries/use-class-selection", () => ({
   useOpenClasses: () => ({ data: state.data, isLoading: state.isLoading, isError: state.isError, error: null, refetch }),
+  useMyClass: () => ({ data: state.my }),
 }));
 vi.mock("@/stores/auth.store", () => ({
   useAuthStore: (select: (s: { activeRole: string }) => unknown) => select({ activeRole: state.role }),
@@ -25,7 +27,7 @@ function Harness({ isEnrolled = false }: { isEnrolled?: boolean }) {
   const pick = useCourseClassPick("c1", isEnrolled);
   return (
     <>
-      <span data-testid="pick">{JSON.stringify({ classId: pick.classId, required: pick.required, visible: pick.visible })}</span>
+      <span data-testid="pick">{JSON.stringify({ classId: pick.classId, required: pick.required, visible: pick.visible, pending: pick.pending, loadFailed: pick.loadFailed })}</span>
       {pick.visible && <CourseClassSection pick={pick} />}
     </>
   );
@@ -43,6 +45,7 @@ beforeEach(() => {
   state.isLoading = false;
   state.isError = false;
   state.role = "STUDENT";
+  state.my = undefined;
   refetch.mockReset();
 });
 
@@ -104,18 +107,43 @@ describe("CourseClassSection — chưa ghi danh", () => {
     expect(screen.queryByRole("heading", { name: "Lớp học & lịch học" })).toBeNull();
   });
 
-  it("lỗi tải khi chưa có dữ liệu: hộp lỗi có 'Thử lại', KHÔNG bắt chọn", () => {
+  it("đang tải lần đầu: `pending` (nút mua phải khoá), chưa bắt chọn vì chưa biết có lớp không", () => {
+    state.data = undefined;
+    state.isLoading = true;
+    render(<Harness />);
+    expect(pickState()).toMatchObject({ pending: true, required: false, loadFailed: false });
+  });
+
+  it("đã ghi danh thì không `pending` dù danh sách lớp còn đang tải", () => {
+    state.data = undefined;
+    state.isLoading = true;
+    render(<Harness isEnrolled />);
+    expect(pickState().pending).toBe(false);
+  });
+
+  it("lỗi tải khi chưa có dữ liệu: CỐ Ý không chặn mua, báo rõ vẫn đăng ký được kèm 'Thử lại'", () => {
     state.data = undefined;
     state.isError = true;
     render(<Harness />);
-    expect(pickState().required).toBe(false);
+    expect(pickState()).toMatchObject({ required: false, pending: false, loadFailed: true });
+    expect(screen.getByText(/Bạn vẫn có thể đăng ký, giáo viên sẽ xếp lớp cho bạn/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("radio lấy TÊN từ tên lớp và MÔ TẢ từ số chỗ, không phải cả thẻ", () => {
+    render(<Harness />);
+    const radio = screen.getAllByRole("radio").find((r) => (r as HTMLInputElement).value === "k1") as HTMLElement;
+    expect(radio.getAttribute("aria-labelledby")).toBeTruthy();
+    expect(document.getElementById(radio.getAttribute("aria-labelledby") as string)?.textContent).toBe("Lớp tối");
+    expect(document.getElementById(radio.getAttribute("aria-describedby") as string)?.textContent).toBe("Còn 18 chỗ");
+    expect((radio as HTMLInputElement).required).toBe(true);
   });
 });
 
 describe("CourseClassSection — đã ghi danh / phụ huynh", () => {
   it("đã ghi danh và là thành viên một lớp: hiện 'Lớp của bạn', không còn radio, không bắt chọn", () => {
+    state.my = { supported: true, myClass: { class_id: "k1", class_name: "Lớp tối", status: "active", is_ended: false } };
     state.data = [makeOpenClass({ id: "k1", name: "Lớp tối", is_member: true }), makeOpenClass({ id: "k3", name: "Lớp khác" })];
     render(<Harness isEnrolled />);
     expect(screen.getByRole("status").textContent).toContain("Lớp của bạn: Lớp tối");
@@ -124,8 +152,38 @@ describe("CourseClassSection — đã ghi danh / phụ huynh", () => {
   });
 
   it("đã ghi danh nhưng chưa vào lớp nào: 'Đang chờ giáo viên xếp lớp'", () => {
+    state.my = { supported: true, myClass: null };
     render(<Harness isEnrolled />);
     expect(screen.getByRole("status").textContent).toBe("Đang chờ giáo viên xếp lớp");
+  });
+
+  it("đã ghi danh nhưng CHƯA BIẾT lớp của mình (đang tải / lỗi): không khẳng định 'Đang chờ xếp lớp'", () => {
+    state.my = undefined;
+    render(<Harness isEnrolled />);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("lớp của học viên đã kết thúc (không còn trong danh sách lớp mở): vẫn hiện tên lớp, kèm '(đã kết thúc)'", () => {
+    state.my = { supported: true, myClass: { class_id: "k9", class_name: "Lớp cũ", status: "active", is_ended: true } };
+    state.data = [makeOpenClass({ id: "k3", name: "Lớp mới" })];
+    render(<Harness isEnrolled />);
+    expect(screen.getByRole("status").textContent).toContain("Lớp của bạn: Lớp cũ (đã kết thúc)");
+    expect(screen.getByRole("status").textContent).not.toContain("Đang chờ");
+  });
+
+  it("lớp đã kết thúc và khoá không còn lớp mở nào: vẫn hiện mục để thấy lớp của mình", () => {
+    state.my = { supported: true, myClass: { class_id: "k9", class_name: "Lớp cũ", status: "active", is_ended: true } };
+    state.data = [];
+    render(<Harness isEnrolled />);
+    expect(pickState().visible).toBe(true);
+    expect(screen.getByRole("status").textContent).toContain("Lớp cũ");
+  });
+
+  it("backend cũ chưa có my-class (404): quay về `is_member` của lớp đang mở", () => {
+    state.my = { supported: false };
+    state.data = [makeOpenClass({ id: "k1", name: "Lớp tối", is_member: true })];
+    render(<Harness isEnrolled />);
+    expect(screen.getByRole("status").textContent).toContain("Lớp của bạn: Lớp tối");
   });
 
   it("đã ghi danh và khoá không có lớp mở: ẩn mục", () => {

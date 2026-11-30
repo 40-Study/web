@@ -4,7 +4,7 @@
  * - đã chọn: add-to-cart gửi class_id, Mua ngay gửi class_selections;
  * - lớp vừa hết chỗ lúc tạo đơn (409 CLASS_FULL): đóng modal, báo tên lớp, key mới.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CourseDetailSidebar } from "./course-detail-sidebar";
@@ -63,7 +63,7 @@ const course: CourseDetail = {
   ratingDistribution: {},
 };
 
-type Selection = { classId: string | null; className?: string; required: boolean };
+type Selection = { classId: string | null; className?: string; required: boolean; pending?: boolean };
 
 function renderSidebar(classSelection: Selection | undefined, over: { price?: number; onEnroll?: () => void } = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -95,6 +95,7 @@ beforeEach(() => {
     user: { id: "user-1", email: "s@demo.com", name: "S" },
   });
   vi.mocked(toast.error).mockReset();
+  vi.mocked(toast.info).mockReset();
 });
 
 afterEach(() => {
@@ -115,13 +116,38 @@ describe("chưa chọn lớp mà khoá có lớp còn chỗ", () => {
     expect(buyNow().getAttribute("aria-describedby")).toBe("class-pick-reason");
   });
 
-  it("khoá luôn nút Mua ngay của thanh mua trên mobile", () => {
+  it("thanh mua mobile: nút thành 'Chọn lớp' LUÔN BẤM ĐƯỢC (lý do khoá nằm ngoài màn hình), bấm thì đưa tới mục chọn lớp", () => {
     // Thanh mua chỉ hiện khi thẻ giá còn nằm dưới màn hình (jsdom mặc định top = 0, tức đang hiện).
     vi.stubGlobal("innerHeight", 800);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: 2000 } as DOMRect);
-    renderSidebar({ classId: null, required: true });
+    const section = document.createElement("section");
+    section.id = "class-picker";
+    section.tabIndex = -1;
+    section.innerHTML = '<input type="radio" id="r-full" disabled><input type="radio" id="r-ok" name="x">';
+    section.scrollIntoView = vi.fn();
+    document.body.appendChild(section);
+    try {
+      renderSidebar({ classId: null, required: true });
+      const mobileBar = screen.getByTestId("mobile-buy-bar");
+      expect(within(mobileBar).queryByRole("button", { name: "Mua ngay" })).toBeNull();
+      const choose = within(mobileBar).getByRole("button", { name: "Chọn lớp" }) as HTMLButtonElement;
+      expect(choose.disabled).toBe(false);
+      fireEvent.click(choose);
+      expect(section.scrollIntoView).toHaveBeenCalled();
+      // Tiêu điểm vào radio đầu tiên CÒN chọn được, bỏ qua lớp đã đầy (radio bị khoá).
+      expect(document.activeElement?.id).toBe("r-ok");
+    } finally {
+      section.remove();
+    }
+  });
+
+  it("thanh mua mobile: đã chọn lớp thì là 'Mua ngay' bình thường", () => {
+    vi.stubGlobal("innerHeight", 800);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: 2000 } as DOMRect);
+    renderSidebar({ classId: "k1", className: "Lớp tối", required: true });
     const mobileBar = screen.getByTestId("mobile-buy-bar");
-    expect((mobileBar.querySelector("button") as HTMLButtonElement).disabled).toBe(true);
+    expect((within(mobileBar).getByRole("button", { name: "Mua ngay" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(within(mobileBar).queryByRole("button", { name: "Chọn lớp" })).toBeNull();
   });
 
   it("khoá nút 'Đăng ký miễn phí' của khoá 0đ", () => {
@@ -131,6 +157,34 @@ describe("chưa chọn lớp mà khoá có lớp còn chỗ", () => {
     expect(enroll.disabled).toBe(true);
     fireEvent.click(enroll);
     expect(onEnroll).not.toHaveBeenCalled();
+  });
+});
+
+describe("danh sách lớp còn đang tải (pending)", () => {
+  it("khoá mọi nút mua kèm lý do 'Đang tải danh sách lớp…' (chưa biết có phải chọn lớp không)", () => {
+    renderSidebar({ classId: null, required: false, pending: true });
+    expect(document.getElementById("class-pick-reason")?.textContent).toBe("Đang tải danh sách lớp…");
+    expect(buyNow().disabled).toBe(true);
+    expect(addToCart().disabled).toBe(true);
+    expect(buyNow().getAttribute("aria-describedby")).toBe("class-pick-reason");
+  });
+
+  it("khoá 'Đăng ký miễn phí' của khoá 0đ: bấm nhanh trước khi danh sách về không ghi danh không lớp", () => {
+    const onEnroll = vi.fn();
+    renderSidebar({ classId: null, required: false, pending: true }, { price: 0, onEnroll });
+    const enroll = screen.getByRole("button", { name: "Đăng ký miễn phí" }) as HTMLButtonElement;
+    expect(enroll.disabled).toBe(true);
+    fireEvent.click(enroll);
+    expect(onEnroll).not.toHaveBeenCalled();
+  });
+
+  it("thanh mua mobile: nút khoá và nói thẳng lý do thay vì 'Mua ngay' xám", () => {
+    vi.stubGlobal("innerHeight", 800);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: 2000 } as DOMRect);
+    renderSidebar({ classId: null, required: false, pending: true });
+    const bar = screen.getByTestId("mobile-buy-bar");
+    const button = within(bar).getByRole("button", { name: "Đang tải lớp…" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
   });
 });
 
@@ -189,5 +243,46 @@ describe("đã chọn lớp", () => {
     expect(toast.error).toHaveBeenCalledTimes(1);
     expect(toast.error).toHaveBeenCalledWith("Lớp Lớp tối vừa hết chỗ, chọn lớp khác.");
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["open-classes"] });
+  });
+
+  it("409 CLASS_FULL: tên lớp trong câu báo lấy từ body lỗi của backend (đúng lớp bị từ chối)", async () => {
+    vi.mocked(orderService.createOrder).mockRejectedValueOnce(
+      new ApiError(409, "CLASS_FULL", "class is full", undefined, { class_id: "k1", class_name: "Lớp tối thứ 4" })
+    );
+    renderSidebar({ classId: "k1", className: "Lớp tối", required: true });
+    fireEvent.click(buyNow());
+    await waitFor(() => screen.getByText("Xác nhận mua khoá học"));
+    fireEvent.click(screen.getByRole("button", { name: /Thanh toán/ }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Lớp Lớp tối thứ 4 vừa hết chỗ, chọn lớp khác."));
+  });
+
+  it("confirm khi lớp vừa bị bỏ chọn (danh sách tải lại): đóng modal VÀ báo lý do, không đóng im lặng", async () => {
+    vi.mocked(orderService.createOrder).mockResolvedValue({} as Order);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const props = {
+      course,
+      isEnrolled: false,
+      progress: 0,
+      onEnroll: vi.fn(),
+      onStartLearning: vi.fn(),
+      onTrial: vi.fn(),
+    };
+    const { rerender } = render(
+      <QueryClientProvider client={qc}>
+        <CourseDetailSidebar {...props} classSelection={{ classId: "k1", className: "Lớp tối", required: true }} />
+      </QueryClientProvider>
+    );
+    fireEvent.click(buyNow());
+    await waitFor(() => screen.getByText("Xác nhận mua khoá học"));
+    // Trong lúc modal mở, lớp k1 vừa đầy: trang bỏ lựa chọn.
+    rerender(
+      <QueryClientProvider client={qc}>
+        <CourseDetailSidebar {...props} classSelection={{ classId: null, required: true }} />
+      </QueryClientProvider>
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Thanh toán/ }));
+    await waitFor(() => expect(screen.queryByText("Xác nhận mua khoá học")).toBeNull());
+    expect(orderService.createOrder).not.toHaveBeenCalled();
+    expect(toast.info).toHaveBeenCalledWith(expect.stringContaining("vừa hết chỗ hoặc không còn mở"));
   });
 });

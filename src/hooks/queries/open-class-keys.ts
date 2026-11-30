@@ -1,5 +1,29 @@
+import type { QueryClient } from "@tanstack/react-query";
+
 /** Query key của danh sách lớp đang mở theo khoá (tách riêng để use-cart / use-courses invalidate được mà không import vòng). */
 export const openClassKeys = {
   all: ["open-classes"] as const,
   course: (courseId: string) => [...openClassKeys.all, courseId] as const,
 };
+
+/** Query key của "lớp của tôi trong khoá" (GET /courses/:id/my-class). */
+export const myClassKeys = {
+  all: ["my-class"] as const,
+  course: (courseId: string) => [...myClassKeys.all, courseId] as const,
+};
+
+/**
+ * Sau khi ghi danh (thanh toán xong, đơn 0đ, đăng ký miễn phí) học viên có thể vừa được xếp lớp: làm mới số chỗ và
+ * "lớp của tôi" để trang khoá / "Khoá học của tôi" không còn hiện "Chờ xếp lớp" theo cache 30 giây.
+ */
+export function invalidateClassMembership(qc: QueryClient, courseIds?: string[]) {
+  if (!courseIds || courseIds.length === 0) {
+    qc.invalidateQueries({ queryKey: openClassKeys.all });
+    qc.invalidateQueries({ queryKey: myClassKeys.all });
+    return;
+  }
+  for (const id of courseIds) {
+    qc.invalidateQueries({ queryKey: openClassKeys.course(id) });
+    qc.invalidateQueries({ queryKey: myClassKeys.course(id) });
+  }
+}

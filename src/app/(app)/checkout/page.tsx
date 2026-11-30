@@ -32,6 +32,7 @@ import { refreshOpenClasses, useOpenClassesByCourse } from "@/hooks/queries/use-
 import {
   classConflictMessage,
   classPickStatus,
+  conflictClassName,
   isClassConflictError,
   isClassPickBlocking,
   unavailablePickedClassNames,
@@ -148,10 +149,15 @@ export default function CheckoutPage() {
     }
   };
 
-  /** 409 CLASS_FULL / 400 CLASS_NOT_OPEN: tải lại giỏ + lớp, nêu TÊN lớp vừa hết chỗ (backend chỉ nêu khoá). */
+  /**
+   * 409 CLASS_FULL / 400 CLASS_NOT_OPEN: tải lại giỏ + lớp, nêu TÊN lớp vừa hết chỗ. Body lỗi của backend (#172) đã nêu đúng lớp bị từ
+   * chối (`class_name`) nên dùng nó trước; chỉ khi body không có tên mới tải lại từng danh sách lớp để suy ra lớp nào không còn chọn được.
+   */
   const describeClassConflict = async (failure: ApiError) => {
     void refetch();
     const withClass = items.filter((item) => item.class_id);
+    const rejectedName = conflictClassName(failure, withClass);
+    if (rejectedName) return classConflictMessage([rejectedName], failure);
     const fresh: Record<string, OpenClass[] | null | undefined> = {};
     await Promise.all(
       withClass.map(async (item) => {
