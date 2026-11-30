@@ -1,21 +1,27 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCreateDirectConversation } from "@/hooks/queries/use-conversations";
 import { contactsState } from "./teacher-contacts";
+import { TeacherContactPicker } from "./teacher-contact-picker";
 import {
   useParentTeacherContacts,
   useStudentTeacherContacts,
   type TeacherContactsQuery,
 } from "./use-teacher-contacts";
 
-type Audience = "student" | "parent";
+type Audience = "student" | "parent" | "teacher";
+type ContactAudience = Exclude<Audience, "teacher">;
+
+const TEACHER_FORBIDDEN_MESSAGE = "Không thể nhắn: người này không còn trong lớp hoặc khoá bạn dạy.";
+const SHAKE_MS = 400;
 
 /** Thông điệp trạng thái rỗng theo vai — "chưa có khoá" và "thiếu dữ liệu GV" là 2 câu khác nhau (N12). */
-const EMPTY_COPY: Record<Audience, { noCourses: string; missing: string }> = {
+const EMPTY_COPY: Record<ContactAudience, { noCourses: string; missing: string }> = {
   student: {
     noCourses: "Bạn chưa đăng ký khoá học nào nên chưa có giáo viên để nhắn tin.",
     missing: "Bạn đang có khoá học nhưng chưa tải được thông tin giáo viên. Vui lòng thử lại sau.",
@@ -32,7 +38,7 @@ function ContactsBody({
   onPick,
   isCreating,
 }: {
-  audience: Audience;
+  audience: ContactAudience;
   query: TeacherContactsQuery;
   onPick: (teacherId: string) => void;
   isCreating: boolean;
@@ -93,36 +99,64 @@ function ParentContacts(props: { onPick: (id: string) => void; isCreating: boole
 /**
  * Modal "Tin nhắn mới" — chọn giáo viên để bắt đầu hội thoại (`POST /conversations/direct`).
  * Học sinh: giáo viên các khoá đang học (E1). Phụ huynh: giáo viên các khoá của con (E2).
+ * Giáo viên: danh bạ học viên và phụ huynh liên hệ được (`GET /teachers/me/contacts`).
  */
 export function NewConversationDialog({
   audience,
+  currentUserId = "",
   open,
   onOpenChange,
   onCreated,
 }: {
   audience: Audience;
+  /** Cần cho audience "teacher" để nhận ra hội thoại DM đã có với từng liên hệ. */
+  currentUserId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (conversationId: string) => void;
 }) {
-  const createConv = useCreateDirectConversation();
-  const handlePick = (teacherId: string) => {
-    createConv.mutate(teacherId, {
+  const isTeacher = audience === "teacher";
+  const createConv = useCreateDirectConversation(isTeacher ? { forbiddenMessage: TEACHER_FORBIDDEN_MESSAGE } : undefined);
+  const [failedUserId, setFailedUserId] = useState<string | null>(null);
+  // Dòng bị từ chối rung ngắn rồi trả về bình thường (phản hồi invalid-action; toast do hook tạo hội thoại hiện).
+  useEffect(() => {
+    if (!failedUserId) return;
+    const t = setTimeout(() => setFailedUserId(null), SHAKE_MS);
+    return () => clearTimeout(t);
+  }, [failedUserId]);
+
+  const handlePick = (userId: string) => {
+    createConv.mutate(userId, {
       onSuccess: (conv) => {
         onCreated(conv.id);
         onOpenChange(false);
       },
+      onError: () => setFailedUserId(userId),
     });
+  };
+  const openExisting = (conversationId: string) => {
+    onCreated(conversationId);
+    onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className={isTeacher ? "max-w-lg" : "max-w-sm"}>
         <DialogHeader>
-          <DialogTitle>{audience === "parent" ? "Nhắn tin cho giáo viên của con" : "Nhắn tin cho giáo viên"}</DialogTitle>
+          <DialogTitle>
+            {isTeacher ? "Tin nhắn mới" : audience === "parent" ? "Nhắn tin cho giáo viên của con" : "Nhắn tin cho giáo viên"}
+          </DialogTitle>
         </DialogHeader>
         {open &&
-          (audience === "parent" ? (
+          (isTeacher ? (
+            <TeacherContactPicker
+              currentUserId={currentUserId}
+              pendingUserId={createConv.isPending ? (createConv.variables ?? null) : null}
+              failedUserId={failedUserId}
+              onStart={handlePick}
+              onOpenExisting={openExisting}
+            />
+          ) : audience === "parent" ? (
             <ParentContacts onPick={handlePick} isCreating={createConv.isPending} />
           ) : (
             <StudentContacts onPick={handlePick} isCreating={createConv.isPending} />

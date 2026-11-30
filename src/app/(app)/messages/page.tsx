@@ -31,9 +31,15 @@ import {
   conversationDisplayName,
   conversationMatchesQuery,
   conversationSubtitle,
+  directOtherUserId,
 } from "@/lib/conversation-display";
+import {
+  BASE_TEACHER_CONTACTS_PARAMS,
+  useTeacherMessagingContacts,
+} from "@/hooks/queries/use-teacher-messaging-contacts";
 import { NewConversationDialog } from "./new-conversation-dialog";
 import { conversationPreviewText, conversationTimeLabel } from "./conversation-preview";
+import { buildRoleLabelMap } from "./teacher-contact-groups";
 
 /** Query `?conversation=<id>` — nút "Nhắn giảng viên" ở trang chi tiết con mở thẳng hội thoại vừa tạo. */
 const CONVERSATION_PARAM = "conversation";
@@ -43,11 +49,14 @@ function ConversationItem({
   isSelected,
   onClick,
   currentUserId,
+  roleLabel,
 }: {
   conversation: Conversation;
   isSelected: boolean;
   onClick: () => void;
   currentUserId: string;
+  /** Chỉ hộp thư giáo viên: "Học viên · 10A1" / "Phụ huynh của An". */
+  roleLabel?: string;
 }) {
   const otherParticipant = conversation.participants?.find(
     (p) => p.user_id !== currentUserId
@@ -81,7 +90,9 @@ function ConversationItem({
           {timeLabel && <span className="text-xs text-muted-foreground shrink-0">{timeLabel}</span>}
         </div>
         <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground truncate">{conversationPreviewText(conversation)}</p>
+          <p className="text-xs text-muted-foreground truncate">
+            {roleLabel ? `${roleLabel} · ${conversationPreviewText(conversation)}` : conversationPreviewText(conversation)}
+          </p>
           {conversation.unread_count > 0 && (
             <Badge className="ml-1 h-5 min-w-[20px] px-1.5 text-[10px] bg-primary text-primary-foreground">
               {conversation.unread_count}
@@ -97,7 +108,9 @@ function MessagesContent() {
   const { user, activeRole } = useAuthStore();
   const role = normalizeRole(activeRole);
   // E2: phụ huynh cũng có nút "Tin nhắn mới" (giáo viên các khoá của con).
-  const newConvAudience = role === "STUDENT" ? "student" : role === "PARENT" ? "parent" : null;
+  const newConvAudience =
+    role === "STUDENT" ? "student" : role === "PARENT" ? "parent" : role === "TEACHER" ? "teacher" : null;
+  const isTeacher = role === "TEACHER";
   // Màn hiển thị theo `?conversation=`: lần render đầu lấy luôn từ query (đọc trong effect thì lần vẽ đầu còn là danh
   // sách rồi mới nhảy sang khung chat, nháy trên điện thoại). Phải đọc qua useSearchParams chứ không phải
   // `window.location`: khi điều hướng phía client (router.push từ nút "Nhắn giảng viên"/"Nhắn tin") trang được render
@@ -126,6 +139,12 @@ function MessagesContent() {
     [conversations, searchQuery],
   );
   const currentUserId = user?.id ?? "";
+  // Nhãn vai trò chỉ lấy từ danh bạ đã cache và chỉ gọi khi vai đang dùng là TEACHER (vai khác nhận 403).
+  const teacherContacts = useTeacherMessagingContacts(BASE_TEACHER_CONTACTS_PARAMS, isTeacher);
+  const roleLabels = useMemo(
+    () => buildRoleLabelMap(teacherContacts.data?.contacts ?? []),
+    [teacherContacts.data?.contacts]
+  );
 
   // MEDIUM (Phase 0 review #5): React Query v5 vẫn bật `isError` khi refetch nền
   // thất bại trong khi `data` cũ còn trong cache — chỉ hiện màn lỗi khi không còn gì để hiển thị.
@@ -142,7 +161,11 @@ function MessagesContent() {
 
   const selectedConv = conversations.find((c) => c.id === selectedConvId);
   const headerName = conversationDisplayName(selectedConv, currentUserId);
-  const headerSubtitle = conversationSubtitle(selectedConv);
+  const roleLabelFor = (conv: Conversation | undefined) => {
+    const otherId = directOtherUserId(conv, currentUserId);
+    return otherId ? roleLabels.get(otherId) : undefined;
+  };
+  const headerSubtitle = conversationSubtitle(selectedConv, { roleLabel: roleLabelFor(selectedConv) });
 
   // Quay lại danh sách (điện thoại). Bỏ luôn `?conversation=` khỏi URL: nếu để lại, tải lại trang hay
   // đóng/mở tab sẽ đọc lại tham số ở effect trên và đẩy người dùng vào đúng khung chat vừa rời.
@@ -162,7 +185,7 @@ function MessagesContent() {
           <MessageSquare className="h-7 w-7 text-primary" />
           Tin nhắn
         </h1>
-        {/* Nút "+ Tin nhắn mới" — học sinh và phụ huynh (xem new-conversation-dialog.tsx). */}
+        {/* Nút "+ Tin nhắn mới" — học sinh, phụ huynh và giáo viên (xem new-conversation-dialog.tsx). */}
         {newConvAudience && (
           <Button size="sm" onClick={() => setIsNewConvOpen(true)}>
             <Plus className="h-4 w-4 mr-1.5" />
@@ -174,6 +197,7 @@ function MessagesContent() {
       {newConvAudience && (
         <NewConversationDialog
           audience={newConvAudience}
+          currentUserId={currentUserId}
           open={isNewConvOpen}
           onOpenChange={setIsNewConvOpen}
           onCreated={(id) => setSelectedConvId(id)}
@@ -258,6 +282,7 @@ function MessagesContent() {
                     isSelected={conv.id === selectedConvId}
                     onClick={() => setSelectedConvId(conv.id)}
                     currentUserId={currentUserId}
+                    roleLabel={roleLabelFor(conv)}
                   />
                 ))}
                 {/* Q5-T04: gõ từ khoá không khớp cuộc trò chuyện nào từng ra danh sách trắng. */}

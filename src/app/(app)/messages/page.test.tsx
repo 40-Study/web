@@ -82,6 +82,11 @@ vi.mock("next/navigation", () => ({
 // eslint-disable-next-line import/first
 import MessagesPage from "./page";
 
+vi.mock("@/hooks/queries/use-teacher-messaging-contacts", () => ({
+  BASE_TEACHER_CONTACTS_PARAMS: { limit: 500 },
+  useTeacherMessagingContacts: () => ({ data: undefined }),
+}));
+
 const hiddenBelowMd = (el: HTMLElement) => el.classList.contains("hidden") && el.classList.contains("md:flex");
 
 describe("Trang Tin nhắn — bố cục điện thoại", () => {

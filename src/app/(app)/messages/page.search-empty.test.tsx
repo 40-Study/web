@@ -39,6 +39,11 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("
 // eslint-disable-next-line import/first
 import MessagesPage from "./page";
 
+vi.mock("@/hooks/queries/use-teacher-messaging-contacts", () => ({
+  BASE_TEACHER_CONTACTS_PARAMS: { limit: 500 },
+  useTeacherMessagingContacts: () => ({ data: undefined }),
+}));
+
 const EMPTY_TEXT = "Không tìm thấy cuộc trò chuyện";
 
 describe("Trang Tin nhắn — tìm cuộc trò chuyện (Q5-T04)", () => {
