@@ -1,0 +1,98 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { makeOpenClass } from "@/test/open-class-fixture";
+import { CartItemClassPicker } from "./cart-item-class-picker";
+import type { ClassPickStatus } from "@/lib/class-selection";
+import type { OpenClass } from "@/services/open-class.service";
+
+const classes: OpenClass[] = [
+  makeOpenClass({ id: "k1", name: "Lớp tối" }),
+  makeOpenClass({ id: "k2", name: "Lớp sáng", is_full: true, seats_left: 0 }),
+];
+
+function setup(over: Partial<React.ComponentProps<typeof CartItemClassPicker>> = {}) {
+  const onChange = vi.fn();
+  const props: React.ComponentProps<typeof CartItemClassPicker> = {
+    courseId: "c1",
+    courseTitle: "Toán 9",
+    classes,
+    pickedClassId: null,
+    pickedClassName: null,
+    status: "needs-pick" as ClassPickStatus,
+    onChange,
+    ...over,
+  };
+  render(<CartItemClassPicker {...props} />);
+  return { onChange };
+}
+
+describe("CartItemClassPicker", () => {
+  it("<select> có tên truy cập; lớp đầy bị khoá, lớp còn chỗ kèm số chỗ", () => {
+    setup();
+    const select = screen.getByRole("combobox", { name: "Lớp học của Toán 9" }) as HTMLSelectElement;
+    const options = Array.from(select.options);
+    expect(options.find((o) => o.value === "k1")?.text).toBe("Lớp tối · Còn 18 chỗ");
+    expect((options.find((o) => o.value === "k2") as HTMLOptionElement).disabled).toBe(true);
+  });
+
+  it("chưa chọn: nhắc chọn lớp, ô đánh dấu aria-invalid và trỏ tới lời nhắc", () => {
+    setup();
+    const select = screen.getByRole("combobox");
+    expect(screen.getByRole("status").textContent).toBe("Chọn lớp để thanh toán.");
+    expect(select.getAttribute("aria-invalid")).toBe("true");
+    expect(select.getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
+  });
+
+  it("đổi lớp gọi onChange(classId); chọn 'Chọn lớp…' gọi onChange(null)", () => {
+    const { onChange } = setup({ pickedClassId: "k1", pickedClassName: "Lớp tối", status: "ok" });
+    const select = screen.getByRole("combobox");
+    fireEvent.change(select, { target: { value: "" } });
+    expect(onChange).toHaveBeenCalledWith(null);
+    fireEvent.change(select, { target: { value: "k1" } });
+    expect(onChange).toHaveBeenCalledWith("k1");
+  });
+
+  it("đã chọn hợp lệ: không có cảnh báo", () => {
+    setup({ pickedClassId: "k1", pickedClassName: "Lớp tối", status: "ok" });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("k1");
+  });
+
+  it("lớp đã chọn vừa hết chỗ: cảnh báo kèm tên lớp, yêu cầu chọn lớp khác", () => {
+    setup({
+      classes: [makeOpenClass({ id: "k1", name: "Lớp tối", is_full: true, seats_left: 0 }), makeOpenClass({ id: "k3", name: "Lớp mới" })],
+      pickedClassId: "k1",
+      pickedClassName: "Lớp tối",
+      status: "invalid",
+    });
+    expect(screen.getByRole("status").textContent).toContain("Lớp Lớp tối đã hết chỗ hoặc không còn mở. Chọn lớp khác để thanh toán.");
+  });
+
+  it("lớp đã chọn đóng hẳn và không còn lớp nào khác: có nút 'Bỏ lớp đã chọn'", () => {
+    const { onChange } = setup({ classes: [], pickedClassId: "k9", pickedClassName: "Lớp cũ", status: "invalid" });
+    fireEvent.click(screen.getByRole("button", { name: "Bỏ lớp đã chọn" }));
+    expect(onChange).toHaveBeenCalledWith(null);
+  });
+
+  it("khoá chưa có lớp: ghi chú giáo viên sẽ xếp lớp, không có ô chọn", () => {
+    setup({ classes: [], status: "not-required" });
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByText("Giáo viên sẽ xếp lớp sau khi bạn đăng ký.")).toBeTruthy();
+  });
+
+  it("backend không có endpoint (null) hoặc đang tải: không hiện gì", () => {
+    const { container } = render(
+      <CartItemClassPicker courseId="c1" courseTitle="t" classes={null} pickedClassId={null} pickedClassName={null} status="not-required" onChange={vi.fn()} />
+    );
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("tải lỗi, chưa có dữ liệu: thông báo kèm 'Thử lại'", () => {
+    const onRetry = vi.fn();
+    render(
+      <CartItemClassPicker courseId="c1" courseTitle="t" classes={undefined} loadFailed onRetry={onRetry} pickedClassId={null} pickedClassName={null} status="unknown" onChange={vi.fn()} />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});

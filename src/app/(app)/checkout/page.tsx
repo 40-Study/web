@@ -18,6 +18,7 @@ import type { Order } from "@/services/order.service";
 import { useQueryClient } from "@tanstack/react-query";
 import { QueryState } from "@/components/common/query-state";
 import { getErrorMessage } from "@/lib/error-messages";
+import type { ApiError } from "@/lib/errors";
 import "@/components/commerce/commerce.css";
 import { v4 as uuidv4 } from "uuid";
 import { sumCartItemPrices } from "@/lib/cart-pricing";
@@ -26,6 +27,16 @@ import { CourseThumbnailPlaceholder } from "@/components/course/course-thumbnail
 import { useAuthStore } from "@/stores/auth.store";
 import { saveCartVoucher } from "@/lib/cart-voucher-storage";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { CheckoutItemClass } from "@/components/checkout/checkout-item-class";
+import { refreshOpenClasses, useOpenClassesByCourse } from "@/hooks/queries/use-class-selection";
+import {
+  classConflictMessage,
+  classPickStatus,
+  isClassConflictError,
+  isClassPickBlocking,
+  unavailablePickedClassNames,
+} from "@/lib/class-selection";
+import type { OpenClass } from "@/services/open-class.service";
 
 function formatPrice(price: number | string | null | undefined): string {
   return new Intl.NumberFormat("vi-VN", {
@@ -67,6 +78,12 @@ export default function CheckoutPage() {
     return allItems.filter((item) => ids.includes(item.course_id));
   }, [cartData?.items, selectedItemsParam, orderedItems]);
 
+  // Lớp đang mở của từng khoá: khoá còn lớp chọn được mà dòng giỏ chưa chọn (hoặc lớp đã hết chỗ) thì chặn đặt đơn.
+  const { byCourse: openClasses, isLoading: classesLoading } = useOpenClassesByCourse(items.map((item) => item.course_id));
+  const classStatusOf = (item: CartItem) => classPickStatus(item.class_id, openClasses[item.course_id]?.classes);
+  // Đơn đã tạo thì lớp đã chốt theo đơn, không chặn "Tiếp tục thanh toán" vì số chỗ đổi sau đó.
+  const classBlocked = !activeOrder && (classesLoading || items.some((item) => isClassPickBlocking(classStatusOf(item))));
+
   // Theo GIÁ BÁN — order_service tính subtotal bằng Course.EffectivePrice, không phải giá niêm yết.
   const subtotal = sumCartItemPrices(items);
   const discount = voucherResult?.discount_amount ?? 0;
@@ -93,9 +110,14 @@ export default function CheckoutPage() {
     setCheckoutError("");
     try {
       const courseIds = items.map((item) => item.course_id);
+      // Đổi lớp là đổi nội dung đơn: phải ra idempotency_key mới, nếu không backend trả lại đơn cũ với lớp cũ.
+      const classSelections = items
+        .filter((item) => item.class_id)
+        .map((item) => ({ course_id: item.course_id, class_id: item.class_id as string }));
       const fingerprint = JSON.stringify([
         courseIds.slice().sort(),
         voucherResult?.voucher?.code ?? "",
+        classSelections.map((s) => `${s.course_id}:${s.class_id}`).sort(),
       ]);
       if (requestKey.current?.fingerprint !== fingerprint)
         requestKey.current = { fingerprint, key: uuidv4() };
@@ -103,6 +125,7 @@ export default function CheckoutPage() {
         source: "cart",
         course_ids: courseIds,
         coupon_code: voucherResult?.voucher?.code || undefined,
+        ...(classSelections.length > 0 ? { class_selections: classSelections } : {}),
         idempotency_key: requestKey.current.key,
       });
 
@@ -116,11 +139,30 @@ export default function CheckoutPage() {
       setPaymentDialogOpen(true);
     } catch (failure) {
       setCheckoutError(
-        getErrorMessage(failure, "Chưa tạo được đơn. Kiểm tra kết nối rồi thử lại.")
+        isClassConflictError(failure)
+          ? await describeClassConflict(failure)
+          : getErrorMessage(failure, "Chưa tạo được đơn. Kiểm tra kết nối rồi thử lại.")
       );
     } finally {
       submitting.current = false;
     }
+  };
+
+  /** 409 CLASS_FULL / 400 CLASS_NOT_OPEN: tải lại giỏ + lớp, nêu TÊN lớp vừa hết chỗ (backend chỉ nêu khoá). */
+  const describeClassConflict = async (failure: ApiError) => {
+    void refetch();
+    const withClass = items.filter((item) => item.class_id);
+    const fresh: Record<string, OpenClass[] | null | undefined> = {};
+    await Promise.all(
+      withClass.map(async (item) => {
+        try {
+          fresh[item.course_id] = await refreshOpenClasses(qc, item.course_id);
+        } catch {
+          // Không tải lại được: bỏ qua khoá này, câu báo dùng dạng chung thay vì đoán tên lớp.
+        }
+      })
+    );
+    return classConflictMessage(unavailablePickedClassNames(withClass, fresh), failure);
   };
 
   const handleRetryExpiredOrder = async () => {
@@ -250,6 +292,7 @@ export default function CheckoutPage() {
                           {item.course.instructor.name}
                         </p>
                       )}
+                      <CheckoutItemClass item={item} status={classStatusOf(item)} />
                     </div>
                     <p className="font-medium text-black flex-shrink-0">
                       <CartItemPrice item={item} />
@@ -312,12 +355,26 @@ export default function CheckoutPage() {
                   onRetry={() => refetch()}
                 />
               )}
+              {classBlocked && (
+                <p id="checkout-class-notice" role="status" className="mt-6 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  {classesLoading ? (
+                    "Đang tải danh sách lớp…"
+                  ) : (
+                    <>
+                      Chọn lớp cho các khoá học trước khi thanh toán.{" "}
+                      <Link href="/cart" className="font-medium underline">
+                        Chọn lớp trong giỏ hàng
+                      </Link>
+                    </>
+                  )}
+                </p>
+              )}
               <Button
-                className={isError ? "w-full mt-3" : "w-full mt-6"}
+                className={isError || classBlocked ? "w-full mt-3" : "w-full mt-6"}
                 size="lg"
                 onClick={handleCheckout}
-                disabled={isProcessing || isError}
-                aria-describedby={isError ? "checkout-stale-notice" : undefined}
+                disabled={isProcessing || isError || classBlocked}
+                aria-describedby={isError ? "checkout-stale-notice" : classBlocked ? "checkout-class-notice" : undefined}
               >
                 {isProcessing ? (
                   <>

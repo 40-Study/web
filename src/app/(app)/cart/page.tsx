@@ -20,6 +20,9 @@ import { CourseThumbnailPlaceholder } from "@/components/course/course-thumbnail
 import { useAuthStore } from "@/stores/auth.store";
 import { readCartVoucher, saveCartVoucher } from "@/lib/cart-voucher-storage";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { CartItemClassPicker } from "@/components/cart/cart-item-class-picker";
+import { useOpenClassesByCourse, useSetCartItemClass } from "@/hooks/queries/use-class-selection";
+import { classPickStatus, isClassPickBlocking } from "@/lib/class-selection";
 
 function formatPrice(price: number | string | null | undefined): string {
   // Phòng thủ: backend decimal có thể serialize thành number hoặc chuỗi tuỳ phiên bản.
@@ -46,6 +49,9 @@ export default function CartPage() {
   const clearCart = useClearCart();
 
   const items = cartData?.items ?? [];
+  // Lớp đang mở của từng khoá trong giỏ: dòng nào còn lớp chọn được mà chưa chọn thì chặn thanh toán.
+  const { byCourse: openClasses, isLoading: classesLoading } = useOpenClassesByCourse(items.map((item) => item.course_id));
+  const setCartClass = useSetCartItemClass();
   // Number() phòng thủ: backend đã đổi decimal sang JSON number, nhưng vẫn cast
   // để chịu được trường hợp API cũ trả chuỗi.
 
@@ -69,6 +75,10 @@ export default function CartPage() {
   const finalTotal = Math.max(0, effectiveSubtotal - discount);
 
   const allSelected = items.length > 0 && selectedIds.length === items.length;
+
+  const classStatusOf = (item: (typeof items)[number]) => classPickStatus(item.class_id, openClasses[item.course_id]?.classes);
+  const selectedItems = items.filter((item) => selectedIds.includes(item.course_id));
+  const classBlocked = classesLoading || selectedItems.some((item) => isClassPickBlocking(classStatusOf(item)));
 
   // Đổi lựa chọn KHÔNG xoá voucher ở đây: VoucherInput tự tính lại mức giảm theo `subtotal` mới
   // (hoặc gỡ voucher kèm lý do), nên chip voucher và dòng "Giảm giá" luôn khớp nhau (A-04).
@@ -241,6 +251,18 @@ export default function CartPage() {
                       </button>
                     </div>
                   </div>
+                  <CartItemClassPicker
+                    courseId={item.course_id}
+                    courseTitle={item.course?.title ?? "khoá học"}
+                    classes={openClasses[item.course_id]?.classes}
+                    loadFailed={openClasses[item.course_id]?.isError}
+                    onRetry={openClasses[item.course_id]?.refetch}
+                    pickedClassId={item.class_id}
+                    pickedClassName={item.class_name}
+                    status={classStatusOf(item)}
+                    disabled={setCartClass.isPending}
+                    onChange={(classId) => setCartClass.mutate({ courseId: item.course_id, classId })}
+                  />
                 </CardContent>
               </Card>
             ))}
@@ -287,22 +309,35 @@ export default function CartPage() {
                   </div>
                 </div>
 
-                <Link
-                  href={`/checkout?${new URLSearchParams({
-                    ...(selectedIds.length > 0 ? { items: selectedIds.join(",") } : {}),
-                    ...(voucherResult?.voucher?.code
-                      ? { voucher: voucherResult.voucher.code }
-                      : {}),
-                  }).toString()}`}
-                >
-                  <Button
-                    className="w-full mt-6"
-                    size="lg"
-                    disabled={selectedIds.length === 0 && items.length > 0}
-                  >
+                {/* Chưa chọn lớp / lớp hết chỗ: nút KHÔNG nằm trong <Link>, nếu không Enter trên liên kết vẫn đi tiếp. */}
+                {classBlocked ? (
+                  <Button className="w-full mt-6" size="lg" disabled aria-describedby="cart-class-hint">
                     Thanh toán {selectedIds.length > 0 && `(${selectedIds.length})`}
                   </Button>
-                </Link>
+                ) : (
+                  <Link
+                    href={`/checkout?${new URLSearchParams({
+                      ...(selectedIds.length > 0 ? { items: selectedIds.join(",") } : {}),
+                      ...(voucherResult?.voucher?.code
+                        ? { voucher: voucherResult.voucher.code }
+                        : {}),
+                    }).toString()}`}
+                  >
+                    <Button
+                      className="w-full mt-6"
+                      size="lg"
+                      disabled={selectedIds.length === 0 && items.length > 0}
+                    >
+                      Thanh toán {selectedIds.length > 0 && `(${selectedIds.length})`}
+                    </Button>
+                  </Link>
+                )}
+
+                {classBlocked && (
+                  <p id="cart-class-hint" className="text-xs text-center text-amber-900 mt-2" data-testid="cart-class-hint">
+                    {classesLoading ? "Đang tải danh sách lớp…" : "Chọn lớp cho các khoá học đã chọn để thanh toán."}
+                  </p>
+                )}
 
                 {selectedIds.length === 0 && items.length > 0 && (
                   <p

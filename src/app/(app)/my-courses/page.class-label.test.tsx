@@ -1,0 +1,72 @@
+/**
+ * "Khoá học của tôi" + lớp (contract class-selection, Web mục 4): mỗi thẻ hiện tên lớp của học viên, hoặc "Chờ xếp lớp"
+ * khi khoá có lớp mà học viên chưa được xếp. Nguồn là lớp ĐANG MỞ của khoá (`is_member`), vì GET /classes/me chỉ trả lớp
+ * của giảng viên.
+ */
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { makeOpenClass } from "@/test/open-class-fixture";
+import type { OpenClassesEntry } from "@/hooks/queries/use-class-selection";
+
+const entry = (classes: OpenClassesEntry["classes"]): OpenClassesEntry => ({ classes, isError: false, isLoading: false, refetch: vi.fn() });
+const asked = vi.hoisted(() => ({ ids: [] as string[][] }));
+const byCourse = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
+
+const course = (id: string, title: string) => ({
+  id,
+  slug: id,
+  title,
+  thumbnail: "",
+  progress: 0,
+  completedLessons: 0,
+  totalLessons: 5,
+  enrolledAt: "2026-11-01T00:00:00Z",
+  watchedSeconds: 0,
+});
+
+vi.mock("@/stores/auth.store", () => ({ useAuthStore: () => ({ user: { name: "An Nguyễn" } }) }));
+vi.mock("@/hooks/use-courses", () => ({
+  useEnrolledCourses: () => ({
+    data: [course("c1", "Toán 9"), course("c2", "Lý 9"), course("c3", "Hoá 9"), course("c4", "Văn 9")],
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+}));
+vi.mock("@/hooks/queries/use-certificates", () => ({ useMyCertificates: () => ({ data: undefined }) }));
+vi.mock("@/hooks/queries/use-class-selection", () => ({
+  useOpenClassesByCourse: (ids: string[]) => {
+    asked.ids.push(ids);
+    return { byCourse: byCourse.value, isLoading: false };
+  },
+}));
+vi.mock("@/components/student/stats-widgets", () => ({ StatsWidgets: () => null }));
+vi.mock("@/components/student/current-course-hero", () => ({ CurrentCourseHero: () => null }));
+vi.mock("@/components/student/other-courses-sidebar", () => ({ OtherCoursesSidebar: () => null }));
+vi.mock("@/components/student/achievement-sidebar", () => ({ AchievementSidebar: () => null }));
+vi.mock("@/components/student/support-card", () => ({ SupportCard: () => null }));
+
+import MyCoursesPage from "./page";
+
+describe("MyCoursesPage — lớp của học viên", () => {
+  it("vào lớp -> tên lớp; có lớp mà chưa được xếp -> 'Chờ xếp lớp'; khoá không có lớp / không có endpoint -> không hiện gì", () => {
+    byCourse.value = {
+      c1: entry([makeOpenClass({ id: "k1", name: "Lớp tối", is_member: true }), makeOpenClass({ id: "k2", name: "Lớp khác" })]),
+      c2: entry([makeOpenClass({ id: "k3", name: "Lớp sáng" })]),
+      c3: entry([]),
+      c4: entry(null),
+    };
+    render(<MyCoursesPage />);
+    const card = (title: string) => screen.getByText(title).closest("a") as HTMLElement;
+
+    expect(within(card("Toán 9")).getByText("Lớp: Lớp tối")).toBeTruthy();
+    expect(within(card("Lý 9")).getByText("Chờ xếp lớp")).toBeTruthy();
+    expect(within(card("Hoá 9")).queryByText("Chờ xếp lớp")).toBeNull();
+    expect(within(card("Văn 9")).queryByText("Chờ xếp lớp")).toBeNull();
+  });
+
+  it("chỉ hỏi lớp của các khoá đang hiện trong lưới", () => {
+    expect(asked.ids.at(-1)).toEqual(["c1", "c2", "c3", "c4"]);
+  });
+});

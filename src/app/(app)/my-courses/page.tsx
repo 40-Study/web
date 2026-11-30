@@ -17,7 +17,8 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { StatsWidgets } from "@/components/student/stats-widgets";
 import { CurrentCourseHero } from "@/components/student/current-course-hero";
 import { OtherCoursesSidebar } from "@/components/student/other-courses-sidebar";
-import { EnrolledCourseCard } from "@/components/student/enrolled-course-card";
+import { EnrolledCourseCard, type EnrolledCourseClassLabel } from "@/components/student/enrolled-course-card";
+import { useOpenClassesByCourse } from "@/hooks/queries/use-class-selection";
 import { AchievementSidebar } from "@/components/student/achievement-sidebar";
 import { SupportCard } from "@/components/student/support-card";
 import { compareByRecentAccess, pickContinueCourse } from "@/lib/continue-course";
@@ -95,6 +96,17 @@ export default function MyCoursesPage() {
 
   // All enrolled courses (for grid)
   const allCourses = sortedCourses;
+
+  // Lớp của học viên theo khoá, lấy từ lớp ĐANG MỞ của khoá (`is_member`): GET /classes/me chỉ trả lớp của GIẢNG VIÊN
+  // nên không dùng được cho học viên. Chỉ hỏi các khoá đang hiện trong lưới.
+  const visibleCourses = allCourses.slice(0, 6);
+  const { byCourse: openClasses } = useOpenClassesByCourse(visibleCourses.map((c) => String(c.id)));
+  const classLabelOf = (courseId: string): EnrolledCourseClassLabel | null => {
+    const classes = openClasses[courseId]?.classes;
+    if (!classes || classes.length === 0) return null;
+    const mine = classes.find((c) => c.is_member);
+    return mine ? { kind: "member", name: mine.name } : { kind: "pending" };
+  };
 
   // Calculate stats
   const stats = useMemo(() => {
@@ -213,8 +225,13 @@ export default function MyCoursesPage() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  {allCourses.slice(0, 6).map((course, index) => (
-                    <EnrolledCourseCard key={course.id} course={course} priority={index === 0 && !currentCourse} />
+                  {visibleCourses.map((course, index) => (
+                    <EnrolledCourseCard
+                      key={course.id}
+                      course={course}
+                      classLabel={classLabelOf(String(course.id))}
+                      priority={index === 0 && !currentCourse}
+                    />
                   ))}
                 </div>
               </section>

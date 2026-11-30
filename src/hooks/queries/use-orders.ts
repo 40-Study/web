@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { orderService, type CreateOrderDTO, type PaymentIntentDTO } from "@/services/order.service";
 import { ApiError } from "@/lib/errors";
 import { formatVnDate, formatVnDateTime } from "@/lib/vn-datetime";
+import { isClassConflictError } from "@/lib/class-selection";
+import { openClassKeys } from "./open-class-keys";
 
 /** HTTP 402 = khoá học trong đơn cần thanh toán trước khi enroll (backend trả message tiếng Việt). */
 function orderErrorMessage(error: unknown, fallback: string): string {
@@ -200,6 +202,12 @@ export function useCreateOrder() {
       qc.invalidateQueries({ queryKey: orderKeys.mine() });
     },
     onError: (error) => {
+      // Lớp đã chọn vừa hết chỗ/đóng (409 CLASS_FULL / 400 CLASS_NOT_OPEN): làm mới số chỗ ở mọi nơi đang hiện lớp.
+      // KHÔNG toast ở đây: hai nơi gọi (Mua ngay, /checkout) tự báo kèm TÊN lớp, toast chung nữa chỉ thành hai thông báo chồng nhau.
+      if (isClassConflictError(error)) {
+        qc.invalidateQueries({ queryKey: openClassKeys.all });
+        return;
+      }
       // Đơn trùng khoá đang chờ chuyển khoản: chỉ user tự quyết tiếp tục hay huỷ đơn cũ, nên
       // dẫn thẳng sang "Đơn hàng của tôi" thay vì để user bấm lại "Mua ngay" vô ích.
       // Review #76 vòng 4: đơn trước cùng khoá đã cấp mã và đang đối chiếu (kể cả vừa huỷ) → 409

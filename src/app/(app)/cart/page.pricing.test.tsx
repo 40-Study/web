@@ -14,6 +14,11 @@ const cart: Cart = {
   total_item: 2,
 };
 
+// Chọn lớp (contract class-selection): các test này không bàn về lớp nên khoá không có lớp mở nào.
+vi.mock("@/hooks/queries/use-class-selection", () => ({
+  useOpenClassesByCourse: () => ({ byCourse: {}, isLoading: false }),
+  useSetCartItemClass: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock("@/hooks/queries/use-cart", () => ({
   useCart: () => ({ data: cart, isLoading: false, isError: false, error: null, refetch: vi.fn() }),
   useRemoveFromCart: () => ({ mutate: vi.fn(), isPending: false }),

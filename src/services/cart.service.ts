@@ -28,6 +28,9 @@ export interface CartItem {
     instructor_name?: string;
   };
   added_at?: string;
+  /** Lớp đã chọn cho khoá này (null/vắng = chưa chọn). `class_name` do backend gắn kèm để hiện không cần tra thêm. */
+  class_id?: string | null;
+  class_name?: string | null;
 }
 
 export interface Cart {
@@ -71,11 +74,21 @@ export const cartService = {
     api.get<R<Cart>>("/cart").then((r) => normalizeCart(r.data.data)),
 
   /**
-   * POST /cart { course_id }. Qua businessRequest để giữ `code` của 403 ERR_PARENT_CANNOT_PURCHASE
-   * (interceptor chung đổi mọi 403 thành ForbiddenError code cứng).
+   * POST /cart { course_id, class_id? }. Qua businessRequest để giữ `code` của 403 ERR_PARENT_CANNOT_PURCHASE
+   * (interceptor chung đổi mọi 403 thành ForbiddenError code cứng) và của 400 CLASS_NOT_OPEN / 409 CLASS_FULL.
    */
-  addToCart: (courseId: string) =>
-    businessRequest<CartItem>({ method: "POST", url: "/cart", data: { course_id: courseId } }).then(normalizeCartItem),
+  addToCart: (courseId: string, classId?: string | null) =>
+    businessRequest<CartItem>({
+      method: "POST",
+      url: "/cart",
+      data: classId ? { course_id: courseId, class_id: classId } : { course_id: courseId },
+    }).then(normalizeCartItem),
+
+  /** PUT /cart/:courseId/class { class_id } — đổi lớp của dòng giỏ; `null` = bỏ chọn. */
+  setClass: (courseId: string, classId: string | null) =>
+    businessRequest<unknown>({ method: "PUT", url: `/cart/${courseId}/class`, data: { class_id: classId } }).then(
+      () => undefined
+    ),
 
   /** GET /cart/check/:courseId */
   isInCart: (courseId: string) =>

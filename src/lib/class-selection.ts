@@ -1,0 +1,124 @@
+/**
+ * Chọn lớp khi mua khoá (contract class-selection): nhãn hiển thị + luật "khi nào bắt chọn lớp".
+ * Thuần hàm, không đụng React/mạng để cả trang khoá, giỏ hàng và checkout dùng chung một luật.
+ */
+
+import { ApiError } from "@/lib/errors";
+import { formatVnDateOnly } from "@/lib/vn-datetime";
+import { toDateOnly } from "@/lib/class-schedule-validation";
+import type { OpenClass, OpenClassNextSession, OpenClassSchedule } from "@/services/open-class.service";
+
+/** 409: lớp đã đủ chỗ. */
+export const CLASS_FULL_CODE = "CLASS_FULL";
+/** 400: lớp không thuộc khoá, đã lưu trữ hoặc đã kết thúc. */
+export const CLASS_NOT_OPEN_CODE = "CLASS_NOT_OPEN";
+
+/** Lỗi do LỚP đã chọn (hết chỗ / không còn mở). Khớp theo `code` (duy nhất), không phụ thuộc status. */
+export function isClassConflictError(error: unknown): error is ApiError {
+  return error instanceof ApiError && (error.code === CLASS_FULL_CODE || error.code === CLASS_NOT_OPEN_CODE);
+}
+
+/** Cụm "vừa hết chỗ" / "không còn mở" theo mã lỗi, để câu báo nêu đúng nguyên nhân. */
+export function classConflictReason(error: ApiError): string {
+  return error.code === CLASS_NOT_OPEN_CODE ? "không còn mở đăng ký" : "vừa hết chỗ";
+}
+
+/**
+ * Biến của mutation thêm giỏ / ghi danh: chuỗi `courseId` (cách gọi cũ, không chọn lớp) hoặc object kèm `classId`.
+ * Giữ cả hai để các nơi gọi cũ không đổi.
+ */
+export type CourseClassVars = string | { courseId: string; classId?: string | null };
+
+export function splitCourseClassVars(vars: CourseClassVars): { courseId: string; classId: string | null } {
+  return typeof vars === "string"
+    ? { courseId: vars, classId: null }
+    : { courseId: vars.courseId, classId: vars.classId ?? null };
+}
+
+// ─── Nhãn hiển thị ──────────────────────────────────────────────────────────
+
+/** day_of_week của backend (0 = Chủ nhật) -> "Thứ 2" … "Thứ 7", "Chủ nhật". */
+export function weekdayShort(dayOfWeek: number): string {
+  return dayOfWeek === 0 ? "Chủ nhật" : `Thứ ${dayOfWeek + 1}`;
+}
+
+const hhmm = (value: string) => value.slice(0, 5);
+
+/** "Thứ 2, 19:00–21:00 · Phòng A1". */
+export function formatScheduleLine(schedule: OpenClassSchedule): string {
+  const base = `${weekdayShort(schedule.day_of_week)}, ${hhmm(schedule.start_time)}–${hhmm(schedule.end_time)}`;
+  return schedule.room ? `${base} · Phòng ${schedule.room}` : base;
+}
+
+/** "Thứ 4, 02/12/2026 · 19:00–21:00". Thứ tính từ chuỗi ngày thuần (không qua múi giờ máy). */
+export function formatNextSession(next: OpenClassNextSession): string {
+  const ymd = toDateOnly(next.date);
+  const day = new Date(`${ymd}T00:00:00Z`).getUTCDay();
+  const date = Number.isNaN(day) ? formatVnDateOnly(ymd) : `${weekdayShort(day)}, ${formatVnDateOnly(ymd)}`;
+  return `${date} · ${hhmm(next.start_time)}–${hhmm(next.end_time)}`;
+}
+
+/** "01/12/2026 – 01/03/2027", "Từ 01/12/2026" hoặc null khi lớp chưa có ngày. */
+export function formatClassDates(openClass: Pick<OpenClass, "start_date" | "end_date">): string | null {
+  const start = toDateOnly(openClass.start_date);
+  const end = toDateOnly(openClass.end_date);
+  if (start && end) return `${formatVnDateOnly(start)} – ${formatVnDateOnly(end)}`;
+  if (start) return `Từ ${formatVnDateOnly(start)}`;
+  if (end) return `Đến ${formatVnDateOnly(end)}`;
+  return null;
+}
+
+/** "Còn 18 chỗ" / "Không giới hạn" / "Đã đủ chỗ". */
+export function seatsLabel(openClass: Pick<OpenClass, "is_full" | "seats_left">): string {
+  if (openClass.is_full) return "Đã đủ chỗ";
+  if (openClass.seats_left === null) return "Không giới hạn";
+  return `Còn ${openClass.seats_left} chỗ`;
+}
+
+export function teachersLabel(openClass: Pick<OpenClass, "teachers">): string {
+  return openClass.teachers.map((t) => t.full_name).join(", ");
+}
+
+// ─── Luật chọn lớp ──────────────────────────────────────────────────────────
+
+/** Lớp còn chỗ, chọn được. */
+export const pickableClasses = (classes: OpenClass[]) => classes.filter((c) => !c.is_full);
+
+/**
+ * Trạng thái chọn lớp của MỘT khoá trong giỏ/checkout.
+ * - `unknown`: chưa có danh sách (đang tải hoặc lỗi): không khẳng định gì, nơi gọi tự quyết.
+ * - `not-required`: backend không có endpoint (null), hoặc không còn lớp nào chọn được và chưa chọn gì.
+ * - `needs-pick`: có lớp còn chỗ mà chưa chọn.
+ * - `invalid`: đã chọn nhưng lớp đó hết chỗ hoặc không còn trong danh sách mở.
+ */
+export type ClassPickStatus = "unknown" | "not-required" | "needs-pick" | "invalid" | "ok";
+
+export function classPickStatus(pickedId: string | null | undefined, classes: OpenClass[] | null | undefined): ClassPickStatus {
+  if (classes === undefined) return "unknown";
+  if (classes === null) return "not-required";
+  if (pickedId) {
+    const picked = classes.find((c) => c.id === pickedId);
+    return picked && (!picked.is_full || picked.is_member) ? "ok" : "invalid";
+  }
+  return pickableClasses(classes).length > 0 ? "needs-pick" : "not-required";
+}
+
+/** Trạng thái chặn thanh toán: phải chọn (lại) lớp trước. */
+export const isClassPickBlocking = (status: ClassPickStatus) => status === "needs-pick" || status === "invalid";
+
+/** Tên các lớp ĐÃ CHỌN trong giỏ mà bản tải mới cho thấy hết chỗ/đã đóng, để nêu trong câu báo lỗi. */
+export function unavailablePickedClassNames(
+  items: { course_id: string; class_id?: string | null; class_name?: string | null }[],
+  byCourse: Record<string, OpenClass[] | null | undefined>
+): string[] {
+  return items
+    .filter((item) => item.class_id && classPickStatus(item.class_id, byCourse[item.course_id]) === "invalid")
+    .map((item) => item.class_name || "đã chọn");
+}
+
+/** Câu báo lỗi chọn lớp ở checkout: nêu tên lớp khi xác định được. */
+export function classConflictMessage(names: string[], error: ApiError): string {
+  const reason = classConflictReason(error);
+  const subject = names.length > 0 ? `Lớp ${names.join(", ")}` : "Một lớp bạn chọn";
+  return `${subject} ${reason}, chọn lớp khác trong giỏ hàng.`;
+}

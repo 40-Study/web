@@ -11,6 +11,11 @@ import type { Cart } from "@/services/cart.service";
 import { voucherService, type Voucher } from "@/services/voucher.service";
 import { useAuthStore } from "@/stores/auth.store";
 
+// Chọn lớp (contract class-selection): các test này không bàn về lớp nên khoá không có lớp mở nào.
+vi.mock("@/hooks/queries/use-class-selection", () => ({
+  useOpenClassesByCourse: () => ({ byCourse: {}, isLoading: false }),
+  useSetCartItemClass: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 const cart: Cart = {

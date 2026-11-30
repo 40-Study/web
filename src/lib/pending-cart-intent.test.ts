@@ -20,6 +20,21 @@ describe("pending-cart-intent", () => {
     expect(readPendingCartIntent(now + 1000)).toEqual({ courseId: "course-1", slug: "python-co-ban", createdAt: now });
   });
 
+  it("giữ lớp khách đã chọn qua bước đăng nhập; không chọn lớp thì không có trường classId", () => {
+    savePendingCartIntent("course-1", "toan-9", now, "class-1");
+    expect(readPendingCartIntent(now + 1000)).toEqual({ courseId: "course-1", slug: "toan-9", createdAt: now, classId: "class-1" });
+    savePendingCartIntent("course-1", "toan-9", now, null);
+    expect(readPendingCartIntent(now + 1000)).not.toHaveProperty("classId");
+  });
+
+  it("classId sai kiểu trong storage -> coi như hỏng, xoá", () => {
+    window.sessionStorage.setItem(
+      "fortex-pending-cart-intent",
+      JSON.stringify({ courseId: "course-1", slug: "toan-9", createdAt: now, classId: 5 })
+    );
+    expect(readPendingCartIntent(now + 1000)).toBeNull();
+  });
+
   it("quá hạn -> null và xoá luôn", () => {
     savePendingCartIntent("course-1", "python-co-ban", now);
     expect(readPendingCartIntent(now + PENDING_CART_INTENT_TTL_MS + 1)).toBeNull();

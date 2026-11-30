@@ -6,6 +6,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+// Chọn lớp (contract class-selection): khoá không có endpoint lớp (null) nên trang không thêm mục nào.
+vi.mock("@/hooks/queries/use-class-selection", () => ({
+  useOpenClasses: () => ({ data: null, isLoading: false, isError: false, error: null, refetch: vi.fn() }),
+}));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("next/navigation", () => ({
   useParams: () => ({ slug: "hinh-hoc" }),

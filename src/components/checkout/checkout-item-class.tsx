@@ -1,0 +1,29 @@
+import Link from "next/link";
+import type { ClassPickStatus } from "@/lib/class-selection";
+import type { CartItem } from "@/services/cart.service";
+
+/** Lớp đã chọn của một dòng ở /checkout: chỉ đọc, đổi lớp ở giỏ hàng. */
+export function CheckoutItemClass({ item, status }: { item: CartItem; status: ClassPickStatus }) {
+  if (status === "needs-pick") {
+    return (
+      <p className="mt-0.5 text-sm text-amber-900">
+        Chưa chọn lớp.{" "}
+        <Link href="/cart" className="font-medium underline">
+          Chọn lớp
+        </Link>
+      </p>
+    );
+  }
+  if (status === "invalid") {
+    return (
+      <p className="mt-0.5 text-sm text-amber-900">
+        Lớp {item.class_name ?? "đã chọn"} đã hết chỗ hoặc không còn mở.{" "}
+        <Link href="/cart" className="font-medium underline">
+          Chọn lớp khác
+        </Link>
+      </p>
+    );
+  }
+  if (!item.class_name) return null;
+  return <p className="mt-0.5 text-sm text-neutral-600">Lớp: {item.class_name}</p>;
+}

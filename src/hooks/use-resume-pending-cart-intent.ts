@@ -10,7 +10,7 @@ import { useAuthStore } from "@/stores/auth.store";
 interface ResumePendingCartIntentOptions {
   courseId: string;
   isEnrolled: boolean;
-  addToCart: (courseId: string) => void;
+  addToCart: (courseId: string, classId?: string | null) => void;
 }
 
 /**
@@ -43,6 +43,6 @@ export function useResumePendingCartIntent({ courseId, isEnrolled, addToCart }: 
       toast.info("Khoá học đã có trong giỏ hàng");
       return;
     }
-    addToCart(courseId);
+    addToCart(courseId, intent.classId);
   }, [sessionStatus, courseId, isEnrolled, enrollmentKnown, cartKnown, inCart, addToCart]);
 }
