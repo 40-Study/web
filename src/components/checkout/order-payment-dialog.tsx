@@ -20,7 +20,9 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { v4 as uuidv4 } from "uuid";
+import { invalidateClassMembership } from "@/hooks/queries/open-class-keys";
 import {
   BANK_UNAVAILABLE_NOTICE,
   PAYMENT_FINAL_CHECK_WINDOW_MS,
@@ -78,6 +80,7 @@ export function OrderPaymentDialog({
   const requestedForOrderId = useRef<string | null>(null);
   const notifiedOrder = useRef<string | null>(null);
 
+  const qc = useQueryClient();
   const createIntent = useCreatePaymentIntent();
   const checkPayment = useCheckPayment();
 
@@ -153,6 +156,8 @@ export function OrderPaymentDialog({
   useEffect(() => {
     if (open && isCompleted && orderId && notifiedOrder.current !== orderId) {
       notifiedOrder.current = orderId;
+      // Đã thanh toán = đã ghi danh (và có thể đã vào lớp): bỏ cache lớp (30 giây) để trang khoá / "Khoá học của tôi" không hiện "Chờ xếp lớp".
+      invalidateClassMembership(qc);
       onPaid();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

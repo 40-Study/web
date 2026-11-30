@@ -16,6 +16,10 @@ import { VoucherInput } from "@/components/checkout/voucher-input";
 import { CheckoutModal } from "@/components/checkout/checkout-modal";
 import { OrderPaymentDialog } from "@/components/checkout/order-payment-dialog";
 import { ParentPurchaseNotice } from "./parent-purchase-notice";
+import { ClassPickReason, CLASS_LIST_PENDING_TEXT, CLASS_PICK_REASON_ID } from "./class-picker/class-pick-reason";
+import { focusClassPicker } from "./class-picker/focus-class-picker";
+import { CLASS_PICKER_SECTION_ID } from "./class-picker/course-class-section";
+import { classConflictReason, conflictClassName, isClassConflictError } from "@/lib/class-selection";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
 import { normalizeRole } from "@/lib/routes";
@@ -23,6 +27,7 @@ import { useAddToCart, useRemoveFromCart, useIsInCart } from "@/hooks/queries/us
 import { useResumePendingCartIntent } from "@/hooks/use-resume-pending-cart-intent";
 import { savePendingCartIntent } from "@/lib/pending-cart-intent";
 import { useCreateOrder } from "@/hooks/queries/use-orders";
+import { useSetCartItemClass } from "@/hooks/queries/use-class-selection";
 import { CourseDetail } from "@/types/course";
 import type { Order } from "@/services/order.service";
 import type { VoucherValidateResponse } from "@/types/voucher";
@@ -34,6 +39,12 @@ interface CourseDetailSidebarProps {
   onEnroll: () => void;
   onStartLearning: () => void;
   onTrial: () => void;
+  /**
+   * Lớp đang chọn ở mục "Lớp học & lịch học" (trang khoá giữ trạng thái này). `required` = khoá có lớp còn chỗ và người
+   * mua chưa ghi danh: chưa chọn thì khoá các nút mua. `pending` = còn đang tải danh sách lớp: chưa biết có phải chọn lớp
+   * không nên cũng khoá. Vắng = không có chọn lớp (cách dùng cũ, backend không có endpoint).
+   */
+  classSelection?: { classId: string | null; className?: string; required: boolean; pending?: boolean };
 }
 
 function formatDuration(minutes: number) {
@@ -58,6 +69,7 @@ export function CourseDetailSidebar({
   onEnroll,
   onStartLearning,
   onTrial,
+  classSelection,
 }: CourseDetailSidebarProps) {
   const router = useRouter();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -118,14 +130,53 @@ export function CourseDetailSidebar({
   const createOrderMutation = useCreateOrder();
   const { mutate: addToCart } = addToCartMutation;
   // Khách bấm "Thêm vào giỏ" rồi đăng nhập bằng vai Phụ huynh: ý định bị xoá nhưng không được tự thêm (Q6-PG-01).
-  const resumeAddToCart = useCallback((id: string) => { if (!isParent) addToCart(id); }, [isParent, addToCart]);
-  useResumePendingCartIntent({ courseId, isEnrolled, addToCart: resumeAddToCart });
+  const resumeAddToCart = useCallback(
+    (id: string, classId?: string | null) => {
+      if (isParent) return;
+      if (!classId) {
+        addToCart(id);
+        return;
+      }
+      addToCart(
+        { courseId: id, classId },
+        {
+          // Lớp khách chọn đã đầy/đóng trong lúc đăng nhập: useAddToCart đã báo lỗi lớp. Vẫn thêm khoá vào giỏ (đúng ý định) không kèm lớp,
+          // giỏ hàng sẽ yêu cầu chọn lại lớp trước khi thanh toán; không để khách mất khoá mà không biết.
+          onError: (error) => {
+            if (!isClassConflictError(error)) return;
+            addToCart(id);
+            toast.info("Đã thêm khoá học vào giỏ hàng nhưng chưa có lớp. Hãy chọn lại lớp trong giỏ hàng trước khi thanh toán.");
+          },
+        }
+      );
+    },
+    [isParent, addToCart]
+  );
+  const { mutate: setCartClass } = useSetCartItemClass();
+  const resumeSetCartClass = useCallback(
+    (id: string, classId: string) => {
+      if (isParent) return;
+      setCartClass(
+        { courseId: id, classId },
+        { onSuccess: () => toast.info("Khoá học đã có trong giỏ hàng. Đã áp dụng lớp bạn chọn.") }
+      );
+    },
+    [isParent, setCartClass]
+  );
+  useResumePendingCartIntent({ courseId, isEnrolled, addToCart: resumeAddToCart, setCartClass: resumeSetCartClass });
 
   // Server là nguồn duy nhất cho trạng thái giỏ hàng — khách chưa đăng nhập
   // không có giỏ nào để đọc nên luôn coi là chưa thêm (S-P0-1).
   const inCart = isAuthenticated ? Boolean(inCartServer) : false;
   const isFree = course.price === 0;
   const courseHasTrial = hasTrial(course);
+  const pickedClassId = classSelection?.classId ?? null;
+  // Có lớp còn chỗ mà chưa chọn: khoá thêm giỏ / mua ngay / đăng ký (contract class-selection, Web mục 1).
+  const classNeedsPick = Boolean(classSelection?.required && !pickedClassId);
+  // Còn đang tải danh sách lớp: chưa biết khoá có lớp hay không, nên khoá luôn (không để đăng ký miễn phí lọt không lớp).
+  const classPending = Boolean(classSelection?.pending);
+  const classBlocked = classNeedsPick || classPending;
+  const classDescribedBy = classBlocked ? CLASS_PICK_REASON_ID : undefined;
 
   const discountPct =
     course.originalPrice && course.originalPrice > course.price
@@ -141,20 +192,20 @@ export function CourseDetailSidebar({
     if (isSessionPending || isParent) return;
     if (!isAuthenticated) {
       // UX-A-03: giữ ý định thêm giỏ qua bước đăng nhập (xem lib/pending-cart-intent.ts).
-      savePendingCartIntent(courseId, course.slug);
+      savePendingCartIntent(courseId, course.slug, Date.now(), pickedClassId);
       toast.info("Đăng nhập để thêm vào giỏ");
       goToLoginWithReturn();
       return;
     }
     if (inCart) {
       removeFromCartMutation.mutate(courseId);
-    } else {
-      addToCartMutation.mutate(courseId);
+    } else if (!classBlocked) {
+      addToCartMutation.mutate(pickedClassId ? { courseId, classId: pickedClassId } : courseId);
     }
   }
 
   function handleBuyNowClick() {
-    if (isSessionPending || isParent) return;
+    if (isSessionPending || isParent || classBlocked) return;
     if (!isAuthenticated) {
       goToLoginWithReturn();
       return;
@@ -176,11 +227,20 @@ export function CourseDetailSidebar({
 
   /** onConfirm thật của CheckoutModal — tạo đơn qua API order (source=buy_now). */
   async function handleCheckoutConfirm(_paymentMethod: string, voucherCode?: string) {
+    // Lớp vừa hết chỗ trong lúc modal mở (danh sách tải lại, lựa chọn bị bỏ): không cho tạo đơn thiếu lớp, và nói rõ vì sao đóng.
+    if (classBlocked) {
+      handleCheckoutOpenChange(false);
+      toast.info(
+        classPending ? CLASS_LIST_PENDING_TEXT : "Lớp bạn chọn vừa hết chỗ hoặc không còn mở, vui lòng chọn lớp khác."
+      );
+      return;
+    }
     try {
       const order = await createOrderMutation.mutateAsync({
         source: "buy_now",
         course_ids: [courseId],
         coupon_code: voucherCode,
+        ...(pickedClassId ? { class_selections: [{ course_id: courseId, class_id: pickedClassId }] } : {}),
         idempotency_key: idempotencyKeyRef.current,
       });
 
@@ -200,6 +260,15 @@ export function CourseDetailSidebar({
       setActiveOrder(order);
       setPaymentDialogOpen(true);
     } catch (error) {
+      if (isClassConflictError(error)) {
+        // Đóng modal (sinh key mới): danh sách lớp đã được tải lại, trang khoá bỏ lựa chọn cũ và khoá nút mua tới khi chọn lại.
+        handleCheckoutOpenChange(false);
+        // Tên lớp lấy từ body lỗi của backend trước (đúng lớp bị từ chối), rồi mới đến lớp đang chọn trên trang.
+        toast.error(
+          `Lớp ${conflictClassName(error) ?? classSelection?.className ?? "đã chọn"} ${classConflictReason(error)}, chọn lớp khác.`
+        );
+        return;
+      }
       // Lỗi tạo đơn đã có toast riêng trong useCreateOrder.onError. Modal vẫn
       // MỞ, idempotency_key GIỮ NGUYÊN — bấm lại (retry) dùng đúng key cũ,
       // backend coi là cùng 1 yêu cầu trong TTL, không tạo đơn thứ 2.
@@ -269,15 +338,29 @@ export function CourseDetailSidebar({
               <span className="truncate text-xs text-gray-500 line-through">{formatCurrency(course.originalPrice)}</span>
             )}
           </p>
-          <Button
-            size="sm"
-            className="shrink-0 bg-primary-600 text-white hover:bg-primary-700"
-            onClick={handleBuyNowClick}
-            isLoading={isSessionPending}
-          >
-            {/* Cùng một động từ với nút ở thẻ giá ("Mua ngay"), không phải "Mua khoá học" (QA4 S19). */}
-            Mua ngay
-          </Button>
+          {/* Thẻ giá (và lý do khoá nút) nằm ngoài màn hình khi thanh này hiện, nên khoá im lặng là ngõ cụt: cần chọn lớp thì nút
+              thành "Chọn lớp" (luôn bấm được) và đưa người mua tới mục chọn lớp; đang tải danh sách thì nói thẳng lý do. */}
+          {classNeedsPick ? (
+            <Button
+              size="sm"
+              className="shrink-0 bg-primary-600 text-white hover:bg-primary-700"
+              onClick={focusClassPicker}
+              aria-controls={CLASS_PICKER_SECTION_ID}
+            >
+              Chọn lớp
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              className="shrink-0 bg-primary-600 text-white hover:bg-primary-700"
+              onClick={handleBuyNowClick}
+              isLoading={isSessionPending}
+              disabled={classBlocked}
+            >
+              {/* Cùng một động từ với nút ở thẻ giá ("Mua ngay"), không phải "Mua khoá học" (QA4 S19). */}
+              {classPending ? "Đang tải lớp…" : "Mua ngay"}
+            </Button>
+          )}
         </div>
       )}
 
@@ -327,6 +410,8 @@ export function CourseDetailSidebar({
               </div>
             )}
 
+            {classBlocked && <ClassPickReason pending={classPending} />}
+
             {/* CTA buttons */}
             <div className="space-y-2.5">
               {isParent ? (
@@ -361,6 +446,8 @@ export function CourseDetailSidebar({
                   onClick={onEnroll}
                   isLoading={isSessionPending}
                   loadingText={SESSION_PENDING_LABEL}
+                  disabled={classBlocked}
+                  aria-describedby={classDescribedBy}
                 >
                   Đăng ký miễn phí
                 </Button>
@@ -376,7 +463,10 @@ export function CourseDetailSidebar({
                     )}
                     size="lg"
                     onClick={handleCartToggle}
-                    disabled={addToCartMutation.isPending || removeFromCartMutation.isPending}
+                    disabled={
+                      addToCartMutation.isPending || removeFromCartMutation.isPending || (!inCart && classBlocked)
+                    }
+                    aria-describedby={inCart ? undefined : classDescribedBy}
                     isLoading={isSessionPending}
                     loadingText={SESSION_PENDING_LABEL}
                   >
@@ -388,7 +478,8 @@ export function CourseDetailSidebar({
                     className="w-full border-primary-300 text-primary-700 hover:bg-primary-50"
                     size="lg"
                     onClick={handleBuyNowClick}
-                    disabled={isSessionPending}
+                    disabled={isSessionPending || classBlocked}
+                    aria-describedby={classDescribedBy}
                   >
                     Mua ngay
                   </Button>

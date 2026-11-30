@@ -7,6 +7,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const refetch = vi.hoisted(() => vi.fn());
 const hookState = vi.hoisted(() => ({ data: undefined as unknown }));
+// Chọn lớp (contract class-selection): khoá không có endpoint lớp (null) nên trang không thêm mục nào.
+vi.mock("@/hooks/queries/use-class-selection", () => ({
+  useOpenClasses: () => ({ data: null, isLoading: false, isError: false, error: null, refetch: vi.fn() }),
+  useMyClass: () => ({ data: undefined }),
+}));
 vi.mock("next/navigation", () => ({
   useParams: () => ({ slug: "hinh-hoc" }),
   useRouter: () => ({ push: vi.fn() }),

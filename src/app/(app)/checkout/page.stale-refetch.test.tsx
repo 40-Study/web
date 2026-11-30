@@ -16,6 +16,11 @@ const cart: Cart = {
 const refetch = vi.fn(async () => undefined);
 let state: { data: Cart | undefined; isError: boolean };
 
+// Chọn lớp (contract class-selection): các test này không bàn về lớp nên khoá không có lớp mở nào.
+vi.mock("@/hooks/queries/use-class-selection", () => ({
+  useOpenClassesByCourse: () => ({ byCourse: {}, isLoading: false }),
+  useSetCartItemClass: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock("@/hooks/queries/use-cart", () => ({
   useCart: () => ({ ...state, isLoading: false, error: new Error("boom"), refetch }),
   useClearCart: () => ({ mutateAsync: vi.fn(), isPending: false }),

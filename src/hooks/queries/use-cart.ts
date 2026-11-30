@@ -8,6 +8,8 @@ import { getErrorMessage } from "@/lib/error-messages";
 import { cartService, type Cart } from "@/services/cart.service";
 import { sumCartItemPrices } from "@/lib/cart-pricing";
 import { useAuthStore } from "@/stores/auth.store";
+import { isClassConflictError, splitCourseClassVars, type CourseClassVars } from "@/lib/class-selection";
+import { openClassKeys } from "./open-class-keys";
 
 export const cartKeys = {
   all: ["cart"] as const,
@@ -35,18 +37,26 @@ export function useIsInCart(courseId: string) {
   });
 }
 
-/** Add a course to cart */
+/** Add a course to cart (`{ courseId, classId }` kèm lớp đã chọn; chuỗi `courseId` = không chọn lớp). */
 export function useAddToCart() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (courseId: string) => cartService.addToCart(courseId),
-    onSuccess: (_, courseId) => {
+    mutationFn: (vars: CourseClassVars) => {
+      const { courseId, classId } = splitCourseClassVars(vars);
+      return classId ? cartService.addToCart(courseId, classId) : cartService.addToCart(courseId);
+    },
+    onSuccess: (_, vars) => {
+      const { courseId } = splitCourseClassVars(vars);
       qc.invalidateQueries({ queryKey: cartKeys.detail() });
       qc.invalidateQueries({ queryKey: cartKeys.check(courseId) });
       toast.success("Đã thêm vào giỏ hàng");
     },
-    onError: (error) => {
-      // 409 COURSE_NOT_FOR_SALE (khoá đã ngừng bán) nói rõ lý do; lỗi khác giữ câu chung.
+    onError: (error, vars) => {
+      // Lớp vừa hết chỗ/đóng: tải lại danh sách lớp để trang khoá bỏ lựa chọn cũ.
+      if (isClassConflictError(error)) {
+        qc.invalidateQueries({ queryKey: openClassKeys.course(splitCourseClassVars(vars).courseId) });
+      }
+      // 409 COURSE_NOT_FOR_SALE (khoá đã ngừng bán) và CLASS_FULL / CLASS_NOT_OPEN nói rõ lý do; lỗi khác giữ câu chung.
       toast.error(getErrorMessage(error, "Không thể thêm vào giỏ hàng"));
     },
   });

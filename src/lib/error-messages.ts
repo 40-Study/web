@@ -50,6 +50,10 @@ const CODE_MESSAGES: Record<string, string> = {
   SYSTEM_ROLE_PROTECTED: "Đây là vai trò hệ thống dựng sẵn, không thể xoá. Chỉ có thể xoá vai trò tự tạo.",
   // Ghi vào lớp lưu trữ (409): message của backend là lý do thật nên được ưu tiên (GENERIC_CODES), câu này chỉ là dự phòng.
   CLASS_ARCHIVED: "Lớp đã lưu trữ nên chỉ xem được. Hãy mở lại lớp để chỉnh sửa.",
+  // Chọn lớp khi mua/ghi danh (contract class-selection): lớp vừa hết chỗ (409) hoặc không còn mở (400). Câu của web là lý do
+  // đủ rõ; nơi gọi tự nêu tên lớp khi biết (lib/class-selection.ts).
+  CLASS_FULL: "Lớp này vừa hết chỗ. Vui lòng chọn lớp khác.",
+  CLASS_NOT_OPEN: "Lớp này không còn mở đăng ký. Vui lòng chọn lớp khác.",
   // Khoá đã lưu trữ (archived) ngừng bán: giỏ hàng, mua và ghi danh mới trả 409 này; người đã ghi danh vẫn học được.
   COURSE_NOT_FOR_SALE: "Khoá học này đã ngừng bán nên không thể thêm vào giỏ hàng, mua hoặc ghi danh mới.",
   // Thành viên tổ chức (backend song song thêm 2 mã 409 này kèm câu tiếng Việt; GENERIC_CODES để câu của backend được ưu tiên).

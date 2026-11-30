@@ -10,7 +10,9 @@ import { useAuthStore } from "@/stores/auth.store";
 interface ResumePendingCartIntentOptions {
   courseId: string;
   isEnrolled: boolean;
-  addToCart: (courseId: string) => void;
+  addToCart: (courseId: string, classId?: string | null) => void;
+  /** Khoá đã có trong giỏ mà khách đã chọn lớp trước khi đăng nhập: áp lớp đó vào dòng giỏ (PUT /cart/:courseId/class). */
+  setCartClass?: (courseId: string, classId: string) => void;
 }
 
 /**
@@ -21,7 +23,12 @@ interface ResumePendingCartIntentOptions {
  * chạy sớm hơn thì `isEnrolled`/`inCart` còn false mặc định và sẽ thêm nhầm khoá đã mua vào giỏ.
  * Ý định bị xoá ngay khi xử lý, kể cả khi bỏ qua, để không chạy lại ở lần mở trang sau.
  */
-export function useResumePendingCartIntent({ courseId, isEnrolled, addToCart }: ResumePendingCartIntentOptions) {
+export function useResumePendingCartIntent({
+  courseId,
+  isEnrolled,
+  addToCart,
+  setCartClass,
+}: ResumePendingCartIntentOptions) {
   const sessionStatus = useAuthStore((s) => s.sessionStatus);
   const { isFetched: enrollmentKnown } = useEnrolledCourses();
   const { data: inCart, isFetched: cartKnown } = useIsInCart(courseId);
@@ -40,9 +47,11 @@ export function useResumePendingCartIntent({ courseId, isEnrolled, addToCart }: 
       return;
     }
     if (inCart) {
-      toast.info("Khoá học đã có trong giỏ hàng");
+      // Lớp khách vừa chọn là lựa chọn mới nhất: áp vào dòng giỏ thay vì âm thầm bỏ.
+      if (intent.classId && setCartClass) setCartClass(courseId, intent.classId);
+      else toast.info("Khoá học đã có trong giỏ hàng");
       return;
     }
-    addToCart(courseId);
-  }, [sessionStatus, courseId, isEnrolled, enrollmentKnown, cartKnown, inCart, addToCart]);
+    addToCart(courseId, intent.classId);
+  }, [sessionStatus, courseId, isEnrolled, enrollmentKnown, cartKnown, inCart, addToCart, setCartClass]);
 }

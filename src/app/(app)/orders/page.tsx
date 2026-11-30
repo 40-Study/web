@@ -28,6 +28,7 @@ import {
   useCreateOrder,
   useMyOrders,
 } from "@/hooks/queries/use-orders";
+import { classConflictMessage, conflictClassName, isClassConflictError } from "@/lib/class-selection";
 import { ORDER_STATUS_LABEL, type Order, type OrderStatus } from "@/services/order.service";
 import { MyOrderCard } from "./_components/my-order-card";
 
@@ -96,9 +97,24 @@ export default function MyOrdersPage() {
         return;
       }
     }
+    // buy_now chỉ nhận lớp qua class_selections: gửi lại lớp đã chọn ở đơn cũ, nếu không học viên mất lớp mà không hay biết.
+    const classSelections = order.items
+      .filter((item) => item.class_id)
+      .map((item) => ({ course_id: item.course_id, class_id: item.class_id as string }));
     createOrderMutation.mutate(
-      { source: "buy_now", course_ids: order.items.map((item) => item.course_id), idempotency_key: uuidv4() },
       {
+        source: "buy_now",
+        course_ids: order.items.map((item) => item.course_id),
+        ...(classSelections.length > 0 ? { class_selections: classSelections } : {}),
+        idempotency_key: uuidv4(),
+      },
+      {
+        // useCreateOrder không toast lỗi lớp (chỗ gọi tự báo kèm tên lớp). Trang này không chọn lại được lớp, nên chỉ đường về trang khoá học.
+        onError: (error) => {
+          if (isClassConflictError(error)) {
+            toast.error(classConflictMessage([conflictClassName(error, order.items) ?? "đã chọn"], error, "ở trang khoá học rồi đặt lại"));
+          }
+        },
         onSuccess: (created) => {
           refetch();
           if (created.status === "completed") {

@@ -5,14 +5,20 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import type { EnrolledCourse } from "@/types/course";
 import { formatProgressPercent } from "@/lib/format-progress-percent";
+import type { EnrolledClassLabel } from "@/lib/class-selection";
+
+/** Lớp của học viên trong khoá: đã vào lớp `name` (`ended` = lớp đã kết thúc), hoặc khoá có lớp mở mà chưa được xếp (`pending`). */
+export type EnrolledCourseClassLabel = EnrolledClassLabel;
 
 interface EnrolledCourseCardProps {
   course: EnrolledCourse;
+  /** Vắng = khoá không có lớp (hoặc chưa biết): không hiện gì. */
+  classLabel?: EnrolledCourseClassLabel | null;
   /** Ảnh LCP của trang (thẻ đầu tiên khi không có hero) cần `priority` để tải sớm. */
   priority?: boolean;
 }
 
-export function EnrolledCourseCard({ course, priority = false }: EnrolledCourseCardProps) {
+export function EnrolledCourseCard({ course, classLabel, priority = false }: EnrolledCourseCardProps) {
   const isEnrolled = course.progress === 0;
 
   return (
@@ -43,6 +49,20 @@ export function EnrolledCourseCard({ course, priority = false }: EnrolledCourseC
           <h3 className="font-semibold text-gray-900 line-clamp-2 group-hover:text-primary-600 transition-colors mb-2">
             {course.title}
           </h3>
+
+          {classLabel?.kind === "member" && (
+            <p className="mb-2 truncate text-xs text-gray-700">
+              Lớp: {classLabel.name}
+              {classLabel.ended && " (đã kết thúc)"}
+            </p>
+          )}
+          {classLabel?.kind === "pending" && (
+            <p className="mb-2">
+              <Badge variant="secondary" className="border-0 bg-amber-100 text-xs text-amber-900">
+                Chờ xếp lớp
+              </Badge>
+            </p>
+          )}
 
           <div className="flex items-center justify-between">
             <span className="text-xs text-gray-500">

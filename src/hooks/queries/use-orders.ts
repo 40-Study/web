@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { orderService, type CreateOrderDTO, type PaymentIntentDTO } from "@/services/order.service";
 import { ApiError } from "@/lib/errors";
 import { formatVnDate, formatVnDateTime } from "@/lib/vn-datetime";
+import { isClassConflictError } from "@/lib/class-selection";
+import { invalidateClassMembership, openClassKeys } from "./open-class-keys";
 
 /** HTTP 402 = khoá học trong đơn cần thanh toán trước khi enroll (backend trả message tiếng Việt). */
 function orderErrorMessage(error: unknown, fallback: string): string {
@@ -196,10 +198,20 @@ export function useCreateOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (dto: CreateOrderDTO) => orderService.createOrder(dto),
-    onSuccess: () => {
+    onSuccess: (order) => {
       qc.invalidateQueries({ queryKey: orderKeys.mine() });
+      // Đơn 0đ được hoàn tất và ghi danh ngay (không qua hộp thanh toán): làm mới lớp ở mọi nơi đang hiện.
+      if (order.status === "completed" || Number(order.total_amount) <= 0) {
+        invalidateClassMembership(qc, order.items?.map((item) => item.course_id));
+      }
     },
     onError: (error) => {
+      // Lớp đã chọn vừa hết chỗ/đóng (409 CLASS_FULL / 400 CLASS_NOT_OPEN): làm mới số chỗ ở mọi nơi đang hiện lớp.
+      // KHÔNG toast ở đây: hai nơi gọi (Mua ngay, /checkout) tự báo kèm TÊN lớp, toast chung nữa chỉ thành hai thông báo chồng nhau.
+      if (isClassConflictError(error)) {
+        qc.invalidateQueries({ queryKey: openClassKeys.all });
+        return;
+      }
       // Đơn trùng khoá đang chờ chuyển khoản: chỉ user tự quyết tiếp tục hay huỷ đơn cũ, nên
       // dẫn thẳng sang "Đơn hàng của tôi" thay vì để user bấm lại "Mua ngay" vô ích.
       // Review #76 vòng 4: đơn trước cùng khoá đã cấp mã và đang đối chiếu (kể cả vừa huỷ) → 409
@@ -285,6 +297,8 @@ export function useCheckPayment() {
       if (data.status === "completed" || data.status === "paid") {
         qc.invalidateQueries({ queryKey: orderKeys.detail(id) });
         qc.invalidateQueries({ queryKey: orderKeys.mine() });
+        // Thanh toán vừa được xác nhận: học viên có thể vừa được xếp lớp.
+        invalidateClassMembership(qc);
       }
     },
     onError: (error) => {

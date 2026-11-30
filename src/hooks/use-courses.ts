@@ -11,6 +11,8 @@ import { categoryService } from "@/services/category.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { NotFoundError } from "@/lib/errors";
 import { getErrorMessage } from "@/lib/error-messages";
+import { isClassConflictError, splitCourseClassVars, type CourseClassVars } from "@/lib/class-selection";
+import { invalidateClassMembership, openClassKeys } from "@/hooks/queries/open-class-keys";
 import { resolveEffectivePrice } from "@/lib/course-pricing";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { slugifyName } from "@/lib/slug";
@@ -356,13 +358,22 @@ export function useEnrollCourse() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: (courseId: string) => courseService.enroll(courseId),
-    onSuccess: () => {
+    // `{ courseId, classId }` xếp luôn vào lớp đã chọn; chuỗi `courseId` = không chọn lớp (cách gọi cũ).
+    mutationFn: (vars: CourseClassVars) => {
+      const { courseId, classId } = splitCourseClassVars(vars);
+      return classId ? courseService.enroll(courseId, classId) : courseService.enroll(courseId);
+    },
+    onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: courseKeys.enrolled() });
+      // Vừa ghi danh (có thể kèm xếp lớp): tải lại số chỗ + "lớp của tôi" để mục lớp hiện "Lớp của bạn" ngay, không chờ cache 30 giây.
+      invalidateClassMembership(qc, [splitCourseClassVars(vars).courseId]);
       toast.success("Đăng ký khoá học thành công!");
     },
-    onError: (error: unknown) => {
+    onError: (error: unknown, vars) => {
       console.error("Enrollment failed:", error);
+      if (isClassConflictError(error)) {
+        qc.invalidateQueries({ queryKey: openClassKeys.course(splitCourseClassVars(vars).courseId) });
+      }
       toast.error("Đăng ký thất bại", {
         // 409 COURSE_NOT_FOR_SALE (khoá đã ngừng bán) nói rõ lý do; 5xx/mạng giữ câu chung.
         description: getErrorMessage(error, "Vui lòng thử lại sau"),

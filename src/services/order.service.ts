@@ -54,6 +54,9 @@ export interface OrderItem {
   price: number;
   discount_amount: number;
   final_price: number;
+  /** Lớp đã chọn lúc đặt (vắng/null = không chọn). */
+  class_id?: string | null;
+  class_name?: string | null;
 }
 
 /**
@@ -142,6 +145,11 @@ export interface CreateOrderDTO {
   course_ids?: string[];
   coupon_code?: string;
   note?: string;
+  /**
+   * Lớp chọn theo khoá. Với source=cart, backend dùng lớp đã lưu ở dòng giỏ trừ khi được ghi đè ở đây; buy_now chỉ
+   * có cách này. Vắng = không chọn lớp (backend vẫn nhận).
+   */
+  class_selections?: { course_id: string; class_id: string }[];
   idempotency_key: string;
 }
 

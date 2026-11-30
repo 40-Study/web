@@ -247,9 +247,11 @@ export const courseService = {
     }));
   },
 
-  /** POST /courses/:courseId/enroll — enroll in a course */
-  enroll: (courseId: string) =>
-    api.post<{ message: string }>(`/courses/${courseId}/enroll`).then((r) => r.data),
+  /** POST /courses/:courseId/enroll — enroll in a course; `classId` (tuỳ chọn) xếp luôn vào lớp đã chọn. */
+  enroll: (courseId: string, classId?: string | null) =>
+    api
+      .post<{ message: string }>(`/courses/${courseId}/enroll`, classId ? { class_id: classId } : undefined)
+      .then((r) => r.data),
 
   /** GET /courses featured */
   getFeaturedCourses: () =>

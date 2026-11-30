@@ -1,0 +1,33 @@
+/**
+ * "Lớp của tôi trong khoá": GET /courses/:courseId/my-class (cần đăng nhập).
+ * Khác open-classes (chỉ lớp ĐANG MỞ): endpoint này thấy cả lớp đã kết thúc / đã lưu trữ của học viên.
+ */
+
+import { api } from "@/lib/api-client";
+import { ApiError } from "@/lib/errors";
+
+export interface MyClass {
+  class_id: string;
+  class_name: string;
+  status: string;
+  /** Lớp đã qua ngày kết thúc. */
+  is_ended: boolean;
+}
+
+/**
+ * `supported: false` = backend cũ chưa có endpoint (404): nơi dùng quay về `is_member` của open-classes.
+ * `myClass: null` = học viên không ở lớp nào của khoá.
+ */
+export type MyClassResult = { supported: true; myClass: MyClass | null } | { supported: false };
+
+export const myClassService = {
+  get: async (courseId: string): Promise<MyClassResult> => {
+    try {
+      const res = await api.get<{ data: MyClass | null }>(`/courses/${courseId}/my-class`);
+      return { supported: true, myClass: res.data.data ?? null };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return { supported: false };
+      throw error;
+    }
+  },
+};

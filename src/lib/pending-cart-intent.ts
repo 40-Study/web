@@ -16,6 +16,8 @@ export interface PendingCartIntent {
   courseId: string;
   slug: string;
   createdAt: number;
+  /** Lớp khách đã chọn trước khi sang đăng nhập (vắng = không chọn); thêm giỏ xong vẫn kèm lớp này. */
+  classId?: string;
 }
 
 function storage(): Storage | null {
@@ -28,8 +30,13 @@ function storage(): Storage | null {
   }
 }
 
-export function savePendingCartIntent(courseId: string, slug: string, now = Date.now()): void {
-  const intent: PendingCartIntent = { courseId, slug, createdAt: now };
+export function savePendingCartIntent(
+  courseId: string,
+  slug: string,
+  now = Date.now(),
+  classId?: string | null
+): void {
+  const intent: PendingCartIntent = { courseId, slug, createdAt: now, ...(classId ? { classId } : {}) };
   try {
     storage()?.setItem(STORAGE_KEY, JSON.stringify(intent));
   } catch {
@@ -70,7 +77,8 @@ export function readPendingCartIntent(now = Date.now()): PendingCartIntent | nul
     typeof intent.slug === "string" &&
     typeof intent.createdAt === "number" &&
     now - intent.createdAt >= 0 &&
-    now - intent.createdAt <= PENDING_CART_INTENT_TTL_MS;
+    now - intent.createdAt <= PENDING_CART_INTENT_TTL_MS &&
+    (intent.classId === undefined || typeof intent.classId === "string");
   if (!isValid) {
     clearPendingCartIntent();
     return null;

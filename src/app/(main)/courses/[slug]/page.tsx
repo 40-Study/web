@@ -12,6 +12,8 @@ import { notFound } from "next/navigation";
 import { CourseDetailHeader } from "@/components/course/course-detail-header";
 import { CourseDetailContent } from "@/components/course/course-detail-content";
 import { CourseDetailSidebar } from "@/components/course/course-detail-sidebar";
+import { CourseClassSection } from "@/components/course/class-picker/course-class-section";
+import { useCourseClassPick } from "@/components/course/class-picker/use-course-class-pick";
 import { useCourseBySlug, useEnrolledCourses, useEnrollCourse } from "@/hooks/use-courses";
 import { useCourseReviews } from "@/hooks/queries/use-reviews";
 import { resolveCourseRatingSummary } from "@/components/course/course-rating-summary";
@@ -74,6 +76,8 @@ export default function CourseDetailPage() {
 
   const isEnrolled = Boolean(enrolledCourse) || justEnrolled;
   const progress = enrolledCourse?.progress ?? 0;
+  // Lớp đang chọn ở mục "Lớp học & lịch học": đi cùng thêm giỏ / mua ngay (sidebar) và đăng ký miễn phí (dưới).
+  const classPick = useCourseClassPick(course?.id ? String(course.id) : "", isEnrolled);
 
   const firstLessonId = useMemo(() => {
     if (!course) return null;
@@ -123,8 +127,12 @@ export default function CourseDetailPage() {
       handleStartLearning();
       return;
     }
+    // Nút đã khoá lúc này, đây là lớp bảo vệ thứ hai: chưa biết khoá có lớp không / chưa chọn lớp thì không ghi danh không lớp.
+    if (classPick.pending || (classPick.required && !classPick.classId)) return;
     try {
-      await enrollMutation.mutateAsync(String(course.id));
+      await enrollMutation.mutateAsync(
+        classPick.classId ? { courseId: String(course.id), classId: classPick.classId } : String(course.id)
+      );
       setJustEnrolled(true);
       // Toast thành công do `useEnrollCourse` phát — không phát thêm ở đây kẻo hiện hai toast chồng nhau (QA3 Q17).
     } catch {
@@ -152,7 +160,8 @@ export default function CourseDetailPage() {
 
       <div className="page-container py-8">
         <div className="grid gap-8 lg:grid-cols-3">
-          <div className="lg:col-span-2">
+          <div className="space-y-8 lg:col-span-2">
+            {classPick.visible && <CourseClassSection pick={classPick} />}
             <CourseDetailContent
               course={course}
               isEnrolled={isEnrolled}
@@ -171,6 +180,12 @@ export default function CourseDetailPage() {
               onEnroll={handleEnroll}
               onStartLearning={handleStartLearning}
               onTrial={handleTrial}
+              classSelection={{
+                classId: classPick.classId,
+                className: classPick.className,
+                required: classPick.required,
+                pending: classPick.pending,
+              }}
             />
           </div>
         </div>
