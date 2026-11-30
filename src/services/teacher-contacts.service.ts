@@ -10,10 +10,10 @@ export type TeacherContactKind = "student" | "parent";
 
 /** Một khoá/lớp mà người này gắn với giáo viên. `course_*`/`class_*` có thể null (lớp không gắn khoá, khoá không có lớp). */
 export interface TeacherContactContextDTO {
-  course_id?: string | null;
-  course_name?: string | null;
-  class_id?: string | null;
-  class_name?: string | null;
+  course_id: string | null;
+  course_name: string | null;
+  class_id: string | null;
+  class_name: string | null;
   completed: boolean;
 }
 
@@ -26,11 +26,11 @@ export interface TeacherContactDTO {
   user_id: string;
   kind: TeacherContactKind;
   name: string;
-  user_name?: string;
+  user_name: string;
   avatar?: string | null;
-  is_online?: boolean;
-  /** Backend hợp đồng chưa có trường này; nếu có thì dùng để hiện "Đã chặn" ngay cả khi chưa có hội thoại cũ. */
-  is_blocked?: boolean;
+  is_online: boolean;
+  /** Một trong hai bên đã chặn: không nhắn được. */
+  is_blocked: boolean;
   contexts: TeacherContactContextDTO[];
   children: TeacherContactChildDTO[];
 }
@@ -43,7 +43,7 @@ export interface TeacherContactFilterCourseDTO {
 export interface TeacherContactFilterClassDTO {
   id: string;
   name: string;
-  course_id?: string | null;
+  course_id: string | null;
 }
 
 export interface TeacherContactsResponse {

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useConversations } from "@/hooks/queries/use-conversations";
 import type { TeacherContactKind } from "@/services/teacher-contacts.service";
-import type { ContactRowState } from "./teacher-contact-row";
 
 const ROW_SELECTOR = "button[data-contact-row]:not(:disabled)";
 
@@ -17,18 +16,22 @@ export function moveFocus(list: HTMLElement | null, from: HTMLElement | null, st
   return next ?? null;
 }
 
-/** user_id của người kia → hội thoại DM đã có (và cờ chặn nếu danh sách trả về). */
-export function useExistingDirects(currentUserId: string): Map<string, ContactRowState> {
-  const { data } = useConversations();
-  return useMemo(() => {
-    const map = new Map<string, ContactRowState>();
+/**
+ * user_id của người kia → id hội thoại DM đã có. `isLoading`: danh sách hội thoại chưa về nên chưa biết ai đã có
+ * hội thoại (không được hiện "chưa có" trong lúc chờ).
+ */
+export function useExistingDirects(currentUserId: string): { directs: Map<string, string>; isLoading: boolean } {
+  const { data, isLoading } = useConversations();
+  const directs = useMemo(() => {
+    const map = new Map<string, string>();
     for (const conv of data?.conversations ?? []) {
       if (conv.type !== "DIRECT") continue;
       const other = conv.participants?.find((p) => p.user_id !== currentUserId);
-      if (other) map.set(other.user_id, { existingConversationId: conv.id, blocked: conv.is_blocked === true });
+      if (other) map.set(other.user_id, conv.id);
     }
     return map;
   }, [data?.conversations, currentUserId]);
+  return { directs, isLoading: isLoading === true };
 }
 
 export function EmptyState({

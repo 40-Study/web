@@ -12,6 +12,9 @@ const mocks = vi.hoisted(() => ({
     refetch: () => void;
   },
   conversations: [] as unknown[],
+  conversationsLoading: false,
+  /** Mặc định trả `contacts`; test server-search ghi đè để nhìn tham số và `enabled`. */
+  hook: undefined as undefined | ((params: Record<string, unknown>, enabled: boolean) => unknown),
   mutate: vi.fn(),
   isPending: false,
   variables: undefined as string | undefined,
@@ -21,10 +24,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/hooks/queries/use-teacher-messaging-contacts", () => ({
   BASE_TEACHER_CONTACTS_PARAMS: { limit: 500 },
   TEACHER_CONTACTS_LIMIT: 500,
-  useTeacherMessagingContacts: () => mocks.contacts,
+  useTeacherMessagingContacts: (params: Record<string, unknown>, enabled = true) =>
+    mocks.hook ? mocks.hook(params, enabled) : mocks.contacts,
 }));
 vi.mock("@/hooks/queries/use-conversations", () => ({
-  useConversations: () => ({ data: { conversations: mocks.conversations } }),
+  useConversations: () => ({
+    data: mocks.conversationsLoading ? undefined : { conversations: mocks.conversations },
+    isLoading: mocks.conversationsLoading,
+  }),
   useCreateDirectConversation: (o?: { forbiddenMessage?: string }) => {
     mocks.forbiddenMessage = o?.forbiddenMessage;
     return { mutate: mocks.mutate, isPending: mocks.isPending, variables: mocks.variables };
@@ -36,6 +43,8 @@ const student = (id: string, name: string, class_name: string, over: Partial<Tea
   kind: "student",
   name,
   user_name: `${id}.nv`,
+  is_online: false,
+  is_blocked: false,
   contexts: [{ course_id: "c1", course_name: "Python cơ bản", class_id: "k1", class_name, completed: false }],
   children: [],
   ...over,
@@ -46,7 +55,7 @@ const RESPONSE: TeacherContactsResponse = {
     student("s1", "Nguyễn Văn An", "10A1"),
     student("s2", "Lê Minh Bảo", "10A1"),
     student("s3", "Phạm Chi", "10A1"),
-    { user_id: "p1", kind: "parent", name: "Trần Thị Bình", contexts: [], children: [{ user_id: "s1", name: "Nguyễn Văn An" }] },
+    { user_id: "p1", kind: "parent", name: "Trần Thị Bình", user_name: "p1.ph", is_online: false, is_blocked: false, contexts: [], children: [{ user_id: "s1", name: "Nguyễn Văn An" }] },
   ],
   total: 4,
   filters: {
@@ -74,6 +83,8 @@ function renderDialog() {
 beforeEach(() => {
   mocks.contacts = { data: RESPONSE, isLoading: false, isError: false, refetch: vi.fn() };
   mocks.conversations = [];
+  mocks.conversationsLoading = false;
+  mocks.hook = undefined;
   mocks.mutate.mockReset();
   mocks.isPending = false;
   mocks.variables = undefined;
@@ -116,7 +127,10 @@ describe("NewConversationDialog — giáo viên", () => {
   });
 
   it("đã chặn: dòng bị vô hiệu, có nhãn và tooltip, bấm không làm gì", () => {
-    mocks.conversations = [dm("conv-blocked", "s3", { is_blocked: true })];
+    mocks.contacts = {
+      ...mocks.contacts,
+      data: { ...RESPONSE, contacts: RESPONSE.contacts.map((c) => (c.user_id === "s3" ? { ...c, is_blocked: true } : c)) },
+    };
     renderDialog();
     const row = screen.getByRole("button", { name: "Nhắn tin cho Phạm Chi" }) as HTMLButtonElement;
     expect(row.disabled).toBe(true);
@@ -147,7 +161,7 @@ describe("NewConversationDialog — giáo viên", () => {
   });
 
   it("tab phụ huynh rỗng: câu riêng của tab", () => {
-    mocks.contacts = { ...mocks.contacts, data: { ...RESPONSE, contacts: RESPONSE.contacts.slice(0, 3) } };
+    mocks.contacts = { ...mocks.contacts, data: { ...RESPONSE, contacts: RESPONSE.contacts.slice(0, 3), total: 3 } };
     renderDialog();
     fireEvent.click(screen.getByRole("tab", { name: "Phụ huynh (0)" }));
     expect(screen.getByText("Chưa có phụ huynh nào liên kết và cho phép giáo viên liên hệ.")).toBeTruthy();
@@ -197,5 +211,71 @@ describe("NewConversationDialog — giáo viên", () => {
     expect(screen.getByRole("button", { name: "Nhắn tin cho Nguyễn Văn An" })).toBeTruthy();
     expect(screen.queryByText("Không tải được danh bạ.")).toBeNull();
     expect(screen.getByRole("button", { name: /Thử lại/ })).toBeTruthy();
+  });
+
+  it("dòng gộp học viên + phụ huynh: ở cả hai tab và được đếm hai lần", () => {
+    const merged = student("s9", "Hoàng Lan", "10A1", { children: [{ user_id: "s1", name: "Nguyễn Văn An" }] });
+    mocks.contacts = { ...mocks.contacts, data: { ...RESPONSE, contacts: [...RESPONSE.contacts, merged], total: 5 } };
+    renderDialog();
+    expect(screen.getByRole("tab", { name: "Học viên (4)" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Phụ huynh (2)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Nhắn tin cho Hoàng Lan" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Phụ huynh (2)" }));
+    expect(screen.getByRole("button", { name: "Nhắn tin cho Hoàng Lan" })).toBeTruthy();
+    expect(screen.getAllByText("Phụ huynh của Nguyễn Văn An")).toHaveLength(2);
+  });
+
+  it("chuyển sang tab Phụ huynh thì bỏ bộ lọc khoá/lớp (không rỗng vì bộ lọc ẩn)", async () => {
+    mocks.contacts = { ...mocks.contacts, data: { ...RESPONSE, contacts: RESPONSE.contacts.slice(0, 3), total: 3 } };
+    renderDialog();
+    fireEvent.click(screen.getByLabelText("Lọc theo khoá"));
+    fireEvent.click(await screen.findByRole("option", { name: "Python cơ bản" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Phụ huynh (0)" }));
+    expect(screen.getByText("Chưa có phụ huynh nào liên kết và cho phép giáo viên liên hệ.")).toBeTruthy();
+    expect(screen.queryByText("Không có liên hệ phù hợp bộ lọc.")).toBeNull();
+  });
+
+  it("danh sách hội thoại chưa về: dòng đánh dấu aria-busy và badge khung xương, không hiện trạng thái sai", () => {
+    mocks.conversationsLoading = true;
+    renderDialog();
+    const row = screen.getByRole("button", { name: "Nhắn tin cho Nguyễn Văn An" });
+    expect(row.getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByText("Đã có hội thoại")).toBeNull();
+    expect(screen.getAllByTestId("existing-badge-skeleton").length).toBeGreaterThan(0);
+  });
+
+  it("danh bạ chạm trần 500: gõ từ khoá gọi server với q, đang chờ thì hiện đang tìm, xong thì dùng kết quả server", async () => {
+    const truncated = { ...RESPONSE, contacts: RESPONSE.contacts, total: 500 };
+    const serverHit = { ...RESPONSE, contacts: [student("s500", "Zed Xa Xôi", "10A1")], total: 1 };
+    let searchState: Record<string, unknown> = { data: undefined, isLoading: true, isPlaceholderData: false, isError: false };
+    const calls: { params: Record<string, unknown>; enabled: boolean }[] = [];
+    mocks.hook = (params, enabled) => {
+      calls.push({ params, enabled });
+      if ("q" in params) return enabled ? searchState : { data: undefined, isLoading: false, isPlaceholderData: false, isError: false };
+      return { data: truncated, isLoading: false, isError: false, refetch: vi.fn() };
+    };
+    const { rerender } = render(
+      <NewConversationDialog audience="teacher" currentUserId="me" open onOpenChange={vi.fn()} onCreated={vi.fn()} />
+    );
+    // Danh bạ đã bị cắt: số đếm có dấu "+".
+    expect(screen.getByRole("tab", { name: "Học viên (3+)" })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Tìm liên hệ"), { target: { value: "zed" } });
+    await screen.findByRole("status", { name: "Đang tìm liên hệ" });
+    expect(screen.queryByText(/Không tìm thấy/)).toBeNull();
+    expect(calls.some((c) => c.enabled && c.params.q === "zed" && c.params.limit === 500)).toBe(true);
+
+    searchState = { data: serverHit, isLoading: false, isPlaceholderData: false, isError: false };
+    rerender(<NewConversationDialog audience="teacher" currentUserId="me" open onOpenChange={vi.fn()} onCreated={vi.fn()} />);
+    expect(await screen.findByRole("button", { name: "Nhắn tin cho Zed Xa Xôi" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Nhắn tin cho Nguyễn Văn An" })).toBeNull();
+  });
+
+  it("dưới sm hộp của giáo viên là sheet toàn màn (100dvh) với danh sách tự cuộn", () => {
+    renderDialog();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.className).toContain("max-sm:h-dvh");
+    expect(dialog.className).toContain("max-sm:rounded-none");
+    expect(screen.getByTestId("teacher-contact-list").className).toContain("overflow-y-auto");
   });
 });

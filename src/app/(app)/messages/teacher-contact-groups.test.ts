@@ -26,6 +26,8 @@ const student = (id: string, name: string, contexts: TeacherContactContextDTO[])
   kind: "student",
   name,
   user_name: `${id}.user`,
+  is_online: false,
+  is_blocked: false,
   contexts,
   children: [],
 });
@@ -34,6 +36,9 @@ const parent = (id: string, name: string, children: { user_id: string; name: str
   user_id: id,
   kind: "parent",
   name,
+  user_name: `${id}.user`,
+  is_online: false,
+  is_blocked: false,
   contexts: [],
   children,
 });
@@ -51,6 +56,11 @@ const tam = parent("p2", "Lê Văn Tâm", [
   { user_id: "s4", name: "Lê Minh Bảo" },
   { user_id: "s5", name: "Lê Minh Châu" },
 ]);
+// Học viên (người lớn) đồng thời là phụ huynh của An: backend trả MỘT dòng kind=student có cả contexts và children.
+const lan: TeacherContactDTO = {
+  ...student("s6", "Phạm Lan", [ctx({ course_id: "c1", course_name: "Python cơ bản", class_id: "k1", class_name: "10A1" })]),
+  children: [{ user_id: "s1", name: "Nguyễn Văn An" }],
+};
 const all = [an, ha, khanh, multi, binh, tam];
 
 const base = { kind: "student" as const, query: "", courseId: ALL_FILTER, classId: ALL_FILTER };
@@ -163,5 +173,34 @@ describe("parentsOfStudent", () => {
   it("lấy phụ huynh có con trùng user_id học viên", () => {
     expect(parentsOfStudent(all, "s4").map((p) => p.user_id)).toEqual(["p2"]);
     expect(parentsOfStudent(all, "s2")).toEqual([]);
+  });
+});
+
+describe("dòng gộp học viên + phụ huynh", () => {
+  const withLan = [...all, lan];
+
+  it("hiện ở cả hai tab", () => {
+    expect(filterContacts(withLan, base).map((c) => c.user_id)).toContain("s6");
+    expect(filterContacts(withLan, { ...base, kind: "parent" }).map((c) => c.user_id)).toEqual(["p1", "p2", "s6"]);
+  });
+
+  it("tab Phụ huynh bỏ qua bộ lọc khoá/lớp và tìm được theo tên con", () => {
+    const parents = filterContacts(withLan, { ...base, kind: "parent", query: "van an", courseId: "zzz" });
+    expect(parents.map((c) => c.user_id)).toEqual(["p1", "s6"]);
+  });
+
+  it("được đếm ở cả hai tab", () => {
+    expect(countByKind(all)).toEqual({ student: 4, parent: 2 });
+    expect(countByKind(withLan)).toEqual({ student: 5, parent: 3 });
+  });
+
+  it("là phụ huynh liên hệ được của con", () => {
+    expect(parentsOfStudent(withLan, "s1").map((p) => p.user_id)).toEqual(["p1", "s6"]);
+  });
+
+  it("dòng phụ và nhãn vai trò: tab Phụ huynh nêu tên con, hộp thư gộp cả hai vai", () => {
+    expect(contactSubtitle(lan)).toBe("10A1 · Python cơ bản");
+    expect(contactSubtitle(lan, "parent")).toBe("Phụ huynh của Nguyễn Văn An");
+    expect(contactRoleLabel(lan)).toBe("Học viên · 10A1 · Phụ huynh của Nguyễn Văn An");
   });
 });

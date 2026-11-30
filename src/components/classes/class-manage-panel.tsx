@@ -40,7 +40,16 @@ export type ClassPanelTab = "members" | "schedule";
  * và chủ/quản trị tổ chức (/org/classes/:id). Tab "Lịch học": lịch lặp hằng tuần, sinh buổi học, buổi học lẻ;
  * `initialTab` cho phép dẫn thẳng vào tab đó (vd. từ trang điểm danh khi lớp chưa có buổi học).
  */
-export function ClassManagePanel({ classId, initialTab = "members" }: { classId: string; initialTab?: ClassPanelTab }) {
+export function ClassManagePanel({
+  classId,
+  initialTab = "members",
+  showMessageButton = false,
+}: {
+  classId: string;
+  initialTab?: ClassPanelTab;
+  /** Nút "Nhắn tin" ở từng học viên: chỉ bật ở trang lớp của giáo viên (chủ tổ chức không có quan hệ nhắn tin này). */
+  showMessageButton?: boolean;
+}) {
   const classQuery = useClassById(classId);
   const teachersQuery = useClassTeachersById(classId);
   const studentsQuery = useClassStudentsById(classId);
@@ -210,7 +219,7 @@ export function ClassManagePanel({ classId, initialTab = "members" }: { classId:
                       {students.map((s) => (
                         <li key={s.student_id} className="flex items-center justify-between gap-2 py-2">
                           <span className="min-w-0 flex-1 truncate text-sm font-medium">{s.name}</span>
-                          <MessageUserButton userId={s.student_id} name={s.name} />
+                          {showMessageButton && <MessageUserButton userId={s.student_id} name={s.name} />}
                           {canWrite && (
                             <Button
                               variant="destructiveGhost"

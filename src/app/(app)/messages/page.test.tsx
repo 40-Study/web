@@ -75,6 +75,7 @@ vi.mock("./new-conversation-dialog", () => ({ NewConversationDialog: () => null 
 // `window.location` đổi). null = chưa có router điều hướng, đọc từ URL trình duyệt như lúc tải thẳng trang.
 const routerState = vi.hoisted(() => ({ query: null as string | null }));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   useSearchParams: () =>
     new URLSearchParams(routerState.query ?? (typeof window === "undefined" ? "" : window.location.search)),
 }));

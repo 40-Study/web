@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   MessageSquare,
@@ -116,6 +116,7 @@ function MessagesContent() {
   // `window.location`: khi điều hướng phía client (router.push từ nút "Nhắn giảng viên"/"Nhắn tin") trang được render
   // TRƯỚC khi URL của trình duyệt đổi, nên `window.location.search` lúc đó còn là URL cũ và khung chat không mở.
   const searchParams = useSearchParams();
+  const router = useRouter();
   const conversationParam = searchParams.get(CONVERSATION_PARAM);
   const [selectedConvId, setSelectedConvId] = useState<string | null>(conversationParam);
   // Query đổi sau khi trang đã mount (vd đang ở /messages rồi bấm nhắn một người khác) thì mở hội thoại mới.
@@ -142,8 +143,9 @@ function MessagesContent() {
   // Nhãn vai trò chỉ lấy từ danh bạ đã cache và chỉ gọi khi vai đang dùng là TEACHER (vai khác nhận 403).
   const teacherContacts = useTeacherMessagingContacts(BASE_TEACHER_CONTACTS_PARAMS, isTeacher);
   const roleLabels = useMemo(
-    () => buildRoleLabelMap(teacherContacts.data?.contacts ?? []),
-    [teacherContacts.data?.contacts]
+    // Query tắt vẫn trả dữ liệu cache cũ (đổi vai không xoá cache): chỉ dựng nhãn khi vai đang dùng là TEACHER.
+    () => buildRoleLabelMap(isTeacher ? (teacherContacts.data?.contacts ?? []) : []),
+    [isTeacher, teacherContacts.data?.contacts]
   );
 
   // MEDIUM (Phase 0 review #5): React Query v5 vẫn bật `isError` khi refetch nền
@@ -200,7 +202,11 @@ function MessagesContent() {
           currentUserId={currentUserId}
           open={isNewConvOpen}
           onOpenChange={setIsNewConvOpen}
-          onCreated={(id) => setSelectedConvId(id)}
+          onCreated={(id) => {
+            setSelectedConvId(id);
+            // Đưa hội thoại lên URL để tải lại trang vẫn giữ đúng khung chat (giống các nút nhắn ở trang khác).
+            router.replace(`/messages?${CONVERSATION_PARAM}=${encodeURIComponent(id)}`);
+          }}
         />
       )}
 

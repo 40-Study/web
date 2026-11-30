@@ -42,7 +42,7 @@ export function normalizeText(value: string): string {
 function matchesQuery(contact: TeacherContactDTO, query: string): boolean {
   const q = normalizeText(query);
   if (!q) return true;
-  const haystacks = [contact.name, contact.user_name ?? "", ...contact.children.map((c) => c.name)];
+  const haystacks = [contact.name, contact.user_name, ...contact.children.map((c) => c.name)];
   return haystacks.some((h) => normalizeText(h).includes(q));
 }
 
@@ -54,20 +54,38 @@ function matchesCourseClass(contact: TeacherContactDTO, courseId: string, classI
   );
 }
 
+/**
+ * Là phụ huynh khi có con trong danh bạ. Một người vừa là học viên vừa là phụ huynh của học viên khác
+ * được backend trả về MỘT dòng `kind=student` có cả `contexts` và `children` — dòng đó thuộc cả hai tab.
+ */
+export function isParentContact(contact: TeacherContactDTO): boolean {
+  return contact.kind === "parent" || contact.children.length > 0;
+}
+
+export function isStudentContact(contact: TeacherContactDTO): boolean {
+  return contact.kind === "student";
+}
+
+function isOfKind(contact: TeacherContactDTO, kind: TeacherContactKind): boolean {
+  return kind === "parent" ? isParentContact(contact) : isStudentContact(contact);
+}
+
 /** Lọc theo tab, từ khoá, khoá và lớp. Bộ lọc khoá/lớp chỉ có nghĩa với học viên (phụ huynh không có `contexts`). */
 export function filterContacts(contacts: TeacherContactDTO[], f: ContactFilters): TeacherContactDTO[] {
   return contacts.filter(
     (c) =>
-      c.kind === f.kind &&
+      isOfKind(c, f.kind) &&
       matchesQuery(c, f.query) &&
       (f.kind === "parent" || matchesCourseClass(c, f.courseId, f.classId))
   );
 }
 
+/** Dòng vừa là học viên vừa là phụ huynh được đếm ở cả hai tab. */
 export function countByKind(contacts: TeacherContactDTO[]): Record<TeacherContactKind, number> {
-  const counts: Record<TeacherContactKind, number> = { student: 0, parent: 0 };
-  for (const c of contacts) counts[c.kind] += 1;
-  return counts;
+  return {
+    student: contacts.filter(isStudentContact).length,
+    parent: contacts.filter(isParentContact).length,
+  };
 }
 
 /** Chọn khoá thì danh sách lớp chỉ còn lớp của khoá đó (lớp không gắn khoá luôn bị loại khi đã chọn khoá). */
@@ -113,7 +131,7 @@ export function groupStudentContacts(students: TeacherContactDTO[]): ContactGrou
       completed.push(student);
       continue;
     }
-    const { key, title, rank } = active ? groupOfContext(active) : groupOfContext({ completed: false });
+    const { key, title, rank } = active ? groupOfContext(active) : groupOfContext({ course_id: null, course_name: null, class_id: null, class_name: null, completed: false });
     const group = groups.get(key) ?? { key, title, rank, items: [] };
     group.items.push(student);
     groups.set(key, group);
@@ -139,18 +157,26 @@ function childNames(contact: TeacherContactDTO): string {
   return contact.children.map((c) => c.name).join(", ");
 }
 
-/** Dòng phụ trong hộp chọn: học viên liệt kê đủ lớp/khoá, phụ huynh nêu tên con. */
-export function contactSubtitle(contact: TeacherContactDTO): string {
-  if (contact.kind === "parent") return childNames(contact) ? `Phụ huynh của ${childNames(contact)}` : "Phụ huynh";
+function parentLabel(contact: TeacherContactDTO): string {
+  return childNames(contact) ? `Phụ huynh của ${childNames(contact)}` : "Phụ huynh";
+}
+
+/**
+ * Dòng phụ trong hộp chọn: học viên liệt kê đủ lớp/khoá, phụ huynh nêu tên con.
+ * `view` là tab đang xem: dòng gộp hiện theo tab (tab Phụ huynh luôn "Phụ huynh của …").
+ */
+export function contactSubtitle(contact: TeacherContactDTO, view?: TeacherContactKind): string {
+  if (contact.kind === "parent" || view === "parent") return parentLabel(contact);
   return unique(sortedContexts(contact.contexts).flatMap((ctx) => [ctx.class_name, ctx.course_name])).join(" · ");
 }
 
-/** Nhãn vai trò dưới tên trong hộp thư giáo viên: `Học viên · 10A1` hoặc `Phụ huynh của An`. */
+/** Nhãn vai trò dưới tên trong hộp thư giáo viên: `Học viên · 10A1`, `Phụ huynh của An` hoặc gộp cả hai. */
 export function contactRoleLabel(contact: TeacherContactDTO): string {
-  if (contact.kind === "parent") return contactSubtitle(contact);
+  if (contact.kind === "parent") return parentLabel(contact);
   const ctx = sortedContexts(contact.contexts).find((c) => !c.completed) ?? sortedContexts(contact.contexts)[0];
   const place = ctx?.class_name?.trim() || ctx?.course_name?.trim();
-  return place ? `Học viên · ${place}` : "Học viên";
+  const student = place ? `Học viên · ${place}` : "Học viên";
+  return contact.children.length > 0 ? `${student} · ${parentLabel(contact)}` : student;
 }
 
 export function buildRoleLabelMap(contacts: TeacherContactDTO[]): Map<string, string> {
@@ -159,5 +185,5 @@ export function buildRoleLabelMap(contacts: TeacherContactDTO[]): Map<string, st
 
 /** Phụ huynh liên hệ được của một học viên (theo `children`, không theo `parent_name` vì trường đó không có user_id). */
 export function parentsOfStudent(contacts: TeacherContactDTO[], studentUserId: string): TeacherContactDTO[] {
-  return contacts.filter((c) => c.kind === "parent" && c.children.some((child) => child.user_id === studentUserId));
+  return contacts.filter((c) => isParentContact(c) && c.children.some((child) => child.user_id === studentUserId));
 }

@@ -1,12 +1,42 @@
 /** Trang Tin nhắn với vai TEACHER: có nút "Tin nhắn mới" và nhãn vai trò lấy từ danh bạ đã cache. */
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   role: "TEACHER",
-  contactsEnabled: [] as boolean[],
+  getContacts: vi.fn(),
+  replace: vi.fn(),
   dialogAudience: [] as string[],
 }));
+
+const CONTACTS = {
+  contacts: [
+    {
+      user_id: "s1",
+      kind: "student",
+      name: "Nguyễn Văn An",
+      user_name: "an",
+      is_online: false,
+      is_blocked: false,
+      contexts: [{ course_id: "c", course_name: "Python cơ bản", class_id: "k", class_name: "10A1", completed: false }],
+      children: [],
+    },
+  ],
+  total: 1,
+  filters: { courses: [], classes: [] },
+};
+
+/** QueryClient thật đã có sẵn danh bạ trong cache — đúng tình huống đổi vai: query tắt vẫn trả dữ liệu cũ. */
+function renderPage({ seed }: { seed: boolean }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  if (seed) client.setQueryData(["teacher-contacts", { limit: 500 }], CONTACTS);
+  return render(
+    <QueryClientProvider client={client}>
+      <MessagesPage />
+    </QueryClientProvider>
+  );
+}
 
 vi.mock("@/stores/auth.store", () => ({
   useAuthStore: () => ({ user: { id: "me" }, activeRole: mocks.role }),
@@ -45,73 +75,76 @@ vi.mock("@/hooks/queries/use-conversations", () => ({
     refetch: vi.fn(),
   }),
 }));
-vi.mock("@/hooks/queries/use-teacher-messaging-contacts", () => ({
-  BASE_TEACHER_CONTACTS_PARAMS: { limit: 500 },
-  useTeacherMessagingContacts: (_p: unknown, enabled: boolean) => {
-    mocks.contactsEnabled.push(enabled);
-    return {
-      data: enabled
-        ? {
-            contacts: [
-              {
-                user_id: "s1",
-                kind: "student",
-                name: "Nguyễn Văn An",
-                contexts: [{ course_id: "c", course_name: "Python cơ bản", class_id: "k", class_name: "10A1", completed: false }],
-                children: [],
-              },
-            ],
-          }
-        : undefined,
-    };
-  },
+vi.mock("@/services/teacher-contacts.service", () => ({
+  teacherContactsService: { getContacts: mocks.getContacts },
 }));
 vi.mock("@/components/chat/conversation-chat", () => ({ ConversationChat: () => null }));
 vi.mock("./new-conversation-dialog", () => ({
-  NewConversationDialog: ({ audience, open }: { audience: string; open: boolean }) => {
+  NewConversationDialog: ({
+    audience,
+    open,
+    onCreated,
+  }: {
+    audience: string;
+    open: boolean;
+    onCreated: (id: string) => void;
+  }) => {
     mocks.dialogAudience.push(audience);
-    return open ? <div role="dialog">Hộp {audience}</div> : null;
+    return open ? (
+      <div role="dialog">
+        Hộp {audience}
+        <button type="button" onClick={() => onCreated("conv-77")}>mở hội thoại</button>
+      </div>
+    ) : null;
   },
 }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("") }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(""),
+}));
 
 import MessagesPage from "./page";
 
 beforeEach(() => {
   mocks.role = "TEACHER";
-  mocks.contactsEnabled = [];
+  mocks.getContacts.mockReset();
+  mocks.getContacts.mockResolvedValue(CONTACTS);
+  mocks.replace.mockReset();
   mocks.dialogAudience = [];
 });
 
 describe("Trang Tin nhắn — giáo viên", () => {
   it("giáo viên thấy 'Tin nhắn mới' và nút mở hộp với audience teacher", () => {
-    render(<MessagesPage />);
+    renderPage({ seed: true });
     fireEvent.click(screen.getByRole("button", { name: /Tin nhắn mới/ }));
-    expect(screen.getByRole("dialog").textContent).toBe("Hộp teacher");
-  });
-
-  it("danh bạ chỉ được bật cho vai TEACHER", () => {
-    render(<MessagesPage />);
-    expect(mocks.contactsEnabled.every(Boolean)).toBe(true);
+    expect(screen.getByRole("dialog").textContent).toContain("Hộp teacher");
   });
 
   it("nhãn vai trò hiện ở DM có trong danh bạ, DM ngoài danh bạ (admin) để nguyên", () => {
-    render(<MessagesPage />);
+    renderPage({ seed: true });
     expect(screen.getByText(/^Học viên · 10A1 ·/)).toBeTruthy();
     const adminRow = screen.getByText("Quản trị").closest("button");
     expect(adminRow?.textContent).not.toContain("Học viên");
   });
 
-  it("vai học viên: không bật danh bạ giáo viên và không có nhãn vai trò", () => {
+  it("đổi sang vai học viên với danh bạ giáo viên còn trong cache: không gọi API và không rò nhãn vai trò", () => {
     mocks.role = "STUDENT";
-    render(<MessagesPage />);
-    expect(mocks.contactsEnabled.every((e) => e === false)).toBe(true);
+    renderPage({ seed: true });
+    expect(mocks.getContacts).not.toHaveBeenCalled();
     expect(screen.queryByText(/Học viên · 10A1/)).toBeNull();
   });
 
-  it("vai khác (ví dụ ADMIN) không có nút 'Tin nhắn mới'", () => {
+  it("vai khác (ví dụ ADMIN) không có nút 'Tin nhắn mới' và không gọi danh bạ", () => {
     mocks.role = "ADMIN";
-    render(<MessagesPage />);
+    renderPage({ seed: false });
     expect(screen.queryByRole("button", { name: /Tin nhắn mới/ })).toBeNull();
+    expect(mocks.getContacts).not.toHaveBeenCalled();
+  });
+
+  it("mở hội thoại từ hộp thì đưa ?conversation= lên URL (tải lại vẫn giữ hội thoại)", () => {
+    renderPage({ seed: true });
+    fireEvent.click(screen.getByRole("button", { name: /Tin nhắn mới/ }));
+    fireEvent.click(screen.getByRole("button", { name: "mở hội thoại" }));
+    expect(mocks.replace).toHaveBeenCalledWith("/messages?conversation=conv-77");
   });
 });

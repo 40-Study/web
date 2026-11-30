@@ -3,19 +3,21 @@
 import { ChevronRight, Loader2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import type { TeacherContactDTO } from "@/services/teacher-contacts.service";
+import type { TeacherContactDTO, TeacherContactKind } from "@/services/teacher-contacts.service";
+import { BLOCKED_TOOLTIP } from "@/lib/teacher-messaging-copy";
 import { contactSubtitle } from "./teacher-contact-groups";
-
-export const BLOCKED_TOOLTIP = "Không thể nhắn vì một trong hai bên đã chặn";
 
 /** Dấu hiệu trên một dòng danh bạ: đã có hội thoại (mở lại hội thoại cũ) hoặc bị chặn (vô hiệu). */
 export interface ContactRowState {
   existingConversationId?: string;
   blocked: boolean;
+  /** Danh sách hội thoại chưa về: chưa biết đã có hội thoại hay chưa. */
+  checking?: boolean;
 }
 
 export function TeacherContactRow({
   contact,
+  view,
   state,
   isPending,
   isDisabled,
@@ -23,6 +25,8 @@ export function TeacherContactRow({
   onSelect,
 }: {
   contact: TeacherContactDTO;
+  /** Tab đang xem (dòng gộp học viên + phụ huynh hiện theo tab). */
+  view: TeacherContactKind;
   state: ContactRowState;
   isPending: boolean;
   /** Đang tạo hội thoại cho dòng khác. */
@@ -37,6 +41,7 @@ export function TeacherContactRow({
       <button
         type="button"
         data-contact-row
+        aria-busy={state.checking && !hasExisting ? true : undefined}
         aria-label={`Nhắn tin cho ${contact.name}`}
         disabled={state.blocked || isDisabled || isPending}
         onClick={onSelect}
@@ -56,7 +61,7 @@ export function TeacherContactRow({
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{contact.name}</span>
-          <span className="block truncate text-xs text-muted-foreground">{contactSubtitle(contact)}</span>
+          <span className="block truncate text-xs text-muted-foreground">{contactSubtitle(contact, view)}</span>
         </span>
         {isPending ? (
           <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />
@@ -71,6 +76,8 @@ export function TeacherContactRow({
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </>
+        ) : state.checking ? (
+          <span className="h-4 w-16 shrink-0 animate-pulse rounded-full bg-muted" aria-hidden="true" data-testid="existing-badge-skeleton" />
         ) : null}
       </button>
     </li>

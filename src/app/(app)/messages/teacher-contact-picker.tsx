@@ -53,16 +53,29 @@ export function TeacherContactPicker({
   // Danh bạ chạm trần `limit` thì lọc phía client không còn đủ: chuyển sang gửi `q` lên server.
   const needsServerSearch = (base.data?.total ?? 0) >= TEACHER_CONTACTS_LIMIT && debounced !== "";
   const searched = useTeacherMessagingContacts({ ...BASE_TEACHER_CONTACTS_PARAMS, q: debounced }, needsServerSearch);
-  const data = needsServerSearch && searched.data ? searched.data : base.data;
-  const existing = useExistingDirects(currentUserId);
+  // Đang chờ kết quả server (lần đầu hoặc đang giữ kết quả của từ khoá cũ): không được lọc tạm trên danh sách đã cắt
+  // bớt, vì sẽ báo "Không tìm thấy" cho người có thật nằm sau dòng thứ 500.
+  const serverLoading = needsServerSearch && (searched.isLoading || searched.isPlaceholderData);
+  const searchFailed = needsServerSearch && searched.isError && !searched.isPlaceholderData;
+  const data = needsServerSearch && searched.data && !searched.isPlaceholderData ? searched.data : base.data;
+  const { directs, isLoading: directsLoading } = useExistingDirects(currentUserId);
 
   const all = useMemo(() => data?.contacts ?? [], [data?.contacts]);
   const counts = useMemo(() => countByKind(all), [all]);
+  // `total` là tổng phía server: lớn hơn số dòng đã tải nghĩa là số đếm trên tab chưa đủ.
+  const truncated = (data?.total ?? 0) > all.length;
+  const countLabel = (n: number) => (truncated ? `${n}+` : String(n));
   const groups = useMemo(
     () => groupContacts(filterContacts(all, { kind, query: debounced, courseId, classId }), kind),
     [all, kind, debounced, courseId, classId]
   );
   const hasActiveFilter = debounced !== "" || courseId !== ALL_FILTER || classId !== ALL_FILTER;
+  const changeKind = (next: TeacherContactKind) => {
+    setKind(next);
+    // Bộ lọc khoá/lớp chỉ có ở tab Học viên: bỏ đi để tab Phụ huynh không rỗng vì bộ lọc ẩn.
+    setCourseId(ALL_FILTER);
+    setClassId(ALL_FILTER);
+  };
   const clearFilters = () => {
     setQuery("");
     setCourseId(ALL_FILTER);
@@ -70,8 +83,8 @@ export function TeacherContactPicker({
   };
 
   const select = (contact: TeacherContactDTO) => {
-    const state = existing.get(contact.user_id);
-    if (state?.existingConversationId) onOpenExisting(state.existingConversationId);
+    const existingId = directs.get(contact.user_id);
+    if (existingId) onOpenExisting(existingId);
     else onStart(contact.user_id);
   };
 
@@ -85,14 +98,14 @@ export function TeacherContactPicker({
   };
 
   return (
-    <div className="space-y-3">
-      <Tabs value={kind} onValueChange={(v) => setKind(v as TeacherContactKind)}>
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <Tabs value={kind} onValueChange={(v) => changeKind(v as TeacherContactKind)} className="shrink-0">
         <TabsList aria-label="Loại liên hệ" className="h-9">
-          <TabsTrigger value="student" className="py-1">Học viên ({counts.student})</TabsTrigger>
-          <TabsTrigger value="parent" className="py-1">Phụ huynh ({counts.parent})</TabsTrigger>
+          <TabsTrigger value="student" className="py-1">Học viên ({countLabel(counts.student)})</TabsTrigger>
+          <TabsTrigger value="parent" className="py-1">Phụ huynh ({countLabel(counts.parent)})</TabsTrigger>
         </TabsList>
       </Tabs>
-      <div className="relative">
+      <div className="relative shrink-0">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input
           ref={searchRef}
@@ -124,10 +137,16 @@ export function TeacherContactPicker({
       )}
 
       {base.isError && data && <StaleDataNotice resourceLabel="danh bạ" onRetry={() => base.refetch()} />}
+      {searchFailed && <StaleDataNotice resourceLabel="kết quả tìm kiếm" onRetry={() => searched.refetch()} />}
 
-      <div ref={listRef} onKeyDown={onListKeyDown} className="max-h-80 overflow-y-auto" data-testid="teacher-contact-list">
-        {base.isLoading ? (
-          <div className="space-y-2 py-1" role="status" aria-label="Đang tải danh bạ">
+      <div
+        ref={listRef}
+        onKeyDown={onListKeyDown}
+        className="min-h-0 flex-1 overflow-y-auto sm:max-h-80 sm:flex-none"
+        data-testid="teacher-contact-list"
+      >
+        {base.isLoading || serverLoading ? (
+          <div className="space-y-2 py-1" role="status" aria-label={serverLoading ? "Đang tìm liên hệ" : "Đang tải danh bạ"}>
             {Array.from({ length: SKELETON_ROWS }, (_, i) => (
               <Skeleton key={i} className="h-11 w-full" />
             ))}
@@ -152,9 +171,11 @@ export function TeacherContactPicker({
                   <TeacherContactRow
                     key={contact.user_id}
                     contact={contact}
+                    view={kind}
                     state={{
-                      existingConversationId: existing.get(contact.user_id)?.existingConversationId,
-                      blocked: contact.is_blocked === true || existing.get(contact.user_id)?.blocked === true,
+                      existingConversationId: directs.get(contact.user_id),
+                      blocked: contact.is_blocked,
+                      checking: directsLoading,
                     }}
                     isPending={pendingUserId === contact.user_id}
                     isDisabled={pendingUserId !== null}
@@ -168,7 +189,7 @@ export function TeacherContactPicker({
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
         <span>{kind === "parent" ? "Chỉ hiện phụ huynh cho phép giáo viên liên hệ" : "↑↓ để chọn · Enter để mở"}</span>
         <Link href="/teacher/students" className="shrink-0 text-primary hover:underline">
           Danh bạ học viên →

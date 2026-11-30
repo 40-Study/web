@@ -2,12 +2,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForbiddenError } from "@/lib/errors";
+import { resetDirectChatInFlight } from "@/hooks/use-start-direct-chat";
 import { MessageUserButton } from "./message-user-button";
 
 const mocks = vi.hoisted(() => ({ push: vi.fn(), toastError: vi.fn(), createDirect: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("sonner", () => ({ toast: { error: mocks.toastError, success: vi.fn() } }));
+vi.mock("@/services/teacher-contacts.service", () => ({
+  teacherContactsService: { getContacts: vi.fn(() => new Promise(() => undefined)) },
+}));
 vi.mock("@/services/conversation.service", () => ({
   conversationService: { createDirect: mocks.createDirect },
 }));
@@ -22,6 +26,7 @@ function renderButton() {
 }
 
 beforeEach(() => {
+  resetDirectChatInFlight();
   mocks.push.mockReset();
   mocks.toastError.mockReset();
   mocks.createDirect.mockReset();

@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCreateDirectConversation } from "@/hooks/queries/use-conversations";
+import { TEACHER_FORBIDDEN_MESSAGE } from "@/lib/teacher-messaging-copy";
 import { contactsState } from "./teacher-contacts";
 import { TeacherContactPicker } from "./teacher-contact-picker";
 import {
@@ -17,8 +18,11 @@ import {
 type Audience = "student" | "parent" | "teacher";
 type ContactAudience = Exclude<Audience, "teacher">;
 
-const TEACHER_FORBIDDEN_MESSAGE = "Không thể nhắn: người này không còn trong lớp hoặc khoá bạn dạy.";
-const SHAKE_MS = 400;
+const SHAKE_MS = 150;
+
+/** Dưới `sm` hộp của giáo viên là sheet toàn màn (100dvh): ô tìm ở trên, danh sách tự cuộn, chừa vùng an toàn dưới. */
+const TEACHER_DIALOG_CLASS =
+  "flex flex-col sm:max-w-lg max-sm:m-0 max-sm:h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:pb-[env(safe-area-inset-bottom)]";
 
 /** Thông điệp trạng thái rỗng theo vai — "chưa có khoá" và "thiếu dữ liệu GV" là 2 câu khác nhau (N12). */
 const EMPTY_COPY: Record<ContactAudience, { noCourses: string; missing: string }> = {
@@ -141,7 +145,7 @@ export function NewConversationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={isTeacher ? "max-w-lg" : "max-w-sm"}>
+      <DialogContent className={isTeacher ? TEACHER_DIALOG_CLASS : "max-w-sm"}>
         <DialogHeader>
           <DialogTitle>
             {isTeacher ? "Tin nhắn mới" : audience === "parent" ? "Nhắn tin cho giáo viên của con" : "Nhắn tin cho giáo viên"}
