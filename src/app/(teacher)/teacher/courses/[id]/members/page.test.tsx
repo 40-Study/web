@@ -33,6 +33,8 @@ vi.mock("@/hooks/queries/use-classes", () => ({
 
 import TeacherCourseMembersPage from "./page";
 
+vi.mock("@/components/chat/message-user-button", () => ({ MessageUserButton: () => null }));
+
 beforeEach(() => {
   state.course = undefined;
   state.loading = false;

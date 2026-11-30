@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
+import { MessageParentButton } from "@/components/chat/message-parent-button";
+import { MessageUserButton } from "@/components/chat/message-user-button";
 import { useMyStudents } from "@/hooks/queries/use-classes";
 import { ResourceLoadError, ResourceUnavailable } from "@/components/common/resource-unavailable";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
@@ -71,13 +73,17 @@ export default function TeacherStudentProfilePage() {
                 </p>
               </div>
             </div>
-            <Badge variant={student.status === "active" ? "success" : "secondary"} className="whitespace-nowrap">
-              {student.status === "active"
-                ? "Đang học"
-                : student.status === "graduated"
-                  ? "Hoàn thành"
-                  : "Không hoạt động"}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <MessageUserButton userId={student.id} name={student.name} variant="button" />
+              <MessageParentButton studentUserId={student.id} />
+              <Badge variant={student.status === "active" ? "success" : "secondary"} className="whitespace-nowrap">
+                {student.status === "active"
+                  ? "Đang học"
+                  : student.status === "graduated"
+                    ? "Hoàn thành"
+                    : "Không hoạt động"}
+              </Badge>
+            </div>
           </div>
 
           <div className="mt-6 grid gap-4 md:grid-cols-2">

@@ -20,6 +20,9 @@ vi.mock("@/hooks/queries/use-classes", () => ({
 // eslint-disable-next-line import/first
 import TeacherStudentProfilePage from "./page";
 
+vi.mock("@/components/chat/message-user-button", () => ({ MessageUserButton: () => null }));
+vi.mock("@/components/chat/message-parent-button", () => ({ MessageParentButton: () => null }));
+
 const row = (extra: Record<string, unknown>) => ({
   id: "st1", name: "Học Viên Một", student_id: "HV001", status: "active", course_id: "c1", course_name: "Git & GitHub", ...extra,
 });

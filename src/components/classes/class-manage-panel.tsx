@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ClassScheduleSection } from "@/components/classes/class-schedule-section";
+import { MessageUserButton } from "@/components/chat/message-user-button";
 import { ClassSourceBadge } from "@/components/classes/class-source-badge";
 import { PersonPicker } from "@/components/classes/person-picker";
 import {
@@ -208,7 +209,8 @@ export function ClassManagePanel({ classId, initialTab = "members" }: { classId:
                     <ul className="divide-y divide-border">
                       {students.map((s) => (
                         <li key={s.student_id} className="flex items-center justify-between gap-2 py-2">
-                          <span className="truncate text-sm font-medium">{s.name}</span>
+                          <span className="min-w-0 flex-1 truncate text-sm font-medium">{s.name}</span>
+                          <MessageUserButton userId={s.student_id} name={s.name} />
                           {canWrite && (
                             <Button
                               variant="destructiveGhost"
