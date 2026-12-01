@@ -32,6 +32,17 @@ export function formatDateTime(iso: string | undefined): string {
   return formatVnDateTime(iso);
 }
 
+/**
+ * Bài nộp muộn: học viên thấy điểm tự động đã trừ phạt ("80đ", "đã trừ 20%"), nên giảng viên cũng phải thấy đúng
+ * con số đó. `score` của backend là điểm tự động (thang 100) SAU khi trừ `late_penalty_percent`.
+ */
+export function latePenaltyText(submission: { score: number; is_late?: boolean; late_penalty_percent?: number; verdict: string }): string {
+  const penalty = submission.late_penalty_percent ?? 0;
+  const head = penalty > 0 ? `Nộp muộn, bị trừ ${penalty}% điểm tự động.` : "Nộp muộn.";
+  const graded = submission.verdict !== "pending" && submission.verdict !== "running";
+  return graded ? `${head} Điểm tự động sau khi trừ: ${submission.score}/100.` : head;
+}
+
 interface Props {
   row: GradingRow;
   /** false khi bài tập chưa gắn lớp nào: sổ điểm tính theo lớp nên không có chỗ lưu điểm. */
@@ -43,6 +54,7 @@ interface Props {
 
 export function SubmissionGradeDialog({ row, canGrade, isSaving, onClose, onSave }: Props) {
   const { submission, grade } = row;
+  const { late } = row;
   const [scoreText, setScoreText] = useState(grade ? formatScoreInput(grade.score) : "");
   const [feedback, setFeedback] = useState(grade?.feedback ?? "");
   const [scoreError, setScoreError] = useState<string | undefined>();
@@ -73,7 +85,7 @@ export function SubmissionGradeDialog({ row, canGrade, isSaving, onClose, onSave
           <DialogDescription>
             Nộp lúc {formatDateTime(submission.created_at)}
             {row.attempts > 1 ? ` (lần nộp mới nhất trong ${row.attempts} lần)` : ""}
-            {row.late ? " · Nộp muộn" : ""}
+            {late ? " · Nộp muộn" : ""}
           </DialogDescription>
         </DialogHeader>
 
@@ -97,6 +109,15 @@ export function SubmissionGradeDialog({ row, canGrade, isSaving, onClose, onSave
               : ""}
             . Đây chỉ là gợi ý, điểm chính thức là điểm bạn nhập bên dưới.
           </p>
+
+          {late && (
+            <p
+              data-testid="submission-late-penalty"
+              className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+            >
+              {latePenaltyText(submission)}
+            </p>
+          )}
 
           {canGrade ? (
             <div className="space-y-3 rounded-lg border p-3">

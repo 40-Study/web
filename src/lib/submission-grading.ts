@@ -77,7 +77,8 @@ export function buildGradingRows({
       studentName: grade?.student_name || latest.user?.full_name || latest.user?.username || studentId,
       submission: latest,
       attempts: list.length,
-      late: isLateSubmission(latest.created_at, endTime, graceMinutes),
+      // Backend đánh dấu `is_late` theo hạn và luật nộp muộn của nó; bản ghi cũ không có thì tự so với hạn.
+      late: latest.is_late === true || isLateSubmission(latest.created_at, endTime, graceMinutes),
       grade,
       status: grade ? "graded" : "ungraded",
     });
