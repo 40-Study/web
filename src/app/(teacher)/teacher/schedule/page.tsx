@@ -198,7 +198,7 @@ export default function TeacherSchedulePage() {
             className="gap-1 rounded-full"
           >
             <Plus className="w-4 h-4" />
-            Tạo buổi học
+            Thêm buổi học lẻ / buổi bù
           </Button>
           </div>
         }

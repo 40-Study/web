@@ -98,7 +98,7 @@ import {
 } from "@/components/teacher/add-content-modal";
 import { useCreateLiveSession } from "@/hooks/queries/use-live-sessions";
 import { useAuthStore } from "@/stores/auth.store";
-import { useClasses } from "@/hooks/queries/use-classes";
+import { classKeys, useClasses } from "@/hooks/queries/use-classes";
 import { selectableClasses } from "@/lib/class-status";
 import { lessonContentKeys } from "@/hooks/queries/use-lesson-content";
 import { submitLivestreamContent } from "@/lib/livestream";
@@ -108,6 +108,7 @@ import { formatLessonDuration, parseLessonDuration } from "@/lib/lesson-duration
 import { parseLessonMinutes } from "@/lib/lesson-minutes";
 import { VideoDurationField } from "@/components/teacher/video-duration-field";
 import { ClassCreateForm } from "@/components/teacher/class-create-form";
+import { CourseNoActiveClassCallout } from "@/components/teacher/course-no-active-class-callout";
 import { QuizDuplicateButton } from "@/components/teacher/quiz-duplicate-button";
 import { QuizSettingsEditor, type QuizSettingsEditState } from "@/components/teacher/quiz-settings-editor";
 import { quizKeys } from "@/hooks/queries/use-quiz";
@@ -1207,6 +1208,8 @@ export default function CourseDetailPage() {
         <DeleteDraftCourseButton courseId={courseId} title={course.title} status={course.status} />
       </div>
 
+      <CourseNoActiveClassCallout courseId={courseId} onOpenClasses={() => setClassDialog(true)} />
+
       {/* Sections & Lessons */}
       {sections.length === 0 ? (
         <Card>
@@ -1361,7 +1364,15 @@ export default function CourseDetailPage() {
       </Dialog>
 
       {/* ═══ Class Management Dialog ═══ */}
-      <ClassManagementDialog courseId={courseId} open={classDialog} onOpenChange={setClassDialog} />
+      <ClassManagementDialog
+        courseId={courseId}
+        open={classDialog}
+        onOpenChange={(next) => {
+          setClassDialog(next);
+          // Hộp thoại tạo/xoá lớp qua service trực tiếp: làm mới danh sách lớp để callout phản ánh đúng.
+          if (!next) void queryClient.invalidateQueries({ queryKey: classKeys.list(courseId) });
+        }}
+      />
 
       {/* ═══ Add Content Modal ═══ */}
       <AddContentModal

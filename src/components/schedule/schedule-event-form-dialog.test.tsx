@@ -6,8 +6,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/hooks/queries/use-courses", () => ({ useMyCourses: () => ({ data: [], isLoading: false }) }));
-vi.mock("@/hooks/queries/use-classes", () => ({ useClasses: () => ({ data: [], isLoading: false }) }));
+const mocks = vi.hoisted(() => ({
+  courses: [] as Array<{ id: string; title: string }>,
+  classes: [] as Array<{ id: string; course_id: string; name: string; status?: string }>,
+}));
+vi.mock("@/hooks/queries/use-courses", () => ({ useMyCourses: () => ({ data: mocks.courses, isLoading: false }) }));
+vi.mock("@/hooks/queries/use-classes", () => ({ useMyClasses: () => ({ data: mocks.classes, isLoading: false }) }));
 
 import ScheduleEventFormDialog, { validateEventTimes } from "./schedule-event-form-dialog";
 import type { ScheduleEvent } from "./week-calendar-grid";
@@ -132,5 +136,83 @@ describe("ScheduleEventFormDialog — lưu bất đồng bộ", () => {
     expect(onDelete).not.toHaveBeenCalled(); expect(onSave).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận huỷ buổi" }));
     await waitFor(() => expect(onDelete).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("ScheduleEventFormDialog — thêm buổi lẻ / buổi bù", () => {
+  const FUTURE = new Date(`${FUTURE_DAY}T08:00:00`);
+  function renderCreate(onSave = vi.fn()) {
+    render(<ScheduleEventFormDialog open onOpenChange={() => {}} event={null} defaultDate={FUTURE} defaultHour={8} onSave={onSave} />);
+    return onSave;
+  }
+
+  it("tiêu đề và nút ở chế độ tạo ghi rõ buổi học lẻ / buổi bù", () => {
+    mocks.courses = [];
+    mocks.classes = [];
+    renderCreate();
+    expect(screen.getByRole("heading", { name: "Thêm buổi học lẻ / buổi bù" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Thêm buổi học" })).toBeTruthy();
+  });
+
+  it("một ô Lớp gom theo khoá, bỏ lớp lưu trữ, không còn ô Khoá học", () => {
+    mocks.courses = [{ id: "c1", title: "Python cơ bản" }, { id: "c2", title: "Toán nâng cao" }];
+    mocks.classes = [
+      { id: "k1", course_id: "c1", name: "Python K1", status: "active" },
+      { id: "k2", course_id: "c2", name: "Toán K7", status: "draft" },
+      { id: "k3", course_id: "c1", name: "Python cũ", status: "archived" },
+    ];
+    renderCreate();
+    expect(screen.queryByLabelText(/Khoá học/)).toBeNull();
+    // Mỗi khoá là một nhóm có tên truy cập = tên khoá, chứa đúng lớp của khoá đó.
+    const python = screen.getByRole("group", { name: "Python cơ bản", hidden: true });
+    const math = screen.getByRole("group", { name: "Toán nâng cao", hidden: true });
+    expect(Array.from(python.querySelectorAll('[role="option"]')).map((o) => o.textContent)).toEqual(["Python K1"]);
+    expect(Array.from(math.querySelectorAll('[role="option"]')).map((o) => o.textContent)).toEqual(["Toán K7"]);
+    expect(screen.getAllByRole("option", { hidden: true }).map((o) => o.textContent)).toEqual(["Python K1", "Toán K7"]);
+  });
+
+  it("gửi class_id và course_id suy ra từ lớp đã chọn", () => {
+    mocks.courses = [{ id: "c1", title: "Python cơ bản" }, { id: "c2", title: "Toán nâng cao" }];
+    mocks.classes = [
+      { id: "k1", course_id: "c1", name: "Python K1", status: "active" },
+      { id: "k2", course_id: "c2", name: "Toán K7", status: "active" },
+    ];
+    const onSave = renderCreate();
+    fireEvent.change(screen.getByLabelText(/Tiêu đề/), { target: { value: "Buổi bù" } });
+    fireEvent.click(screen.getByRole("option", { name: "Toán K7", hidden: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Thêm buổi học" }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0][0]).toMatchObject({ classId: "k2", courseId: "c2", title: "Buổi bù" });
+  });
+
+  it("chưa chọn lớp thì không gửi được", () => {
+    mocks.classes = [{ id: "k1", course_id: "c1", name: "Python K1", status: "active" }];
+    renderCreate();
+    fireEvent.change(screen.getByLabelText(/Tiêu đề/), { target: { value: "Buổi bù" } });
+    expect((screen.getByRole("button", { name: "Thêm buổi học" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("không có lớp đang mở: báo trạng thái trống kèm liên kết tới danh sách khoá học", () => {
+    mocks.courses = [];
+    mocks.classes = [{ id: "k3", course_id: "c1", name: "Đã lưu trữ", status: "archived" }];
+    renderCreate();
+    expect(screen.getByText(/Bạn chưa có lớp nào đang mở\. Mở lớp trong trang chi tiết khoá học\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Đến danh sách khoá học" }).getAttribute("href")).toBe("/teacher/courses");
+  });
+
+  it("gợi ý lịch cố định: trỏ danh sách lớp khi chưa chọn, trỏ tab Lịch học của lớp khi đã chọn", () => {
+    mocks.courses = [{ id: "c1", title: "Python cơ bản" }];
+    mocks.classes = [{ id: "k1", course_id: "c1", name: "Python K1", status: "active" }];
+    renderCreate();
+    expect(screen.getByText(/Lịch cố định hằng tuần của lớp đặt ở trang lớp, tab Lịch học\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Đến danh sách lớp" }).getAttribute("href")).toBe("/teacher/classes");
+    fireEvent.click(screen.getByRole("option", { name: "Python K1", hidden: true }));
+    expect(screen.getByRole("link", { name: "Mở tab Lịch học của lớp" }).getAttribute("href")).toBe("/teacher/classes/k1?tab=schedule");
+  });
+
+  it("chế độ sửa giữ nguyên chữ cũ và không hiện ô chọn lớp", () => {
+    setup(event());
+    expect(screen.getByRole("heading", { name: "Chỉnh sửa lịch dạy" })).toBeTruthy();
+    expect(screen.queryByLabelText(/^Lớp/)).toBeNull();
   });
 });
