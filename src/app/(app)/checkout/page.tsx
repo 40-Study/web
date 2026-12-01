@@ -3,7 +3,7 @@
 import { useState, useMemo, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { toast } from "sonner";
 import { Building2, ShieldCheck, ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -84,9 +84,11 @@ export default function CheckoutPage() {
 
   // Lớp đang mở của từng khoá: khoá còn lớp chọn được mà dòng giỏ chưa chọn (hoặc lớp đã hết chỗ) thì chặn đặt đơn.
   const { byCourse: openClasses, isLoading: classesLoading } = useOpenClassesByCourse(items.map((item) => item.course_id));
-  const classStatusOf = (item: CartItem) => classPickStatus(item.class_id, openClasses[item.course_id]?.classes);
+  const classStatusOf = (item: CartItem) =>
+    classPickStatus(item.class_id, openClasses[item.course_id]?.classes, item.course?.delivery_mode);
   // Đơn đã tạo thì lớp đã chốt theo đơn, không chặn "Tiếp tục thanh toán" vì số chỗ đổi sau đó.
   const classBlocked = !activeOrder && (classesLoading || items.some((item) => isClassPickBlocking(classStatusOf(item))));
+  const noOpenClassItem = items.some((item) => classStatusOf(item) === "no-open-class");
 
   // Theo GIÁ BÁN — order_service tính subtotal bằng Course.EffectivePrice, không phải giá niêm yết.
   const subtotal = sumCartItemPrices(items);
@@ -288,7 +290,7 @@ export default function CheckoutPage() {
                   <div key={item.id} className="flex items-start gap-4">
                     <div className="relative w-24 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-muted">
                       {item.course?.thumbnail ? (
-                        <Image
+                        <SafeImage
                           src={item.course.thumbnail}
                           alt={item.course.title || ""}
                           fill
@@ -377,9 +379,11 @@ export default function CheckoutPage() {
                     "Đang tải danh sách lớp…"
                   ) : (
                     <>
-                      Chọn lớp cho các khoá học trước khi thanh toán.{" "}
+                      {noOpenClassItem
+                        ? "Có khoá học chưa mở lớp nên chưa thanh toán được."
+                        : "Chọn lớp cho các khoá học trước khi thanh toán."}{" "}
                       <Link href="/cart" className="font-medium underline">
-                        Chọn lớp trong giỏ hàng
+                        {noOpenClassItem ? "Về giỏ hàng" : "Chọn lớp trong giỏ hàng"}
                       </Link>
                     </>
                   )}

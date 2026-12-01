@@ -14,6 +14,9 @@ export interface CartItem {
   course?: {
     id: string;
     title: string;
+    slug?: string;
+    /** Hình thức học (`self_paced` | `cohort`); vắng = backend cũ -> coi như `self_paced`. */
+    delivery_mode?: string;
     /** Giá niêm yết. */
     price: number | string;
     /**

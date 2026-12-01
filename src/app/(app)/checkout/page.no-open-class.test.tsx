@@ -9,7 +9,7 @@ import CheckoutPage from "./page";
 import { ApiError } from "@/lib/errors";
 import type { Cart } from "@/services/cart.service";
 
-const state = vi.hoisted(() => ({ cart: null as unknown }));
+const state = vi.hoisted(() => ({ cart: null as unknown, byCourse: {} as Record<string, unknown> }));
 const mutateAsync = vi.hoisted(() => vi.fn());
 
 vi.mock("@/hooks/queries/use-cart", () => ({
@@ -18,7 +18,7 @@ vi.mock("@/hooks/queries/use-cart", () => ({
 }));
 vi.mock("@/hooks/queries/use-orders", () => ({ useCreateOrder: () => ({ mutateAsync, isPending: false }) }));
 vi.mock("@/hooks/queries/use-class-selection", () => ({
-  useOpenClassesByCourse: () => ({ byCourse: {}, isLoading: false }),
+  useOpenClassesByCourse: () => ({ byCourse: state.byCourse, isLoading: false }),
   refreshOpenClasses: vi.fn(),
 }));
 vi.mock("@/components/checkout/voucher-input", () => ({ VoucherInput: () => null }));
@@ -42,7 +42,10 @@ const renderPage = () =>
   );
 const pay = () => fireEvent.click(screen.getByRole("button", { name: /Thanh toán/ }));
 
-beforeEach(() => mutateAsync.mockReset());
+beforeEach(() => {
+  mutateAsync.mockReset();
+  state.byCourse = {};
+});
 
 describe("/checkout — 409 COURSE_NO_OPEN_CLASS", () => {
   it("giỏ một khoá: câu báo inline kèm link 'Xem khoá học' về đúng trang khoá", async () => {
@@ -86,5 +89,29 @@ describe("/checkout — 409 COURSE_NO_OPEN_CLASS", () => {
     pay();
     await screen.findByText("Chưa tạo được đơn. Kiểm tra kết nối rồi thử lại.");
     expect(screen.queryByRole("link", { name: "Xem khoá học" })).toBeNull();
+  });
+});
+
+describe("/checkout — khoá theo lớp chưa mở lớp (biết trước khi gửi đơn)", () => {
+  it("dòng cohort không còn lớp mở: báo 'Khoá học chưa mở lớp' kèm link về trang khoá, nút thanh toán khoá", () => {
+    state.cart = cartOf([
+      { id: "ci-c1", course_id: "c1", course: { id: "c1", title: "Khoá lớp", price: 100000, slug: "khoa-lop", delivery_mode: "cohort" } },
+    ]);
+    state.byCourse = { c1: { classes: [], isError: false, isLoading: false, refetch: vi.fn() } };
+    renderPage();
+    expect(screen.getByRole("link", { name: "Xem khoá học" }).getAttribute("href")).toBe("/courses/khoa-lop");
+    expect((screen.getByRole("button", { name: /Thanh toán/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("status").textContent).toContain("chưa mở lớp");
+  });
+});
+
+describe("/checkout — ảnh khoá học từ host lạ", () => {
+  it("host chưa cấu hình cho next/image không làm sập trang", () => {
+    state.cart = cartOf([
+      { id: "ci-c1", course_id: "c1", course: { id: "c1", title: "Khoá ảnh MinIO", price: 100000, thumbnail: "http://172.18.0.4:9000/m/c.png" } },
+    ]);
+    renderPage();
+    expect(screen.getByAltText("Khoá ảnh MinIO").getAttribute("src")).toBe("http://172.18.0.4:9000/m/c.png");
+    expect(screen.getByRole("button", { name: /Thanh toán/ })).toBeTruthy();
   });
 });

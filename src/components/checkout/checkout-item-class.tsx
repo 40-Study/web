@@ -4,6 +4,16 @@ import type { CartItem } from "@/services/cart.service";
 
 /** Lớp đã chọn của một dòng ở /checkout: chỉ đọc, đổi lớp ở giỏ hàng. */
 export function CheckoutItemClass({ item, status }: { item: CartItem; status: ClassPickStatus }) {
+  if (status === "no-open-class") {
+    return (
+      <p className="mt-0.5 text-sm text-amber-900">
+        Khoá học chưa mở lớp.{" "}
+        <Link href={`/courses/${item.course?.slug || item.course_id}`} className="font-medium underline">
+          Xem khoá học
+        </Link>
+      </p>
+    );
+  }
   if (status === "needs-pick") {
     return (
       <p className="mt-0.5 text-sm text-amber-900">

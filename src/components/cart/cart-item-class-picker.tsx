@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { cn } from "@/lib/utils";
 import { pickableClasses, seatsLabel, type ClassPickStatus } from "@/lib/class-selection";
@@ -16,6 +17,8 @@ interface CartItemClassPickerProps {
   pickedClassId: string | null | undefined;
   pickedClassName: string | null | undefined;
   status: ClassPickStatus;
+  /** Trang khoá học: đường về khi khoá theo lớp chưa mở lớp (đăng ký nhận thông báo khai giảng ở đó). */
+  courseHref: string;
   disabled?: boolean;
   /** `null` = bỏ chọn. */
   onChange: (classId: string | null) => void;
@@ -31,14 +34,26 @@ export function CartItemClassPicker({
   pickedClassId,
   pickedClassName,
   status,
+  courseHref,
   disabled,
   onChange,
 }: CartItemClassPickerProps) {
   if (loadFailed && !classes) return <StaleDataNotice resourceLabel="danh sách lớp" onRetry={onRetry} className="mb-0 mt-3" />;
   if (!classes) return null;
-  if (classes.length === 0 && !pickedClassId) {
-    return <p className="mt-3 text-sm text-muted-foreground">Giáo viên sẽ xếp lớp sau khi bạn đăng ký.</p>;
+  if (status === "no-open-class") {
+    // Khoá theo lớp hết lớp mở: không mua được (backend 409 COURSE_NO_OPEN_CLASS), dòng này chặn thanh toán.
+    return (
+      <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 sm:ml-9 dark:bg-amber-500/10 dark:text-amber-200">
+        Khoá học chưa mở lớp.{" "}
+        <Link href={courseHref} className="font-medium underline">
+          Xem khoá học
+        </Link>{" "}
+        để đăng ký nhận thông báo khai giảng, hoặc bỏ chọn khoá này để thanh toán.
+      </p>
+    );
   }
+  // Không có lớp nào và chưa chọn: khoá tự học thì không nói gì về lớp (contract: bỏ câu "giáo viên sẽ xếp lớp").
+  if (classes.length === 0 && !pickedClassId) return null;
 
   const selectId = `cart-class-${courseId}`;
   const warningId = `${selectId}-warning`;
