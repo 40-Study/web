@@ -98,4 +98,31 @@ describe("Judge result details", () => {
     expect(screen.getByRole("status").textContent).toContain("Chấp nhận");
     expect(screen.getByRole("status").getAttribute("data-passed")).toBe("true");
   });
+  it("bài học có ngưỡng đạt: nói rõ bài nộp đạt hay chưa đạt yêu cầu", () => {
+    const { rerender } = render(<CodeJudgeResult result={{ ...result, is_passed: true, pass_percentage: 50 }} />);
+    expect(screen.getByTestId("judge-pass-threshold").textContent).toBe("Đạt yêu cầu của bài (cần 50/100 điểm)");
+    rerender(<CodeJudgeResult result={{ ...result, is_passed: false, pass_percentage: 80 }} />);
+    expect(screen.getByTestId("judge-pass-threshold").textContent).toBe("Chưa đạt yêu cầu của bài (cần 80/100 điểm)");
+  });
+  it("cuộc thi và lượt chạy thử không có dòng ngưỡng đạt", () => {
+    const { rerender } = render(<CodeJudgeResult result={result} />);
+    expect(screen.queryByTestId("judge-pass-threshold")).toBeNull();
+    rerender(<CodeJudgeResult result={{ ...result, id: undefined, is_passed: true }} />);
+    expect(screen.queryByTestId("judge-pass-threshold")).toBeNull();
+  });
+  it("test công khai hiện đầu vào và thời gian chạy; hideSummary bỏ dòng tóm tắt", async () => {
+    render(
+      <CodeJudgeResult
+        hideSummary
+        result={{
+          ...result,
+          tests: [{ number: 1, hidden: false, status: "ACCEPTED", input: "2 3", output: "5", expected: "5", execution_time_ms: 7 }],
+        }}
+      />
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByText("Test 1 · Chấp nhận · 7 ms")).toBeTruthy();
+    expect(screen.getByText("ĐẦU VÀO")).toBeTruthy();
+    expect(screen.getByText("2 3")).toBeTruthy();
+  });
 });

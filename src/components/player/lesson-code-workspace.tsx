@@ -8,6 +8,7 @@ import { MonacoSourceEditor } from "@/components/code-workspace/monaco-source-ed
 import {
   CodeJudgeResult,
   CODE_VERDICT_LABELS,
+  passThresholdText,
 } from "@/components/code-workspace/code-judge-result";
 import {
   lessonCodeService,
@@ -297,6 +298,11 @@ export function LessonCodeWorkspace({
                 {CODE_VERDICT_LABELS[last.status] ?? last.status} · {last.score}/100 điểm ·{" "}
                 {last.passed}/{last.total} test
               </p>
+              {typeof last.is_passed === "boolean" && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {passThresholdText(last.is_passed, last.pass_percentage)}
+                </p>
+              )}
             </div>
           )}
           <LessonCodeHistory
