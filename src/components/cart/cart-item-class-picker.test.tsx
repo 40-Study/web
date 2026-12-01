@@ -19,6 +19,7 @@ function setup(over: Partial<React.ComponentProps<typeof CartItemClassPicker>> =
     pickedClassId: null,
     pickedClassName: null,
     status: "needs-pick" as ClassPickStatus,
+    courseHref: "/courses/toan-9",
     onChange,
     ...over,
   };
@@ -77,15 +78,22 @@ describe("CartItemClassPicker", () => {
     expect(onChange).toHaveBeenCalledWith(null);
   });
 
-  it("khoá chưa có lớp: ghi chú giáo viên sẽ xếp lớp, không có ô chọn", () => {
+  it("khoá tự học chưa có lớp: không hiện gì về lớp (không còn câu 'giáo viên sẽ xếp lớp')", () => {
     setup({ classes: [], status: "not-required" });
     expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.getByText("Giáo viên sẽ xếp lớp sau khi bạn đăng ký.")).toBeTruthy();
+    expect(screen.queryByText(/xếp lớp/)).toBeNull();
+  });
+
+  it("khoá theo lớp chưa mở lớp: cảnh báo 'Khoá học chưa mở lớp' kèm link về trang khoá, không có ô chọn", () => {
+    setup({ classes: [], status: "no-open-class" });
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByText(/Khoá học chưa mở lớp\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Xem khoá học" }).getAttribute("href")).toBe("/courses/toan-9");
   });
 
   it("backend không có endpoint (null) hoặc đang tải: không hiện gì", () => {
     const { container } = render(
-      <CartItemClassPicker courseId="c1" courseTitle="t" classes={null} pickedClassId={null} pickedClassName={null} status="not-required" onChange={vi.fn()} />
+      <CartItemClassPicker courseId="c1" courseTitle="t" classes={null} pickedClassId={null} pickedClassName={null} status="not-required" courseHref="/courses/c1" onChange={vi.fn()} />
     );
     expect(container.innerHTML).toBe("");
   });
@@ -93,7 +101,7 @@ describe("CartItemClassPicker", () => {
   it("tải lỗi, chưa có dữ liệu: thông báo kèm 'Thử lại'", () => {
     const onRetry = vi.fn();
     render(
-      <CartItemClassPicker courseId="c1" courseTitle="t" classes={undefined} loadFailed onRetry={onRetry} pickedClassId={null} pickedClassName={null} status="unknown" onChange={vi.fn()} />
+      <CartItemClassPicker courseId="c1" courseTitle="t" classes={undefined} loadFailed onRetry={onRetry} pickedClassId={null} pickedClassName={null} status="unknown" courseHref="/courses/c1" onChange={vi.fn()} />
     );
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
     expect(onRetry).toHaveBeenCalledTimes(1);

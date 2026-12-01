@@ -3,6 +3,7 @@
  */
 
 import { BaseEntity, ID } from "./common";
+import type { DeliveryMode } from "@/lib/course-delivery-mode";
 
 export interface Instructor {
   id: ID;
@@ -67,6 +68,8 @@ export interface Course extends BaseEntity {
   instructor: Instructor;
   category: Category;
   level: "beginner" | "intermediate" | "advanced";
+  /** Hình thức học; vắng = `self_paced` (backend cũ chưa có trường). */
+  deliveryMode?: DeliveryMode;
   language: string;
   duration: number; // total duration in minutes
   lessonCount: number;

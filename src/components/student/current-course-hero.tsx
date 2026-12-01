@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { Play } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/ui/progress-bar";
@@ -26,7 +26,7 @@ export function CurrentCourseHero({
       {/* Background image with overlay */}
       {course.thumbnail && (
         <div className="absolute inset-0">
-          <Image
+          <SafeImage
             src={course.thumbnail}
             alt=""
             fill
@@ -34,6 +34,7 @@ export function CurrentCourseHero({
             sizes="(min-width: 1024px) 66vw, 100vw"
             priority
             className="object-cover opacity-30"
+            fallback={<></>}
           />
           <div className="absolute inset-0 bg-gradient-to-r from-gray-900/90 via-gray-900/70 to-transparent" />
         </div>

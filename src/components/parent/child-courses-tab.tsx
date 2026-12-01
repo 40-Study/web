@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { BookOpen, Loader2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStartDirectChat } from "@/hooks/use-start-direct-chat";
@@ -65,7 +65,7 @@ export function ChildCoursesTab({
       {courses.map((course) => (
         <div key={course.id} className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 p-3 rounded-lg border hover:bg-muted/50">
           {course.course_thumbnail ? (
-            <Image src={course.course_thumbnail} alt={course.course_name} width={80} height={45} className="rounded object-cover" />
+            <SafeImage src={course.course_thumbnail} alt={course.course_name} width={80} height={45} className="rounded object-cover" />
           ) : (
             <div className="w-20 h-11 rounded bg-muted-foreground/20 flex items-center justify-center shrink-0">
               <BookOpen className="w-5 h-5 text-muted-foreground" />

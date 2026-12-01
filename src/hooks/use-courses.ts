@@ -12,7 +12,8 @@ import { useAuthStore } from "@/stores/auth.store";
 import { NotFoundError } from "@/lib/errors";
 import { getErrorMessage } from "@/lib/error-messages";
 import { isClassConflictError, splitCourseClassVars, type CourseClassVars } from "@/lib/class-selection";
-import { invalidateClassMembership, openClassKeys } from "@/hooks/queries/open-class-keys";
+import { courseDetailKeyPrefix, invalidateClassMembership, openClassKeys } from "@/hooks/queries/open-class-keys";
+import { isNoOpenClassError, normalizeDeliveryMode } from "@/lib/course-delivery-mode";
 import { resolveEffectivePrice } from "@/lib/course-pricing";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { slugifyName } from "@/lib/slug";
@@ -70,6 +71,7 @@ export function mapApiCourse(c: ApiCourse): Course {
       ? mapApiCategory(c.category)
       : { id: c.category_id ?? "", name: "Chưa phân loại", slug: "uncategorized" },
     level: (c.level as Course["level"]) ?? "beginner",
+    deliveryMode: normalizeDeliveryMode(c.delivery_mode),
     language: c.language === "vi" ? "Tiếng Việt" : (c.language ?? "Tiếng Việt"),
     duration: c.total_duration_minutes ?? 0,
     lessonCount: c.total_lessons ?? 0,
@@ -174,7 +176,7 @@ export const courseKeys = {
   all: ["courses"] as const,
   list: (filters: CourseFilters) =>
     [...courseKeys.all, "list", filters] as const,
-  detail: (slug: string) => [...courseKeys.all, "detail", slug] as const,
+  detail: (slug: string) => [...courseDetailKeyPrefix, slug] as const,
   categories: () => ["categories"] as const,
   searchSuggestions: (query: string) =>
     ["search-suggestions", query] as const,
@@ -371,7 +373,8 @@ export function useEnrollCourse() {
     },
     onError: (error: unknown, vars) => {
       console.error("Enrollment failed:", error);
-      if (isClassConflictError(error)) {
+      // Lớp hết chỗ / khoá học theo lớp vừa hết lớp mở: tải lại danh sách lớp để trang đổi sang "đăng ký nhận thông báo".
+      if (isClassConflictError(error) || isNoOpenClassError(error)) {
         qc.invalidateQueries({ queryKey: openClassKeys.course(splitCourseClassVars(vars).courseId) });
       }
       toast.error("Đăng ký thất bại", {

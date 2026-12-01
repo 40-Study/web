@@ -29,6 +29,7 @@ import {
   useMyOrders,
 } from "@/hooks/queries/use-orders";
 import { classConflictMessage, conflictClassName, isClassConflictError } from "@/lib/class-selection";
+import { isNoOpenClassError, noOpenClassCourseId, NO_OPEN_CLASS_MESSAGE } from "@/lib/course-delivery-mode";
 import { ORDER_STATUS_LABEL, type Order, type OrderStatus } from "@/services/order.service";
 import { MyOrderCard } from "./_components/my-order-card";
 
@@ -113,6 +114,13 @@ export default function MyOrdersPage() {
         onError: (error) => {
           if (isClassConflictError(error)) {
             toast.error(classConflictMessage([conflictClassName(error, order.items) ?? "đã chọn"], error, "ở trang khoá học rồi đặt lại"));
+          }
+          // Khoá học theo lớp vừa hết lớp mở (useCreateOrder không toast): báo kèm đường về trang khoá học để đăng ký nhận thông báo.
+          if (isNoOpenClassError(error)) {
+            const courseId = noOpenClassCourseId(error, order.items);
+            toast.error(NO_OPEN_CLASS_MESSAGE, {
+              action: { label: courseId ? "Xem khoá học" : "Xem khoá học khác", onClick: () => window.location.assign(courseId ? `/courses/${courseId}` : "/courses") },
+            });
           }
         },
         onSuccess: (created) => {

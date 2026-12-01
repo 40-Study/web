@@ -8,9 +8,15 @@ const cart: Cart = {
   items: [
     { id: "ci-1", course_id: "c1", course: { id: "c1", title: "Khoá không ảnh", price: 100000 } },
     { id: "ci-2", course_id: "c2", course: { id: "c2", title: "Khoá không ảnh 2", price: 200000 } },
+    // Host chưa có trong next.config images (MinIO nội bộ): next/image sẽ ném lỗi và sập cả trang.
+    {
+      id: "ci-3",
+      course_id: "c3",
+      course: { id: "c3", title: "Khoá ảnh MinIO", price: 100000, thumbnail: "http://172.18.0.4:9000/media/cover.png" },
+    },
   ],
-  total: 300000,
-  total_item: 2,
+  total: 400000,
+  total_item: 3,
 };
 
 // Chọn lớp (contract class-selection): các test này không bàn về lớp nên khoá không có lớp mở nào.
@@ -30,5 +36,11 @@ describe("CartPage — placeholder thumbnail", () => {
     const { container } = render(<CartPage />);
     expect(screen.getAllByTestId("course-thumbnail-placeholder")).toHaveLength(2);
     expect(container.innerHTML).not.toContain("from-primary-400");
+  });
+
+  it("ảnh từ host chưa cấu hình cho next/image không làm sập trang: vẽ <img> thường", () => {
+    render(<CartPage />);
+    expect(screen.getByRole("heading", { name: "Giỏ hàng" })).toBeTruthy();
+    expect(screen.getByAltText("Khoá ảnh MinIO").getAttribute("src")).toBe("http://172.18.0.4:9000/media/cover.png");
   });
 });

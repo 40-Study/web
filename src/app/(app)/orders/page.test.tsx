@@ -147,6 +147,33 @@ describe("MyOrdersPage", () => {
     expect(toast.error).toHaveBeenCalledWith("Lớp Lớp tối vừa hết chỗ, chọn lớp khác ở trang khoá học rồi đặt lại.");
   });
 
+  it("khoá học theo lớp vừa hết lớp mở (409 COURSE_NO_OPEN_CLASS): báo kèm nút 'Xem khoá học' về đúng khoá", async () => {
+    mockCheckPayment.mockResolvedValue({ order_id: "old", status: "expired", amount: 1 });
+    mockOrders = [
+      makeOrder({
+        id: "old",
+        status: "expired",
+        expires_at: null,
+        items: [{ id: "i1", course_id: "course-1", course_name: "A", price: 1, discount_amount: 0, final_price: 1, class_id: null }],
+      }),
+    ];
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    try {
+      render(<MyOrdersPage />);
+      fireEvent.click(screen.getByRole("button", { name: "Tạo đơn mới" }));
+      await waitFor(() => expect(mockCreateOrder).toHaveBeenCalledTimes(1));
+      act(() => mockCreateOrder.mock.calls[0][1].onError(new ApiError(409, "COURSE_NO_OPEN_CLASS", "no class")));
+      const [message, options] = vi.mocked(toast.error).mock.calls.at(-1) as [string, { action: { label: string; onClick: () => void } }];
+      expect(message).toBe("Khoá học chưa mở lớp, hãy đăng ký nhận thông báo khai giảng");
+      expect(options.action.label).toBe("Xem khoá học");
+      options.action.onClick();
+      expect(assign).toHaveBeenCalledWith("/courses/course-1");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each([
     ["đã thanh toán trong hạn", { status: "completed" }],
     ["nhận tiền sau hạn (chờ hoàn tiền)", { status: "expired", late_payment_received: true }],

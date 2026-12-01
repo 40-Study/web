@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCategoryList } from "@/hooks/queries/use-categories";
+import { CourseDeliveryModeField } from "./course-delivery-mode-field";
 import { LEVELS, type CourseFormData, type UpdateCourseFormField } from "./course-form-model";
 
 /**
@@ -82,6 +83,9 @@ export function CourseBasicInfoStep({ formData, update }: { formData: CourseForm
           </Select>
         </div>
       </div>
+
+      {/* Hình thức học: tự học hoặc học theo lớp */}
+      <CourseDeliveryModeField value={formData.delivery_mode} onChange={(mode) => update("delivery_mode", mode)} />
 
       {/* Short Description */}
       <div className="space-y-2">

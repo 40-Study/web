@@ -22,6 +22,8 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { matchesSearchQuery } from "@/lib/text-search";
 import { COURSE_STATUS_LABEL, isCourseStatus, type CourseStatus as ApiCourseStatus } from "@/types/approval";
 import { QueryState } from "@/components/common/query-state";
+import { CourseDeliveryModeBadge } from "@/components/course/course-delivery-mode-badge";
+import { normalizeDeliveryMode, type DeliveryMode } from "@/lib/course-delivery-mode";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 
@@ -58,12 +60,14 @@ interface Course {
   price: number;
   salePrice?: number;
   isFeatured?: boolean;
+  /** Hình thức học (`self_paced` | `cohort`), thiếu = tự học. */
+  deliveryMode?: DeliveryMode;
   progress?: number;
   missingItems?: string;
 }
 
 /** Map API course to local Course type + calculate progress */
-function mapApiCourse(c: { id: string; title: string; short_description?: string; description?: string; thumbnail_url?: string; status?: string; total_students?: number; average_rating?: number | string; price?: number | string; discount_price?: number | string; is_featured?: boolean; is_free?: boolean; objectives?: string[]; requirements?: string[] }): Course {
+function mapApiCourse(c: { id: string; title: string; short_description?: string; description?: string; thumbnail_url?: string; status?: string; total_students?: number; average_rating?: number | string; price?: number | string; discount_price?: number | string; is_featured?: boolean; is_free?: boolean; objectives?: string[]; requirements?: string[]; delivery_mode?: string }): Course {
   const status: CourseStatus = isCourseStatus(c.status) ? c.status : "other";
 
   // Calculate completion progress for drafts
@@ -93,6 +97,7 @@ function mapApiCourse(c: { id: string; title: string; short_description?: string
     price: Number(c.price) || 0,
     salePrice: c.discount_price ? Number(c.discount_price) : undefined,
     isFeatured: c.is_featured,
+    deliveryMode: normalizeDeliveryMode(c.delivery_mode),
     progress,
     missingItems: missing.length > 0 ? `Thiếu: ${missing.join(", ")}` : undefined,
   };
@@ -156,6 +161,7 @@ function CourseCard({ course, onDelete, priority }: { course: Course; onDelete: 
 
       <CardContent className="p-3 space-y-2">
         <h2 className="font-semibold text-sm line-clamp-2 min-h-[40px]">{course.title}</h2>
+        <CourseDeliveryModeBadge mode={course.deliveryMode} className="text-[10px] px-1.5 py-0" />
 
         {/* Stats row — only for published */}
         {!needsWork && (

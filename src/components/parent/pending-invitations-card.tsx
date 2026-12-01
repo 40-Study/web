@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { CheckCircle, XCircle, Loader2, Users, Clock, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -58,7 +58,7 @@ function InvitationItem({
         {/* Student avatar */}
         <div className="relative">
           {invitation.student?.avatar_url ? (
-            <Image
+            <SafeImage
               src={invitation.student.avatar_url}
               alt={invitation.student.full_name || ""}
               width={56}

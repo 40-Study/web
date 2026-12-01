@@ -8,6 +8,7 @@ import { getErrorMessage } from "@/lib/error-messages";
 import { cartService, type Cart } from "@/services/cart.service";
 import { sumCartItemPrices } from "@/lib/cart-pricing";
 import { useAuthStore } from "@/stores/auth.store";
+import { isNoOpenClassError } from "@/lib/course-delivery-mode";
 import { isClassConflictError, splitCourseClassVars, type CourseClassVars } from "@/lib/class-selection";
 import { openClassKeys } from "./open-class-keys";
 
@@ -53,7 +54,8 @@ export function useAddToCart() {
     },
     onError: (error, vars) => {
       // Lớp vừa hết chỗ/đóng: tải lại danh sách lớp để trang khoá bỏ lựa chọn cũ.
-      if (isClassConflictError(error)) {
+      // Khoá học theo lớp vừa hết lớp mở (409 COURSE_NO_OPEN_CLASS): cùng cách, trang khoá đổi sang "đăng ký nhận thông báo".
+      if (isClassConflictError(error) || isNoOpenClassError(error)) {
         qc.invalidateQueries({ queryKey: openClassKeys.course(splitCourseClassVars(vars).courseId) });
       }
       // 409 COURSE_NOT_FOR_SALE (khoá đã ngừng bán) và CLASS_FULL / CLASS_NOT_OPEN nói rõ lý do; lỗi khác giữ câu chung.

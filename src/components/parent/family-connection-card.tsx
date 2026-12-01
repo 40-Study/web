@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { Users, UserPlus, ChevronRight, Clock, CheckCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -87,7 +87,7 @@ export function FamilyConnectionCard({ className }: FamilyConnectionCardProps) {
                   className="flex items-center gap-3 group"
                 >
                   {child.avatar_url ? (
-                    <Image
+                    <SafeImage
                       src={child.avatar_url}
                       alt={displayName}
                       width={36}

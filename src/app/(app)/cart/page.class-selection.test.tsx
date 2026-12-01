@@ -111,4 +111,21 @@ describe("CartPage — chọn lớp", () => {
     expect(payButton().disabled).toBe(true);
     expect(screen.getByTestId("cart-class-hint").textContent).toContain("Đang tải danh sách lớp");
   });
+
+  it("khoá theo lớp chưa mở lớp: cảnh báo kèm link về trang khoá, chặn thanh toán; bỏ chọn khoá đó thì thanh toán được", () => {
+    state.cart = cartOf([
+      item("c1", { course: { id: "c1", title: "Khoá lớp", price: 100000, slug: "khoa-lop", delivery_mode: "cohort" } }),
+      item("c2", { course: { id: "c2", title: "Khoá tự học", price: 100000, delivery_mode: "self_paced" } }),
+    ]);
+    state.byCourse = { c1: entry([]), c2: entry([]) };
+    render(<CartPage />);
+    expect(screen.getByText(/Khoá học chưa mở lớp\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Xem khoá học" }).getAttribute("href")).toBe("/courses/khoa-lop");
+    expect(screen.queryByText(/Giáo viên sẽ xếp lớp/)).toBeNull();
+    expect(payButton().disabled).toBe(true);
+    expect(screen.getByTestId("cart-class-hint").textContent).toContain("chưa mở lớp");
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Chọn Khoá lớp" }));
+    expect(payButton().disabled).toBe(false);
+  });
 });

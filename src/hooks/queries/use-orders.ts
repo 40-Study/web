@@ -8,6 +8,7 @@ import { orderService, type CreateOrderDTO, type PaymentIntentDTO } from "@/serv
 import { ApiError } from "@/lib/errors";
 import { formatVnDate, formatVnDateTime } from "@/lib/vn-datetime";
 import { isClassConflictError } from "@/lib/class-selection";
+import { isNoOpenClassError } from "@/lib/course-delivery-mode";
 import { invalidateClassMembership, openClassKeys } from "./open-class-keys";
 
 /** HTTP 402 = khoá học trong đơn cần thanh toán trước khi enroll (backend trả message tiếng Việt). */
@@ -209,6 +210,11 @@ export function useCreateOrder() {
       // Lớp đã chọn vừa hết chỗ/đóng (409 CLASS_FULL / 400 CLASS_NOT_OPEN): làm mới số chỗ ở mọi nơi đang hiện lớp.
       // KHÔNG toast ở đây: hai nơi gọi (Mua ngay, /checkout) tự báo kèm TÊN lớp, toast chung nữa chỉ thành hai thông báo chồng nhau.
       if (isClassConflictError(error)) {
+        qc.invalidateQueries({ queryKey: openClassKeys.all });
+        return;
+      }
+      // Khoá học theo lớp vừa hết lớp mở (409 COURSE_NO_OPEN_CLASS): cũng không toast ở đây, chỗ gọi báo kèm đường về trang khoá học.
+      if (isNoOpenClassError(error)) {
         qc.invalidateQueries({ queryKey: openClassKeys.all });
         return;
       }

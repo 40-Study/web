@@ -12,11 +12,16 @@ export const myClassKeys = {
   course: (courseId: string) => [...myClassKeys.all, courseId] as const,
 };
 
+/** Tiền tố key chi tiết khoá (`courseKeys.detail(slug)` trong use-courses dựng từ đây): đặt ở file này để không import vòng. */
+export const courseDetailKeyPrefix = ["courses", "detail"] as const;
+
 /**
  * Sau khi ghi danh (thanh toán xong, đơn 0đ, đăng ký miễn phí) học viên có thể vừa được xếp lớp: làm mới số chỗ và
- * "lớp của tôi" để trang khoá / "Khoá học của tôi" không còn hiện "Chờ xếp lớp" theo cache 30 giây.
+ * "lớp của tôi" để trang khoá / "Khoá học của tôi" không còn hiện "Chờ xếp lớp" theo cache 30 giây; cùng lúc tải lại chi tiết khoá.
  */
 export function invalidateClassMembership(qc: QueryClient, courseIds?: string[]) {
+  // Số học viên ở đầu trang khoá ("N học viên") vừa tăng: tải lại chi tiết khoá (key theo slug nên làm mới mọi khoá đang cache).
+  qc.invalidateQueries({ queryKey: courseDetailKeyPrefix });
   if (!courseIds || courseIds.length === 0) {
     qc.invalidateQueries({ queryKey: openClassKeys.all });
     qc.invalidateQueries({ queryKey: myClassKeys.all });

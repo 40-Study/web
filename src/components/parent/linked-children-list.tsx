@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import Link from "next/link";
 import { ChevronRight, Loader2, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -53,7 +53,7 @@ export function LinkedChildrenList() {
             <div key={child.id} className="bg-card rounded-2xl border border-border hover:border-primary-200 hover:shadow-md transition-all dark:hover:border-primary-500/30">
               <Link href={`/parent/children/${child.id}`} className="group flex items-center gap-4 p-5 pb-3">
                 {child.avatar_url ? (
-                  <Image src={child.avatar_url} alt={displayName} width={48} height={48} className="rounded-full object-cover" />
+                  <SafeImage src={child.avatar_url} alt={displayName} width={48} height={48} className="rounded-full object-cover" />
                 ) : (
                   <div className="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center shrink-0">
                     <span className="text-lg font-medium text-primary-700">{getInitials(displayName)}</span>

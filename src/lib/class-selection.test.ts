@@ -99,6 +99,22 @@ describe("classPickStatus", () => {
   it("lớp đầy nhưng người gọi đã là thành viên -> vẫn ok", () => {
     expect(classPickStatus("k1", [openClass({ is_full: true, is_member: true })])).toBe("ok");
   });
+
+  it("khoá theo lớp không còn lớp chọn được -> no-open-class (chặn), kể cả khi đã chọn lớp nay hết chỗ", () => {
+    expect(classPickStatus(null, [], "cohort")).toBe("no-open-class");
+    expect(classPickStatus(null, [openClass({ is_full: true })], "cohort")).toBe("no-open-class");
+    expect(classPickStatus("k1", [openClass({ is_full: true })], "cohort")).toBe("no-open-class");
+    expect(isClassPickBlocking("no-open-class")).toBe(true);
+  });
+
+  it("khoá theo lớp còn lớp / khoá tự học / thiếu delivery_mode: giữ luật cũ", () => {
+    expect(classPickStatus(null, [openClass()], "cohort")).toBe("needs-pick");
+    expect(classPickStatus("k1", [openClass()], "cohort")).toBe("ok");
+    expect(classPickStatus("k1", [openClass({ is_full: true, is_member: true })], "cohort")).toBe("ok");
+    expect(classPickStatus(null, [], "self_paced")).toBe("not-required");
+    expect(classPickStatus(null, [], undefined)).toBe("not-required");
+    expect(classPickStatus(null, null, "cohort")).toBe("not-required");
+  });
 });
 
 describe("lỗi chọn lớp", () => {

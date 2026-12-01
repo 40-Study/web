@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { ShoppingCart, Trash2, Loader2, ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -76,9 +76,11 @@ export default function CartPage() {
 
   const allSelected = items.length > 0 && selectedIds.length === items.length;
 
-  const classStatusOf = (item: (typeof items)[number]) => classPickStatus(item.class_id, openClasses[item.course_id]?.classes);
+  const classStatusOf = (item: (typeof items)[number]) =>
+    classPickStatus(item.class_id, openClasses[item.course_id]?.classes, item.course?.delivery_mode);
   const selectedItems = items.filter((item) => selectedIds.includes(item.course_id));
   const classBlocked = classesLoading || selectedItems.some((item) => isClassPickBlocking(classStatusOf(item)));
+  const noOpenClassSelected = selectedItems.some((item) => classStatusOf(item) === "no-open-class");
 
   // Đổi lựa chọn KHÔNG xoá voucher ở đây: VoucherInput tự tính lại mức giảm theo `subtotal` mới
   // (hoặc gỡ voucher kèm lý do), nên chip voucher và dòng "Giảm giá" luôn khớp nhau (A-04).
@@ -208,7 +210,7 @@ export default function CartPage() {
                     {/* Thumbnail */}
                     <div className="relative w-32 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-muted">
                       {item.course?.thumbnail ? (
-                        <Image
+                        <SafeImage
                           src={item.course.thumbnail}
                           alt={item.course.title || ""}
                           fill
@@ -260,6 +262,7 @@ export default function CartPage() {
                     pickedClassId={item.class_id}
                     pickedClassName={item.class_name}
                     status={classStatusOf(item)}
+                    courseHref={`/courses/${item.course?.slug || item.course_id}`}
                     disabled={setCartClass.isPending}
                     onChange={(classId) => setCartClass.mutate({ courseId: item.course_id, classId })}
                   />
@@ -341,7 +344,11 @@ export default function CartPage() {
                     className="text-xs text-center text-amber-900 mt-2"
                     data-testid="cart-class-hint"
                   >
-                    {classesLoading ? "Đang tải danh sách lớp…" : "Chọn lớp cho các khoá học đã chọn để thanh toán."}
+                    {classesLoading
+                      ? "Đang tải danh sách lớp…"
+                      : noOpenClassSelected
+                        ? "Có khoá học chưa mở lớp: bỏ chọn khoá đó để thanh toán."
+                        : "Chọn lớp cho các khoá học đã chọn để thanh toán."}
                   </p>
                 )}
 

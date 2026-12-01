@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Star, Tag, Globe, RefreshCw } from "lucide-react";
 import { CourseDetail } from "@/types/course";
 import { WishlistButton } from "@/components/course/wishlist-button";
+import { CourseDeliveryModeBadge } from "@/components/course/course-delivery-mode-badge";
 import type { CourseRatingSummary } from "@/components/course/course-rating-summary";
 
 interface CourseDetailHeaderProps {
@@ -64,6 +65,9 @@ export function CourseDetailHeader({ course, ratingSummary, isEnrolled = false }
 
         {/* Badges row */}
         <div className="flex flex-wrap items-center gap-3">
+          {/* Hình thức học: tự học hay học theo lớp (thiếu trường -> tự học). */}
+          <CourseDeliveryModeBadge mode={course.deliveryMode} />
+
           {/* QA-A-02: nhãn cũ "Bestseller" gắn theo mức giảm giá (khoá 1 học viên vẫn "bán chạy") — nói đúng là giảm giá. */}
           {discountPct >= 20 && (
             <span className="flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">

@@ -8,6 +8,7 @@ import { formatVnDateOnly } from "@/lib/vn-datetime";
 import { toDateOnly } from "@/lib/class-schedule-validation";
 import type { OpenClass, OpenClassNextSession, OpenClassSchedule } from "@/services/open-class.service";
 import type { MyClassResult } from "@/services/my-class.service";
+import { normalizeDeliveryMode } from "@/lib/course-delivery-mode";
 
 /** 409: lớp đã đủ chỗ. */
 export const CLASS_FULL_CODE = "CLASS_FULL";
@@ -91,21 +92,32 @@ export const pickableClasses = (classes: OpenClass[]) => classes.filter((c) => !
  * - `not-required`: backend không có endpoint (null), hoặc không còn lớp nào chọn được và chưa chọn gì.
  * - `needs-pick`: có lớp còn chỗ mà chưa chọn.
  * - `invalid`: đã chọn nhưng lớp đó hết chỗ hoặc không còn trong danh sách mở.
+ * - `no-open-class`: khoá học theo lớp (`cohort`) không còn lớp nào chọn được: không mua được (backend trả 409 COURSE_NO_OPEN_CLASS),
+ *   học viên phải về trang khoá đăng ký nhận thông báo khai giảng.
  */
-export type ClassPickStatus = "unknown" | "not-required" | "needs-pick" | "invalid" | "ok";
+export type ClassPickStatus = "unknown" | "not-required" | "needs-pick" | "invalid" | "ok" | "no-open-class";
 
-export function classPickStatus(pickedId: string | null | undefined, classes: OpenClass[] | null | undefined): ClassPickStatus {
+export function classPickStatus(
+  pickedId: string | null | undefined,
+  classes: OpenClass[] | null | undefined,
+  /** Hình thức học của khoá (`delivery_mode`); vắng = `self_paced` (hành vi cũ). */
+  deliveryMode?: unknown
+): ClassPickStatus {
   if (classes === undefined) return "unknown";
   if (classes === null) return "not-required";
   if (pickedId) {
     const picked = classes.find((c) => c.id === pickedId);
-    return picked && (!picked.is_full || picked.is_member) ? "ok" : "invalid";
+    if (picked && (!picked.is_full || picked.is_member)) return "ok";
   }
-  return pickableClasses(classes).length > 0 ? "needs-pick" : "not-required";
+  const hasPickable = pickableClasses(classes).length > 0;
+  if (!hasPickable && normalizeDeliveryMode(deliveryMode) === "cohort") return "no-open-class";
+  if (pickedId) return "invalid";
+  return hasPickable ? "needs-pick" : "not-required";
 }
 
-/** Trạng thái chặn thanh toán: phải chọn (lại) lớp trước. */
-export const isClassPickBlocking = (status: ClassPickStatus) => status === "needs-pick" || status === "invalid";
+/** Trạng thái chặn thanh toán: phải chọn (lại) lớp trước, hoặc khoá theo lớp chưa mở lớp. */
+export const isClassPickBlocking = (status: ClassPickStatus) =>
+  status === "needs-pick" || status === "invalid" || status === "no-open-class";
 
 /**
  * Tên lớp vi phạm theo body lỗi của backend (`class_name`, #172 gửi kèm `class_id`, `course_title`). Không có tên trong body
