@@ -217,12 +217,18 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
     }
   }, [assignment, assignmentType, code]);
 
-  // Initialize mcAnswers when mcConfig changes
+  // Khởi tạo đáp án theo số câu hỏi. `mcConfig` được tính lại mỗi khi `assignment`/`code` đổi (vd. bài nộp cũ tải về
+  // sau khi học viên đã chọn đáp án), nên GIỮ lựa chọn đã có thay vì xoá về -1: xoá đi thì bấm "Nộp bài" bị báo
+  // "chưa trả lời hết" dù học viên đã chọn.
+  const mcQuestionCount = mcConfig?.questions?.length ?? 0;
   useEffect(() => {
-    if (mcConfig?.questions) {
-      setMcAnswers(new Array(mcConfig.questions.length).fill(-1));
-    }
-  }, [mcConfig]);
+    if (!mcQuestionCount) return;
+    setMcAnswers((prev) => {
+      // Ô trống (câu chưa chọn khi bấm trước lúc khởi tạo) phải là -1 để bước kiểm "trả lời hết" bắt được.
+      const next = Array.from({ length: mcQuestionCount }, (_, i) => prev[i] ?? -1);
+      return next.every((a, i) => a === prev[i]) && prev.length === mcQuestionCount ? prev : next;
+    });
+  }, [mcQuestionCount]);
 
   // Count words in essay (strip HTML tags first)
   const wordCount = useMemo(() => {
@@ -838,9 +844,11 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                         <button
                           key={aIdx}
                           onClick={() => {
-                            const newAnswers = [...mcAnswers];
-                            newAnswers[qIdx] = aIdx;
-                            setMcAnswers(newAnswers);
+                            setMcAnswers((prev) => {
+                              const next = [...prev];
+                              next[qIdx] = aIdx;
+                              return next;
+                            });
                           }}
                           style={{
                             display: 'flex',
