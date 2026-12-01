@@ -131,6 +131,42 @@ describe("useCreateOrder khi lớp hết chỗ", () => {
   });
 });
 
+describe("409 COURSE_NO_OPEN_CLASS (khoá học theo lớp chưa mở lớp)", () => {
+  const NO_CLASS = "Khoá học chưa mở lớp, hãy đăng ký nhận thông báo khai giảng";
+  const noClassError = () => new ApiError(409, "COURSE_NO_OPEN_CLASS", "no open class");
+
+  it("thêm giỏ: toast câu theo contract và tải lại lớp của khoá (trang đổi sang 'đăng ký nhận thông báo')", async () => {
+    vi.spyOn(cartService, "addToCart").mockRejectedValueOnce(noClassError());
+    const { wrapper, invalidate } = setup();
+    const { result } = renderHook(() => useAddToCart(), { wrapper });
+    act(() => result.current.mutate("c1"));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(NO_CLASS));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["open-classes", "c1"] });
+  });
+
+  it("đăng ký miễn phí: toast kèm lý do và tải lại lớp của khoá", async () => {
+    vi.spyOn(courseService, "enroll").mockRejectedValueOnce(noClassError());
+    const { wrapper, invalidate } = setup();
+    const { result } = renderHook(() => useEnrollCourse(), { wrapper });
+    act(() => result.current.mutate("c1"));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Đăng ký thất bại", { description: NO_CLASS }));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["open-classes", "c1"] });
+  });
+
+  it("tạo đơn: tải lại mọi danh sách lớp và KHÔNG toast (nơi gọi tự báo kèm đường về trang khoá học)", async () => {
+    vi.spyOn(orderService, "createOrder").mockRejectedValueOnce(noClassError());
+    const { wrapper, invalidate } = setup();
+    const { result } = renderHook(() => useCreateOrder(), { wrapper });
+    await act(async () => {
+      await result.current
+        .mutateAsync({ source: "cart", course_ids: ["c1"], idempotency_key: "key" })
+        .catch(() => undefined);
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["open-classes"] });
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
 const order = (over: Record<string, unknown>) =>
   ({
     id: "o1", order_number: "ORD-1", subtotal: 0, discount_amount: 0, tax_amount: 0, total_amount: 500000,

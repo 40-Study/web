@@ -37,6 +37,7 @@ import {
   isClassPickBlocking,
   unavailablePickedClassNames,
 } from "@/lib/class-selection";
+import { isNoOpenClassError, noOpenClassCourseId, NO_OPEN_CLASS_MESSAGE } from "@/lib/course-delivery-mode";
 import type { OpenClass } from "@/services/open-class.service";
 
 function formatPrice(price: number | string | null | undefined): string {
@@ -69,6 +70,8 @@ export default function CheckoutPage() {
   const redirecting = useRef(false);
   const requestKey = useRef<{ fingerprint: string; key: string } | null>(null);
   const [checkoutError, setCheckoutError] = useState("");
+  // 409 COURSE_NO_OPEN_CLASS: đường về trang khoá học (hoặc giỏ hàng khi không biết khoá nào) đi kèm câu báo.
+  const [noClassLink, setNoClassLink] = useState<{ href: string; label: string } | null>(null);
   const createOrderMutation = useCreateOrder();
 
   // Filter items based on URL params
@@ -109,6 +112,7 @@ export default function CheckoutPage() {
     }
     submitting.current = true;
     setCheckoutError("");
+    setNoClassLink(null);
     try {
       const courseIds = items.map((item) => item.course_id);
       // Đổi lớp là đổi nội dung đơn: phải ra idempotency_key mới, nếu không backend trả lại đơn cũ với lớp cũ.
@@ -139,6 +143,12 @@ export default function CheckoutPage() {
       setActiveOrder(order);
       setPaymentDialogOpen(true);
     } catch (failure) {
+      if (isNoOpenClassError(failure)) {
+        const courseId = noOpenClassCourseId(failure, items);
+        setNoClassLink(courseId ? { href: `/courses/${courseId}`, label: "Xem khoá học" } : { href: "/cart", label: "Về giỏ hàng" });
+        setCheckoutError(NO_OPEN_CLASS_MESSAGE);
+        return;
+      }
       setCheckoutError(
         isClassConflictError(failure)
           ? await describeClassConflict(failure)
@@ -399,6 +409,14 @@ export default function CheckoutPage() {
               {checkoutError && (
                 <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-400">
                   {checkoutError}
+                  {noClassLink && (
+                    <>
+                      {" "}
+                      <Link href={noClassLink.href} className="font-medium underline">
+                        {noClassLink.label}
+                      </Link>
+                    </>
+                  )}
                 </p>
               )}
               {activeOrder && (

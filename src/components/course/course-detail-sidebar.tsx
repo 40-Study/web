@@ -16,10 +16,12 @@ import { VoucherInput } from "@/components/checkout/voucher-input";
 import { CheckoutModal } from "@/components/checkout/checkout-modal";
 import { OrderPaymentDialog } from "@/components/checkout/order-payment-dialog";
 import { ParentPurchaseNotice } from "./parent-purchase-notice";
+import { CourseIntakePanel } from "./course-intake-panel";
 import { ClassPickReason, CLASS_LIST_PENDING_TEXT, CLASS_PICK_REASON_ID } from "./class-picker/class-pick-reason";
 import { focusClassPicker } from "./class-picker/focus-class-picker";
 import { CLASS_PICKER_SECTION_ID } from "./class-picker/course-class-section";
 import { classConflictReason, conflictClassName, isClassConflictError } from "@/lib/class-selection";
+import { isNoOpenClassError, NO_OPEN_CLASS_MESSAGE } from "@/lib/course-delivery-mode";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
 import { normalizeRole } from "@/lib/routes";
@@ -42,9 +44,10 @@ interface CourseDetailSidebarProps {
   /**
    * Lớp đang chọn ở mục "Lớp học & lịch học" (trang khoá giữ trạng thái này). `required` = khoá có lớp còn chỗ và người
    * mua chưa ghi danh: chưa chọn thì khoá các nút mua. `pending` = còn đang tải danh sách lớp: chưa biết có phải chọn lớp
-   * không nên cũng khoá. Vắng = không có chọn lớp (cách dùng cũ, backend không có endpoint).
+   * không nên cũng khoá. Vắng = không có chọn lớp (cách dùng cũ, backend không có endpoint). `intakeOnly` = khoá học theo lớp chưa có
+   * lớp mở còn chỗ: ẩn mọi nút mua/giỏ/đăng ký miễn phí, thay bằng "đăng ký nhận thông báo khai giảng".
    */
-  classSelection?: { classId: string | null; className?: string; required: boolean; pending?: boolean };
+  classSelection?: { classId: string | null; className?: string; required: boolean; pending?: boolean; intakeOnly?: boolean };
 }
 
 function formatDuration(minutes: number) {
@@ -176,6 +179,7 @@ export function CourseDetailSidebar({
   // Còn đang tải danh sách lớp: chưa biết khoá có lớp hay không, nên khoá luôn (không để đăng ký miễn phí lọt không lớp).
   const classPending = Boolean(classSelection?.pending);
   const classBlocked = classNeedsPick || classPending;
+  const intakeOnly = Boolean(classSelection?.intakeOnly);
   const classDescribedBy = classBlocked ? CLASS_PICK_REASON_ID : undefined;
 
   const discountPct =
@@ -260,6 +264,12 @@ export function CourseDetailSidebar({
       setActiveOrder(order);
       setPaymentDialogOpen(true);
     } catch (error) {
+      if (isNoOpenClassError(error)) {
+        // Lớp cuối vừa đóng/đầy trong lúc modal mở: useCreateOrder đã tải lại danh sách lớp, trang đổi sang "đăng ký nhận thông báo".
+        handleCheckoutOpenChange(false);
+        toast.error(NO_OPEN_CLASS_MESSAGE);
+        return;
+      }
       if (isClassConflictError(error)) {
         // Đóng modal (sinh key mới): danh sách lớp đã được tải lại, trang khoá bỏ lựa chọn cũ và khoá nút mua tới khi chọn lại.
         handleCheckoutOpenChange(false);
@@ -327,7 +337,7 @@ export function CourseDetailSidebar({
           QA-A-18: bản cũ (bottom-24, 2 dòng giá, py-3) cao 72px, cộng thanh điều hướng thành khối ~170px che
           nội dung ở 390px. Nay một dòng (giá + giá gốc cạnh nhau, nút size sm), sát ngay trên thanh điều hướng
           và cùng lề với nó để hai thanh đọc như một khối: tổng còn ~140px. */}
-      {!isParent && !isEnrolled && !isFree && !isPurchaseCardVisible && (
+      {!isParent && !isEnrolled && !isFree && !intakeOnly && !isPurchaseCardVisible && (
         <div
           data-testid="mobile-buy-bar"
           className="fixed bottom-[5.5rem] left-2 right-2 z-40 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-2 shadow-md sm:left-4 sm:right-4 lg:hidden"
@@ -438,6 +448,9 @@ export function CourseDetailSidebar({
                     {progress > 0 ? "Tiếp tục học" : "Bắt đầu học"}
                   </Button>
                 </div>
+              ) : intakeOnly ? (
+                /* Khoá học theo lớp chưa mở lớp: không có nút mua, chỉ đăng ký nhận thông báo khai giảng */
+                <CourseIntakePanel courseId={courseId} courseSlug={course.slug} />
               ) : isFree ? (
                 /* State 1: Free course */
                 <Button
@@ -489,7 +502,7 @@ export function CourseDetailSidebar({
 
             {/* B5 (QA vòng 2 N4, chủ dự án chốt Q9): bỏ cam kết "hoàn tiền trong 7 ngày" vì
                 không có chính sách/nút nào thực hiện nó; hoàn tiền là admin xử lý thủ công. */}
-            {!isParent && !isEnrolled && !isFree && (
+            {!isParent && !isEnrolled && !isFree && !intakeOnly && (
               <p className="mt-3 text-center text-xs text-muted-foreground">
                 Cần hỗ trợ hoặc hoàn tiền? Vui lòng liên hệ bộ phận hỗ trợ.
               </p>
@@ -511,7 +524,7 @@ export function CourseDetailSidebar({
         </div>
 
         {/* Voucher - only for unenrolled paid courses */}
-        {!isParent && !isEnrolled && !isFree && (
+        {!isParent && !isEnrolled && !isFree && !intakeOnly && (
           <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
             <h3 className="mb-3 font-semibold text-foreground">Mã giảm giá</h3>
             {/* subtotal = giá khoá: thiếu thì mặc định 0 và voucher có đơn tối thiểu luôn bị từ chối (cùng lỗi A-05 ở

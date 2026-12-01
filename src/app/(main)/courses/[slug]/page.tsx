@@ -19,6 +19,7 @@ import { useCourseReviews } from "@/hooks/queries/use-reviews";
 import { resolveCourseRatingSummary } from "@/components/course/course-rating-summary";
 import { useAuthStore } from "@/stores/auth.store";
 import { getErrorMessage } from "@/lib/error-messages";
+import { normalizeDeliveryMode } from "@/lib/course-delivery-mode";
 import { RetryButton } from "@/components/common/retry-button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 
@@ -77,7 +78,12 @@ export default function CourseDetailPage() {
   const isEnrolled = Boolean(enrolledCourse) || justEnrolled;
   const progress = enrolledCourse?.progress ?? 0;
   // Lớp đang chọn ở mục "Lớp học & lịch học": đi cùng thêm giỏ / mua ngay (sidebar) và đăng ký miễn phí (dưới).
-  const classPick = useCourseClassPick(course?.id ? String(course.id) : "", isEnrolled);
+  // Khoá học theo lớp chưa có lớp mở còn chỗ: không bán, thay nút mua bằng "đăng ký nhận thông báo khai giảng" (`classPick.intakeOnly`).
+  const classPick = useCourseClassPick(
+    course?.id ? String(course.id) : "",
+    isEnrolled,
+    normalizeDeliveryMode(course?.deliveryMode)
+  );
 
   const firstLessonId = useMemo(() => {
     if (!course) return null;
@@ -128,7 +134,7 @@ export default function CourseDetailPage() {
       return;
     }
     // Nút đã khoá lúc này, đây là lớp bảo vệ thứ hai: chưa biết khoá có lớp không / chưa chọn lớp thì không ghi danh không lớp.
-    if (classPick.pending || (classPick.required && !classPick.classId)) return;
+    if (classPick.pending || classPick.intakeOnly || (classPick.required && !classPick.classId)) return;
     try {
       await enrollMutation.mutateAsync(
         classPick.classId ? { courseId: String(course.id), classId: classPick.classId } : String(course.id)
@@ -185,6 +191,7 @@ export default function CourseDetailPage() {
                 className: classPick.className,
                 required: classPick.required,
                 pending: classPick.pending,
+                intakeOnly: classPick.intakeOnly,
               }}
             />
           </div>

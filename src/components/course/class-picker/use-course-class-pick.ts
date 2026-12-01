@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMyClass, useOpenClasses } from "@/hooks/queries/use-class-selection";
 import { normalizeRole } from "@/lib/routes";
 import { enrolledClassLabel, pickableClasses } from "@/lib/class-selection";
+import { DEFAULT_DELIVERY_MODE, type DeliveryMode } from "@/lib/course-delivery-mode";
 import { useAuthStore } from "@/stores/auth.store";
 
 /**
@@ -17,8 +18,11 @@ import { useAuthStore } from "@/stores/auth.store";
  * - `required`: chưa ghi danh và có >= 1 lớp còn chỗ. Backend không có endpoint (404 -> `classes === null`) thì không bắt.
  * - `classId`: lớp đang chọn, ĐƯỢC SUY RA từ danh sách mới nhất. Lớp vừa hết chỗ/đóng thì tự rơi về `null`, không giữ id cũ.
  * - `enrolledLabel`: "Lớp của bạn" / "Chờ xếp lớp" khi đã ghi danh (từ GET /courses/:id/my-class, quay về `is_member` nếu backend cũ).
+ * - `intakeOnly`: khoá học theo lớp (`cohort`), người mua, danh sách lớp đã tải và KHÔNG có lớp nào còn chỗ: không bán được,
+ *   trang thay nút mua bằng "đăng ký nhận thông báo khai giảng" (contract course-delivery-mode). Chưa biết (đang tải / lỗi / 404) thì
+ *   `false`: không chặn mua theo phỏng đoán, backend vẫn trả 409 COURSE_NO_OPEN_CLASS nếu thật sự chưa có lớp.
  */
-export function useCourseClassPick(courseId: string, isEnrolled: boolean) {
+export function useCourseClassPick(courseId: string, isEnrolled: boolean, deliveryMode: DeliveryMode = DEFAULT_DELIVERY_MODE) {
   const query = useOpenClasses(courseId);
   const myClass = useMyClass(courseId, isEnrolled);
   const isParent = useAuthStore((s) => normalizeRole(s.activeRole) === "PARENT");
@@ -29,8 +33,11 @@ export function useCourseClassPick(courseId: string, isEnrolled: boolean) {
   const openList = Array.isArray(classes) ? classes : null;
   const picked = !readOnly && openList ? openList.find((c) => c.id === selectedId && !c.is_full) : undefined;
   const enrolledLabel = isEnrolled ? enrolledClassLabel(myClass.data, classes) : null;
+  const isCohort = deliveryMode === "cohort";
 
   return {
+    deliveryMode,
+    intakeOnly: isCohort && !readOnly && openList !== null && pickableClasses(openList).length === 0,
     query,
     classes,
     isEnrolled,
@@ -43,10 +50,13 @@ export function useCourseClassPick(courseId: string, isEnrolled: boolean) {
     enrolledLabel,
     select,
     /**
-     * Hiện mục lớp: còn tải/lỗi thì hiện (skeleton/Thử lại); có lớp thì hiện; chưa có lớp thì chỉ hiện ghi chú cho người mua,
-     * trừ học viên đang ở một lớp không còn mở (đã kết thúc) vẫn thấy lớp của mình.
+     * Hiện mục lớp: còn tải/lỗi thì hiện (skeleton/Thử lại); có lớp thì hiện; chưa có lớp thì CHỈ khoá học theo lớp hiện ghi chú
+     * "chưa mở lớp" cho người mua (khoá tự học không có lớp là chuyện bình thường, ẩn hẳn mục), trừ học viên đang ở một lớp
+     * không còn mở (đã kết thúc) vẫn thấy lớp của mình.
      */
-    visible: classes !== null && (classes === undefined || classes.length > 0 || !readOnly || enrolledLabel?.kind === "member"),
+    visible:
+      classes !== null &&
+      (classes === undefined || classes.length > 0 || (isCohort && !readOnly) || enrolledLabel?.kind === "member"),
   };
 }
 

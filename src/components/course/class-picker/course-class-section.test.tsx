@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeOpenClass } from "@/test/open-class-fixture";
 import type { OpenClass } from "@/services/open-class.service";
+import type { DeliveryMode } from "@/lib/course-delivery-mode";
 
 const state = vi.hoisted(() => ({
   data: undefined as unknown,
@@ -23,11 +24,11 @@ import { CourseClassSection } from "./course-class-section";
 import { useCourseClassPick } from "./use-course-class-pick";
 
 /** Dựng section + lộ kết quả hook để kiểm `classId`/`required`. */
-function Harness({ isEnrolled = false }: { isEnrolled?: boolean }) {
-  const pick = useCourseClassPick("c1", isEnrolled);
+function Harness({ isEnrolled = false, mode }: { isEnrolled?: boolean; mode?: DeliveryMode }) {
+  const pick = useCourseClassPick("c1", isEnrolled, mode);
   return (
     <>
-      <span data-testid="pick">{JSON.stringify({ classId: pick.classId, required: pick.required, visible: pick.visible, pending: pick.pending, loadFailed: pick.loadFailed })}</span>
+      <span data-testid="pick">{JSON.stringify({ classId: pick.classId, required: pick.required, visible: pick.visible, pending: pick.pending, loadFailed: pick.loadFailed, intakeOnly: pick.intakeOnly })}</span>
       {pick.visible && <CourseClassSection pick={pick} />}
     </>
   );
@@ -92,12 +93,70 @@ describe("CourseClassSection — chưa ghi danh", () => {
     expect(screen.getByText(/Giáo viên sẽ xếp lớp cho bạn sau khi đăng ký/)).toBeTruthy();
   });
 
-  it("chưa có lớp nào: không bắt chọn, ghi chú 'Giáo viên sẽ xếp lớp sau khi bạn đăng ký'", () => {
+  it("khoá tự học chưa có lớp nào: không bắt chọn và ẨN hẳn mục (không còn ghi chú 'giáo viên sẽ xếp lớp')", () => {
+    state.data = [];
+    render(<Harness mode="self_paced" />);
+    expect(pickState()).toMatchObject({ required: false, visible: false, intakeOnly: false });
+    expect(screen.queryByRole("heading", { name: "Lớp học & lịch học" })).toBeNull();
+    expect(screen.queryByText(/Giáo viên sẽ xếp lớp/)).toBeNull();
+  });
+
+  it("không truyền hình thức học (backend cũ) = tự học: chưa có lớp thì ẩn mục", () => {
     state.data = [];
     render(<Harness />);
-    expect(pickState()).toMatchObject({ required: false, visible: true });
-    expect(screen.getByText("Giáo viên sẽ xếp lớp sau khi bạn đăng ký.")).toBeTruthy();
+    expect(pickState()).toMatchObject({ visible: false, intakeOnly: false });
+  });
+
+  it("khoá tự học còn lớp mở: mục lớp hiện như cũ", () => {
+    render(<Harness mode="self_paced" />);
+    expect(pickState()).toMatchObject({ visible: true, required: true, intakeOnly: false });
+    expect(screen.getAllByRole("radio").length).toBe(3);
+  });
+
+  it("khoá học theo lớp chưa có lớp nào: `intakeOnly`, mục lớp ghi 'Khoá học chưa mở lớp.'", () => {
+    state.data = [];
+    render(<Harness mode="cohort" />);
+    expect(pickState()).toMatchObject({ required: false, visible: true, intakeOnly: true });
+    expect(screen.getByText("Khoá học chưa mở lớp.")).toBeTruthy();
     expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it("khoá học theo lớp mà mọi lớp đã đủ chỗ: `intakeOnly`, không hứa 'giáo viên sẽ xếp lớp'", () => {
+    state.data = [makeOpenClass({ is_full: true, seats_left: 0 })];
+    render(<Harness mode="cohort" />);
+    expect(pickState()).toMatchObject({ required: false, intakeOnly: true });
+    expect(screen.getByText("Tất cả lớp hiện đã đủ chỗ.")).toBeTruthy();
+    expect(screen.queryByText(/Giáo viên sẽ xếp lớp/)).toBeNull();
+  });
+
+  it("khoá học theo lớp còn lớp có chỗ: bán bình thường (`intakeOnly` false), vẫn bắt chọn lớp", () => {
+    render(<Harness mode="cohort" />);
+    expect(pickState()).toMatchObject({ intakeOnly: false, required: true });
+  });
+
+  it("khoá học theo lớp nhưng chưa biết lớp (đang tải / lỗi / 404): KHÔNG chặn mua theo phỏng đoán", () => {
+    state.data = undefined;
+    state.isLoading = true;
+    const { rerender } = render(<Harness mode="cohort" />);
+    expect(pickState().intakeOnly).toBe(false);
+    state.isLoading = false;
+    state.isError = true;
+    rerender(<Harness mode="cohort" />);
+    expect(pickState().intakeOnly).toBe(false);
+    state.isError = false;
+    state.data = null;
+    rerender(<Harness mode="cohort" />);
+    expect(pickState().intakeOnly).toBe(false);
+  });
+
+  it("khoá học theo lớp: học viên đã ghi danh và phụ huynh không bao giờ `intakeOnly`", () => {
+    state.data = [];
+    const { unmount } = render(<Harness mode="cohort" isEnrolled />);
+    expect(pickState().intakeOnly).toBe(false);
+    unmount();
+    state.role = "PARENT";
+    render(<Harness mode="cohort" />);
+    expect(pickState().intakeOnly).toBe(false);
   });
 
   it("backend chưa có endpoint (null): ẩn cả mục, không bắt chọn", () => {

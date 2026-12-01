@@ -16,7 +16,8 @@ import type { CourseClassPick } from "./use-course-class-pick";
 export const CLASS_PICKER_SECTION_ID = "class-picker";
 const HEADING_ID = "class-picker-heading";
 const GROUP_NAME = "course-class";
-const NO_CLASSES_NOTE = "Giáo viên sẽ xếp lớp sau khi bạn đăng ký.";
+/** Chỉ khoá học theo lớp tới đây khi chưa có lớp (khoá tự học không có lớp thì mục này bị ẩn). */
+const NO_CLASSES_NOTE = "Khoá học chưa mở lớp.";
 /** Tải danh sách lớp lỗi: vẫn mua/đăng ký được (backend nhận đơn không lớp), nên chỉ báo, không chặn. */
 const LOAD_FAILED_NOTE = "Không tải được danh sách lớp. Bạn vẫn có thể đăng ký, giáo viên sẽ xếp lớp cho bạn.";
 
@@ -59,7 +60,10 @@ function ClassPickGroup({ classes, pick }: { classes: OpenClass[]; pick: CourseC
             Chọn lớp bạn muốn học<span aria-hidden="true" className="text-red-600"> *</span>
           </>
         ) : (
-          "Tất cả lớp hiện đã đủ chỗ. Giáo viên sẽ xếp lớp cho bạn sau khi đăng ký."
+          // Khoá học theo lớp không bán được khi hết chỗ nên không hứa "giáo viên sẽ xếp lớp".
+          pick.deliveryMode === "cohort"
+            ? "Tất cả lớp hiện đã đủ chỗ."
+            : "Tất cả lớp hiện đã đủ chỗ. Giáo viên sẽ xếp lớp cho bạn sau khi đăng ký."
         )}
       </legend>
       {classes.map((openClass) => (

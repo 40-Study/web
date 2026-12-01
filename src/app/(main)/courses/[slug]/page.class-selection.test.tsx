@@ -65,13 +65,13 @@ describe("CourseDetailPage — chọn lớp", () => {
   it("hiện mục lớp và báo sidebar 'bắt chọn' khi chưa chọn", () => {
     render(<CourseDetailPage />);
     expect(screen.getByRole("heading", { name: "Lớp học & lịch học" })).toBeTruthy();
-    expect(lastSelection()).toEqual({ classId: null, className: undefined, required: true, pending: false });
+    expect(lastSelection()).toEqual({ classId: null, className: undefined, required: true, pending: false, intakeOnly: false });
   });
 
   it("chọn một lớp -> sidebar nhận classId + tên lớp", () => {
     render(<CourseDetailPage />);
     fireEvent.click(screen.getByRole("radio", { name: /Lớp tối/ }));
-    expect(lastSelection()).toEqual({ classId: "k1", className: "Lớp tối", required: true, pending: false });
+    expect(lastSelection()).toEqual({ classId: "k1", className: "Lớp tối", required: true, pending: false, intakeOnly: false });
   });
 
   it("đăng ký miễn phí gửi kèm lớp đã chọn", async () => {
