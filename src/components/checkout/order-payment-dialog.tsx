@@ -194,6 +194,7 @@ export function OrderPaymentDialog({
       accountNumber={intent?.bank_transfer_info?.account_number}
       accountName={intent?.bank_transfer_info?.account_name}
       paymentContent={intent?.bank_transfer_info?.content ?? intent?.payment_code ?? ""}
+      qrPaymentCode={intent?.payment_code}
       expiresAt={intent?.expired_at}
       status={dialogStatus}
       successTitle="Thanh toán thành công!"
