@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { Badge } from "@/components/ui/badge";
 import type { EnrolledCourse } from "@/types/course";
 import { formatProgressPercent } from "@/lib/format-progress-percent";
@@ -27,7 +27,7 @@ export function EnrolledCourseCard({ course, classLabel, priority = false }: Enr
         {/* Thumbnail */}
         <div className="relative aspect-[16/10] bg-muted">
           {course.thumbnail ? (
-            <Image
+            <SafeImage
               src={course.thumbnail}
               alt={course.title}
               fill
@@ -57,11 +57,12 @@ export function EnrolledCourseCard({ course, classLabel, priority = false }: Enr
             </p>
           )}
           {classLabel?.kind === "pending" && (
-            <p className="mb-2">
+            // Badge là <div>: bọc <div>, không phải <p> (div trong p = lỗi hydration).
+            <div className="mb-2">
               <Badge variant="secondary" className="border-0 bg-amber-100 text-xs text-amber-900">
                 Chờ xếp lớp
               </Badge>
-            </p>
+            </div>
           )}
 
           <div className="flex items-center justify-between">

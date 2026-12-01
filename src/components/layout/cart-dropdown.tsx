@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { ShoppingCart, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart, useRemoveFromCart } from "@/hooks/queries/use-cart";
@@ -111,7 +111,7 @@ export function CartDropdown() {
                     {/* Thumbnail */}
                     <div className="relative w-16 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-muted">
                       {item.course?.thumbnail ? (
-                        <Image
+                        <SafeImage
                           src={item.course.thumbnail}
                           alt={item.course.title || ""}
                           fill

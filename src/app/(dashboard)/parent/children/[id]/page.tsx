@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -191,7 +191,7 @@ export default function ChildDetailPage() {
 
         <div className="flex items-center gap-4">
           {overview.avatar_url ? (
-            <Image
+            <SafeImage
               src={overview.avatar_url}
               alt={displayName}
               width={64}

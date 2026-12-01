@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { Star } from "lucide-react";
 import type { FeaturedAchievement } from "./featured-achievements";
 
@@ -17,7 +17,7 @@ export function AchievementGlyph({
   const url = achievement.badgeUrl || achievement.iconUrl;
   if (url) {
     return (
-      <Image
+      <SafeImage
         src={url}
         alt={achievement.name}
         width={imageSize}

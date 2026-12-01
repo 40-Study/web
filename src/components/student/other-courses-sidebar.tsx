@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import type { EnrolledCourse } from "@/types/course";
 import { formatProgressPercent } from "@/lib/format-progress-percent";
@@ -39,7 +39,7 @@ export function OtherCoursesSidebar({ courses, maxItems = 3 }: OtherCoursesSideb
             {/* Thumbnail */}
             <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-muted shrink-0">
               {course.thumbnail ? (
-                <Image
+                <SafeImage
                   src={course.thumbnail}
                   alt=""
                   fill

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { cn } from "@/lib/utils";
 import { Flame } from "lucide-react";
 import { getInitials } from "@/lib/initials";
@@ -72,12 +72,13 @@ export function Avatar({
         )}
       >
         {src ? (
-          <Image
+          <SafeImage
             src={src}
             alt={fallback}
             width={imageSizes[size]}
             height={imageSizes[size]}
             className="w-full h-full object-cover"
+            fallback={<span className="font-medium uppercase">{getInitials(fallback)}</span>}
           />
         ) : (
           <span className="font-medium uppercase">

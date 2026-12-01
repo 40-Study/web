@@ -8,7 +8,7 @@
  * (`parent-dashboard.service.ts` — đã tồn tại đầy đủ, chỉ chưa có UI dùng).
  */
 
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import Link from "next/link";
 import {
   Users, ChevronRight, Flame, GraduationCap, BookOpen, Clock,
@@ -74,7 +74,7 @@ function ParentChildOverviewCard({ child }: { child: Child }) {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3 min-w-0">
           {child.avatar_url ? (
-            <Image src={child.avatar_url} alt={displayName} width={44} height={44} className="rounded-full object-cover shrink-0" />
+            <SafeImage src={child.avatar_url} alt={displayName} width={44} height={44} className="rounded-full object-cover shrink-0" />
           ) : (
             <div className="w-11 h-11 rounded-full bg-primary-100 flex items-center justify-center shrink-0">
               <span className="text-base font-semibold text-primary-700">{getInitials(displayName)}</span>
