@@ -95,6 +95,21 @@ describe("useEnrollCourse với lớp", () => {
     await waitFor(() => expect(enroll).toHaveBeenCalledWith("c1", "k1"));
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["open-classes", "c1"] }));
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["my-class", "c1"] }));
+    // Số "N học viên" ở đầu trang khoá phải tăng ngay, không chờ tải lại trang.
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["courses", "detail"] }));
+  });
+
+  it("đơn 0đ hoàn tất ngay cũng tải lại chi tiết khoá (số học viên)", async () => {
+    vi.spyOn(orderService, "createOrder").mockResolvedValue({
+      id: "o1",
+      status: "completed",
+      total_amount: 0,
+      items: [{ course_id: "c1" }],
+    } as never);
+    const { wrapper, invalidate } = setup();
+    const { result } = renderHook(() => useCreateOrder(), { wrapper });
+    act(() => result.current.mutate({ source: "buy_now", course_ids: ["c1"] } as never));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["courses", "detail"] }));
   });
 
   it("không chọn lớp: courseService.enroll(courseId) như cũ", async () => {

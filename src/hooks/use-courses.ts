@@ -12,7 +12,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { NotFoundError } from "@/lib/errors";
 import { getErrorMessage } from "@/lib/error-messages";
 import { isClassConflictError, splitCourseClassVars, type CourseClassVars } from "@/lib/class-selection";
-import { invalidateClassMembership, openClassKeys } from "@/hooks/queries/open-class-keys";
+import { courseDetailKeyPrefix, invalidateClassMembership, openClassKeys } from "@/hooks/queries/open-class-keys";
 import { isNoOpenClassError, normalizeDeliveryMode } from "@/lib/course-delivery-mode";
 import { resolveEffectivePrice } from "@/lib/course-pricing";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
@@ -176,7 +176,7 @@ export const courseKeys = {
   all: ["courses"] as const,
   list: (filters: CourseFilters) =>
     [...courseKeys.all, "list", filters] as const,
-  detail: (slug: string) => [...courseKeys.all, "detail", slug] as const,
+  detail: (slug: string) => [...courseDetailKeyPrefix, slug] as const,
   categories: () => ["categories"] as const,
   searchSuggestions: (query: string) =>
     ["search-suggestions", query] as const,
