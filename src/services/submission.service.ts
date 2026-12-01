@@ -39,6 +39,9 @@ export interface SubmissionResponseDTO {
   memory_used: number;
   test_cases_passed: number;
   total_test_cases: number;
+  /** Thông báo của trình biên dịch / stderr khi bài nộp lỗi (tuỳ chọn: backend cũ không trả). */
+  compile_output?: string;
+  error?: string;
   created_at: string;
 }
 

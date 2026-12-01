@@ -93,6 +93,16 @@ describe("AssignmentWorkOverlay — verdict bài nộp code (chấm nền)", () 
     expect(pollCalls()).toBe(2);
   });
 
+  it("lỗi biên dịch: hiện thông báo của trình biên dịch khi bài nộp có `compile_output`", async () => {
+    const compiler = "main.cpp:2:52: error: expected ';' before '}' token";
+    mockBackend({ byId: [sub("compilation_error", { total_test_cases: 4, compile_output: compiler })] });
+    await renderAndSubmit();
+    await flush(1_500);
+
+    expect(verdictText()).toContain("Kết quả: Lỗi biên dịch · 0/4 test đạt");
+    expect(screen.getByTestId("live-submission-error-detail").textContent).toBe(compiler);
+  });
+
   it("system_error: báo máy chấm không sẵn sàng, không 'Đã nộp', nút Nộp bài vẫn bấm được", async () => {
     mockBackend({ byId: [sub("system_error")] });
     await renderAndSubmit();

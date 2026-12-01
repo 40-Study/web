@@ -2,14 +2,16 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import dynamic from 'next/dynamic';
-import { api, MeetApiError } from '@/lib/meet/api';
+import { api } from '@/lib/meet/api';
 import { meetErrorMessage } from '@/lib/meet/error-message';
+import { codeJudgeErrorMessage } from '@/lib/meet/code-judge-error-message';
 import type { Assignment, TestCase, SandboxResponse, SubmissionResult } from '@/lib/meet/types-assignment';
 import RichTextEditor, { RichTextViewer } from '@/components/meet/RichTextEditor';
 import { isJudgeUnavailableVerdict } from '@/lib/live-submission-verdict';
 import type { SubmissionResponseDTO } from '@/services/submission.service';
 import { useLiveSubmissionVerdictPoll } from './use-live-submission-verdict-poll';
 import LiveSubmissionVerdictBanner from './live-submission-verdict-banner';
+import AssignmentRunOutput from './assignment-run-output';
 import {
   hasUnsubmittedChanges,
   savedContentFromSubmission,
@@ -36,7 +38,6 @@ const DIFFICULTY_COLORS: Record<string, string> = {
 
 /** Hiện thay cho "Chạy thử" khi `auto_grade === false` (C11). */
 export const MANUAL_GRADING_NOTICE = 'Bài này được giảng viên chấm thủ công';
-const LANGUAGE_UNSUPPORTED_MESSAGE = 'Ngôn ngữ này chưa hỗ trợ chạy thử và chấm tự động.';
 
 /** Ngôn ngữ của bài mà máy chấm không có trong `LANGUAGES` (vd. Dart) vẫn phải có trong dropdown. */
 function languageOptions(assigned: string[] | undefined) {
@@ -44,19 +45,6 @@ function languageOptions(assigned: string[] | undefined) {
   return assigned.map(
     (id) => LANGUAGES.find((l) => l.id === id) ?? { id, label: id.charAt(0).toUpperCase() + id.slice(1), monaco: 'plaintext' },
   );
-}
-
-const JUDGE_UNAVAILABLE_MESSAGE = 'Máy chấm đang không sẵn sàng. Bài nộp chưa được tính, hãy thử lại.';
-
-/** Lỗi khi chạy/nộp code: 503 máy chấm (JUDGE_UNAVAILABLE) hiện câu tiếng Việt thay vì "HTTP 503". */
-function codeJudgeErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof MeetApiError && err.bodyCode === 'ERR_LANGUAGE_UNSUPPORTED') {
-    return LANGUAGE_UNSUPPORTED_MESSAGE;
-  }
-  if (err instanceof MeetApiError && (err.status === 503 || err.bodyCode === 'JUDGE_UNAVAILABLE')) {
-    return err.code || JUDGE_UNAVAILABLE_MESSAGE;
-  }
-  return meetErrorMessage(err, fallback);
 }
 
 interface Props {
@@ -415,7 +403,6 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
     setLanguage(langId);
   };
 
-  const runOutput = results?.output ?? results?.stdout ?? '';
   const passedCount = results?.test_results?.filter((t) => t.passed).length ?? 0;
   const totalCount = results?.test_results?.length ?? 0;
 
@@ -1086,16 +1073,8 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
 
               {/* Result content */}
               <div style={{ padding: '0.75rem 1rem' }}>
-                {results.error ? (
-                  <pre style={{
-                    margin: 0, fontSize: '0.78rem', fontFamily: 'monospace',
-                    color: '#ff5252', whiteSpace: 'pre-wrap',
-                  }}>{results.error}</pre>
-                ) : activeResultTab === 'output' ? (
-                  <pre style={{
-                    margin: 0, fontSize: '0.78rem', fontFamily: 'monospace',
-                    color: 'rgba(255,255,255,0.85)', whiteSpace: 'pre-wrap', wordBreak: 'break-all',
-                  }}>{runOutput || '(không có kết quả in ra)'}</pre>
+                {results.error || activeResultTab === 'output' ? (
+                  <AssignmentRunOutput results={results} />
                 ) : (
                   <div>
                     {results.test_results?.map((tc, i) => (
