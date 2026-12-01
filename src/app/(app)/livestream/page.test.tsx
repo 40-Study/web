@@ -3,7 +3,7 @@
  * chỉ buổi đang live mới có nút "Vào lớp", trạng thái bằng tiếng Việt.
  */
 
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api-client", async () => {
@@ -67,5 +67,36 @@ describe("StudentLivestreamPage", () => {
     mockApi.get.mockRejectedValue(new Error("boom"));
     renderWithProviders(<StudentLivestreamPage />);
     expect(await screen.findByRole("alert")).toBeTruthy();
+  });
+  it("nhiều hơn một trang: nói rõ đã tải bao nhiêu trên tổng, 'Tải thêm' lấy trang sau tới khi đủ", async () => {
+    const ended = (i: number) => ({
+      ...base,
+      id: `e${i}`,
+      title: `Buổi cũ ${i}`,
+      status: "ended",
+      scheduled_at: new Date(Date.UTC(2026, 8, 1, 12) + i * 3_600_000).toISOString(),
+    });
+    const range = (from: number, to: number) => Array.from({ length: from - to + 1 }, (_, k) => ended(from - k));
+    // 110 buổi: trang 1 = 110..61, trang 2 = 61..12 (61 lặp lại vì danh sách bị đẩy lùi), trang 3 = 11..1.
+    mockApi.get
+      .mockResolvedValueOnce({ data: { data: range(110, 61), total: 110, page: 1, page_size: 50 } })
+      .mockResolvedValueOnce({ data: { data: range(61, 12), total: 110, page: 2, page_size: 50 } })
+      .mockResolvedValueOnce({ data: { data: range(11, 1), total: 110, page: 3, page_size: 50 } });
+    renderWithProviders(<StudentLivestreamPage />);
+
+    expect(await screen.findByText("Buổi cũ 110")).toBeTruthy();
+    expect(screen.getByTestId("livestream-loaded-count").textContent).toBe("Đang hiện 50/110 buổi");
+    expect(mockApi.get.mock.calls[0][1]).toEqual({ params: { page: 1, page_size: 50 } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Tải thêm buổi cũ hơn" }));
+    expect(await screen.findByText("Buổi cũ 12")).toBeTruthy();
+    expect(screen.getAllByText("Buổi cũ 61")).toHaveLength(1);
+    expect(screen.getByTestId("livestream-loaded-count").textContent).toBe("Đang hiện 99/110 buổi");
+    expect(mockApi.get.mock.calls[1][1]).toEqual({ params: { page: 2, page_size: 50 } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Tải thêm buổi cũ hơn" }));
+    expect(await screen.findByText("Buổi cũ 1")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Tải thêm buổi cũ hơn" })).toBeNull());
+    expect(mockApi.get).toHaveBeenCalledTimes(3);
   });
 });

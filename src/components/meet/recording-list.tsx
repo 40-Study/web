@@ -33,6 +33,18 @@ export function formatRecordingDuration(seconds: number | null): string | null {
   return `${s} giây`;
 }
 
+/** Đoạn ghi bắt đầu sớm hơn đứng trước; thiếu giờ bắt đầu thì xuống cuối, giữ thứ tự gốc khi bằng nhau. */
+export function sortRecordingsChronologically<T extends { started_at?: string | null }>(recordings: readonly T[]): T[] {
+  const at = (r: T) => {
+    const ms = r.started_at ? Date.parse(r.started_at) : Number.NaN;
+    return Number.isNaN(ms) ? Number.POSITIVE_INFINITY : ms;
+  };
+  return [...recordings].sort((a, b) => {
+    const d = at(a) - at(b);
+    return Number.isNaN(d) ? 0 : d; // cả hai thiếu giờ: Infinity - Infinity
+  });
+}
+
 /**
  * Danh sách bản ghi xem lại của một phiên live (GET /livestream/:id/recordings). `playback_url` là presigned MinIO hạn
  * 1 giờ: video báo lỗi tải (thường do URL hết hạn) thì tải lại danh sách để lấy URL mới thay vì để player chết.
@@ -57,7 +69,9 @@ export function RecordingList({
       </p>
     );
   }
-  const recordings = query.data ?? [];
+  // Thứ tự thời gian (cũ trước) để "Phần 1" là đoạn ghi đầu tiên, dù backend trả theo thứ tự nào.
+  const recordings = sortRecordingsChronologically(query.data ?? []);
+  const multiPart = recordings.length > 1;
   if (recordings.length === 0) {
     return <p className={cn("text-sm text-muted-foreground dark:text-gray-400", className)}>Buổi học này chưa có bản ghi nào.</p>;
   }
@@ -66,7 +80,7 @@ export function RecordingList({
     <div className={className}>
     {query.isError && <StaleDataNotice resourceLabel="danh sách bản ghi" onRetry={() => query.refetch()} className="mb-3" />}
     <ul className="space-y-3" aria-label="Bản ghi buổi học">
-      {recordings.map((rec) => {
+      {recordings.map((rec, index) => {
         const duration = formatRecordingDuration(rec.duration_seconds);
         const canPlay = rec.status === "completed" && !!rec.playback_url;
         return (
@@ -77,7 +91,10 @@ export function RecordingList({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground dark:text-gray-100">{formatVnDateTime(rec.started_at)}</p>
+                <p className="text-sm font-medium text-foreground dark:text-gray-100">
+                  {multiPart && <span data-testid="recording-part">{`Phần ${index + 1}/${recordings.length} · `}</span>}
+                  {formatVnDateTime(rec.started_at)}
+                </p>
                 <p className="text-xs text-muted-foreground dark:text-gray-400">
                   {duration ? `Thời lượng ${duration}` : rec.status === "active" ? "Đang ghi…" : "Chưa có thời lượng"}
                 </p>

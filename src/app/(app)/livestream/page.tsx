@@ -5,7 +5,10 @@ import { useMemo } from "react";
 import { Clock, MapPin, Radio, Video } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { QueryState } from "@/components/common/query-state";
-import { useLiveSessions } from "@/hooks/queries/use-live-sessions";
+import { liveSessionKeys } from "@/hooks/queries/use-live-sessions";
+import { usePagedLiveSessions } from "@/hooks/queries/use-paged-live-sessions";
+import { liveSessionService } from "@/services/live-session.service";
+import { Button } from "@/components/ui/button";
 import {
   formatLiveDate,
   formatLiveTimeRange,
@@ -20,6 +23,7 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
  * A-08 (QA hồi quy 03/10): học viên trước đây không có đường nào vào danh sách buổi livestream — menu
  * không có mục này, /schedule chỉ vẽ thời khoá biểu tuần. Backend `GET /livestream` tự lọc theo người
  * gọi (host, giảng viên lớp, học viên đã ghi danh lớp), nên trang này chỉ hiện buổi học viên được xem.
+ * Tải theo trang và có nút "Tải thêm": trước đây chỉ lấy 50 buổi đầu, buổi cũ hơn không xem lại được.
  */
 const PAGE_SIZE = 50;
 
@@ -109,10 +113,15 @@ function Section({ title, sessions }: { title: string; sessions: LiveSession[] }
 }
 
 export default function StudentLivestreamPage() {
-  const { data, isLoading, isError: queryFailed, error, refetch } = useLiveSessions({ page_size: PAGE_SIZE });
+  const { data, sessions, total, isLoading, isError: queryFailed, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    usePagedLiveSessions(
+      liveSessionKeys.lists(),
+      (page, pageSize) => liveSessionService.list({ page, page_size: pageSize }),
+      PAGE_SIZE
+    );
   // Chỉ coi là lỗi khi chưa có dữ liệu (refetch nền hỏng mà còn cache thì giữ danh sách đang xem).
   const isError = queryFailed && !data;
-  const groups = useMemo(() => groupLiveSessions(data?.sessions ?? []), [data]);
+  const groups = useMemo(() => groupLiveSessions(sessions), [sessions]);
   const isEmpty = groups.live.length + groups.upcoming.length + groups.past.length === 0;
 
   return (
@@ -144,6 +153,17 @@ export default function StudentLivestreamPage() {
           <Section title="Đang diễn ra" sessions={groups.live} />
           <Section title="Sắp diễn ra" sessions={groups.upcoming} />
           <Section title="Đã kết thúc" sessions={groups.past} />
+          {/* Số trong tiêu đề mục chỉ là số buổi ĐÃ TẢI; dòng này nói rõ còn bao nhiêu buổi chưa tải. */}
+          <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+            <p data-testid="livestream-loaded-count">
+              Đang hiện {sessions.length}/{Math.max(total, sessions.length)} buổi
+            </p>
+            {hasNextPage && (
+              <Button variant="outline" onClick={() => void fetchNextPage()} isLoading={isFetchingNextPage}>
+                Tải thêm buổi cũ hơn
+              </Button>
+            )}
+          </div>
         </div>
       )}
     </div>

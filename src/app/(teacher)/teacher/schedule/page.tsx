@@ -24,6 +24,7 @@ import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
 import { useCancelSession } from "@/hooks/queries/use-sessions";
 import {
   liveSessionToEvent,
+  teacherScheduleClickTarget,
   timetableEntriesToEvents,
   visibleDateRange,
   vnWallClockToIso,
@@ -101,8 +102,7 @@ export default function TeacherSchedulePage() {
   }, []);
 
   const handleEventClick = useCallback((event: ScheduleEvent) => {
-    // Lịch lặp/buổi học của lớp chỉ để xem — form này sửa buổi livestream.
-    if (event.kind && event.kind !== "livestream") { setDetail(event); return; }
+    if (teacherScheduleClickTarget(event) === "detail") { setDetail(event); return; }
     setEditingEvent(event);
     setDefaultDate(undefined);
     setDefaultHour(undefined);
@@ -174,7 +174,7 @@ export default function TeacherSchedulePage() {
         onEventClick={handleEventClick}
         onRangeChange={handleRangeChange}
         renderEventTooltip={(event) =>
-          event.kind && event.kind !== "livestream" ? (
+          teacherScheduleClickTarget(event) === "detail" ? (
             <ScheduleEventTooltip event={event} readOnly />
           ) : (
             <ScheduleEventTooltip event={event} editable onEdit={handleEventClick} />

@@ -12,6 +12,26 @@ import { formatVnDateTime } from "@/lib/vn-datetime";
 /** Backend giới hạn page_size của GET /livestream; 100 buổi đã kết thúc gần nhất là đủ cho một lớp. */
 const PAGE_SIZE = 100;
 
+type SessionTimes = { started_at?: string; scheduled_at?: string; ended_at?: string; scheduled_end_at?: string };
+
+/** Giờ bắt đầu thật (buổi đã diễn ra), không có thì giờ dự kiến. */
+const sessionStart = (s: SessionTimes) => s.started_at || s.scheduled_at;
+/** Mới nhất trước theo giờ bắt đầu; buổi thiếu giờ bắt đầu dùng giờ kết thúc. */
+const sortKey = (s: SessionTimes) => Date.parse(sessionStart(s) || s.ended_at || "");
+
+/**
+ * "Bắt đầu 19/10/2026 14:30 · Kết thúc 14:33". Trước đây chỉ in giờ KẾT THÚC không nhãn nên dễ đọc nhầm thành giờ học.
+ * Kết thúc khác ngày bắt đầu thì in đủ ngày.
+ */
+export function sessionTimeLabel(s: SessionTimes): string {
+  const start = formatVnDateTime(sessionStart(s));
+  const endIso = s.ended_at || s.scheduled_end_at;
+  if (!endIso) return `Bắt đầu ${start}`;
+  const end = formatVnDateTime(endIso);
+  const sameDay = start.slice(0, 10) === end.slice(0, 10);
+  return `Bắt đầu ${start} · Kết thúc ${sameDay ? end.slice(11) : end}`;
+}
+
 /**
  * C3: các buổi live ĐÃ KẾT THÚC của một lớp, mỗi buổi có link xem lại bản ghi. GET /livestream không lọc theo lớp
  * (chỉ status/host_id/lesson_content_id) nên lọc `class_id` ở client trên danh sách người gọi được xem.
@@ -22,7 +42,7 @@ export function ClassLiveRecordings({ classId }: { classId: string }) {
     () =>
       (data?.sessions ?? [])
         .filter((s) => s.class_id === classId)
-        .sort((a, b) => (b.ended_at ?? b.scheduled_at ?? "").localeCompare(a.ended_at ?? a.scheduled_at ?? "")),
+        .sort((a, b) => sortKey(b) - sortKey(a) || 0),
     [data, classId]
   );
 
@@ -49,7 +69,7 @@ export function ClassLiveRecordings({ classId }: { classId: string }) {
           <li key={s.id} className="flex items-center justify-between gap-3 py-2.5">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-foreground dark:text-gray-100">{s.title}</p>
-              <p className="text-xs text-muted-foreground dark:text-gray-400">{formatVnDateTime(s.ended_at ?? s.scheduled_at)}</p>
+              <p className="text-xs text-muted-foreground dark:text-gray-400">{sessionTimeLabel(s)}</p>
             </div>
             <Link
               href={liveRecordingsHref(s) as string}

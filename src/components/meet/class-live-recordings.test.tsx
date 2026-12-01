@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 const liveSessions = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/queries/use-live-sessions", () => ({ useLiveSessions: (...a: unknown[]) => liveSessions(...a) }));
 
-import { ClassLiveRecordings } from "./class-live-recordings";
+import { ClassLiveRecordings, sessionTimeLabel } from "./class-live-recordings";
 
 const s = (id: string, classId: string, endedAt: string) => ({ id, class_id: classId, title: `Buổi ${id}`, status: "ended", ended_at: endedAt });
 
@@ -27,5 +27,26 @@ describe("ClassLiveRecordings", () => {
     liveSessions.mockReturnValue({ data: { sessions: [] }, isLoading: false, isError: false, refetch: vi.fn() });
     const { container } = render(<ClassLiveRecordings classId="c1" />);
     expect(container.textContent).toBe("");
+  });
+  it("ghi rõ giờ bắt đầu và kết thúc (giờ VN), không chỉ in giờ kết thúc không nhãn", () => {
+    liveSessions.mockReturnValue({
+      data: {
+        sessions: [
+          { id: "x", class_id: "c1", title: "Buổi x", status: "ended", scheduled_at: "2026-10-19T07:30:00Z", started_at: "2026-10-19T07:30:00Z", ended_at: "2026-10-19T07:33:00Z" },
+          { id: "y", class_id: "c1", title: "Buổi y", status: "ended", started_at: "2026-10-16T16:30:00Z", ended_at: "2026-10-16T17:30:00Z" },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(<ClassLiveRecordings classId="c1" />);
+    expect(screen.getByText("Bắt đầu 19/10/2026 14:30 · Kết thúc 14:33")).toBeTruthy();
+    // Qua nửa đêm giờ VN: kết thúc in đủ ngày.
+    expect(screen.getByText("Bắt đầu 16/10/2026 23:30 · Kết thúc 17/10/2026 00:30")).toBeTruthy();
+  });
+
+  it("buổi chưa có giờ kết thúc: chỉ ghi giờ bắt đầu", () => {
+    expect(sessionTimeLabel({ scheduled_at: "2026-10-19T07:30:00Z" })).toBe("Bắt đầu 19/10/2026 14:30");
   });
 });

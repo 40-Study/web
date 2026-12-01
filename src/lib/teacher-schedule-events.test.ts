@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { LiveSession } from "@/services/live-session.service";
 import type { TimetableEntry } from "@/types/class-schedule";
 import {
+  teacherScheduleClickTarget,
   liveSessionToEvent,
   timetableEntriesToEvents,
   timetableSourceLabel,
@@ -290,5 +291,17 @@ describe("audience: student", () => {
 
     const [org] = timetableEntriesToEvents([entry({ ...base, organization_id: "o1", organization_name: "Trung tâm A" })], { audience: "student" });
     expect(org.tag).toBe("Trung tâm A");
+  });
+});
+
+describe("teacherScheduleClickTarget", () => {
+  it("buổi live đã kết thúc (có link bản ghi) mở chi tiết chỉ xem, không mở form sửa", () => {
+    expect(teacherScheduleClickTarget({ kind: "livestream", recordingsUrl: "/rooms/s1/recordings" })).toBe("detail");
+    expect(teacherScheduleClickTarget({ recordingsUrl: "/rooms/s1/recordings" })).toBe("detail");
+  });
+  it("buổi live chưa kết thúc mở form sửa; buổi của lớp mở chi tiết", () => {
+    expect(teacherScheduleClickTarget({ kind: "livestream" })).toBe("edit");
+    expect(teacherScheduleClickTarget({})).toBe("edit");
+    expect(teacherScheduleClickTarget({ kind: "class-session" })).toBe("detail");
   });
 });
