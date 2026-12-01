@@ -205,7 +205,7 @@ api.interceptors.response.use(
       case 401:
         throw new AuthError(extractErrorMessage(data, "Authentication required"), data?.code);
       case 403:
-        throw new ForbiddenError(extractErrorMessage(data, "Insufficient permissions"));
+        throw new ForbiddenError(extractErrorMessage(data, "Insufficient permissions"), data?.code);
       case 404:
         throw new NotFoundError(extractErrorMessage(data, "Resource not found"));
       case 422:

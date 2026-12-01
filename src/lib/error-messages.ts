@@ -129,7 +129,10 @@ const CODE_MESSAGES: Record<string, string> = {
   // ── QA4 giảng viên (hợp đồng backend 1-3, plans/reports/qa4-fix-plan-261124.md) ──
   ERR_ASSIGNMENT_HAS_SUBMISSIONS:
     "Bài tập đã có học viên nộp bài nên không thể xoá. Hãy huỷ công bố nếu muốn ẩn bài tập.",
-  ERR_SESSION_NOT_STARTED: "Buổi học chưa diễn ra nên chưa thể điểm danh. Hãy điểm danh từ ngày học trở đi.",
+  ERR_SESSION_NOT_STARTED: "Chưa tới giờ bắt đầu buổi học nên chưa thể điểm danh.",
+  // Quyền điểm danh theo buổi: người không liên quan tới lớp (403, trước đây 404) hoặc chỉ có quyền xem (trợ giảng, người tạo lớp, chủ khoá).
+  ATTENDANCE_READ_FORBIDDEN: "Bạn không có quyền xem điểm danh của buổi học này.",
+  ATTENDANCE_WRITE_FORBIDDEN: "Bạn chỉ có quyền xem điểm danh buổi này.",
   // Round 2 (R4): huỷ buổi đã bắt đầu (422); trước đó web đã ẩn nút, mã này chỉ gặp khi trang cũ hoặc giờ lệch.
   ERR_SESSION_ALREADY_STARTED: "Buổi học đã bắt đầu nên không thể huỷ. Hãy tải lại lịch để xem trạng thái mới nhất.",
   ERR_DUE_DATE_IN_PAST: "Hạn nộp phải ở tương lai. Hãy chọn lại hạn nộp.",

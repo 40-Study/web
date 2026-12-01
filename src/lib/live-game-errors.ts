@@ -21,7 +21,7 @@ const LIVE_GAME_ERROR_MESSAGES: Record<string, string> = {
 
 /**
  * Mã lỗi ổn định của backend, hoặc null khi không phải lỗi API. 403/404 đi qua ForbiddenError/NotFoundError với
- * `code` cố định ("FORBIDDEN"/"NOT_FOUND"), mã thật khi đó nằm ở `message` (= field `error` của body).
+ * `code` là "FORBIDDEN"/"NOT_FOUND" khi body không có `code`, khi đó mã thật nằm ở `message` (= field `error` của body).
  */
 export function liveGameErrorCode(error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;

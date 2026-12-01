@@ -146,10 +146,88 @@ describe("ClassAttendancePage — buổi chưa diễn ra (Q4-T07)", () => {
     };
     render(<ClassAttendancePage />);
 
-    expect(screen.getByRole("status").textContent).toContain("chưa diễn ra nên chưa thể điểm danh");
+    expect(screen.getByRole("status").textContent).toContain("Chưa tới giờ bắt đầu buổi học");
     expect((screen.getByRole("button", { name: "Lưu điểm danh" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Đánh dấu tất cả có mặt" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId("table").getAttribute("data-disabled")).toBe("true");
+  });
+});
+
+describe("ClassAttendancePage — quyền ghi theo viewer của buổi", () => {
+  const pastSession = (viewer?: Record<string, unknown>) => ({
+    id: "s1", date: "2026-10-01", start_time: "19:00", end_time: "20:30", status: "completed", ...(viewer ? { viewer } : {}),
+  });
+  const setup = (session: Record<string, unknown>) => {
+    state.hasChanges = true;
+    state.rows = [{ studentId: "u1" }];
+    state.sessions = { data: { sessions: [session] }, isLoading: false };
+    render(<ClassAttendancePage />);
+  };
+  const saveDisabled = () => (screen.getByRole("button", { name: "Lưu điểm danh" }) as HTMLButtonElement).disabled;
+
+  it("can_mark_attendance=false: hiện câu chỉ xem, khoá nút và bảng", () => {
+    setup(pastSession({ teacher_role: "assistant", can_read_attendance: true, can_mark_attendance: false }));
+
+    expect(screen.getByRole("status").textContent).toContain("Bạn chỉ có quyền xem điểm danh buổi này");
+    expect(saveDisabled()).toBe(true);
+    expect((screen.getByRole("button", { name: "Đánh dấu tất cả có mặt" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("table").getAttribute("data-disabled")).toBe("true");
+  });
+
+  it("can_mark_attendance=true: ghi được, không có ghi chú nào", () => {
+    setup(pastSession({ teacher_role: "primary", can_read_attendance: true, can_mark_attendance: true }));
+
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(saveDisabled()).toBe(false);
+    expect(screen.getByTestId("table").getAttribute("data-disabled")).toBe("false");
+  });
+
+  it("không có viewer (backend cũ): giữ cách cũ, ghi được", () => {
+    setup(pastSession());
+
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(saveDisabled()).toBe(false);
+  });
+
+  it("buổi hôm nay nhưng chưa tới giờ bắt đầu: khoá ghi dù viewer cho phép", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-11-24T05:00:00Z")); // 12:00 giờ VN
+      setup({
+        id: "s-late", date: "2026-11-24", start_time: "18:00", end_time: "19:00", status: "scheduled",
+        viewer: { can_read_attendance: true, can_mark_attendance: true },
+      });
+      expect(screen.getByRole("status").textContent).toContain("Chưa tới giờ bắt đầu buổi học");
+      expect(screen.getByRole("status").textContent).toContain("bắt đầu lúc 18:00");
+      expect(saveDisabled()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("chỉ xem VÀ chưa tới giờ: chỉ nêu lý do chỉ xem", () => {
+    setup({
+      id: "s-future", date: "2099-01-05", start_time: "18:00", end_time: "20:00", status: "scheduled",
+      viewer: { can_read_attendance: true, can_mark_attendance: false },
+    });
+
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status").textContent).toContain("chỉ có quyền xem");
+  });
+
+  it("lớp đã lưu trữ: chỉ hiện câu lưu trữ, không chồng câu chỉ xem", () => {
+    state.classStatus = "archived";
+    setup(pastSession({ can_read_attendance: true, can_mark_attendance: false }));
+
+    expect(screen.queryByText(/Bạn chỉ có quyền xem điểm danh buổi này/)).toBeNull();
+    expect(screen.getByText(/Lớp đã lưu trữ: chỉ xem điểm danh/)).toBeTruthy();
+    expect(saveDisabled()).toBe(true);
+  });
+
+  it("buổi đã điểm danh đủ (attendance_complete) được đánh dấu trong danh sách chọn buổi", () => {
+    setup({ ...pastSession(), attendance_complete: true, student_count: 2, attendance_count: 2 });
+
+    expect(screen.getByRole("option", { name: /Đã điểm danh đủ/ })).toBeTruthy();
   });
 });
 

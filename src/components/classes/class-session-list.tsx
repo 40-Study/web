@@ -30,12 +30,25 @@ const STATUS_META: Record<SessionStatus, { label: string; variant: "default" | "
 export const SESSION_HELD_META = { label: "Đã diễn ra", variant: "outline" } as const;
 
 export function sessionDisplayMeta(s: ClassSession, now: Date = new Date()) {
-  if (s.status === "scheduled") {
+  // Backend mới (có `attendance_complete`) đã tính `status` theo giờ VN lúc đọc: dùng thẳng, không suy lại ở client.
+  if (s.status === "scheduled" && s.attendance_complete === undefined) {
     if (hasVnSessionEnded(s.date, s.end_time, now, s.start_time)) return SESSION_HELD_META;
     // Chỉ "Đang diễn ra" khi CHỨNG MINH được đã bắt đầu; thiếu/sai giờ bắt đầu thì giữ "Đã lên lịch" (không tuyên bố thứ không biết).
     if (hasVnSessionStarted(s.date, s.start_time, now)) return STATUS_META.in_progress;
   }
   return STATUS_META[s.status] ?? STATUS_META.scheduled;
+}
+
+/**
+ * Tiến độ điểm danh của một buổi (backend mới): "Đã điểm danh đủ" khi mọi học viên đều có dòng điểm danh, "Đã điểm danh
+ * a/b" khi mới có một phần. Không hiện khi chưa có dòng nào hay backend cũ không trả số liệu.
+ */
+export function attendanceProgressMeta(s: ClassSession) {
+  if (s.attendance_complete) return { label: "Đã điểm danh đủ", variant: "success" } as const;
+  const done = s.attendance_count ?? 0;
+  const total = s.student_count ?? 0;
+  if (done > 0 && total > 0) return { label: `Đã điểm danh ${done}/${total}`, variant: "outline" } as const;
+  return null;
 }
 
 /** Các buổi học cụ thể của lớp (theo ngày tăng dần, 20 buổi/trang) kèm nút sinh buổi và thêm buổi lẻ khi `canWrite`. */
@@ -106,6 +119,7 @@ export function ClassSessionList({
           <ul className="divide-y divide-border">
             {sessions.map((s) => {
               const meta = sessionDisplayMeta(s);
+              const progress = attendanceProgressMeta(s);
               return (
                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                   <div className="min-w-0">
@@ -115,6 +129,7 @@ export function ClassSessionList({
                     {s.topic && <p className="truncate text-xs text-muted-foreground">{s.topic}</p>}
                   </div>
                   <div className="flex items-center gap-2">
+                    {progress && <Badge variant={progress.variant} className="whitespace-nowrap">{progress.label}</Badge>}
                     <Badge variant={meta.variant} className="whitespace-nowrap">{meta.label}</Badge>
                     {/* Q5-T02 (M1): backend không tự chuyển buổi sang "Đã kết thúc" nên chỉ buổi CHƯA bắt đầu mới huỷ được. */}
                     {/* Q6-T04: chỗ nút luôn được giữ (kể cả khi trống) để huy hiệu các dòng thẳng hàng. */}

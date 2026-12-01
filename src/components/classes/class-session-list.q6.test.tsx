@@ -12,7 +12,7 @@ vi.mock("@/lib/api-client", async () => {
   return { api: mockApi };
 });
 
-import { ClassSessionList, sessionDisplayMeta } from "./class-session-list";
+import { ClassSessionList, attendanceProgressMeta, sessionDisplayMeta } from "./class-session-list";
 import { envelope, mockApi, resetMockApi } from "@/test/mock-api";
 import { renderWithProviders } from "@/test/utils";
 import type { ClassSession } from "@/services/session.service";
@@ -53,6 +53,29 @@ describe("sessionDisplayMeta (Q6-T04)", () => {
   it("trạng thái backend khác scheduled giữ nguyên dù đã qua giờ", () => {
     expect(sessionDisplayMeta(s("2026-11-01", "18:00", "19:00", "cancelled"), now).label).toBe("Đã huỷ");
     expect(sessionDisplayMeta(s("2026-11-01", "18:00", "19:00", "completed"), now).label).toBe("Đã kết thúc");
+  });
+});
+
+describe("trạng thái và tiến độ điểm danh do API tính", () => {
+  const now = new Date("2026-11-24T09:00:00Z"); // 16:00 VN
+  const api = (extra: Record<string, unknown>) =>
+    ({ id: "x", class_id: CLASS_ID, date: "2026-11-24", start_time: "14:00", end_time: "15:00", status: "scheduled", ...extra }) as unknown as ClassSession;
+
+  it("có attendance_complete (backend mới): giữ nguyên status của API, không suy 'Đã diễn ra' ở client", () => {
+    expect(sessionDisplayMeta(api({ attendance_complete: false }), now).label).toBe("Đã lên lịch");
+    expect(sessionDisplayMeta(api({ attendance_complete: false, status: "completed" }), now).label).toBe("Đã kết thúc");
+    expect(sessionDisplayMeta(api({ attendance_complete: false, status: "in_progress" }), now).label).toBe("Đang diễn ra");
+  });
+
+  it("không có attendance_complete (backend cũ): vẫn suy từ giờ như trước", () => {
+    expect(sessionDisplayMeta(api({}), now).label).toBe("Đã diễn ra");
+  });
+
+  it("attendanceProgressMeta: đủ, một phần, chưa có dòng nào, backend cũ", () => {
+    expect(attendanceProgressMeta(api({ attendance_complete: true, student_count: 3, attendance_count: 3 }))?.label).toBe("Đã điểm danh đủ");
+    expect(attendanceProgressMeta(api({ attendance_complete: false, student_count: 3, attendance_count: 1 }))?.label).toBe("Đã điểm danh 1/3");
+    expect(attendanceProgressMeta(api({ attendance_complete: false, student_count: 3, attendance_count: 0 }))).toBeNull();
+    expect(attendanceProgressMeta(api({}))).toBeNull();
   });
 });
 
