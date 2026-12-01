@@ -3,6 +3,7 @@
  */
 
 import { api } from "@/lib/api-client";
+import type { DeliveryMode } from "@/lib/course-delivery-mode";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -46,6 +47,10 @@ export interface ApiCourse {
   category_id?: string;
   category?: ApiCategory;
   level?: string;
+  /** Hình thức học (`self_paced` | `cohort`); backend cũ không có trường này -> coi là `self_paced`. */
+  delivery_mode?: string;
+  /** Chỉ có ở phản hồi dành cho giáo viên/chủ khoá: số người đang chờ khai giảng. */
+  intake_subscriber_count?: number;
   language?: string;
   total_duration_minutes?: number;
   total_lessons?: number;
@@ -95,6 +100,7 @@ export interface CreateCourseDTO {
   thumbnail_url?: string | null;
   preview_video_url?: string | null;
   level?: string;
+  delivery_mode?: DeliveryMode;
   language?: string;
   price?: number;
   discount_price?: number | null;
@@ -113,6 +119,7 @@ export interface UpdateCourseDTO {
   thumbnail_url?: string | null;
   preview_video_url?: string | null;
   level?: string;
+  delivery_mode?: DeliveryMode;
   language?: string;
   price?: number;
   discount_price?: number | null;

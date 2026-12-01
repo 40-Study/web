@@ -25,6 +25,16 @@ import {
   isUserFacingServerErrorCode,
 } from "./contract-error-codes";
 import { QA8_TEACHER_CODE_MESSAGES, QA8_TEACHER_MESSAGE_FIRST_CODES } from "./qa8-teacher-error-codes";
+import {
+  ALREADY_ENROLLED_CODE,
+  ALREADY_ENROLLED_MESSAGE,
+  COURSE_HAS_OPEN_CLASS_CODE,
+  COURSE_NO_OPEN_CLASS_CODE,
+  COURSE_NOT_COHORT_CODE,
+  HAS_OPEN_CLASS_MESSAGE,
+  NO_OPEN_CLASS_MESSAGE,
+  NOT_COHORT_MESSAGE,
+} from "./course-delivery-mode";
 
 export const GENERIC_ERROR_MESSAGE = "Có lỗi xảy ra, vui lòng thử lại";
 export const NETWORK_ERROR_MESSAGE = "Mất kết nối tới máy chủ. Vui lòng kiểm tra mạng và thử lại.";
@@ -54,6 +64,11 @@ const CODE_MESSAGES: Record<string, string> = {
   // đủ rõ; nơi gọi tự nêu tên lớp khi biết (lib/class-selection.ts).
   CLASS_FULL: "Lớp này vừa hết chỗ. Vui lòng chọn lớp khác.",
   CLASS_NOT_OPEN: "Lớp này không còn mở đăng ký. Vui lòng chọn lớp khác.",
+  // Hình thức học (contract course-delivery-mode): khoá học theo lớp chưa có lớp mở thì không mua được, chỉ đăng ký nhận thông báo khai giảng.
+  [COURSE_NO_OPEN_CLASS_CODE]: NO_OPEN_CLASS_MESSAGE,
+  [COURSE_HAS_OPEN_CLASS_CODE]: HAS_OPEN_CLASS_MESSAGE,
+  [COURSE_NOT_COHORT_CODE]: NOT_COHORT_MESSAGE,
+  [ALREADY_ENROLLED_CODE]: ALREADY_ENROLLED_MESSAGE,
   // Khoá đã lưu trữ (archived) ngừng bán: giỏ hàng, mua và ghi danh mới trả 409 này; người đã ghi danh vẫn học được.
   COURSE_NOT_FOR_SALE: "Khoá học này đã ngừng bán nên không thể thêm vào giỏ hàng, mua hoặc ghi danh mới.",
   // Thành viên tổ chức (backend song song thêm 2 mã 409 này kèm câu tiếng Việt; GENERIC_CODES để câu của backend được ưu tiên).

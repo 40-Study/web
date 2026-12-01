@@ -10,6 +10,7 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { useCreateCourse } from "@/hooks/queries/use-courses";
 import { useCategoryList } from "@/hooks/queries/use-categories";
 import { toast } from "sonner";
+import { DELIVERY_MODE_LABELS } from "@/lib/course-delivery-mode";
 import {
   LEVELS,
   initialCourseFormData as initialFormData,
@@ -100,6 +101,7 @@ export default function CreateCoursePage() {
     preview_video_url: formData.preview_video_url || null,
     category_id: formData.category_id || null,
     level: toApiLevel(formData.level),
+    delivery_mode: formData.delivery_mode,
     language: formData.language,
     price: formData.is_free ? 0 : Number(formData.price),
     discount_price: formData.is_free ? null : parseFloat(formData.discount_price) || null,
@@ -344,6 +346,10 @@ function Step4Review({ formData }: { formData: CourseFormData }) {
             <div>
               <span className="text-muted-foreground">Trình độ:</span>
               <span className="ml-2 font-medium">{levelLabel}</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Hình thức học:</span>
+              <span className="ml-2 font-medium">{DELIVERY_MODE_LABELS[formData.delivery_mode]}</span>
             </div>
             <div>
               <span className="text-muted-foreground">Ngôn ngữ:</span>

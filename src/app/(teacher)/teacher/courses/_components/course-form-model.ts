@@ -4,6 +4,7 @@
  */
 
 import type { ApiCourse, UpdateCourseDTO } from "@/services/course.service";
+import { DEFAULT_DELIVERY_MODE, normalizeDeliveryMode, type DeliveryMode } from "@/lib/course-delivery-mode";
 
 export const LEVELS = [
   { value: "all", label: "Tất cả trình độ" },
@@ -16,6 +17,8 @@ export interface CourseFormData {
   title: string;
   category_id: string;
   level: string;
+  /** Hình thức học: tự học (mặc định) hoặc học theo lớp. */
+  delivery_mode: DeliveryMode;
   short_description: string;
   // Hình ảnh & mô tả
   thumbnail_file: File | null;
@@ -42,6 +45,7 @@ export const initialCourseFormData: CourseFormData = {
   title: "",
   category_id: "",
   level: "all",
+  delivery_mode: DEFAULT_DELIVERY_MODE,
   short_description: "",
   thumbnail_file: null,
   thumbnail_preview: "",
@@ -147,6 +151,8 @@ export function courseToFormData(course: ApiCourse): CourseFormData {
     title: course.title ?? "",
     category_id: course.category_id ?? course.category?.id ?? "",
     level: !course.level || course.level === API_ALL_LEVELS ? "all" : course.level,
+    // Backend chưa có trường -> tự học (hành vi cũ).
+    delivery_mode: normalizeDeliveryMode(course.delivery_mode),
     short_description: course.short_description ?? "",
     thumbnail_preview: course.thumbnail_url ?? "",
     thumbnail_url: course.thumbnail_url ?? "",
@@ -198,6 +204,7 @@ export function buildCourseUpdatePayload(form: CourseFormData, original: ApiCour
     thumbnail_url: form.thumbnail_url,
     preview_video_url: form.preview_video_url,
     level: toApiLevel(form.level),
+    delivery_mode: form.delivery_mode,
     language: form.language,
     is_free: form.is_free,
     price,

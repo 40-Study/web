@@ -7,6 +7,7 @@ import {
   PRICE_REQUIRED_ERROR,
   buildCourseUpdatePayload,
   courseToFormData,
+  initialCourseFormData,
   toApiLevel,
   validateDiscountPrice,
   validatePrice,
@@ -154,5 +155,25 @@ describe("toApiLevel (Q3-23)", () => {
   it("'Tất cả trình độ' (all) gửi all_levels, không bị đổi thành beginner", () => {
     expect(toApiLevel("all")).toBe("all_levels");
     expect(toApiLevel("advanced")).toBe("advanced");
+  });
+});
+
+describe("course-form-model — hình thức học (contract course-delivery-mode)", () => {
+  it("khoá mới mặc định tự học", () => {
+    expect(initialCourseFormData.delivery_mode).toBe("self_paced");
+  });
+
+  it("điền sẵn form sửa từ delivery_mode của khoá; backend chưa có trường hoặc giá trị lạ -> tự học", () => {
+    expect(courseToFormData(course({ delivery_mode: "cohort" })).delivery_mode).toBe("cohort");
+    expect(courseToFormData(course({ delivery_mode: "self_paced" })).delivery_mode).toBe("self_paced");
+    expect(courseToFormData(course()).delivery_mode).toBe("self_paced");
+    expect(courseToFormData(course({ delivery_mode: "hybrid" })).delivery_mode).toBe("self_paced");
+  });
+
+  it("payload sửa khoá gửi delivery_mode của form", () => {
+    const original = course({ delivery_mode: "self_paced" });
+    const res = buildCourseUpdatePayload({ ...courseToFormData(original), delivery_mode: "cohort" }, original);
+    expect(res.error).toBeUndefined();
+    expect(res.payload?.delivery_mode).toBe("cohort");
   });
 });
