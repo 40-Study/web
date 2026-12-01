@@ -4,10 +4,14 @@ import type { LessonCodeHistoryItem } from "@/services/lesson-code.service";
 export interface GradedSubmission {
   score: number;
   total: number;
+  /** Máy chủ đã xét đạt (score >= pass_percentage); bản ghi cũ không có thì tự xét. */
+  is_passed?: boolean;
 }
 
 export function isPassingSubmission(s: GradedSubmission | null | undefined, passPercentage: number): boolean {
-  return !!s && s.total > 0 && s.score >= passPercentage;
+  if (!s) return false;
+  if (typeof s.is_passed === "boolean") return s.is_passed;
+  return s.total > 0 && s.score >= passPercentage;
 }
 
 /**

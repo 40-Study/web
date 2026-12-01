@@ -23,11 +23,17 @@ export class MeetApiError extends Error {
     message: string,
     public code?: string,
     /** Trường `code` của body (vd. CLASS_ARCHIVED); khác `.code` ở trên vốn là `message` của envelope 403. */
-    public bodyCode?: string
+    public bodyCode?: string,
+    /** 429: số giây phải chờ (`retry_after` của body). */
+    public retryAfter?: number
   ) {
     super(message);
     this.name = 'MeetApiError';
   }
+}
+
+function retryAfterOf(body: { retry_after?: unknown }): number | undefined {
+  return typeof body.retry_after === 'number' && body.retry_after > 0 ? body.retry_after : undefined;
 }
 
 async function authenticatedFetch(path: string, options: RequestInit): Promise<Response> {
@@ -57,7 +63,7 @@ async function request<T>(
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: 'Unknown error' }));
-    throw new MeetApiError(res.status, body.error ?? `HTTP ${res.status}`, body.message, body.code);
+    throw new MeetApiError(res.status, body.error ?? `HTTP ${res.status}`, body.message, body.code, retryAfterOf(body));
   }
 
   return res.json();
@@ -79,7 +85,7 @@ export const api = {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({ error: 'Unknown error' }));
-      throw new MeetApiError(res.status, body.error ?? `HTTP ${res.status}`, body.message, body.code);
+      throw new MeetApiError(res.status, body.error ?? `HTTP ${res.status}`, body.message, body.code, retryAfterOf(body));
     }
     return res.json();
   },

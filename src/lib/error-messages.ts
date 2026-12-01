@@ -64,6 +64,12 @@ const CODE_MESSAGES: Record<string, string> = {
   ROLE_NAME_RESERVED: "Tên vai này trùng tên vai hệ thống, hãy chọn tên khác.",
   ORG_ROLE_NAME_RESERVED: "Vai này có tên trùng vai hệ thống nên không dùng được. Hãy liên hệ chủ tổ chức.",
   TEACHER_NOT_ORG_MEMBER: "Giảng viên này chưa là thành viên của tổ chức. Hãy thêm họ vào tổ chức trước khi gán vào lớp.",
+  // Chấm code (backend #181): backend gửi câu tiếng Việt (ưu tiên qua GENERIC_CODES, vd. số ngày nộp muộn tối đa);
+  // các câu dưới chỉ là dự phòng khi message trống hoặc không phải tiếng Việt.
+  ASSIGNMENT_DEADLINE_PASSED: "Bài tập đã quá hạn nộp.",
+  ASSIGNMENT_LATE_WINDOW_CLOSED: "Đã hết thời gian nộp muộn cho bài tập này.",
+  JUDGE_BUSY: "Bài nộp trước đang được chấm. Chờ có kết quả rồi hãy gửi tiếp.",
+  ASSIGNMENT_NO_TEST_CASES: "Bài tập lập trình cần ít nhất một test case trước khi công bố.",
   ERR_UNAUTHORIZED: SESSION_EXPIRED_MESSAGE,
   ERR_FORBIDDEN: FORBIDDEN_MESSAGE,
   ERR_NOT_FOUND: NOT_FOUND_MESSAGE,
@@ -138,6 +144,10 @@ const GENERIC_CODES = new Set([
   "ERR_INVALID_BODY",
   "ERR_VALIDATION",
   "CLASS_ARCHIVED",
+  "ASSIGNMENT_DEADLINE_PASSED",
+  "ASSIGNMENT_LATE_WINDOW_CLOSED",
+  "JUDGE_BUSY",
+  "ASSIGNMENT_NO_TEST_CASES",
   "ORG_ROLE_ALREADY_ASSIGNED",
   "ROLE_NAME_TAKEN",
   ...QA8_TEACHER_MESSAGE_FIRST_CODES,

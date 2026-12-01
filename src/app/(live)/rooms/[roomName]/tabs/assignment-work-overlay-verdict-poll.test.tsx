@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -91,6 +91,40 @@ describe("AssignmentWorkOverlay — verdict bài nộp code (chấm nền)", () 
 
     await flush(10_000);
     expect(pollCalls()).toBe(2);
+  });
+
+  it("bài nộp có `tests`: hiện từng test như bài học, test ẩn không lộ đầu vào/đáp án", async () => {
+    mockBackend({
+      byId: [
+        sub("wrong_answer", {
+          test_cases_passed: 1,
+          total_test_cases: 2,
+          tests: [
+            { number: 1, hidden: false, status: "accepted", input: "1 2", output: "3", expected: "3", execution_time_ms: 12 },
+            { number: 2, hidden: true, status: "time_limit_exceeded", execution_time_ms: 2000 },
+          ],
+        }),
+      ],
+    });
+    await renderAndSubmit();
+    await flush(1_500);
+
+    const tests = screen.getByTestId("assignment-submission-tests");
+    expect(tests.className).toContain("dark");
+    expect(within(tests).getByText("Test 1 · Chấp nhận · 12 ms")).toBeTruthy();
+    expect(within(tests).getByText("ĐẦU VÀO")).toBeTruthy();
+    fireEvent.click(within(tests).getByRole("button", { name: "Test 2" }));
+    expect(within(tests).getByText("Test 2 · Quá thời gian · 2000 ms")).toBeTruthy();
+    expect(within(tests).getByText("Test ẩn. Đầu vào và đáp án được giữ kín.")).toBeTruthy();
+    // Dòng tóm tắt chỉ có một (của banner), bảng test không lặp lại.
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+  });
+
+  it("bài nộp không có `tests` (dữ liệu cũ): không có bảng test", async () => {
+    mockBackend({ byId: [sub("wrong_answer", { test_cases_passed: 0, total_test_cases: 3 })] });
+    await renderAndSubmit();
+    await flush(1_500);
+    expect(screen.queryByTestId("assignment-submission-tests")).toBeNull();
   });
 
   it("lỗi biên dịch: hiện thông báo của trình biên dịch khi bài nộp có `compile_output`", async () => {

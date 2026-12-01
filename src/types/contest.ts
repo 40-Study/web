@@ -430,14 +430,22 @@ export interface ContestCodeResult {
   execution_time_ms: number;
   memory_used_kb: number;
   created_at: string;
-  tests: {
-    number: number;
-    hidden: boolean;
-    status: string;
-    output?: string;
-    expected?: string;
-    error?: string;
-  }[];
+  tests: ContestCodeTestResult[];
+  /** Chỉ bài tập trong bài học: ngưỡng đạt (% điểm) và bài nộp này có đạt ngưỡng đó không (score >= pass_percentage). */
+  pass_percentage?: number;
+  is_passed?: boolean;
+}
+/** Một test đã chấm. Test ẩn chỉ có number, hidden, status (và thời gian chạy). */
+export interface ContestCodeTestResult {
+  number: number;
+  hidden: boolean;
+  status: string;
+  input?: string;
+  output?: string;
+  expected?: string;
+  error?: string;
+  /** Thời gian chạy test này (ms); không có với test không được chạy. */
+  execution_time_ms?: number;
 }
 export interface ContestCodeSession {
   problems: ContestCodeProblem[];

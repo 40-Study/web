@@ -17,3 +17,11 @@ export function formatScoreOutOf(score: number, max?: number | null): string {
   const value = formatScoreVi(score);
   return typeof max === "number" && max > 0 ? `${value}/${formatScoreVi(max)}` : value;
 }
+
+// Ô sửa điểm cần đủ chữ số để lưu lại không làm tròn âm thầm (8,333 không được thành 8,33).
+const scoreInputFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6, useGrouping: false });
+
+/** Giá trị đổ sẵn vào ô nhập điểm: 8.333 -> "8,333", 8.5 -> "8,5". */
+export function formatScoreInput(value: number): string {
+  return scoreInputFormat.format(value);
+}

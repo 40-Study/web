@@ -63,7 +63,7 @@ describe("AddContentModal — bài thực hành code: giới hạn chấm", () =
     await click(save());
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText("Nhập số nguyên từ 16 đến 1500.")).toBeTruthy();
+    expect(screen.getByText("Nhập số nguyên từ 64 đến 1500.")).toBeTruthy();
   });
 
   it("test có đầu vào trống -> chặn gửi (backend trả 400 cho input rỗng)", async () => {

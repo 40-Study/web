@@ -4,6 +4,8 @@ import dynamic from 'next/dynamic';
 import { useState, useCallback, useRef, useEffect, memo } from 'react';
 import type { editor } from 'monaco-editor';
 import { api } from '@/lib/meet/api';
+import { describeExecuteResult, type ExecuteResponse } from '@/lib/meet/sandbox-execute-result';
+import { codeJudgeErrorMessage } from '@/lib/meet/code-judge-error-message';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
@@ -1018,30 +1020,16 @@ export default function SandboxTab({ sessionId, onClose }: Props) {
     setRunning(true);
     setOutput('');
     try {
-      const res = await api.post<{
-        stdout?: string;
-        stderr?: string;
-        error?: string;
-        time?: string;
-      }>('/submissions/execute', {
+      const res = await api.post<ExecuteResponse>('/submissions/execute', {
         code: activeTab.code,
         language: activeTab.lang.id,
         stdin,
       });
-
-      if (res.error) {
-        setOutput(res.error);
-        setOutputType('stderr');
-      } else if (res.stderr?.trim()) {
-        setOutput(res.stderr);
-        setOutputType('stderr');
-      } else {
-        const timeInfo = res.time ? `\n\n[Finished in ${res.time}s]` : '';
-        setOutput((res.stdout || '(no output)') + timeInfo);
-        setOutputType('stdout');
-      }
-    } catch (err: any) {
-      setOutput(err.message ?? 'Error running code');
+      const { output, isError } = describeExecuteResult(res);
+      setOutput(output);
+      setOutputType(isError ? 'stderr' : 'stdout');
+    } catch (err: unknown) {
+      setOutput(codeJudgeErrorMessage(err, 'Không chạy được mã, vui lòng thử lại.'));
       setOutputType('stderr');
     } finally {
       setRunning(false);

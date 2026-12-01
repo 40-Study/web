@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasPassingSubmission } from "./lesson-code-best-submission";
+import { hasPassingSubmission, isPassingSubmission } from "./lesson-code-best-submission";
 import type { LessonCodeHistoryItem } from "@/services/lesson-code.service";
 
 const item = (score: number, total = 4): LessonCodeHistoryItem => ({
@@ -28,5 +28,10 @@ describe("hasPassingSubmission (QA3 Q15)", () => {
   });
   it("chưa nộp lần nào → không đạt", () => {
     expect(hasPassingSubmission(undefined, [], 100)).toBe(false);
+  });
+  it("máy chủ đã xét đạt (is_passed) thì theo máy chủ, không tự tính lại", () => {
+    expect(isPassingSubmission({ score: 50, total: 4, is_passed: true }, 80)).toBe(true);
+    expect(isPassingSubmission({ score: 90, total: 4, is_passed: false }, 80)).toBe(false);
+    expect(isPassingSubmission({ score: 90, total: 4 }, 80)).toBe(true);
   });
 });

@@ -16,6 +16,8 @@ export async function runJudge0(langId: number, code: string, stdin: string): Pr
     stderr: string;
     error?: string;
     exit_code: number;
+    status_id?: number;
+    verdict?: string;
     time: string;
     memory: number;
   }>("/submissions/execute", { language: names[language.ext], code, stdin }, { timeout: 40_000 });
@@ -25,9 +27,13 @@ export async function runJudge0(langId: number, code: string, stdin: string): Pr
     compile_output: data.error,
     time: data.time,
     memory: data.memory,
-    status: {
-      id: data.exit_code === 0 ? 3 : data.exit_code,
-      description: data.exit_code === 0 ? "Accepted" : "Execution error",
-    },
+    // `exit_code` là mã thoát của chương trình (0 cả khi bị dừng vì quá thời gian); trạng thái thật là
+    // `status_id` của Judge0. Backend cũ không có `status_id` thì mới suy từ `exit_code`.
+    status: statusOf(data),
   };
+}
+
+function statusOf(data: { exit_code: number; status_id?: number; verdict?: string }): JudgeResult["status"] {
+  const id = typeof data.status_id === "number" ? data.status_id : data.exit_code === 0 ? 3 : 11;
+  return { id, description: id === 3 ? "Accepted" : data.verdict || "Execution error" };
 }
