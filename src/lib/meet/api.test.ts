@@ -30,6 +30,18 @@ describe("MeetApiError (I4)", () => {
     expect(fetchMock.mock.calls[1][1].body).toBe(fetchMock.mock.calls[0][1].body);
   });
 
+  it("429 giữ retry_after của body để báo thời gian chờ", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 429,
+        json: async () => ({ error: "Too many requests, please try again later", retry_after: 37 }),
+      })
+    );
+    await expect(api.post("/submissions/run-custom", {})).rejects.toMatchObject({ status: 429, retryAfter: 37 });
+  });
+
   it("tách .code từ message của envelope 403, giữ .message = error gốc", async () => {
     vi.stubGlobal(
       "fetch",

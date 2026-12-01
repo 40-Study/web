@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MeetApiError } from "./api";
+import { SESSION_EXPIRED_MESSAGE } from "@/lib/error-messages";
 import {
   codeJudgeErrorMessage,
   JUDGE_UNAVAILABLE_MESSAGE,
@@ -33,5 +34,29 @@ describe("codeJudgeErrorMessage", () => {
     expect(
       codeJudgeErrorMessage(new MeetApiError(400, "HTTP 400", "x", "ERR_LANGUAGE_UNSUPPORTED"), FALLBACK)
     ).toBe(LANGUAGE_UNSUPPORTED_MESSAGE);
+  });
+  it("401: phiên đăng nhập hết hạn", () => {
+    expect(codeJudgeErrorMessage(new MeetApiError(401, "unauthorized"), FALLBACK)).toBe(SESSION_EXPIRED_MESSAGE);
+  });
+
+  it("403 của phòng live: câu riêng cho bị mời ra và không còn trong buổi, còn lại là không có quyền", () => {
+    expect(codeJudgeErrorMessage(new MeetApiError(403, "forbidden", "KICKED"), FALLBACK)).toMatch(/bị mời ra khỏi buổi học/);
+    expect(codeJudgeErrorMessage(new MeetApiError(403, "forbidden", "NOT_SESSION_MEMBER"), FALLBACK)).toMatch(
+      /không còn trong buổi học/
+    );
+    expect(codeJudgeErrorMessage(new MeetApiError(403, "HTTP 403"), FALLBACK)).toBe("Bạn không có quyền làm bài tập này.");
+  });
+
+  it("429 có retry_after: nói rõ phải chờ bao lâu", () => {
+    const err = new MeetApiError(429, "Too many requests, please try again later", undefined, undefined, 42);
+    expect(codeJudgeErrorMessage(err, FALLBACK)).toBe("Bạn chạy/nộp bài quá nhiều lần, vui lòng thử lại sau 42 giây.");
+  });
+
+  it("mã chấm bài mới: câu tiếng Việt của máy chủ được giữ nguyên (kể cả số ngày nộp muộn)", () => {
+    const msg = "Đã hết thời gian nộp muộn (tối đa 3 ngày sau hạn nộp).";
+    expect(codeJudgeErrorMessage(new MeetApiError(409, "HTTP 409", msg, "ASSIGNMENT_LATE_WINDOW_CLOSED"), FALLBACK)).toBe(msg);
+    expect(codeJudgeErrorMessage(new MeetApiError(409, "HTTP 409", "judge busy", "JUDGE_BUSY"), FALLBACK)).toMatch(
+      /đang được chấm/
+    );
   });
 });
