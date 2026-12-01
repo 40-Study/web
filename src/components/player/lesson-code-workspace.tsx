@@ -93,9 +93,11 @@ export function LessonCodeWorkspace({
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const languages = LANGUAGES.filter(
-    (l) => !exercise?.language?.length || exercise.language.map(normalize).includes(l.id)
-  );
+  // Theo thứ tự của bài tập: ngôn ngữ đầu tiên là ngôn ngữ mặc định và là ngôn ngữ có mã khởi tạo.
+  const allowed = [...new Set((exercise?.language ?? []).map(normalize))];
+  const languages = allowed.length
+    ? allowed.flatMap((id) => LANGUAGES.filter((l) => l.id === id))
+    : LANGUAGES;
   // Ngôn ngữ đã lưu nhưng bài tập không còn cho phép -> quay về ngôn ngữ đầu tiên.
   const selected = languages.some((l) => l.id === language)
     ? language
