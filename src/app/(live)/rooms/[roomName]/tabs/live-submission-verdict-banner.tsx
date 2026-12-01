@@ -15,9 +15,11 @@ interface Props {
     verdict?: unknown;
     test_cases_passed?: number;
     total_test_cases?: number;
-    /** Thông báo của trình biên dịch / lỗi khi chạy (trường tuỳ chọn, backend cũ không trả). */
+    /** Thông báo của trình biên dịch (trường tuỳ chọn, backend cũ không trả). */
     compile_output?: unknown;
-    error?: unknown;
+    /** Nộp sau hạn: điểm (`score`) đã trừ `late_penalty_percent`. */
+    is_late?: unknown;
+    late_penalty_percent?: unknown;
   } | null;
   /** Hết thời gian hỏi trạng thái mà backend vẫn đang chấm. */
   timedOut: boolean;
@@ -53,20 +55,28 @@ function describe(submission: NonNullable<Props['submission']>, timedOut: boolea
   };
 }
 
-/** Lỗi biên dịch/khi chạy của bài nộp đã chấm xong, để học viên biết sai ở đâu (như bài học, cuộc thi). */
+/**
+ * Thông báo của trình biên dịch khi bài nộp lỗi biên dịch, để học viên biết sai ở đâu (như bài học, cuộc thi).
+ * Lỗi khi chạy của từng test công khai đã nằm trong bảng kết quả từng test nên không lặp lại ở đây.
+ */
 export function submissionErrorDetail(submission: NonNullable<Props['submission']>): string {
-  const verdict = String(submission.verdict);
-  if (verdict === 'accepted' || isGradingVerdict(verdict) || isJudgeUnavailableVerdict(verdict)) return '';
-  for (const value of [submission.compile_output, submission.error]) {
-    if (typeof value === 'string' && value.trim()) return value.trimEnd();
-  }
-  return '';
+  if (submission.verdict !== 'compilation_error') return '';
+  const value = submission.compile_output;
+  return typeof value === 'string' && value.trim() ? value.trimEnd() : '';
+}
+
+/** "Nộp muộn, đã trừ 20% điểm" cho bài nộp sau hạn; rỗng khi nộp đúng hạn. */
+export function lateSubmissionNote(submission: NonNullable<Props['submission']>): string {
+  if (submission.is_late !== true) return '';
+  const penalty = typeof submission.late_penalty_percent === 'number' ? submission.late_penalty_percent : 0;
+  return penalty > 0 ? `Nộp muộn, đã trừ ${penalty}% điểm.` : 'Nộp muộn.';
 }
 
 export default function LiveSubmissionVerdictBanner({ submission, timedOut, manualGrading = false }: Props) {
   if (!submission || typeof submission.verdict !== 'string') return null;
   const { text, tone } = describe(submission, timedOut, manualGrading);
   const detail = manualGrading ? '' : submissionErrorDetail(submission);
+  const late = lateSubmissionNote(submission);
   return (
     <div
       role="status"
@@ -82,6 +92,11 @@ export default function LiveSubmissionVerdictBanner({ submission, timedOut, manu
       }}
     >
       {text}
+      {late && (
+        <span data-testid="live-submission-late" style={{ display: 'block', marginTop: '0.2rem', fontWeight: 500, color: '#ffb020' }}>
+          {late}
+        </span>
+      )}
       {detail && (
         <pre
           data-testid="live-submission-error-detail"

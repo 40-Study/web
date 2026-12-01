@@ -12,6 +12,7 @@ import type { SubmissionResponseDTO } from '@/services/submission.service';
 import { useLiveSubmissionVerdictPoll } from './use-live-submission-verdict-poll';
 import LiveSubmissionVerdictBanner from './live-submission-verdict-banner';
 import AssignmentRunOutput from './assignment-run-output';
+import AssignmentSubmissionTests from './assignment-submission-tests';
 import {
   hasUnsubmittedChanges,
   savedContentFromSubmission,
@@ -1032,6 +1033,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
           </div>
 
           <LiveSubmissionVerdictBanner submission={verdictStale ? null : mySubmission} timedOut={verdictPollTimedOut} manualGrading={manualGrading} />
+          {!verdictStale && mySubmission && <AssignmentSubmissionTests submission={mySubmission} />}
 
           {/* Results panel */}
           {results && (

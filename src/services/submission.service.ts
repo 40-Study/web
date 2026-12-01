@@ -2,6 +2,7 @@
  * Submission service — code submission, run, and results
  * Endpoints: /submissions
  */
+import type { ContestCodeTestResult } from "@/types/contest";
 
 import { api } from "@/lib/api-client";
 
@@ -39,9 +40,13 @@ export interface SubmissionResponseDTO {
   memory_used: number;
   test_cases_passed: number;
   total_test_cases: number;
-  /** Thông báo của trình biên dịch / stderr khi bài nộp lỗi (tuỳ chọn: backend cũ không trả). */
+  /** Nộp sau hạn; `score` đã trừ `late_penalty_percent`. */
+  is_late?: boolean;
+  late_penalty_percent?: number;
+  /** Thông báo của trình biên dịch (lỗi biên dịch) hoặc stderr của test công khai đầu tiên bị lỗi. */
   compile_output?: string;
-  error?: string;
+  /** Kết quả từng test; test ẩn chỉ có number, hidden, status, execution_time_ms. */
+  tests?: ContestCodeTestResult[];
   created_at: string;
 }
 
