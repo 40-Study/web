@@ -19,10 +19,11 @@ const VERDICT_TO_JUDGE_STATUS: Record<string, string> = {
 
 export const judgeStatusOf = (verdict: string) => VERDICT_TO_JUDGE_STATUS[verdict] ?? verdict;
 
-type Submission = Pick<SubmissionResponseDTO, 'id' | 'assignment_id' | 'language' | 'verdict' | 'score' | 'test_cases_passed' | 'total_test_cases' | 'execution_time' | 'memory_used' | 'created_at' | 'tests'>;
+type Submission = Pick<SubmissionResponseDTO, 'id' | 'assignment_id' | 'language' | 'verdict' | 'score' | 'test_cases_passed' | 'total_test_cases' | 'execution_time' | 'memory_used' | 'created_at' | 'tests' | 'compile_output'>;
 
 export default function AssignmentSubmissionTests({ submission }: { submission: Submission }) {
   if (!submission.tests?.length) return null;
+  const compileErrorShownAbove = submission.verdict === 'compilation_error' && !!submission.compile_output?.trim();
   return (
     // Màn làm bài luôn nền tối: lớp `dark` cho bảng test dùng token màu tối dù trang đang ở chế độ sáng.
     <div className="dark" data-testid="assignment-submission-tests" style={{ padding: '0.5rem 1rem', maxHeight: '260px', overflow: 'auto', flexShrink: 0, color: 'hsl(var(--foreground))' }}>
@@ -40,7 +41,12 @@ export default function AssignmentSubmissionTests({ submission }: { submission: 
           execution_time_ms: submission.execution_time,
           memory_used_kb: submission.memory_used,
           created_at: submission.created_at,
-          tests: submission.tests.map((t) => ({ ...t, status: judgeStatusOf(t.status) })),
+          tests: submission.tests.map((t) => ({
+            ...t,
+            status: judgeStatusOf(t.status),
+            // Lỗi biên dịch đã hiện một lần ở banner (`compile_output`); không lặp lại ở từng test.
+            error: compileErrorShownAbove ? undefined : t.error,
+          })),
         }}
       />
     </div>

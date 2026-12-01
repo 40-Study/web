@@ -7,7 +7,7 @@ import { meetErrorMessage } from '@/lib/meet/error-message';
 import { codeJudgeErrorMessage } from '@/lib/meet/code-judge-error-message';
 import type { Assignment, TestCase, SandboxResponse, SubmissionResult } from '@/lib/meet/types-assignment';
 import RichTextEditor, { RichTextViewer } from '@/components/meet/RichTextEditor';
-import { isJudgeUnavailableVerdict } from '@/lib/live-submission-verdict';
+import { isGradingVerdict, isJudgeUnavailableVerdict } from '@/lib/live-submission-verdict';
 import type { SubmissionResponseDTO } from '@/services/submission.service';
 import { useLiveSubmissionVerdictPoll } from './use-live-submission-verdict-poll';
 import LiveSubmissionVerdictBanner from './live-submission-verdict-banner';
@@ -96,6 +96,9 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
   const { timedOut: verdictPollTimedOut } = useLiveSubmissionVerdictPoll(manualGrading ? null : mySubmission, onVerdictFinal);
   // `system_error` = máy chấm không chấm được, bài KHÔNG được tính: không coi là "Đã nộp".
   const submissionCounted = !!mySubmission && !isJudgeUnavailableVerdict(mySubmission.verdict);
+  // Bài trước còn đang chấm thì backend trả 409 JUDGE_BUSY: khoá nút thay vì gửi một request chắc chắn bị từ chối.
+  // Hết thời gian theo dõi (bài kẹt `pending`) thì mở lại để học viên không bị khoá vĩnh viễn; backend vẫn là chốt chặn.
+  const previousStillGrading = !manualGrading && !!mySubmission && isGradingVerdict(mySubmission.verdict) && !verdictPollTimedOut;
 
   // Check time status (waiting for start_time, active)
   // Note: We don't auto-expire assignments - schedule time is just for opening
@@ -214,12 +217,18 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
     }
   }, [assignment, assignmentType, code]);
 
-  // Initialize mcAnswers when mcConfig changes
+  // Khởi tạo đáp án theo số câu hỏi. `mcConfig` được tính lại mỗi khi `assignment`/`code` đổi (vd. bài nộp cũ tải về
+  // sau khi học viên đã chọn đáp án), nên GIỮ lựa chọn đã có thay vì xoá về -1: xoá đi thì bấm "Nộp bài" bị báo
+  // "chưa trả lời hết" dù học viên đã chọn.
+  const mcQuestionCount = mcConfig?.questions?.length ?? 0;
   useEffect(() => {
-    if (mcConfig?.questions) {
-      setMcAnswers(new Array(mcConfig.questions.length).fill(-1));
-    }
-  }, [mcConfig]);
+    if (!mcQuestionCount) return;
+    setMcAnswers((prev) => {
+      // Ô trống (câu chưa chọn khi bấm trước lúc khởi tạo) phải là -1 để bước kiểm "trả lời hết" bắt được.
+      const next = Array.from({ length: mcQuestionCount }, (_, i) => prev[i] ?? -1);
+      return next.every((a, i) => a === prev[i]) && prev.length === mcQuestionCount ? prev : next;
+    });
+  }, [mcQuestionCount]);
 
   // Count words in essay (strip HTML tags first)
   const wordCount = useMemo(() => {
@@ -835,9 +844,11 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                         <button
                           key={aIdx}
                           onClick={() => {
-                            const newAnswers = [...mcAnswers];
-                            newAnswers[qIdx] = aIdx;
-                            setMcAnswers(newAnswers);
+                            setMcAnswers((prev) => {
+                              const next = [...prev];
+                              next[qIdx] = aIdx;
+                              return next;
+                            });
                           }}
                           style={{
                             display: 'flex',
@@ -976,20 +987,27 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
 
             <button
               onClick={handleSubmit}
-              disabled={submitting || running}
+              disabled={submitting || running || previousStillGrading}
+              title={previousStillGrading ? 'Bài nộp trước đang được chấm. Chờ có kết quả rồi hãy nộp tiếp.' : undefined}
               style={{
-                background: submitting ? 'rgba(255,99,82,0.4)' : '#ff6352',
+                background: submitting || previousStillGrading ? 'rgba(255,99,82,0.4)' : '#ff6352',
                 border: 'none',
                 borderRadius: '8px',
                 padding: '0.4rem 1.25rem',
                 color: '#fff',
                 fontSize: '0.8rem',
                 fontWeight: 700,
-                cursor: submitting || running ? 'not-allowed' : 'pointer',
+                cursor: submitting || running || previousStillGrading ? 'not-allowed' : 'pointer',
               }}
             >
               {submitting ? 'Đang nộp...' : 'Nộp bài'}
             </button>
+            {previousStillGrading && (
+              // Dòng hiện rõ (không chỉ tooltip) để người dùng màn cảm ứng biết vì sao nút bị khoá.
+              <span data-testid="submit-locked-hint" style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.6)' }}>
+                Bài nộp trước đang được chấm
+              </span>
+            )}
 
             {/* Score badge */}
             {results && !results.error && totalCount > 0 && (

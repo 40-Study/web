@@ -149,6 +149,35 @@ describe("SubmissionGradingPanel", () => {
     await waitFor(() => expect(updateGrade).toHaveBeenCalledWith({ gradeId: "g1", data: { score: 8.333, feedback: "Tốt" } }));
   });
 
+  it("bài nộp muộn: hộp 'Xem bài' ghi phần trăm bị trừ và điểm tự động sau khi trừ", () => {
+    mockSubmissions = [sub({ verdict: "accepted", score: 80, test_cases_passed: 3, is_late: true, late_penalty_percent: 20 })];
+    render(<SubmissionGradingPanel assignmentId="a1" />);
+
+    const row = screen.getByText("student1").closest("tr")!;
+    expect(within(row).getByText("Nộp muộn")).toBeTruthy();
+    fireEvent.click(within(row).getAllByRole("button", { name: /Xem bài|Chấm điểm/ })[0]);
+    expect(screen.getByTestId("submission-late-penalty").textContent).toBe(
+      "Nộp muộn, bị trừ 20% điểm tự động. Điểm tự động sau khi trừ: 80/100."
+    );
+  });
+
+  it.each([
+    ["không bị trừ điểm", { verdict: "accepted", late_penalty_percent: 0 }, "Nộp muộn."],
+    ["máy chấm lỗi (system_error)", { verdict: "system_error", late_penalty_percent: 20 }, "Nộp muộn, bị trừ 20% điểm tự động."],
+    ["chưa chấm / chấm thủ công (pending)", { verdict: "pending", late_penalty_percent: 20 }, "Nộp muộn, bị trừ 20% điểm tự động."],
+  ] as const)("bài nộp muộn %s: không in điểm tự động sau khi trừ", (_case, over, text) => {
+    mockSubmissions = [sub({ ...over, score: 80, is_late: true })];
+    render(<SubmissionGradingPanel assignmentId="a1" />);
+    fireEvent.click(screen.getAllByRole("button", { name: /Xem bài|Chấm điểm/ })[0]);
+    expect(screen.getByTestId("submission-late-penalty").textContent).toBe(text);
+  });
+
+  it("bài nộp đúng hạn: không có khối nộp muộn", () => {
+    render(<SubmissionGradingPanel assignmentId="a1" />);
+    fireEvent.click(screen.getAllByRole("button", { name: /Xem bài|Chấm điểm/ })[0]);
+    expect(screen.queryByTestId("submission-late-penalty")).toBeNull();
+  });
+
   it("'Xem bài' mở hộp thoại có bài làm của học viên", () => {
     render(<SubmissionGradingPanel assignmentId="a1" />);
 

@@ -125,6 +125,20 @@ describe("buildGradingRows", () => {
   });
 });
 
+describe("buildGradingRows: cờ nộp muộn", () => {
+  // Nộp 10:00 ngày 01/10 (giờ VN), hạn 09:00 cùng ngày: web tự so sẽ coi là muộn.
+  const base = { grades: [], assignmentId: "a1", endTime: "2026-10-01T09:00:00+07:00" };
+  it("backend nói is_late=false (vd. trong thời gian ân hạn) thì không hiện muộn dù web tự so là muộn", () => {
+    expect(buildGradingRows({ ...base, submissions: [sub({ is_late: false })] })[0].late).toBe(false);
+  });
+  it("backend nói is_late=true thì muộn", () => {
+    expect(buildGradingRows({ ...base, submissions: [sub({ is_late: true })] })[0].late).toBe(true);
+  });
+  it("bản ghi cũ không có cờ: tự so với hạn", () => {
+    expect(buildGradingRows({ ...base, submissions: [sub({})] })[0].late).toBe(true);
+  });
+});
+
 describe("isLateSubmission", () => {
   it("so mốc thời gian chứ không so chuỗi: cùng thời điểm khác offset thì không muộn", () => {
     // 20:59+07:00 = 13:59Z; hạn 14:00Z. So chuỗi sẽ cho "2026-09-21T20:59" > "2026-09-21T14:00" = muộn (sai).

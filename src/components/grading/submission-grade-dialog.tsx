@@ -24,12 +24,30 @@ import {
   submissionText,
   type GradingRow,
 } from "@/lib/submission-grading";
-import { submissionVerdictLabel } from "@/lib/live-submission-verdict";
+import {
+  isGradingVerdict,
+  isJudgeUnavailableVerdict,
+  submissionVerdictLabel,
+} from "@/lib/live-submission-verdict";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 
 /** Ngày giờ hiển thị chung của app (QA7): "dd/MM/yyyy HH:mm" giờ Việt Nam, rỗng/hỏng thì "—". */
 export function formatDateTime(iso: string | undefined): string {
   return formatVnDateTime(iso);
+}
+
+/**
+ * Bài nộp muộn: học viên thấy điểm tự động đã trừ phạt ("80đ", "đã trừ 20%"), nên giảng viên cũng phải thấy đúng
+ * con số đó. `score` của backend là điểm tự động (thang 100) SAU khi trừ `late_penalty_percent`.
+ */
+export function latePenaltyText(submission: { score: number; is_late?: boolean; late_penalty_percent?: number; verdict: string }): string {
+  const penalty = submission.late_penalty_percent ?? 0;
+  if (penalty <= 0) return "Nộp muộn.";
+  const head = `Nộp muộn, bị trừ ${penalty}% điểm tự động.`;
+  // Chỉ có điểm tự động khi máy chấm đã chấm xong: chưa chấm / chấm thủ công (`pending`, `running`) hay máy chấm
+  // lỗi (`system_error`, bài không được tính) thì `score` không phải điểm sau phạt.
+  const autoJudged = !isGradingVerdict(submission.verdict) && !isJudgeUnavailableVerdict(submission.verdict);
+  return autoJudged ? `${head} Điểm tự động sau khi trừ: ${submission.score}/100.` : head;
 }
 
 interface Props {
@@ -43,6 +61,7 @@ interface Props {
 
 export function SubmissionGradeDialog({ row, canGrade, isSaving, onClose, onSave }: Props) {
   const { submission, grade } = row;
+  const { late } = row;
   const [scoreText, setScoreText] = useState(grade ? formatScoreInput(grade.score) : "");
   const [feedback, setFeedback] = useState(grade?.feedback ?? "");
   const [scoreError, setScoreError] = useState<string | undefined>();
@@ -73,7 +92,7 @@ export function SubmissionGradeDialog({ row, canGrade, isSaving, onClose, onSave
           <DialogDescription>
             Nộp lúc {formatDateTime(submission.created_at)}
             {row.attempts > 1 ? ` (lần nộp mới nhất trong ${row.attempts} lần)` : ""}
-            {row.late ? " · Nộp muộn" : ""}
+            {late ? " · Nộp muộn" : ""}
           </DialogDescription>
         </DialogHeader>
 
@@ -97,6 +116,15 @@ export function SubmissionGradeDialog({ row, canGrade, isSaving, onClose, onSave
               : ""}
             . Đây chỉ là gợi ý, điểm chính thức là điểm bạn nhập bên dưới.
           </p>
+
+          {late && (
+            <p
+              data-testid="submission-late-penalty"
+              className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+            >
+              {latePenaltyText(submission)}
+            </p>
+          )}
 
           {canGrade ? (
             <div className="space-y-3 rounded-lg border p-3">

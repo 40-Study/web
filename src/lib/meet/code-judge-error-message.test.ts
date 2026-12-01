@@ -59,4 +59,10 @@ describe("codeJudgeErrorMessage", () => {
       /đang được chấm/
     );
   });
+  it("ASSIGNMENT_NO_TEST_CASES lúc nộp: câu cho học viên khi máy chủ không gửi câu tiếng Việt", () => {
+    const err = new MeetApiError(409, "HTTP 409", "assignment has no test cases", "ASSIGNMENT_NO_TEST_CASES");
+    expect(codeJudgeErrorMessage(err, FALLBACK)).toBe("Bài tập này chưa có test để chấm. Hãy báo giáo viên.");
+    const vn = new MeetApiError(409, "HTTP 409", "Bài tập chưa có test case nên chưa nộp được.", "ASSIGNMENT_NO_TEST_CASES");
+    expect(codeJudgeErrorMessage(vn, FALLBACK)).toBe("Bài tập chưa có test case nên chưa nộp được.");
+  });
 });

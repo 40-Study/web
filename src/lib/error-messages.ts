@@ -69,7 +69,8 @@ const CODE_MESSAGES: Record<string, string> = {
   ASSIGNMENT_DEADLINE_PASSED: "Bài tập đã quá hạn nộp.",
   ASSIGNMENT_LATE_WINDOW_CLOSED: "Đã hết thời gian nộp muộn cho bài tập này.",
   JUDGE_BUSY: "Bài nộp trước đang được chấm. Chờ có kết quả rồi hãy gửi tiếp.",
-  ASSIGNMENT_NO_TEST_CASES: "Bài tập lập trình cần ít nhất một test case trước khi công bố.",
+  // Học viên gặp mã này khi nộp bài chưa có test; giảng viên lúc công bố nhận câu riêng của backend (ưu tiên).
+  ASSIGNMENT_NO_TEST_CASES: "Bài tập này chưa có test để chấm. Hãy báo giáo viên.",
   ERR_UNAUTHORIZED: SESSION_EXPIRED_MESSAGE,
   ERR_FORBIDDEN: FORBIDDEN_MESSAGE,
   ERR_NOT_FOUND: NOT_FOUND_MESSAGE,

@@ -127,6 +127,54 @@ describe("AssignmentWorkOverlay — verdict bài nộp code (chấm nền)", () 
     expect(screen.queryByTestId("assignment-submission-tests")).toBeNull();
   });
 
+  it("bài trước còn đang chấm: khoá nút Nộp bài, có kết quả thì mở lại", async () => {
+    mockBackend({ byId: [sub("pending"), sub("accepted", { test_cases_passed: 3, total_test_cases: 3 })] });
+    await renderAndSubmit();
+    const submit = () => screen.getByRole("button", { name: "Nộp bài" }) as HTMLButtonElement;
+
+    expect(verdictText()).toBe("Đang chấm bài...");
+    expect(submit().disabled).toBe(true);
+    expect(screen.getByTestId("submit-locked-hint").textContent).toBe("Bài nộp trước đang được chấm");
+    fireEvent.click(submit());
+    expect(post).toHaveBeenCalledTimes(1);
+
+    await flush(3_000);
+    expect(verdictText()).toBe("Kết quả: Đạt toàn bộ test · 3/3 test đạt");
+    expect(submit().disabled).toBe(false);
+    expect(screen.queryByTestId("submit-locked-hint")).toBeNull();
+  });
+
+  it("chấm quá lâu (hết thời gian theo dõi): mở lại nút Nộp bài để không bị khoá mãi", async () => {
+    mockBackend({ byId: [sub("pending")] });
+    await renderAndSubmit();
+    expect((screen.getByRole("button", { name: "Nộp bài" }) as HTMLButtonElement).disabled).toBe(true);
+    await flush(120_000);
+    expect(verdictText()).toBe("Đang chấm, kiểm tra lại sau.");
+    expect((screen.getByRole("button", { name: "Nộp bài" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("lỗi biên dịch chỉ hiện một lần (ở banner), không lặp lại trong từng test", async () => {
+    const compiler = "main.cpp:2:52: error: expected ';' before '}' token";
+    mockBackend({
+      byId: [
+        sub("compilation_error", {
+          total_test_cases: 2,
+          compile_output: compiler,
+          tests: [
+            { number: 1, hidden: false, status: "compilation_error", input: "1 2", error: compiler },
+            { number: 2, hidden: true, status: "compilation_error" },
+          ],
+        }),
+      ],
+    });
+    await renderAndSubmit();
+    await flush(1_500);
+
+    expect(screen.getAllByText(compiler)).toHaveLength(1);
+    expect(screen.getByTestId("live-submission-error-detail").textContent).toBe(compiler);
+    expect(within(screen.getByTestId("assignment-submission-tests")).getByText("Test 1 · Lỗi biên dịch")).toBeTruthy();
+  });
+
   it("lỗi biên dịch: hiện thông báo của trình biên dịch khi bài nộp có `compile_output`", async () => {
     const compiler = "main.cpp:2:52: error: expected ';' before '}' token";
     mockBackend({ byId: [sub("compilation_error", { total_test_cases: 4, compile_output: compiler })] });
@@ -193,32 +241,18 @@ describe("AssignmentWorkOverlay — verdict bài nộp code (chấm nền)", () 
     expect(pollCalls()).toBe(1);
   });
 
-  it("nộp lại khi GET bài cũ đang bay: kết quả cũ về muộn bị bỏ qua, chuyển sang hỏi bài mới", async () => {
-    let resolveStale: (value: unknown) => void = () => {};
-    get.mockImplementation(async (path: string) => {
-      if (path.includes("/sandbox")) return SANDBOX;
-      if (path.startsWith("/submissions/my/")) return { data: [] };
-      if (path === "/submissions/s1") return new Promise((resolve) => { resolveStale = resolve; });
-      if (path === "/submissions/s2") return { data: sub("pending", { id: "s2" }) };
-      throw new Error(`unexpected GET ${path}`);
-    });
-    await renderAndSubmit();
-    await flush(1_500);
-    expect(pollCalls()).toBe(1); // GET s1 đang bay
-
-    post.mockResolvedValue({ message: "Submission created, processing...", data: sub("pending", { id: "s2" }) });
-    fireEvent.click(screen.getByRole("button", { name: "Nộp bài" }));
+  it("mở lại màn: bài nộp mới nhất bị nộp muộn hiện ghi chú đã trừ điểm; không có `is_late` thì không hiện", async () => {
+    mockBackend({ mine: [sub("accepted", { test_cases_passed: 4, total_test_cases: 4, score: 80, is_late: true, late_penalty_percent: 20 })] });
+    const view = render(<AssignmentWorkOverlay assignmentId="a1" title="T" userId="u1" onClose={() => {}} />);
     await flush();
+    expect(screen.getByTestId("live-submission-late").textContent).toBe("Nộp muộn, đã trừ 20% điểm.");
+    expect(pollCalls()).toBe(0);
+    view.unmount();
 
-    await act(async () => {
-      resolveStale({ data: sub("accepted", { test_cases_passed: 3, total_test_cases: 3 }) });
-    });
+    mockBackend({ mine: [sub("accepted", { test_cases_passed: 4, total_test_cases: 4 })] });
+    render(<AssignmentWorkOverlay assignmentId="a1" title="T" userId="u1" onClose={() => {}} />);
     await flush();
-    expect(verdictText()).toBe("Đang chấm bài...");
-
-    await flush(1_500);
-    expect(get.mock.calls.filter(([p]) => p === "/submissions/s2").length).toBe(1);
-    expect(verdictText()).toBe("Đang chấm bài...");
+    expect(screen.queryByTestId("live-submission-late")).toBeNull();
   });
 
   it("system_error: bấm Thoát hiện hộp xác nhận, không báo đã nộp (onClose(true))", async () => {
