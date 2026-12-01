@@ -39,6 +39,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { formatVnDateTime } from "@/lib/vn-datetime";
+import { formatScoreOutOf } from "@/lib/format-score-vi";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -375,7 +376,7 @@ export function AssignmentManagement({
                     <td className="p-3">
                       {submission.score !== undefined ? (
                         <span className="font-medium">
-                          {submission.score}/{submission.maxScore || assignment.maxScore}
+                          {formatScoreOutOf(submission.score, submission.maxScore || assignment.maxScore)}
                         </span>
                       ) : (
                         <span className="text-muted-foreground">-</span>

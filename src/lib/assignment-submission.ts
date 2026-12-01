@@ -4,8 +4,7 @@
  */
 
 import type { MySubmissionSummary } from "@/services/assignment.service";
-
-const scoreFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+import { formatScoreOutOf } from "@/lib/format-score-vi";
 
 export function hasSubmitted(a: { my_submission?: MySubmissionSummary | null }): boolean {
   return !!a.my_submission;
@@ -15,8 +14,5 @@ export function hasSubmitted(a: { my_submission?: MySubmissionSummary | null }):
 export function submissionLabel(sub: MySubmissionSummary | null | undefined): string | null {
   if (!sub) return null;
   if (typeof sub.score !== "number") return "Đã nộp";
-  const score = scoreFormat.format(sub.score);
-  return typeof sub.max_score === "number" && sub.max_score > 0
-    ? `Đã chấm ${score}/${scoreFormat.format(sub.max_score)}`
-    : `Đã chấm ${score}`;
+  return `Đã chấm ${formatScoreOutOf(sub.score, sub.max_score)}`;
 }

@@ -13,6 +13,7 @@ import { getErrorMessage } from "@/lib/error-messages";
 import { formatVnDate } from "@/lib/vn-datetime";
 import { useMyGrades } from "@/hooks/queries/use-grades";
 import { groupGradesByClass, scoreTone, type ScoreTone } from "@/lib/my-grades";
+import { formatScoreOutOf } from "@/lib/format-score-vi";
 
 const TONE_CLASSES: Record<ScoreTone, string> = {
   good: "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300",
@@ -100,7 +101,7 @@ export default function MyGradesPage() {
                         TONE_CLASSES[scoreTone(g.score, g.max_score)],
                       )}
                     >
-                      {g.score}/{g.max_score}
+                      {formatScoreOutOf(g.score, g.max_score)}
                     </span>
                   </li>
                 ))}
