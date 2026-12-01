@@ -31,11 +31,11 @@ export const DEFAULT_EXERCISE_LIMITS: ExerciseLimitsDraft = {
 /**
  * Khoảng cho phép — phản chiếu đúng validate của backend (`internal/dto/exerciseDTO.go`, Create/UpdateExerciseDTO;
  * ngoài khoảng = 400 "Validation failed"): thời gian 1..20 giây CPU mỗi test (Judge0 `MAX_CPU_TIME_LIMIT`),
- * bộ nhớ 16..1500 MB (Judge0 `MAX_MEMORY_LIMIT` = 1536000 KB), điểm đạt 1..100.
+ * bộ nhớ 64..1500 MB (trần là Judge0 `MAX_MEMORY_LIMIT` = 1536000 KB), điểm đạt 1..100.
  */
 export const EXERCISE_LIMIT_BOUNDS: Record<ExerciseLimitsField, { min: number; max: number; label: string }> = {
   timeLimit: { min: 1, max: 20, label: "Giới hạn thời gian (giây/test)" },
-  memoryLimit: { min: 16, max: 1500, label: "Giới hạn bộ nhớ (MB)" },
+  memoryLimit: { min: 64, max: 1500, label: "Giới hạn bộ nhớ (MB)" },
   passPercentage: { min: 1, max: 100, label: "Điểm đạt (%)" },
 };
 

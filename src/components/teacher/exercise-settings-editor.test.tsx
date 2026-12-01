@@ -102,7 +102,7 @@ describe("ExerciseSettingsEditor", () => {
     expect(lastState(onChange)).toMatchObject({ blocked: false, plan: { exerciseUpdate: { memory_limit: 1500 } } });
     fireEvent.change(screen.getByLabelText("Giới hạn bộ nhớ (MB)"), { target: { value: "1501" } });
     expect(lastState(onChange)).toEqual({ plan: null, blocked: true });
-    expect(screen.getByText("Nhập số nguyên từ 16 đến 1500.")).toBeTruthy();
+    expect(screen.getByText("Nhập số nguyên từ 64 đến 1500.")).toBeTruthy();
   });
 
   it("giá trị CŨ lệch khoảng (bộ nhớ 2048) không chặn sửa ô khác và không bị gửi lại", async () => {
@@ -119,7 +119,7 @@ describe("ExerciseSettingsEditor", () => {
       blocked: false,
       plan: { exerciseUpdate: { time_limit: 3 }, updates: [], creates: [], deletes: [] },
     });
-    expect(screen.queryByText("Nhập số nguyên từ 16 đến 1500.")).toBeNull();
+    expect(screen.queryByText("Nhập số nguyên từ 64 đến 1500.")).toBeNull();
   });
 
   it("giới hạn ngoài khoảng -> chặn lưu, báo lỗi ngay dưới ô", async () => {
