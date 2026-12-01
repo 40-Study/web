@@ -6,7 +6,7 @@
  */
 
 import { useState } from "react";
-import { formatScoreVi } from "@/lib/format-score-vi";
+import { formatScoreInput } from "@/lib/format-score-vi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -43,7 +43,7 @@ interface Props {
 
 export function SubmissionGradeDialog({ row, canGrade, isSaving, onClose, onSave }: Props) {
   const { submission, grade } = row;
-  const [scoreText, setScoreText] = useState(grade ? formatScoreVi(grade.score) : "");
+  const [scoreText, setScoreText] = useState(grade ? formatScoreInput(grade.score) : "");
   const [feedback, setFeedback] = useState(grade?.feedback ?? "");
   const [scoreError, setScoreError] = useState<string | undefined>();
   // Điểm đã chấm giữ thang của chính nó (vd 85/100): chặn theo max_score của bản ghi, không ép thang 10, nếu không

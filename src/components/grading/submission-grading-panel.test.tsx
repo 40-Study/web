@@ -139,6 +139,16 @@ describe("SubmissionGradingPanel", () => {
     expect((screen.getByLabelText(/Điểm \(thang 10\)/) as HTMLInputElement).value).toBe("8,5");
   });
 
+  it("sửa điểm lẻ nhiều chữ số: ô nhập giữ đủ chữ số để lưu lại không bị làm tròn", async () => {
+    mockGrades = [grade({ score: 8.333 })];
+    render(<SubmissionGradingPanel assignmentId="a1" />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Xem bài/ }));
+    expect((screen.getByLabelText(/Điểm \(thang 10\)/) as HTMLInputElement).value).toBe("8,333");
+    fireEvent.click(screen.getByRole("button", { name: "Lưu điểm" }));
+    await waitFor(() => expect(updateGrade).toHaveBeenCalledWith({ gradeId: "g1", data: { score: 8.333, feedback: "Tốt" } }));
+  });
+
   it("'Xem bài' mở hộp thoại có bài làm của học viên", () => {
     render(<SubmissionGradingPanel assignmentId="a1" />);
 
