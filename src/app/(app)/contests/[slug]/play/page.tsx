@@ -98,8 +98,8 @@ function PlayStarter({ detail, needsReady }: { detail: ContestDetail; needsReady
 function PlayReady({ detail, onStart }: { detail: ContestDetail; onStart: () => void }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-12 text-center">
-      <h1 className="text-lg font-semibold text-gray-900">Sẵn sàng làm bài?</h1>
-      <p className="text-sm text-gray-600">
+      <h1 className="text-lg font-semibold text-foreground">Sẵn sàng làm bài?</h1>
+      <p className="text-sm text-muted-foreground">
         {detail.title} · {detail.question_count} câu · {detail.duration_minutes} phút. Đồng hồ bắt đầu chạy khi bạn bấm
         &quot;Bắt đầu làm bài&quot;; hết giờ hệ thống tự nộp. Mỗi thí sinh chỉ nộp một lần.
       </p>
@@ -117,8 +117,8 @@ function PlayReady({ detail, onStart }: { detail: ContestDetail; onStart: () => 
 function PlayNotice({ title, message, href, label }: { title: string; message: string; href: string; label: string }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-12 text-center" role="status">
-      <p className="text-lg font-semibold text-gray-900">{title}</p>
-      <p className="text-sm text-gray-600">{message}</p>
+      <p className="text-lg font-semibold text-foreground">{title}</p>
+      <p className="text-sm text-muted-foreground">{message}</p>
       <Link href={href} className={buttonVariants({ variant: "outline" })}>
         <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />
         {label}

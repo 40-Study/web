@@ -48,7 +48,7 @@ export function ChildClassesTab({
     return (
       <>
         {isError && <StaleDataNotice resourceLabel="danh sách lớp học" onRetry={() => refetch()} />}
-        <p className="py-8 text-center text-gray-500 dark:text-gray-400">Con chưa tham gia lớp học nào.</p>
+        <p className="py-8 text-center text-muted-foreground dark:text-gray-400">Con chưa tham gia lớp học nào.</p>
       </>
     );
   }
@@ -65,8 +65,8 @@ export function ChildClassesTab({
             className="flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900"
           >
             <div className="min-w-0">
-              <p className="font-medium text-gray-900 dark:text-gray-100">{c.name}</p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="font-medium text-foreground dark:text-gray-100">{c.name}</p>
+              <p className="text-sm text-muted-foreground dark:text-gray-400">
                 {[c.teacher_name ? `GV ${c.teacher_name}` : null, c.schedule_summary || null, CLASS_STATUS_LABEL[c.status] ?? c.status]
                   .filter(Boolean)
                   .join(" · ")}

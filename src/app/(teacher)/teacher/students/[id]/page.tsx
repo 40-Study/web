@@ -155,7 +155,7 @@ export default function TeacherStudentProfilePage() {
                     <p className="font-medium">{mate.name}</p>
                     <p className="text-sm text-muted-foreground">{mate.studentId ?? "—"}</p>
                   </div>
-                  <Link href={`/teacher/students/${mate.id}`} className="text-sm text-primary-600 hover:underline">
+                  <Link href={`/teacher/students/${mate.id}`} className="text-sm text-primary-600 hover:underline dark:text-primary-400">
                     Xem hồ sơ
                   </Link>
                 </div>

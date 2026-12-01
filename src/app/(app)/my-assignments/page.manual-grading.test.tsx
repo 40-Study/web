@@ -26,7 +26,7 @@ describe("/my-assignments — chấm thủ công (S7-05)", () => {
   it("chỉ bài tự chấm (và backend cũ không có auto_grade) mới ghi 'Giới hạn 2s/test'", () => {
     render(<MyAssignmentsPage />);
     expect(screen.getAllByText("Giới hạn 2s/test")).toHaveLength(2);
-    const dart = screen.getByText("Bài Dart").closest("div.bg-white") as HTMLElement;
+    const dart = screen.getByText("Bài Dart").closest("div.bg-card, div.bg-white") as HTMLElement;
     expect(dart.textContent).not.toContain("Giới hạn");
   });
 });

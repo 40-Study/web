@@ -16,7 +16,18 @@ const AA = 4.5;
 type Palette = Record<string, Record<string, string> | string>;
 const custom = (config.theme?.extend?.colors ?? {}) as Palette;
 
+const SEMANTIC_LIGHT: Record<string, string> = {
+  "muted/50": "#f8fafc",
+  muted: "#f1f5f9",
+  card: "#ffffff",
+  background: "#ffffff",
+  foreground: "#0f172a",
+  "foreground/85": "#273142",
+  "muted-foreground": "#52617a",
+};
+
 function hex(token: string): string {
+  if (SEMANTIC_LIGHT[token]) return SEMANTIC_LIGHT[token];
   const [hue, shade] = token.split("-");
   const entry = (colors as unknown as Palette)[hue] ?? custom[hue];
   const value = typeof entry === "string" ? entry : entry?.[shade];
@@ -35,9 +46,15 @@ function ratio(foreground: string, background: string): number {
   return (a + 0.05) / (b + 0.05);
 }
 
-/** Token của lớp `text-<hue>-<shade>` / `bg-<hue>-<shade>` đầu tiên trong chuỗi class (bỏ qua `text-xs`, `text-white`...). */
+/** Token của lớp `text-<hue>-<shade>` / `bg-<hue>-<shade>` hoặc semantic token (`muted/50`, `foreground/85`...) đầu tiên trong chuỗi class. */
 function token(className: string, prefix: "text" | "bg"): string | null {
-  return className.match(new RegExp(`(?:^|\\s)${prefix}-([a-z]+-\\d{2,3})(?:\\s|$)`))?.[1] ?? null;
+  return (
+    className.match(
+      new RegExp(
+        `(?:^|\\s)${prefix}-([a-z]+-\\d{2,3}|muted(?:/50)?|foreground(?:/85)?|muted-foreground|card|background)(?:\\s|$)`
+      )
+    )?.[1] ?? null
+  );
 }
 
 describe("trạng thái điểm danh (Q8-PG-06)", () => {

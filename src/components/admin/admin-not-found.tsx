@@ -23,9 +23,9 @@ interface AdminNotFoundProps {
 /** Trạng thái "không tìm thấy" kèm đường về danh sách (dùng thay khối lỗi chung + "Thử lại"). */
 export function AdminNotFound({ title, description, backLabel, onBack }: AdminNotFoundProps) {
   return (
-    <div role="status" className="rounded-xl border bg-white p-8 text-center shadow-sm dark:border-gray-800 dark:bg-gray-950">
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{title}</h2>
-      <p className="mt-1 text-sm text-gray-500">{description}</p>
+    <div role="status" className="rounded-xl border bg-card p-8 text-center shadow-sm dark:border-gray-800 dark:bg-gray-950">
+      <h2 className="text-lg font-semibold text-foreground dark:text-gray-100">{title}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       <Button className="mt-4" variant="outline" onClick={onBack}>
         {backLabel}
       </Button>

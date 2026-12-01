@@ -39,7 +39,7 @@ describe("admin pages — QA8-A10 tương phản và thứ tự heading", () => 
 
   it("huy hiệu 'Đang tắt' và mã vai trò đủ đậm", () => {
     const vouchers = files.find((f) => f.path.endsWith("admin/vouchers/page.tsx"))?.text ?? "";
-    expect(vouchers).toContain('disabled: "bg-gray-100 text-gray-700"');
+    expect(vouchers).toMatch(/disabled:\s*"(bg-gray-100 text-gray-700|bg-muted text-foreground\/85)"/);
     const roles = files.find((f) => f.path.endsWith("admin/roles/page.tsx"))?.text ?? "";
     expect(roles).not.toMatch(/bg-muted[^"]*text-muted-foreground/);
   });

@@ -19,12 +19,12 @@ const ITEMS: { key: "attendance" | "attitude" | "focus" | "progress_vs_goal"; la
 
 function ReportItem({ label, item }: { label: string; item: ChildAiReportItem }) {
   return (
-    <div className="rounded-md bg-gray-50 p-3 dark:bg-gray-900">
-      <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+    <div className="rounded-md bg-muted/50 p-3 dark:bg-gray-900">
+      <p className="text-xs font-medium text-muted-foreground dark:text-gray-400">
         {label}
-        {item.value !== null && <span className="ml-1 text-gray-700 dark:text-gray-200">· {item.value}</span>}
+        {item.value !== null && <span className="ml-1 text-foreground/85 dark:text-gray-200">· {item.value}</span>}
       </p>
-      <p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{item.text}</p>
+      <p className="mt-1 text-sm text-foreground dark:text-gray-200">{item.text}</p>
     </div>
   );
 }
@@ -46,7 +46,7 @@ export function ChildAiReportCard({ childId, period }: { childId: string; period
     );
   } else if (isError && !data && isFeatureUnavailableError(error)) {
     body = (
-      <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+      <p className="py-4 text-center text-sm text-muted-foreground dark:text-gray-400">
         Chưa có báo cáo nhận xét cho kỳ này. Báo cáo được tạo khi con có đủ dữ liệu học tập.
       </p>
     );
@@ -63,13 +63,13 @@ export function ChildAiReportCard({ childId, period }: { childId: string; period
             {risk.label}
           </span>
         )}
-        <p className="text-sm text-gray-800 dark:text-gray-200">{data.summary}</p>
+        <p className="text-sm text-foreground dark:text-gray-200">{data.summary}</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {ITEMS.map(({ key, label }) => (
             <ReportItem key={key} label={label} item={data[key]} />
           ))}
         </div>
-        <p className="text-xs text-gray-500 dark:text-gray-400" data-testid="ai-report-source">
+        <p className="text-xs text-muted-foreground dark:text-gray-400" data-testid="ai-report-source">
           {reportSourceText(data.source)} Cập nhật {formatVnDateTime(data.generated_at)}.
         </p>
       </div>
@@ -79,11 +79,11 @@ export function ChildAiReportCard({ childId, period }: { childId: string; period
   return (
     <section
       aria-labelledby="child-ai-report-heading"
-      className="rounded-lg border border-gray-100 p-3 dark:border-gray-800"
+      className="rounded-lg border border-border/70 p-3 dark:border-gray-800"
     >
       <h2
         id="child-ai-report-heading"
-        className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+        className="flex items-center gap-2 text-base font-semibold text-foreground dark:text-gray-100"
       >
         <FileText className="h-4 w-4" aria-hidden />
         Báo cáo nhận xét

@@ -73,7 +73,7 @@ export function CoinRewardFormDialog({
                 id="reward-voucher"
                 value={values.voucher_id}
                 onChange={(e) => set("voucher_id", e.target.value)}
-                className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
+                className="h-10 w-full rounded-md border border-border bg-card px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
               >
                 <option value="">{vouchers.isLoading ? "Đang tải voucher…" : "Chọn voucher"}</option>
                 {vouchers.data?.vouchers.map((v) => (

@@ -38,7 +38,7 @@ export function ChildClassDetail({
     <button
       type="button"
       onClick={onBack}
-      className="mb-3 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-primary-600 dark:text-gray-400"
+      className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary-600 dark:text-gray-400"
     >
       <ArrowLeft className="h-4 w-4" aria-hidden />
       Danh sách lớp
@@ -62,7 +62,7 @@ export function ChildClassDetail({
         {isError ? (
           <ChildSectionError label="thông tin lớp" onRetry={() => refetch()} />
         ) : (
-          <p className="py-8 text-center text-sm text-gray-500">Không tìm thấy lớp học.</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">Không tìm thấy lớp học.</p>
         )}
       </div>
     );
@@ -74,41 +74,41 @@ export function ChildClassDetail({
       <div>
         {back}
         {isError && <StaleDataNotice resourceLabel="thông tin lớp" onRetry={() => refetch()} />}
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{data.name}</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <h2 className="text-lg font-semibold text-foreground dark:text-gray-100">{data.name}</h2>
+        <p className="text-sm text-muted-foreground dark:text-gray-400">
           {CLASS_STATUS_LABEL[data.status] ?? data.status}
           {data.teacher ? ` · Giảng viên: ${data.teacher.name}` : " · Chưa có giảng viên"}
         </p>
       </div>
 
       <section aria-labelledby="class-attendance-heading">
-        <h3 id="class-attendance-heading" className="mb-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
+        <h3 id="class-attendance-heading" className="mb-2 text-sm font-semibold text-foreground dark:text-gray-200">
           Điểm danh
         </h3>
         {canViewAttendance ? (
-          <p className="text-sm text-gray-700 dark:text-gray-300">
+          <p className="text-sm text-foreground/85 dark:text-gray-300">
             {att.total_sessions === 0
               ? "Chưa có buổi nào được điểm danh."
               : `Có mặt ${att.present} · Đi muộn ${att.late} · Vắng ${att.absent} · Có phép ${att.excused} (trên ${att.total_sessions} buổi đã điểm danh)`}
           </p>
         ) : (
-          <p className="text-sm text-gray-500 dark:text-gray-400">Bạn chưa được cấp quyền xem điểm danh của con.</p>
+          <p className="text-sm text-muted-foreground dark:text-gray-400">Bạn chưa được cấp quyền xem điểm danh của con.</p>
         )}
       </section>
 
       <section aria-labelledby="class-sessions-heading">
-        <h3 id="class-sessions-heading" className="mb-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
+        <h3 id="class-sessions-heading" className="mb-2 text-sm font-semibold text-foreground dark:text-gray-200">
           Lịch các buổi ({data.sessions.length})
         </h3>
         {data.sessions.length === 0 ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">Lớp chưa có buổi học nào.</p>
+          <p className="text-sm text-muted-foreground dark:text-gray-400">Lớp chưa có buổi học nào.</p>
         ) : (
           <ul className="divide-y rounded-lg border dark:divide-gray-800 dark:border-gray-800" data-testid="class-sessions">
             {data.sessions.map((s) => (
               <li key={s.id} className="flex items-start justify-between gap-3 p-3 text-sm">
                 <div className="min-w-0">
-                  <p className="font-medium text-gray-900 dark:text-gray-100">{s.title}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                  <p className="font-medium text-foreground dark:text-gray-100">{s.title}</p>
+                  <p className="text-xs text-muted-foreground dark:text-gray-400">
                     {formatVnDate(s.start_time)} · {vnTime(s.start_time)}–{vnTime(s.end_time)} ·{" "}
                     {SESSION_STATUS_LABEL[s.status] ?? s.status}
                   </p>
@@ -117,7 +117,7 @@ export function ChildClassDetail({
                   {!canViewAttendance ? null : s.attendance_status ? (
                     <ChildAttendanceStatus status={s.attendance_status} />
                   ) : (
-                    <span className="text-gray-500 dark:text-gray-400">Chưa điểm danh</span>
+                    <span className="text-muted-foreground dark:text-gray-400">Chưa điểm danh</span>
                   )}
                 </div>
               </li>
@@ -127,22 +127,22 @@ export function ChildClassDetail({
       </section>
 
       <section aria-labelledby="class-grades-heading">
-        <h3 id="class-grades-heading" className="mb-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
+        <h3 id="class-grades-heading" className="mb-2 text-sm font-semibold text-foreground dark:text-gray-200">
           Điểm trong lớp
         </h3>
         {!canViewGrades ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">Bạn chưa được cấp quyền xem điểm của con.</p>
+          <p className="text-sm text-muted-foreground dark:text-gray-400">Bạn chưa được cấp quyền xem điểm của con.</p>
         ) : data.grades.length === 0 ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">Chưa có điểm nào trong lớp này.</p>
+          <p className="text-sm text-muted-foreground dark:text-gray-400">Chưa có điểm nào trong lớp này.</p>
         ) : (
           <ul className="divide-y rounded-lg border dark:divide-gray-800 dark:border-gray-800" data-testid="class-grades">
             {data.grades.map((g, i) => (
               <li key={`${g.assignment_id ?? "g"}-${i}`} className="flex items-center justify-between gap-3 p-3 text-sm">
                 <div className="min-w-0">
-                  <p className="text-gray-900 dark:text-gray-100">{g.title}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Chấm ngày {formatVnDate(g.graded_at)}</p>
+                  <p className="text-foreground dark:text-gray-100">{g.title}</p>
+                  <p className="text-xs text-muted-foreground dark:text-gray-400">Chấm ngày {formatVnDate(g.graded_at)}</p>
                 </div>
-                <span className="shrink-0 font-medium text-gray-900 dark:text-gray-100">
+                <span className="shrink-0 font-medium text-foreground dark:text-gray-100">
                   {g.score.toLocaleString("vi-VN")}/{g.max_score.toLocaleString("vi-VN")}
                 </span>
               </li>

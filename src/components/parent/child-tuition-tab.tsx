@@ -34,7 +34,7 @@ export function ChildTuitionTab({ childId }: { childId: string }) {
 
   if (isChildPaymentPermissionDenied(error)) {
     return (
-      <p role="status" className="py-8 text-center text-sm text-gray-600 dark:text-gray-300">
+      <p role="status" className="py-8 text-center text-sm text-muted-foreground dark:text-gray-300">
         {PAYMENT_PERMISSION_DENIED_MESSAGE}
       </p>
     );
@@ -45,10 +45,10 @@ export function ChildTuitionTab({ childId }: { childId: string }) {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-gray-600 dark:text-gray-300">
+      <p className="text-sm text-muted-foreground dark:text-gray-300">
         Đơn khoá học do con tạo. Bạn có thể thanh toán hộ đơn đang chờ và tải biên lai khi đơn đã hoàn tất.
       </p>
-      <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+      <label className="flex items-center gap-2 text-sm text-foreground/85 dark:text-gray-300">
         Trạng thái
         <select
           value={status}
@@ -56,7 +56,7 @@ export function ChildTuitionTab({ childId }: { childId: string }) {
             setStatus(e.target.value);
             setPage(1);
           }}
-          className="rounded-md border bg-white px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+          className="rounded-md border bg-card px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
         >
           {ORDER_STATUS_FILTERS.map((f) => (
             <option key={f.value} value={f.value}>
@@ -75,7 +75,7 @@ export function ChildTuitionTab({ childId }: { childId: string }) {
       ) : isError && !data ? (
         <ChildSectionError label="danh sách đơn học phí" onRetry={() => refetch()} />
       ) : orders.length === 0 ? (
-        <p className="py-8 text-center text-gray-600 dark:text-gray-400">
+        <p className="py-8 text-center text-muted-foreground dark:text-gray-400">
           {status ? "Không có đơn nào ở trạng thái này." : "Con chưa có đơn khoá học nào."}
         </p>
       ) : (
@@ -88,21 +88,21 @@ export function ChildTuitionTab({ childId }: { childId: string }) {
                 className="flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-gray-900 dark:text-gray-100">
+                  <p className="truncate font-medium text-foreground dark:text-gray-100">
                     {o.items.map((i) => i.course_name).join(", ") || `Đơn ${o.order_number}`}
                   </p>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                  <p className="text-sm text-muted-foreground dark:text-gray-400">
                     {o.order_number} · {formatVnDateTime(o.created_at)} · {ORDER_STATUS_LABEL[o.status] ?? o.status}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <div className="text-right">
-                    <p className="font-semibold text-gray-900 dark:text-gray-100">{formatCurrency(o.total_amount)}</p>
+                    <p className="font-semibold text-foreground dark:text-gray-100">{formatCurrency(o.total_amount)}</p>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${paymentStateBadge(o.payment_state)}`}>
                       {paymentStateLabel(o.payment_state)}
                     </span>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-gray-500" aria-hidden />
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
                 </div>
               </button>
             </li>
@@ -115,7 +115,7 @@ export function ChildTuitionTab({ childId }: { childId: string }) {
           <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded border px-3 py-1 disabled:opacity-50 dark:border-gray-700">
             Trước
           </button>
-          <span className="text-gray-700 dark:text-gray-300">
+          <span className="text-foreground/85 dark:text-gray-300">
             Trang {page}/{totalPages}
           </span>
           <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded border px-3 py-1 disabled:opacity-50 dark:border-gray-700">

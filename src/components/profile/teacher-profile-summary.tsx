@@ -103,7 +103,7 @@ export function TeacherProfileSummary() {
       </div>
 
       <Card className="p-6">
-        <h2 className="mb-4 font-semibold text-gray-900 dark:text-white">Khoá học của tôi</h2>
+        <h2 className="mb-4 font-semibold text-foreground dark:text-white">Khoá học của tôi</h2>
         {courses.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Bạn chưa có khoá học nào.{" "}

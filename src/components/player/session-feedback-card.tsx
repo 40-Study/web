@@ -49,7 +49,7 @@ export function SessionFeedbackCard({ feedback, onSeek, onDismiss }: SessionFeed
   return (
     <section
       aria-labelledby="session-feedback-title"
-      className="relative rounded-2xl border border-primary-100 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-5"
+      className="relative rounded-2xl border border-primary-100 bg-card p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-5"
     >
       <button
         type="button"
@@ -62,7 +62,7 @@ export function SessionFeedbackCard({ feedback, onSeek, onDismiss }: SessionFeed
 
       <div className="flex items-center gap-2 pr-8">
         <Sparkles className="h-5 w-5 text-primary-500" aria-hidden="true" />
-        <h2 id="session-feedback-title" className="font-semibold text-gray-900 dark:text-gray-100">
+        <h2 id="session-feedback-title" className="font-semibold text-foreground dark:text-gray-100">
           Phản hồi phiên học
         </h2>
       </div>
@@ -70,13 +70,13 @@ export function SessionFeedbackCard({ feedback, onSeek, onDismiss }: SessionFeed
       <div className="mt-4 flex flex-wrap items-center gap-4">
         {hasScore ? (
           <div className="flex items-baseline gap-1" data-testid="focus-score">
-            <span className="text-3xl font-bold tabular-nums text-gray-900 dark:text-gray-50">
+            <span className="text-3xl font-bold tabular-nums text-foreground dark:text-gray-50">
               {Math.round(feedback.focus_score as number)}
             </span>
-            <span className="text-sm text-gray-500 dark:text-gray-400">/100 điểm tập trung</span>
+            <span className="text-sm text-muted-foreground dark:text-gray-400">/100 điểm tập trung</span>
           </div>
         ) : (
-          <p className="text-sm text-gray-600 dark:text-gray-300">
+          <p className="text-sm text-muted-foreground dark:text-gray-300">
             Phiên học quá ngắn để chấm điểm tập trung.
           </p>
         )}
@@ -85,7 +85,7 @@ export function SessionFeedbackCard({ feedback, onSeek, onDismiss }: SessionFeed
             {SESSION_LABEL_VI[label]}
           </span>
         )}
-        <span className="text-sm text-gray-500 dark:text-gray-400">
+        <span className="text-sm text-muted-foreground dark:text-gray-400">
           Học tích cực: {formatActiveTime(feedback.active_seconds)}
         </span>
       </div>
@@ -95,7 +95,7 @@ export function SessionFeedbackCard({ feedback, onSeek, onDismiss }: SessionFeed
           {feedback.suggestions.map((s, i) => (
             <li
               key={`${s.type}-${i}`}
-              className="flex flex-col gap-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800/60 dark:text-gray-200 sm:flex-row sm:items-center"
+              className="flex flex-col gap-2 rounded-lg bg-muted/50 p-3 text-sm text-foreground/85 dark:bg-gray-800/60 dark:text-gray-200 sm:flex-row sm:items-center"
             >
               {s.type === "take_break" ? (
                 <Coffee className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />

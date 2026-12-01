@@ -21,7 +21,7 @@ import type { PublicTeacherProfile } from "@/services/teacher.service";
 function Stat({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: string }) {
   return (
     <div className="rounded-xl border bg-card p-4">
-      <Icon className="mb-2 h-5 w-5 text-primary-600" aria-hidden="true" />
+      <Icon className="mb-2 h-5 w-5 text-primary-600 dark:text-primary-400" aria-hidden="true" />
       <p className="text-xl font-semibold">{value}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
     </div>

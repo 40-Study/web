@@ -43,7 +43,7 @@ export function StreakPanel({ className }: { className?: string }) {
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Chuỗi ngày học hiện tại</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-white" data-testid="current-streak">
+            <p className="text-2xl font-bold text-foreground dark:text-white" data-testid="current-streak">
               {data.current_streak} ngày
             </p>
           </div>

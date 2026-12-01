@@ -130,12 +130,12 @@ describe("ProfileSettings", () => {
     expect(classes).not.toContain("top-1/2");
   });
 
-  // Q9-PG-07 (#142): chữ phụ trong màn cài đặt phải >= text-gray-500; "@" dùng gray-400 sẽ không đạt tương phản.
-  it("tiền tố '@' dùng text-gray-500, không phải gray-400", async () => {
+  // Q9-PG-07 (#142) + U3 dark mode: chữ phụ trong màn cài đặt phải đủ đậm (text-muted-foreground #52617a >= 5.6:1), không dùng gray-400.
+  it("tiền tố '@' dùng text-muted-foreground hoặc text-gray-500, không phải gray-400", async () => {
     render(<ProfileSettings />);
     await waitFor(() => expect((screen.getByLabelText("Tiểu sử") as HTMLTextAreaElement).value).toBe("Tiểu sử cũ"));
     const classes = screen.getByTestId("username-prefix").className.split(/\s+/);
-    expect(classes).toContain("text-gray-500");
+    expect(classes.some((c) => c === "text-muted-foreground" || c === "text-gray-500")).toBe(true);
     expect(classes).not.toContain("text-gray-400");
   });
 

@@ -37,7 +37,7 @@ export const CHILD_ASSIGNMENT_STATE_CLASS: Record<ChildAssignmentState, string> 
   needs_retry: "text-amber-700",
   judge_error: "text-blue-600",
   overdue: "text-red-700",
-  not_started: "text-gray-500",
+  not_started: "text-muted-foreground",
 };
 
 function dueTime(a: ChildAssignment): number | null {

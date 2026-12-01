@@ -58,16 +58,16 @@ export function ChildAbsenceForm({ childId }: { childId: string }) {
       {(schedule.isError || timetable.isError) && (
         <StaleDataNotice resourceLabel="lịch học của con" onRetry={() => Promise.all([schedule.refetch(), timetable.refetch()])} />
       )}
-      <h2 className="font-semibold text-gray-900 dark:text-gray-100">Xin phép vắng</h2>
+      <h2 className="font-semibold text-foreground dark:text-gray-100">Xin phép vắng</h2>
       {options.length === 0 ? (
-        <p className="text-sm text-gray-600 dark:text-gray-400">Con chưa có buổi học nào sắp tới để xin phép.</p>
+        <p className="text-sm text-muted-foreground dark:text-gray-400">Con chưa có buổi học nào sắp tới để xin phép.</p>
       ) : (
-        <label className="block text-sm text-gray-700 dark:text-gray-300">
+        <label className="block text-sm text-foreground/85 dark:text-gray-300">
           Buổi học
           <select
             value={sessionId}
             onChange={(e) => setSessionId(e.target.value)}
-            className="mt-1 block w-full rounded-md border bg-white px-2 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+            className="mt-1 block w-full rounded-md border bg-card px-2 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
           >
             <option value="">Chọn buổi học</option>
             {options.map((o) => (
@@ -78,7 +78,7 @@ export function ChildAbsenceForm({ childId }: { childId: string }) {
           </select>
         </label>
       )}
-      <label className="block text-sm text-gray-700 dark:text-gray-300">
+      <label className="block text-sm text-foreground/85 dark:text-gray-300">
         Lý do
         <textarea
           value={reason}
@@ -86,10 +86,10 @@ export function ChildAbsenceForm({ childId }: { childId: string }) {
           rows={3}
           maxLength={ABSENCE_REASON_MAX}
           placeholder="Ví dụ: Con bị sốt, xin nghỉ buổi này."
-          className="mt-1 block w-full rounded-md border bg-white px-2 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+          className="mt-1 block w-full rounded-md border bg-card px-2 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
         />
       </label>
-      <p className="text-right text-xs text-gray-600 dark:text-gray-400">
+      <p className="text-right text-xs text-muted-foreground dark:text-gray-400">
         {reason.length}/{ABSENCE_REASON_MAX}
       </p>
       {create.error && (

@@ -81,10 +81,10 @@ export function ProfileHeader({
             {isOwnProfile && (
               <Link
                 href={EDIT_PROFILE_HREF}
-                className="absolute bottom-0 right-0 bg-white rounded-full p-1.5 shadow-lg hover:bg-gray-100 transition-colors"
+                className="absolute bottom-0 right-0 bg-card rounded-full p-1.5 shadow-lg hover:bg-muted transition-colors"
                 aria-label="Đổi ảnh đại diện trong Cài đặt"
               >
-                <Camera className="h-4 w-4 text-gray-600" />
+                <Camera className="h-4 w-4 text-muted-foreground" />
               </Link>
             )}
           </div>

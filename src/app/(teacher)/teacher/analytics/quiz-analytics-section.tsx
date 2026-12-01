@@ -73,7 +73,7 @@ function QuestionStatsTable({ quizId }: { quizId: string }) {
     <div className="overflow-x-auto">
       {stale}
       <table className="w-full text-sm" data-testid="question-stats">
-        <thead className="bg-gray-50 dark:bg-gray-900">
+        <thead className="bg-muted/50 dark:bg-gray-900">
           <tr className="border-b text-left">
             <th className="p-3 text-xs font-medium text-muted-foreground">CÂU HỎI</th>
             <th className="p-3 text-xs font-medium text-muted-foreground">LƯỢT TRẢ LỜI</th>
@@ -91,7 +91,7 @@ function QuestionStatsTable({ quizId }: { quizId: string }) {
               <td className="p-3">{q.attempts}</td>
               <td className="p-3">
                 <div className="flex items-center gap-2">
-                  <div className="h-2 w-16 overflow-hidden rounded bg-gray-100 dark:bg-gray-800" aria-hidden>
+                  <div className="h-2 w-16 overflow-hidden rounded bg-muted dark:bg-gray-800" aria-hidden>
                     <div className="h-full bg-red-500 dark:bg-red-400" style={{ width: `${Math.round(q.wrong_rate * 100)}%` }} />
                   </div>
                   <span>{ratePercent(q.wrong_rate)}</span>

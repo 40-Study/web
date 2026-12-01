@@ -38,7 +38,7 @@ export function ChildAttendanceTab({ childId }: { childId: string }) {
     <div>
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-          <Stat value={stats.total_sessions} label="Tổng buổi" tone="bg-gray-50 dark:bg-slate-800" />
+          <Stat value={stats.total_sessions} label="Tổng buổi" tone="bg-muted/50 dark:bg-slate-800" />
           <Stat value={stats.present_count} label="Có mặt" tone="bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300" />
           <Stat value={stats.late_count} label="Trễ" tone="bg-yellow-50 text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-300" />
           <Stat value={stats.absent_count} label="Vắng" tone="bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300" />
@@ -54,7 +54,7 @@ export function ChildAttendanceTab({ childId }: { childId: string }) {
 
       {records.length === 0 ? (
         // Trang 1 lỗi không có nghĩa là "chưa có dữ liệu": chỉ hiện câu lỗi bên dưới, không hiện cả hai.
-        !isError && <p className="text-center text-gray-500 py-4">Chưa có dữ liệu điểm danh</p>
+        !isError && <p className="text-center text-muted-foreground py-4">Chưa có dữ liệu điểm danh</p>
       ) : (
         <ul className="space-y-2" data-testid="child-attendance-list">
           {records.map((record) => {
@@ -63,7 +63,7 @@ export function ChildAttendanceTab({ childId }: { childId: string }) {
               <li key={record.id} className="flex items-center justify-between gap-3 p-3 rounded-lg border">
                 <div className="min-w-0">
                   <p className="font-medium">{record.class_name}</p>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-muted-foreground">
                     Buổi {record.session_number} - {formatVnDate(record.date)}
                   </p>
                 </div>
@@ -75,7 +75,7 @@ export function ChildAttendanceTab({ childId }: { childId: string }) {
                     withIcon
                     className="text-sm"
                   />
-                  {checkIn && <p className="text-xs text-gray-500">Vào lúc {checkIn}</p>}
+                  {checkIn && <p className="text-xs text-muted-foreground">Vào lúc {checkIn}</p>}
                 </div>
               </li>
             );
@@ -101,7 +101,7 @@ export function ChildAttendanceTab({ childId }: { childId: string }) {
             {isFetchingMore ? "Đang tải..." : isError ? "Thử lại" : "Xem thêm"}
           </button>
           {total > 0 && (
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted-foreground">
               Đang hiện {records.length}/{total} buổi
             </p>
           )}
@@ -115,7 +115,7 @@ function Stat({ value, label, tone }: { value: number | string; label: string; t
   return (
     <div className={`text-center p-3 rounded-lg ${tone}`}>
       <p className="text-2xl font-bold">{value}</p>
-      <p className="text-xs text-gray-600 dark:text-slate-300">{label}</p>
+      <p className="text-xs text-muted-foreground dark:text-slate-300">{label}</p>
     </div>
   );
 }

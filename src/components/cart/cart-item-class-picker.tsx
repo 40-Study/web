@@ -37,7 +37,7 @@ export function CartItemClassPicker({
   if (loadFailed && !classes) return <StaleDataNotice resourceLabel="danh sách lớp" onRetry={onRetry} className="mb-0 mt-3" />;
   if (!classes) return null;
   if (classes.length === 0 && !pickedClassId) {
-    return <p className="mt-3 text-sm text-gray-600">Giáo viên sẽ xếp lớp sau khi bạn đăng ký.</p>;
+    return <p className="mt-3 text-sm text-muted-foreground">Giáo viên sẽ xếp lớp sau khi bạn đăng ký.</p>;
   }
 
   const selectId = `cart-class-${courseId}`;
@@ -49,7 +49,7 @@ export function CartItemClassPicker({
 
   return (
     <div className="mt-3 sm:pl-9">
-      <label htmlFor={selectId} className="mb-1 block text-sm font-medium text-gray-700">
+      <label htmlFor={selectId} className="mb-1 block text-sm font-medium text-foreground/85">
         Lớp học
       </label>
       <select
@@ -61,7 +61,7 @@ export function CartItemClassPicker({
         aria-describedby={blocking ? warningId : undefined}
         onChange={(event) => onChange(event.target.value || null)}
         className={cn(
-          "h-10 w-full max-w-md rounded-lg border bg-white px-3 text-sm text-gray-900",
+          "h-10 w-full max-w-md rounded-lg border bg-card px-3 text-sm text-foreground",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-60",
           blocking ? "border-amber-600" : "border-gray-300"
         )}

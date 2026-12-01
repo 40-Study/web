@@ -25,7 +25,7 @@ interface ScheduleEventDetailDialogProps {
 const STATUS_CONFIG = {
   completed: { label: "ĐÃ HOÀN THÀNH", className: "bg-green-100 text-green-700" },
   // Q5-PG-08: buổi đã kết thúc nhưng server vẫn để "sắp diễn ra" (chưa ai đánh dấu hoàn thành).
-  ended: { label: "ĐÃ DIỄN RA", className: "bg-gray-100 text-gray-700" },
+  ended: { label: "ĐÃ DIỄN RA", className: "bg-muted text-foreground/85" },
   ongoing: { label: "ĐANG DIỄN RA", className: "bg-red-100 text-red-700" },
   upcoming: { label: "SẮP DIỄN RA", className: "bg-blue-100 text-blue-700" },
 } as const;
@@ -88,7 +88,7 @@ export default function ScheduleEventDetailDialog({
             <span className="font-medium">
               {format(parseISO(event.startTime), "EEEE, dd/MM/yyyy", { locale: vi })}
             </span>
-            <span className="text-gray-500 ml-1">
+            <span className="text-muted-foreground ml-1">
               {format(parseISO(event.startTime), "HH:mm")} -{" "}
               {format(parseISO(event.endTime), "HH:mm")}
             </span>
@@ -125,7 +125,7 @@ export default function ScheduleEventDetailDialog({
           {/* Description */}
           {event.description && (
             <DetailRow icon={FileText}>
-              <span className="text-gray-600 dark:text-gray-300">{event.description}</span>
+              <span className="text-muted-foreground">{event.description}</span>
             </DetailRow>
           )}
           {canCancel && (
@@ -139,7 +139,7 @@ export default function ScheduleEventDetailDialog({
             </Button>
           )}
           {event.meetingUrl?.startsWith("/rooms/") && event.status === "ongoing" && <Link href={event.meetingUrl} prefetch={false} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white"><Radio className="h-4 w-4" />Vào lớp học</Link>}
-          {event.recordingsUrl && <Link href={event.recordingsUrl} prefetch={false} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Xem bản ghi</Link>}
+          {event.recordingsUrl && <Link href={event.recordingsUrl} prefetch={false} className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm text-foreground/85 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Xem bản ghi</Link>}
         </div>
       </DialogContent>
     </Dialog>
@@ -150,7 +150,7 @@ export default function ScheduleEventDetailDialog({
 function DetailRow({ icon: Icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3 text-sm">
-      <Icon className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" />
+      <Icon className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
       <div>{children}</div>
     </div>
   );

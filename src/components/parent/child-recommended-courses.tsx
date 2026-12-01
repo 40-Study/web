@@ -24,24 +24,24 @@ export function ChildRecommendedCourses({ childId }: { childId: string }) {
   } else if (isError && !data) {
     body = <ChildSectionError label="khoá học gợi ý" onRetry={() => refetch()} />;
   } else if (!data || data.length === 0) {
-    body = <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">Chưa có khoá học phù hợp để gợi ý.</p>;
+    body = <p className="py-4 text-center text-sm text-muted-foreground dark:text-gray-400">Chưa có khoá học phù hợp để gợi ý.</p>;
   } else {
     body = (
       <ul className="grid gap-3 sm:grid-cols-2" data-testid="recommended-courses">
         {data.map((course) => (
-          <li key={course.id} className="rounded-lg border border-gray-100 p-3 dark:border-gray-800">
+          <li key={course.id} className="rounded-lg border border-border/70 p-3 dark:border-gray-800">
             <Link
               href={`/courses/${encodeURIComponent(course.slug)}`}
-              className="font-medium text-gray-900 hover:text-primary-600 dark:text-gray-100 dark:hover:text-primary-400"
+              className="font-medium text-foreground hover:text-primary-600 dark:text-gray-100 dark:hover:text-primary-400"
             >
               {course.title}
             </Link>
-            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+            <p className="mt-0.5 text-xs text-muted-foreground dark:text-gray-400">
               {[courseLevelLabel(course.level), `${course.total_lessons} bài học`, course.is_free ? "Miễn phí" : null]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            {course.reason && <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">{course.reason}</p>}
+            {course.reason && <p className="mt-2 text-sm text-foreground/85 dark:text-gray-300">{course.reason}</p>}
           </li>
         ))}
       </ul>
@@ -51,11 +51,11 @@ export function ChildRecommendedCourses({ childId }: { childId: string }) {
   return (
     <section
       aria-labelledby="child-recommended-heading"
-      className="rounded-lg border border-gray-100 p-3 dark:border-gray-800"
+      className="rounded-lg border border-border/70 p-3 dark:border-gray-800"
     >
       <h2
         id="child-recommended-heading"
-        className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+        className="flex items-center gap-2 text-base font-semibold text-foreground dark:text-gray-100"
       >
         <Sparkles className="h-4 w-4" aria-hidden />
         Khoá học gợi ý cho con

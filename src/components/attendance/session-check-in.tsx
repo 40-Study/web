@@ -29,7 +29,7 @@ export function SessionCheckIn({
 
   if (checkedOutAt) {
     return (
-      <p className={cn("text-sm text-gray-500 dark:text-gray-400", className)}>
+      <p className={cn("text-sm text-muted-foreground dark:text-gray-400", className)}>
         Đã điểm danh xong buổi này.
       </p>
     );
@@ -51,7 +51,7 @@ export function SessionCheckIn({
           type="button"
           disabled={busy}
           onClick={() => checkOut.mutate()}
-          className="rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+          className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground/85 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
         >
           {checkOut.isPending ? "Đang check-out…" : "Check-out"}
         </button>

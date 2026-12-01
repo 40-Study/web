@@ -207,7 +207,7 @@ export function GlobalSearch({
           </button>
         ) : (
           <kbd
-            className="hidden lg:inline-flex items-center h-5 text-[10px] leading-none text-slate-600 dark:text-muted-foreground bg-muted border border-border rounded px-1.5 flex-shrink-0"
+            className="hidden lg:inline-flex items-center h-5 text-[10px] leading-none text-muted-foreground dark:text-muted-foreground bg-muted border border-border rounded px-1.5 flex-shrink-0"
             title="Phím tắt mở tìm kiếm"
           >
             Ctrl K
@@ -235,7 +235,7 @@ export function GlobalSearch({
                   )}
                 >
                   <div className="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center flex-shrink-0">
-                    <BookOpen className="w-4 h-4 text-primary-600" />
+                    <BookOpen className="w-4 h-4 text-primary-600 dark:text-primary-400" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">{item.title}</p>

@@ -33,10 +33,10 @@ export function DiscussionSidebar({ total, categoryCounts = {}, countsUnavailabl
   return (
     <div className="space-y-5">
       {/* Trending categories */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+      <div className="bg-card rounded-2xl border border-border shadow-sm p-5">
         <div className="flex items-center gap-2 mb-4">
           <TrendingUp className="w-4 h-4 text-primary-500" />
-          <h2 className="text-sm font-semibold text-slate-800">Chủ đề nổi bật</h2>
+          <h2 className="text-sm font-semibold text-foreground">Chủ đề nổi bật</h2>
         </div>
         <div className="space-y-1">
           <button
@@ -44,12 +44,12 @@ export function DiscussionSidebar({ total, categoryCounts = {}, countsUnavailabl
             className={cn(
               "w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-colors",
               !activeCategory
-                ? "bg-primary-50 text-primary-700 font-medium"
-                : "text-slate-600 hover:bg-slate-50"
+                ? "bg-primary-50 text-primary-700 font-medium dark:bg-primary-500/10 dark:text-primary-300"
+                : "text-muted-foreground hover:bg-muted/50"
             )}
           >
             <span>Tất cả</span>
-            {!countsUnavailable && <span className="text-xs text-slate-600">{total ?? "–"}</span>}
+            {!countsUnavailable && <span className="text-xs text-muted-foreground">{total ?? "–"}</span>}
           </button>
           {categoryRows.map((cat) => (
             <button
@@ -58,14 +58,14 @@ export function DiscussionSidebar({ total, categoryCounts = {}, countsUnavailabl
               className={cn(
                 "w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-colors",
                 activeCategory === cat.value
-                  ? "bg-primary-50 text-primary-700 font-medium"
-                  : "text-slate-600 hover:bg-slate-50"
+                  ? "bg-primary-50 text-primary-700 font-medium dark:bg-primary-500/10 dark:text-primary-300"
+                  : "text-muted-foreground hover:bg-muted/50"
               )}
             >
               <span>
                 {cat.emoji} {cat.label}
               </span>
-              {!countsUnavailable && <span className="text-xs text-slate-600">{cat.count ?? "–"}</span>}
+              {!countsUnavailable && <span className="text-xs text-muted-foreground">{cat.count ?? "–"}</span>}
             </button>
           ))}
         </div>
@@ -73,10 +73,10 @@ export function DiscussionSidebar({ total, categoryCounts = {}, countsUnavailabl
 
       {/* Active members */}
       {members.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+        <div className="bg-card rounded-2xl border border-border shadow-sm p-5">
           <div className="flex items-center gap-2 mb-4">
             <Users className="w-4 h-4 text-primary-500" />
-            <h2 className="text-sm font-semibold text-slate-800">Thành viên tích cực</h2>
+            <h2 className="text-sm font-semibold text-foreground">Thành viên tích cực</h2>
           </div>
           <div className="space-y-3">
             {members.map((m, index) => {
@@ -87,17 +87,17 @@ export function DiscussionSidebar({ total, categoryCounts = {}, countsUnavailabl
                   {m.avatar_url ? (
                     <img src={m.avatar_url} alt={name} className="w-8 h-8 rounded-full object-cover" />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-semibold text-xs">
+                    <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-semibold text-xs dark:bg-primary-500/15 dark:text-primary-300">
                       {initials}
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-slate-800 truncate">
+                    <p className="text-sm font-medium text-foreground truncate">
                       {name}
                     </p>
-                    <p className="text-xs text-slate-500">{Number(m.points).toLocaleString("vi-VN")} điểm</p>
+                    <p className="text-xs text-muted-foreground">{Number(m.points).toLocaleString("vi-VN")} điểm</p>
                   </div>
-                  <span className="text-xs font-bold text-slate-500">#{m.rank}</span>
+                  <span className="text-xs font-bold text-muted-foreground">#{m.rank}</span>
                 </div>
               );
             })}

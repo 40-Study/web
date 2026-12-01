@@ -53,7 +53,7 @@ function ClassPickGroup({ classes, pick }: { classes: OpenClass[]; pick: CourseC
   const hasSeat = pickableClasses(classes).length > 0;
   return (
     <fieldset role="radiogroup" className="space-y-3">
-      <legend className="mb-3 text-sm text-gray-700">
+      <legend className="mb-3 text-sm text-foreground/85">
         {hasSeat ? (
           <>
             Chọn lớp bạn muốn học<span aria-hidden="true" className="text-red-600"> *</span>
@@ -99,7 +99,7 @@ export function CourseClassSection({ pick }: { pick: CourseClassPick }) {
             <>
               {isEnrolled && <EnrolledStatus label={enrolledLabel} />}
               {classes.length === 0 ? (
-                isEnrolled ? null : <p className="text-sm text-gray-600">{NO_CLASSES_NOTE}</p>
+                isEnrolled ? null : <p className="text-sm text-muted-foreground">{NO_CLASSES_NOTE}</p>
               ) : readOnly ? (
                 <div className="space-y-3">
                   {classes.map((openClass) => (

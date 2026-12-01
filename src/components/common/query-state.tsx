@@ -148,11 +148,11 @@ function QueryEmpty({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-200 px-6 py-12 text-center dark:border-gray-800",
+        "flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center dark:border-gray-800",
         className
       )}
     >
-      <p className="font-medium text-gray-700 dark:text-gray-200">{title}</p>
+      <p className="font-medium text-foreground/85 dark:text-gray-200">{title}</p>
       <p className="text-sm text-muted-foreground">{description}</p>
     </div>
   );

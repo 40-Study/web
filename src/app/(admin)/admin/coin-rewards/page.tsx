@@ -25,7 +25,7 @@ function ActiveBadge({ active }: { active: boolean | null }) {
       className={cn(
         "rounded-full px-2 py-0.5 text-xs font-medium",
         active === true && "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-        active === false && "bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300",
+        active === false && "bg-muted text-muted-foreground dark:bg-white/10 dark:text-gray-300",
         active === null && "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
       )}
     >
@@ -91,9 +91,9 @@ export default function AdminCoinRewardsPage() {
         onRetry={() => rewards.refetch()}
       >
         {rewards.data?.length ? (
-          <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
+          <div className="overflow-x-auto rounded-xl border border-border dark:border-gray-700">
             <table className="w-full min-w-[640px] text-sm">
-              <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500 dark:bg-gray-800/60 dark:text-gray-400">
+              <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground dark:bg-gray-800/60 dark:text-gray-400">
                 <tr>
                   <th className="px-4 py-3 font-medium">Phần thưởng</th>
                   <th className="px-4 py-3 font-medium">Giá</th>
@@ -106,11 +106,11 @@ export default function AdminCoinRewardsPage() {
                 {rewards.data.map((r) => (
                   <tr key={r.id} data-testid="coin-reward-row">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-gray-900 dark:text-gray-100">{r.title}</p>
-                      {r.description && <p className="line-clamp-1 text-xs text-gray-500 dark:text-gray-400">{r.description}</p>}
+                      <p className="font-medium text-foreground dark:text-gray-100">{r.title}</p>
+                      {r.description && <p className="line-clamp-1 text-xs text-muted-foreground dark:text-gray-400">{r.description}</p>}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{formatNumber(r.coin_cost)} xu</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">
+                    <td className="whitespace-nowrap px-4 py-3 text-foreground/85 dark:text-gray-300">{formatNumber(r.coin_cost)} xu</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-foreground/85 dark:text-gray-300">
                       {r.stock === null ? "Không giới hạn" : formatNumber(r.stock)}
                     </td>
                     <td className="px-4 py-3">
@@ -136,7 +136,7 @@ export default function AdminCoinRewardsPage() {
             </table>
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-gray-300 p-10 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+          <p className="rounded-xl border border-dashed border-gray-300 p-10 text-center text-sm text-muted-foreground dark:border-gray-700 dark:text-gray-400">
             Chưa có phần thưởng nào. Bấm &quot;Thêm phần thưởng&quot; để tạo.
           </p>
         )}

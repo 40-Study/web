@@ -43,19 +43,19 @@ export default function TeacherAbsenceRequestsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Đơn xin phép vắng</h1>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+        <h1 className="text-2xl font-bold text-foreground dark:text-gray-100">Đơn xin phép vắng</h1>
+        <p className="text-sm text-muted-foreground dark:text-gray-400">
           Phụ huynh xin phép cho con vắng một buổi học. Cho phép thì điểm danh buổi đó của học viên ghi &quot;Có phép&quot;.
         </p>
       </div>
 
       <div className="flex flex-wrap gap-3 text-sm">
-        <label className="flex items-center gap-2 text-gray-700 dark:text-gray-300">
+        <label className="flex items-center gap-2 text-foreground/85 dark:text-gray-300">
           Lớp
           <select
             value={classId}
             onChange={(e) => setClassId(e.target.value)}
-            className="rounded-md border bg-white px-2 py-1 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+            className="rounded-md border bg-card px-2 py-1 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
           >
             <option value="">Tất cả lớp</option>
             {classes.map((c) => (
@@ -65,12 +65,12 @@ export default function TeacherAbsenceRequestsPage() {
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-gray-700 dark:text-gray-300">
+        <label className="flex items-center gap-2 text-foreground/85 dark:text-gray-300">
           Trạng thái
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as AbsenceRequestStatus | "")}
-            className="rounded-md border bg-white px-2 py-1 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+            className="rounded-md border bg-card px-2 py-1 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
           >
             {STATUS_FILTERS.map((f) => (
               <option key={f.value} value={f.value}>
@@ -89,7 +89,7 @@ export default function TeacherAbsenceRequestsPage() {
       ) : isError && !data ? (
         <ResourceLoadError resourceLabel="đơn xin phép vắng" onRetry={() => refetch()} />
       ) : items.length === 0 ? (
-        <p className="py-10 text-center text-gray-600 dark:text-gray-400">
+        <p className="py-10 text-center text-muted-foreground dark:text-gray-400">
           {status === "pending" ? "Không có đơn nào đang chờ duyệt." : "Không có đơn nào."}
         </p>
       ) : (

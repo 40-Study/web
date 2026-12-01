@@ -130,7 +130,7 @@ export function ApplyTeacherButton() {
   const label = applicantRole ? "Xem hồ sơ ứng tuyển" : "Đăng ký làm giảng viên";
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+    <div className="bg-card rounded-2xl border border-border/70 p-5 shadow-sm">
       {/* S5-06: ở 390px nút chiếm cả hàng nên chữ bị ép thành một cột một-từ-một-dòng; xếp dọc rồi mới ngang từ sm. */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
@@ -138,8 +138,8 @@ export function ApplyTeacherButton() {
             <GraduationCap className="h-5 w-5 text-emerald-600" />
           </div>
           <div className="min-w-0">
-            <p className="font-medium text-gray-900">Giảng dạy trên {siteConfig.name}</p>
-            <p className="text-sm text-gray-500">
+            <p className="font-medium text-foreground">Giảng dạy trên {siteConfig.name}</p>
+            <p className="text-sm text-muted-foreground">
               {applicantRole
                 ? "Bạn đã có hồ sơ ứng tuyển — xem trạng thái duyệt."
                 : "Nộp hồ sơ để quản trị viên duyệt bạn trở thành giảng viên."}

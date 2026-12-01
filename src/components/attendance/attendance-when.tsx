@@ -17,7 +17,7 @@ export function AttendanceWhen({
     <>
       {formatVnDateThenTime(a.session_start_time)}
       {showCheckIn && (
-        <span className="block text-xs text-gray-500">
+        <span className="block text-xs text-muted-foreground">
           Vào lớp lúc {formatVnDateThenTime(a.check_in_time)}
         </span>
       )}

@@ -24,7 +24,7 @@ export function ChildAttendanceStatus({
   className?: string;
 }) {
   const meta = ATTENDANCE_STATUS[status];
-  if (!meta) return <span className={cn("text-gray-500", className)}>{status}</span>;
+  if (!meta) return <span className={cn("text-muted-foreground", className)}>{status}</span>;
   const Icon = meta.icon;
   const label = status === "late" && lateMinutes ? `${meta.label} ${lateMinutes} phút` : meta.label;
   return (

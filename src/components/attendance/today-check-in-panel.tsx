@@ -36,7 +36,7 @@ export function TodayCheckInPanel({ attendances }: { attendances: SessionAttenda
   if (isLoading) return null;
   if (isError && !data) {
     return (
-      <p className="mb-5 text-sm text-gray-500 dark:text-gray-400">Không tải được lịch hôm nay để điểm danh.</p>
+      <p className="mb-5 text-sm text-muted-foreground dark:text-gray-400">Không tải được lịch hôm nay để điểm danh.</p>
     );
   }
   if (sessions.length === 0) return null;
@@ -46,7 +46,7 @@ export function TodayCheckInPanel({ attendances }: { attendances: SessionAttenda
       aria-label="Điểm danh hôm nay"
       className="mb-6 rounded-lg border border-primary-200 bg-primary-50/50 p-4 dark:border-primary-800 dark:bg-primary-950/30"
     >
-      <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Buổi học hôm nay</h2>
+      <h2 className="text-sm font-semibold text-foreground dark:text-gray-100">Buổi học hôm nay</h2>
       {isError && <StaleDataNotice resourceLabel="lịch hôm nay" onRetry={() => refetch()} className="mt-2" />}
       <ul className="mt-3 space-y-3">
         {sessions.map((s) => {
@@ -54,11 +54,11 @@ export function TodayCheckInPanel({ attendances }: { attendances: SessionAttenda
           return (
             <li key={s.session_id} className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                <p className="text-sm font-medium text-foreground dark:text-gray-100">
                   {s.class_name}
                   {s.topic ? ` · ${s.topic}` : ""}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
+                <p className="text-xs text-muted-foreground dark:text-gray-400">
                   {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
                   {att?.check_in_time && ` · Vào lớp ${formatVnDateTime(att.check_in_time)}`}
                   {att?.check_out_time && ` · Ra lớp ${formatVnDateTime(att.check_out_time)}`}

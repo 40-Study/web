@@ -45,12 +45,12 @@ function TransactionRow({ tx }: { tx: WalletTransaction }) {
   return (
     <li className="flex items-center justify-between gap-3 py-3" data-testid="wallet-tx">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{txTitle(tx)}</p>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="truncate text-sm font-medium text-foreground dark:text-gray-100">{txTitle(tx)}</p>
+        <p className="text-xs text-muted-foreground dark:text-gray-400">
           {tx.order_number} · {formatVnDateTime(tx.paid_at ?? tx.created_at)} · {statusLabel(tx.status)}
         </p>
       </div>
-      <p className={cn("shrink-0 text-sm font-semibold", isRefund ? "text-emerald-700 dark:text-emerald-400" : "text-gray-900 dark:text-gray-100")}>
+      <p className={cn("shrink-0 text-sm font-semibold", isRefund ? "text-emerald-700 dark:text-emerald-400" : "text-foreground dark:text-gray-100")}>
         {isRefund ? "+" : "-"}
         {formatMoney(Math.abs(tx.amount), tx.currency)}
       </p>
@@ -73,8 +73,8 @@ export default function WalletPage() {
     <div className="mx-auto w-full max-w-4xl px-4 py-6">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">Ví chi tiêu</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Tổng tiền đã chi và lịch sử thanh toán khoá học.</p>
+          <h1 className="text-2xl font-semibold text-foreground dark:text-gray-100">Ví chi tiêu</h1>
+          <p className="mt-1 text-sm text-muted-foreground dark:text-gray-400">Tổng tiền đã chi và lịch sử thanh toán khoá học.</p>
         </div>
         <Link href="/coins" className="text-sm text-primary-600 hover:underline dark:text-primary-400">
           Ví xu →
@@ -92,20 +92,20 @@ export default function WalletPage() {
         onRetry={() => wallet.refetch()}
       >
         <section aria-label="Tổng quan ví" className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Tổng đã chi</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100" data-testid="wallet-total">
+          <div className="rounded-xl border border-border p-4 dark:border-gray-700">
+            <p className="text-sm text-muted-foreground dark:text-gray-400">Tổng đã chi</p>
+            <p className="mt-1 text-2xl font-bold text-foreground dark:text-gray-100" data-testid="wallet-total">
               {formatMoney(wallet.data?.total_spent ?? 0, wallet.data?.currency)}
             </p>
           </div>
-          <div className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Số đơn đã mua</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{wallet.data?.order_count ?? 0}</p>
+          <div className="rounded-xl border border-border p-4 dark:border-gray-700">
+            <p className="text-sm text-muted-foreground dark:text-gray-400">Số đơn đã mua</p>
+            <p className="mt-1 text-2xl font-bold text-foreground dark:text-gray-100">{wallet.data?.order_count ?? 0}</p>
           </div>
         </section>
       </QueryState>
 
-      <h2 className="mb-2 mt-8 text-base font-semibold text-gray-900 dark:text-gray-100">Lịch sử thanh toán</h2>
+      <h2 className="mb-2 mt-8 text-base font-semibold text-foreground dark:text-gray-100">Lịch sử thanh toán</h2>
       <QueryState
         showStaleNotice={false}
         hasData={transactions.data !== undefined}
@@ -115,13 +115,13 @@ export default function WalletPage() {
         onRetry={() => transactions.refetch()}
       >
         {transactions.data?.transactions.length ? (
-          <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 px-4 dark:divide-gray-800 dark:border-gray-700">
+          <ul className="divide-y divide-gray-100 rounded-xl border border-border px-4 dark:divide-gray-800 dark:border-gray-700">
             {transactions.data.transactions.map((tx) => (
               <TransactionRow key={tx.id} tx={tx} />
             ))}
           </ul>
         ) : (
-          <p className="rounded-xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+          <p className="rounded-xl border border-dashed border-gray-300 p-8 text-center text-sm text-muted-foreground dark:border-gray-700 dark:text-gray-400">
             Bạn chưa có giao dịch nào.
           </p>
         )}
@@ -130,7 +130,7 @@ export default function WalletPage() {
             <Button variant="outline" size="sm" disabled={page <= 1 || transactions.isFetching} onClick={() => setPage((p) => p - 1)}>
               Trước
             </Button>
-            <span className="text-gray-500 dark:text-gray-400">
+            <span className="text-muted-foreground dark:text-gray-400">
               Trang {page}/{totalPages}
             </span>
             <Button

@@ -15,7 +15,7 @@ function SeatsBadge({ openClass, id }: { openClass: OpenClass; id?: string }) {
   const tone = openClass.is_full
     ? "bg-red-100 text-red-800"
     : openClass.seats_left === null
-      ? "bg-gray-100 text-gray-700"
+      ? "bg-muted text-foreground/85"
       : "bg-green-100 text-green-800";
   return (
     <span id={id} className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", tone)}>
@@ -29,12 +29,12 @@ function ClassCardBody({ openClass, nameId, seatsId }: { openClass: OpenClass; n
   const dates = formatClassDates(openClass);
   const teachers = teachersLabel(openClass);
   return (
-    <div className="min-w-0 flex-1 space-y-2 text-sm text-gray-600">
+    <div className="min-w-0 flex-1 space-y-2 text-sm text-muted-foreground">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="font-semibold text-gray-900">
+        <p className="font-semibold text-foreground">
           <span id={nameId}>{openClass.name}</span>
           {openClass.organization_name && (
-            <span className="ml-2 text-xs font-normal text-gray-600">{openClass.organization_name}</span>
+            <span className="ml-2 text-xs font-normal text-muted-foreground">{openClass.organization_name}</span>
           )}
         </p>
         <div className="flex items-center gap-2">
@@ -46,7 +46,7 @@ function ClassCardBody({ openClass, nameId, seatsId }: { openClass: OpenClass; n
       </div>
       {dates && (
         <p className="flex items-center gap-2">
-          <CalendarDays className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+          <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           {dates}
         </p>
       )}
@@ -54,26 +54,26 @@ function ClassCardBody({ openClass, nameId, seatsId }: { openClass: OpenClass; n
         <ul className="space-y-0.5">
           {openClass.schedules.map((schedule, index) => (
             <li key={index} className="flex items-center gap-2">
-              <Clock className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+              <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               {formatScheduleLine(schedule)}
             </li>
           ))}
         </ul>
       )}
       {openClass.next_session && (
-        <p className="text-gray-700">
+        <p className="text-foreground/85">
           <span className="font-medium">Buổi gần nhất:</span> {formatNextSession(openClass.next_session)}
         </p>
       )}
       {teachers && (
         <p className="flex items-center gap-2">
-          <GraduationCap className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+          <GraduationCap className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           {teachers}
         </p>
       )}
       {openClass.max_students !== null && (
-        <p className="flex items-center gap-2 text-xs text-gray-600">
-          <Users className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Users className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           {openClass.student_count}/{openClass.max_students} học viên
         </p>
       )}
@@ -99,8 +99,8 @@ export function ClassCard({ openClass, selectable, selected = false, groupName, 
     return (
       <div
         className={cn(
-          "rounded-xl border bg-white p-4",
-          openClass.is_member ? "border-primary-500 ring-1 ring-primary-200" : "border-gray-200"
+          "rounded-xl border bg-card p-4",
+          openClass.is_member ? "border-primary-500 ring-1 ring-primary-200" : "border-border"
         )}
       >
         <ClassCardBody openClass={openClass} />
@@ -115,9 +115,9 @@ export function ClassCard({ openClass, selectable, selected = false, groupName, 
     <label
       className={cn(
         "flex items-start gap-3 rounded-xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-primary-500",
-        disabled ? "cursor-not-allowed border-gray-200 bg-gray-50" : "cursor-pointer bg-white hover:border-primary-300",
+        disabled ? "cursor-not-allowed border-border bg-muted/50" : "cursor-pointer bg-card hover:border-primary-300",
         selected && "border-primary-600 ring-2 ring-primary-200",
-        !selected && !disabled && "border-gray-200"
+        !selected && !disabled && "border-border"
       )}
     >
       <input

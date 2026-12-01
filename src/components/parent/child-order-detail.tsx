@@ -74,7 +74,7 @@ export function ChildOrderDetail({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1 text-sm text-gray-600 hover:text-primary-600 dark:text-gray-300"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary-600 dark:text-gray-300"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
         Danh sách đơn
@@ -82,8 +82,8 @@ export function ChildOrderDetail({
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Đơn {order.order_number}</h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
+          <h2 className="text-lg font-semibold text-foreground dark:text-gray-100">Đơn {order.order_number}</h2>
+          <p className="text-sm text-muted-foreground dark:text-gray-400">
             Tạo lúc {formatVnDateTime(order.created_at)} · {ORDER_STATUS_LABEL[order.status] ?? order.status}
           </p>
         </div>
@@ -91,35 +91,35 @@ export function ChildOrderDetail({
           {paymentStateLabel(order.payment_state)}
         </span>
       </div>
-      <p className="text-sm text-gray-600 dark:text-gray-300">{PAYMENT_STATE_HINT[order.payment_state] ?? ""}</p>
+      <p className="text-sm text-muted-foreground dark:text-gray-300">{PAYMENT_STATE_HINT[order.payment_state] ?? ""}</p>
 
       <ul className="divide-y rounded-lg border dark:divide-gray-800 dark:border-gray-800" data-testid="child-order-items">
         {order.items.map((item) => (
           <li key={item.id} className="flex items-center justify-between gap-3 p-3 text-sm">
-            <span className="text-gray-900 dark:text-gray-100">{item.course_name}</span>
-            <span className="shrink-0 font-medium text-gray-900 dark:text-gray-100">{formatCurrency(item.final_price)}</span>
+            <span className="text-foreground dark:text-gray-100">{item.course_name}</span>
+            <span className="shrink-0 font-medium text-foreground dark:text-gray-100">{formatCurrency(item.final_price)}</span>
           </li>
         ))}
       </ul>
       <dl className="grid grid-cols-2 gap-2 text-sm">
         {order.discount_amount > 0 && (
           <>
-            <dt className="text-gray-600 dark:text-gray-400">Giảm giá</dt>
-            <dd className="text-right text-gray-900 dark:text-gray-100">-{formatCurrency(order.discount_amount)}</dd>
+            <dt className="text-muted-foreground dark:text-gray-400">Giảm giá</dt>
+            <dd className="text-right text-foreground dark:text-gray-100">-{formatCurrency(order.discount_amount)}</dd>
           </>
         )}
-        <dt className="font-medium text-gray-900 dark:text-gray-100">Tổng cộng</dt>
-        <dd className="text-right font-semibold text-gray-900 dark:text-gray-100">{formatCurrency(order.total_amount)}</dd>
+        <dt className="font-medium text-foreground dark:text-gray-100">Tổng cộng</dt>
+        <dd className="text-right font-semibold text-foreground dark:text-gray-100">{formatCurrency(order.total_amount)}</dd>
         {order.paid_at && (
           <>
-            <dt className="text-gray-600 dark:text-gray-400">Thanh toán lúc</dt>
-            <dd className="text-right text-gray-900 dark:text-gray-100">{formatVnDateTime(order.paid_at)}</dd>
+            <dt className="text-muted-foreground dark:text-gray-400">Thanh toán lúc</dt>
+            <dd className="text-right text-foreground dark:text-gray-100">{formatVnDateTime(order.paid_at)}</dd>
           </>
         )}
         {canPay && order.expires_at && (
           <>
-            <dt className="text-gray-600 dark:text-gray-400">Hạn thanh toán</dt>
-            <dd className="text-right text-gray-900 dark:text-gray-100">{formatVnDateTime(order.expires_at)}</dd>
+            <dt className="text-muted-foreground dark:text-gray-400">Hạn thanh toán</dt>
+            <dd className="text-right text-foreground dark:text-gray-100">{formatVnDateTime(order.expires_at)}</dd>
           </>
         )}
       </dl>

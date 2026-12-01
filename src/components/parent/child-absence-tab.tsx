@@ -34,13 +34,13 @@ export function ChildAbsenceTab({ childId }: { childId: string }) {
       <ChildAbsenceForm childId={childId} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold text-gray-900 dark:text-gray-100">Đơn đã gửi</h2>
-        <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <h2 className="font-semibold text-foreground dark:text-gray-100">Đơn đã gửi</h2>
+        <label className="flex items-center gap-2 text-sm text-foreground/85 dark:text-gray-300">
           Trạng thái
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as AbsenceRequestStatus | "")}
-            className="rounded-md border bg-white px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+            className="rounded-md border bg-card px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
           >
             {FILTERS.map((f) => (
               <option key={f.value} value={f.value}>
@@ -59,17 +59,17 @@ export function ChildAbsenceTab({ childId }: { childId: string }) {
       ) : isError && !data ? (
         <ChildSectionError label="đơn xin phép vắng" onRetry={() => refetch()} />
       ) : items.length === 0 ? (
-        <p className="py-6 text-center text-sm text-gray-600 dark:text-gray-400">Chưa có đơn xin phép nào.</p>
+        <p className="py-6 text-center text-sm text-muted-foreground dark:text-gray-400">Chưa có đơn xin phép nào.</p>
       ) : (
         <ul className="space-y-2" data-testid="child-absence-list">
           {items.map((r) => (
             <li key={r.id} className="rounded-lg border p-3 text-sm dark:border-gray-800">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-medium text-gray-900 dark:text-gray-100">
+                  <p className="font-medium text-foreground dark:text-gray-100">
                     {r.class_name} · Buổi {r.session_number}
                   </p>
-                  <p className="text-gray-600 dark:text-gray-400">
+                  <p className="text-muted-foreground dark:text-gray-400">
                     {formatVnDateOnly(r.session_date)} · {r.start_time}–{r.end_time} · gửi lúc {formatVnDateTime(r.created_at)}
                   </p>
                 </div>
@@ -77,9 +77,9 @@ export function ChildAbsenceTab({ childId }: { childId: string }) {
                   {ABSENCE_STATUS_LABEL[r.status] ?? r.status}
                 </span>
               </div>
-              <p className="mt-2 whitespace-pre-line text-gray-800 dark:text-gray-200">Lý do: {r.reason}</p>
+              <p className="mt-2 whitespace-pre-line text-foreground dark:text-gray-200">Lý do: {r.reason}</p>
               {r.review_note && (
-                <p className="mt-1 text-gray-700 dark:text-gray-300">Giảng viên ghi chú: {r.review_note}</p>
+                <p className="mt-1 text-foreground/85 dark:text-gray-300">Giảng viên ghi chú: {r.review_note}</p>
               )}
               {r.status === "pending" && (
                 <Button

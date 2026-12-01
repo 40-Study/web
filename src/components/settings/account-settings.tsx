@@ -63,7 +63,7 @@ const ROLE_CONFIG: Record<string, { label: string; color: string; bgColor: strin
   PARENT: { label: "Phụ huynh", color: "text-violet-600", bgColor: "bg-violet-100", icon: "👨‍👩‍👧" },
   ORG_OWNER: { label: "Quản lý tổ chức", color: "text-amber-700", bgColor: "bg-amber-100", icon: "🏢" },
   SYSTEM_ADMIN: { label: "Quản trị hệ thống", color: "text-red-600", bgColor: "bg-red-100", icon: "⚙️" },
-  TEACHER_APPLICANT: { label: "Ứng viên giáo viên", color: "text-gray-600", bgColor: "bg-gray-100", icon: "📝" },
+  TEACHER_APPLICANT: { label: "Ứng viên giáo viên", color: "text-muted-foreground", bgColor: "bg-muted", icon: "📝" },
 };
 
 // QA-C-09: nhãn lấy từ bảng chung `getSystemRoleLabel` (màn chọn vai lúc login, danh sách thành viên cũng dùng) để
@@ -74,7 +74,7 @@ function getRoleConfig(role: string, inOrganization = false) {
   const base =
     ROLE_CONFIG[role] ||
     ROLE_CONFIG[role.replace(/^ORG_/, "")] ||
-    { label: role, color: "text-gray-600", bgColor: "bg-gray-100", icon: "👤" };
+    { label: role, color: "text-muted-foreground", bgColor: "bg-muted", icon: "👤" };
   return { ...base, label: inOrganization ? getOrgRoleLabel(role) : getSystemRoleLabel(role) };
 }
 
@@ -180,24 +180,24 @@ export function AccountSettings({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-gray-900">Tài khoản</h2>
-        <p className="text-sm text-gray-500 mt-1">Quản lý thông tin đăng nhập và bảo mật</p>
+        <h2 className="text-xl font-bold text-foreground">Tài khoản</h2>
+        <p className="text-sm text-muted-foreground mt-1">Quản lý thông tin đăng nhập và bảo mật</p>
       </div>
 
       {/* Switch Account. Q6-PG-16: chỉ một vai thì hộp thoại chỉ có đúng vai đang dùng, không có gì để chuyển. */}
       {switchableRoleCount > 1 && (
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+        <div className="bg-card rounded-2xl border border-border/70 p-5 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-4">
               <div className="shrink-0 p-2.5 bg-indigo-50 rounded-xl"><Users className="h-5 w-5 text-indigo-500" /></div>
               <div className="min-w-0">
                 {/* Q6-T10: cùng một tên "Chuyển vai trò" với menu avatar ở header. */}
-                <p className="font-medium text-gray-900">{SWITCH_ROLE_LABEL}</p>
-                <p className="text-sm text-gray-500">
+                <p className="font-medium text-foreground">{SWITCH_ROLE_LABEL}</p>
+                <p className="text-sm text-muted-foreground">
                   {activeUnifiedRole ? (
                     <>
                       Đang dùng: <span className={getRoleConfig(activeRole || "", isOrgRole(activeUnifiedRole)).color}>{getRoleConfig(activeRole || "", isOrgRole(activeUnifiedRole)).label}</span>
-                      {activeOrg && <span className="text-gray-500"> • {activeOrg.name}</span>}
+                      {activeOrg && <span className="text-muted-foreground"> • {activeOrg.name}</span>}
                     </>
                   ) : (
                     `${switchableRoleCount} vai trò khả dụng`
@@ -217,24 +217,24 @@ export function AccountSettings({
       <ApplyTeacherButton />
 
       {/* Email — display only */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+      <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
         <div className="flex items-center gap-4">
-          <div className="p-2.5 bg-blue-50 rounded-xl"><Mail className="h-5 w-5 text-blue-500" /></div>
+          <div className="p-2.5 bg-blue-50 rounded-xl dark:bg-blue-500/10"><Mail className="h-5 w-5 text-blue-500" /></div>
           <div>
-            <p className="font-medium text-gray-900">Địa chỉ email</p>
-            <p className="text-sm text-gray-500">{user.email}</p>
+            <p className="font-medium text-foreground">Địa chỉ email</p>
+            <p className="text-sm text-muted-foreground">{user.email}</p>
           </div>
         </div>
       </div>
 
       {/* Password */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+      <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className="p-2.5 bg-amber-50 rounded-xl"><Lock className="h-5 w-5 text-amber-500" /></div>
+            <div className="p-2.5 bg-amber-50 rounded-xl dark:bg-amber-500/10"><Lock className="h-5 w-5 text-amber-500" /></div>
             <div>
-              <p className="font-medium text-gray-900">Mật khẩu</p>
-              <p className="text-sm text-gray-500">{formatLastPasswordChange()}</p>
+              <p className="font-medium text-foreground">Mật khẩu</p>
+              <p className="text-sm text-muted-foreground">{formatLastPasswordChange()}</p>
             </div>
           </div>
           <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setPasswordDialogOpen(true)}>
@@ -244,17 +244,17 @@ export function AccountSettings({
       </div>
 
       {/* 2FA — coming soon */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+      <div className="bg-card rounded-2xl border border-border/70 p-5 shadow-sm">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-4">
             <div className="shrink-0 p-2.5 bg-green-50 rounded-xl"><ShieldCheck className="h-5 w-5 text-green-500" /></div>
             <div className="min-w-0">
               {/* Q6-T10: ở 390px huy hiệu tự xuống dòng nguyên khối, không bị bẻ thành "Sắp ra / mắt". */}
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="font-medium text-gray-900">Xác thực hai lớp (2FA)</p>
+                <p className="font-medium text-foreground">Xác thực hai lớp (2FA)</p>
                 <Badge variant="secondary" className="shrink-0 whitespace-nowrap text-xs">Sắp ra mắt</Badge>
               </div>
-              <p className="text-sm text-gray-500">Bảo vệ tài khoản an toàn hơn</p>
+              <p className="text-sm text-muted-foreground">Bảo vệ tài khoản an toàn hơn</p>
             </div>
           </div>
           <Switch className="shrink-0" checked={false} disabled aria-label="2FA — chưa khả dụng" />
@@ -262,13 +262,13 @@ export function AccountSettings({
       </div>
 
       {/* Delete Account */}
-      <div className="bg-white rounded-2xl border border-red-100 p-5 shadow-sm">
+      <div className="bg-card rounded-2xl border border-red-100 p-5 shadow-sm dark:border-red-500/30">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className="p-2.5 bg-red-50 rounded-xl"><Trash2 className="h-5 w-5 text-red-500" /></div>
+            <div className="p-2.5 bg-red-50 rounded-xl dark:bg-red-500/10"><Trash2 className="h-5 w-5 text-red-500" /></div>
             <div>
               <p className="font-medium text-red-600">Xoá tài khoản</p>
-              <p className="text-sm text-gray-500">Vô hiệu hoá tài khoản và đăng xuất ngay</p>
+              <p className="text-sm text-muted-foreground">Vô hiệu hoá tài khoản và đăng xuất ngay</p>
             </div>
           </div>
           <Button variant="destructive" size="sm" className="rounded-xl" onClick={() => setDeleteDialogOpen(true)}>
@@ -298,7 +298,7 @@ export function AccountSettings({
       <Dialog open={deleteDialogOpen} onOpenChange={handleDeleteDialogChange}>
         <DialogContent className="rounded-2xl">
           <DialogHeader><DialogTitle className="text-red-600">Xoá tài khoản</DialogTitle></DialogHeader>
-          <p className="text-gray-600 text-sm">{ACCOUNT_DELETE_COMMON_WARNING}</p>
+          <p className="text-muted-foreground text-sm">{ACCOUNT_DELETE_COMMON_WARNING}</p>
           {hasTeacherRole(myRolesData?.roles ?? roles ?? []) && (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">{ACCOUNT_DELETE_TEACHER_WARNING}</p>
           )}
@@ -344,7 +344,7 @@ export function AccountSettings({
 
           {/* Role list */}
           <div className="p-2">
-            <p className="px-3 py-2 text-xs font-medium text-gray-500 uppercase">Vai trò của bạn</p>
+            <p className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase">Vai trò của bạn</p>
             <div className="space-y-1">
               {roles.map((role, idx) => {
                 const config = getRoleConfig(role.role_name, isOrgRole(role));
@@ -356,53 +356,53 @@ export function AccountSettings({
                     disabled={isLoading}
                     className={cn(
                       "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors",
-                      isActive ? "bg-indigo-50" : "hover:bg-gray-50"
+                      isActive ? "bg-indigo-50 dark:bg-indigo-500/10" : "hover:bg-muted/50"
                     )}
                   >
                     <span className={cn("w-10 h-10 rounded-full flex items-center justify-center text-lg", config.bgColor)}>
                       {config.icon}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className={cn("font-medium", isActive ? "text-indigo-600" : "text-gray-900")}>
+                      <p className={cn("font-medium", isActive ? "text-indigo-600 dark:text-indigo-400" : "text-foreground")}>
                         {config.label}
                       </p>
                       {role.organization_name && (
-                        <p className="text-xs text-gray-500 truncate">{role.organization_name}</p>
+                        <p className="text-xs text-muted-foreground truncate">{role.organization_name}</p>
                       )}
                     </div>
-                    {isActive && <Check className="h-5 w-5 text-indigo-600 shrink-0" />}
+                    {isActive && <Check className="h-5 w-5 text-indigo-600 shrink-0 dark:text-indigo-400" />}
                   </button>
                 );
               })}
             </div>
 
             {roles.length === 0 && (
-              <p className="px-3 py-4 text-sm text-gray-500 text-center">Chưa có vai trò nào</p>
+              <p className="px-3 py-4 text-sm text-muted-foreground text-center">Chưa có vai trò nào</p>
             )}
           </div>
 
           {/* Actions */}
-          <div className="p-2 border-t border-gray-100 space-y-1">
+          <div className="p-2 border-t border-border space-y-1">
             {onAddAccount && (
               <button
                 onClick={() => { setSwitchAccountOpen(false); onAddAccount(); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-gray-50 transition-colors"
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-muted/50 transition-colors"
               >
-                <span className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
-                  <Plus className="h-5 w-5 text-gray-600" />
+                <span className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                  <Plus className="h-5 w-5 text-muted-foreground" />
                 </span>
-                <span className="font-medium text-gray-700">Thêm tài khoản khác</span>
+                <span className="font-medium text-foreground">Thêm tài khoản khác</span>
               </button>
             )}
             {onLogout && (
               <button
                 onClick={() => { setSwitchAccountOpen(false); onLogout(); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-red-50 transition-colors group"
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-red-50 transition-colors group dark:hover:bg-red-500/10"
               >
-                <span className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center group-hover:bg-red-100">
+                <span className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center group-hover:bg-red-100 dark:bg-red-500/10 dark:group-hover:bg-red-500/15">
                   <LogOut className="h-5 w-5 text-red-500" />
                 </span>
-                <span className="font-medium text-red-600">Đăng xuất</span>
+                <span className="font-medium text-red-600 dark:text-red-400">Đăng xuất</span>
               </button>
             )}
           </div>

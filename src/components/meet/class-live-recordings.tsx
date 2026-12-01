@@ -38,8 +38,8 @@ export function ClassLiveRecordings({ classId }: { classId: string }) {
   if (sessions.length === 0) return null;
 
   return (
-    <section aria-label="Bản ghi buổi live" className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
-      <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+    <section aria-label="Bản ghi buổi live" className="rounded-xl border border-border p-4 dark:border-gray-700">
+      <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-foreground dark:text-gray-100">
         <Video className="h-4 w-4 text-primary-600" aria-hidden="true" />
         Bản ghi buổi live
       </h2>
@@ -48,8 +48,8 @@ export function ClassLiveRecordings({ classId }: { classId: string }) {
         {sessions.map((s) => (
           <li key={s.id} className="flex items-center justify-between gap-3 py-2.5">
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{s.title}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">{formatVnDateTime(s.ended_at ?? s.scheduled_at)}</p>
+              <p className="truncate text-sm font-medium text-foreground dark:text-gray-100">{s.title}</p>
+              <p className="text-xs text-muted-foreground dark:text-gray-400">{formatVnDateTime(s.ended_at ?? s.scheduled_at)}</p>
             </div>
             <Link
               href={liveRecordingsHref(s) as string}

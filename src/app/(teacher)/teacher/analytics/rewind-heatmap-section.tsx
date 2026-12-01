@@ -114,8 +114,8 @@ function HeatmapResult({ courseId, lessonId }: { courseId: string; lessonId: str
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
             <CartesianGrid strokeDasharray="3 3" className="stroke-gray-200 dark:stroke-gray-700" />
-            <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="currentColor" className="text-gray-500" />
-            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} stroke="currentColor" className="text-gray-500" />
+            <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="currentColor" className="text-muted-foreground" />
+            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} stroke="currentColor" className="text-muted-foreground" />
             <Tooltip />
             <Bar dataKey="rewind_count" name="Lượt tua lại" fill="#f97316" radius={[3, 3, 0, 0]} />
           </BarChart>

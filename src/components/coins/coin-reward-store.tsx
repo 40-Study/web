@@ -63,7 +63,7 @@ function RedeemDialog({
               Voucher đã được thêm vào ví của bạn.
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-gray-300 p-3 dark:border-gray-600">
-              <code className="font-mono text-lg font-semibold text-gray-900 dark:text-gray-100" data-testid="voucher-code">
+              <code className="font-mono text-lg font-semibold text-foreground dark:text-gray-100" data-testid="voucher-code">
                 {result.voucher_code}
               </code>
               <Button size="sm" variant="outline" onClick={() => void copyCode(result.voucher_code)}>
@@ -129,19 +129,19 @@ export function CoinRewardStore({ balance, enabled = true }: { balance?: number;
             return (
               <li
                 key={reward.id}
-                className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900"
+                className="flex flex-col rounded-xl border border-border bg-card p-4 dark:border-gray-700 dark:bg-gray-900"
               >
                 <div className="mb-2 inline-grid h-9 w-9 place-items-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
                   <Gift className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100">{reward.title}</h3>
+                <h3 className="font-semibold text-foreground dark:text-gray-100">{reward.title}</h3>
                 {reward.description && (
-                  <p className="mt-1 line-clamp-3 text-sm text-gray-600 dark:text-gray-400">{reward.description}</p>
+                  <p className="mt-1 line-clamp-3 text-sm text-muted-foreground dark:text-gray-400">{reward.description}</p>
                 )}
                 <div className="mt-auto flex items-center justify-between gap-2 pt-4">
                   <div>
                     <p className="font-semibold text-amber-600 dark:text-amber-400">{formatNumber(reward.coin_cost)} xu</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">{stockLabel(reward.stock)}</p>
+                    <p className="text-xs text-muted-foreground dark:text-gray-400">{stockLabel(reward.stock)}</p>
                   </div>
                   <Button size="sm" disabled={soldOut} onClick={() => open(reward)} aria-label={`Đổi ${reward.title}`}>
                     {soldOut ? "Hết hàng" : "Đổi"}
@@ -152,7 +152,7 @@ export function CoinRewardStore({ balance, enabled = true }: { balance?: number;
           })}
         </ul>
       ) : (
-        <p className="rounded-xl border border-dashed border-gray-300 p-10 text-center text-sm text-gray-600 dark:border-gray-700 dark:text-gray-400">
+        <p className="rounded-xl border border-dashed border-gray-300 p-10 text-center text-sm text-muted-foreground dark:border-gray-700 dark:text-gray-400">
           Hiện chưa có phần quà nào để đổi. Vui lòng quay lại sau.
         </p>
       )}

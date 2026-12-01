@@ -21,7 +21,7 @@ interface DiscussionPostCardProps {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  programming: "bg-slate-100 text-slate-600",
+  programming: "bg-muted text-muted-foreground",
   design: "bg-blue-100 text-blue-700",
   "learning-tips": "bg-green-100 text-green-700",
   project: "bg-purple-100 text-purple-700",
@@ -46,7 +46,7 @@ function stripHtml(html: string): string {
 
 export function DiscussionPostCard({ post, onVote, delay = 0 }: DiscussionPostCardProps) {
   const hasVoted = post.user_vote === "upvote";
-  const categoryColor = CATEGORY_COLORS[post.category] ?? "bg-slate-100 text-slate-600";
+  const categoryColor = CATEGORY_COLORS[post.category] ?? "bg-muted text-muted-foreground";
   const initials = getInitials(post.author_name);
 
   // Q6-PG-12: sao chép phải báo kết quả; trình duyệt từ chối quyền clipboard (hoặc không có) từng ném lỗi chưa bắt.
@@ -61,19 +61,19 @@ export function DiscussionPostCard({ post, onVote, delay = 0 }: DiscussionPostCa
 
   return (
     <ScrollReveal delay={delay}>
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 hover:shadow-md transition-shadow">
+      <div className="bg-card rounded-2xl border border-border shadow-sm p-5 hover:shadow-md transition-shadow">
         {/* Author row */}
         <div className="flex items-center gap-3 mb-3">
           {post.avatar_url ? (
             <img src={post.avatar_url} alt={post.author_name} className="w-9 h-9 rounded-full object-cover" />
           ) : (
-            <div className="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-semibold text-sm">
+            <div className="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-semibold text-sm dark:bg-primary-500/15 dark:text-primary-300">
               {initials}
             </div>
           )}
           <div>
-            <p className="text-sm font-medium text-slate-800">{post.author_name}</p>
-            <p className="text-xs text-slate-500">{timeAgo(post.created_at)}</p>
+            <p className="text-sm font-medium text-foreground">{post.author_name}</p>
+            <p className="text-xs text-muted-foreground">{timeAgo(post.created_at)}</p>
           </div>
           <span className={cn("ml-auto text-xs font-medium px-2.5 py-1 rounded-full", categoryColor)}>
             {discussionCategoryLabel(post.category)}
@@ -82,10 +82,10 @@ export function DiscussionPostCard({ post, onVote, delay = 0 }: DiscussionPostCa
 
         {/* Title + excerpt */}
         <Link href={`/discussions/${post.slug}`} className="block group">
-          <h2 className="font-semibold text-slate-900 group-hover:text-primary-600 transition-colors mb-1 line-clamp-2">
+          <h2 className="font-semibold text-foreground group-hover:text-primary-600 transition-colors mb-1 line-clamp-2">
             {post.title}
           </h2>
-          <p className="text-sm text-slate-500 line-clamp-2">{stripHtml(post.content)}</p>
+          <p className="text-sm text-muted-foreground line-clamp-2">{stripHtml(post.content)}</p>
         </Link>
 
         {/* Actions */}
@@ -98,7 +98,7 @@ export function DiscussionPostCard({ post, onVote, delay = 0 }: DiscussionPostCa
             aria-pressed={hasVoted}
             className={cn(
               "inline-flex min-h-8 min-w-8 items-center justify-center gap-1.5 text-sm max-sm:min-h-11 transition-colors",
-              hasVoted ? "text-rose-500" : "text-slate-500 hover:text-rose-400"
+              hasVoted ? "text-rose-500" : "text-muted-foreground hover:text-rose-400"
             )}
           >
             <Heart className={cn("w-4 h-4", hasVoted && "fill-rose-500")} aria-hidden="true" />
@@ -108,7 +108,7 @@ export function DiscussionPostCard({ post, onVote, delay = 0 }: DiscussionPostCa
           <Link
             href={`/discussions/${post.slug}`}
             aria-label={`Xem ${post.reply_count} phản hồi`}
-            className="inline-flex min-h-8 min-w-8 items-center justify-center gap-1.5 text-sm max-sm:min-h-11 text-slate-500 hover:text-primary-500 transition-colors"
+            className="inline-flex min-h-8 min-w-8 items-center justify-center gap-1.5 text-sm max-sm:min-h-11 text-muted-foreground hover:text-primary-500 transition-colors"
           >
             <MessageSquare className="w-4 h-4" aria-hidden="true" />
             <span>{post.reply_count}</span>
@@ -117,7 +117,7 @@ export function DiscussionPostCard({ post, onVote, delay = 0 }: DiscussionPostCa
           <button
             type="button"
             onClick={() => void handleShare()}
-            className="inline-flex min-h-8 min-w-8 items-center justify-center gap-1.5 text-sm max-sm:min-h-11 text-slate-500 hover:text-slate-600 transition-colors ml-auto"
+            className="inline-flex min-h-8 min-w-8 items-center justify-center gap-1.5 text-sm max-sm:min-h-11 text-muted-foreground hover:text-slate-600 transition-colors ml-auto"
           >
             <Share2 className="w-4 h-4" />
             <span>Chia sẻ</span>

@@ -18,7 +18,7 @@ const STATUS_LABEL: Record<RecordingStatus, string> = {
 const STATUS_CLASS: Record<RecordingStatus, string> = {
   active: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300",
   completed: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-  failed: "bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300",
+  failed: "bg-muted text-muted-foreground dark:bg-white/10 dark:text-gray-300",
 };
 
 /** "1 giờ 05 phút" / "12 phút 30 giây"; null khi backend chưa có thời lượng. */
@@ -47,7 +47,7 @@ export function RecordingList({
   const [playingId, setPlayingId] = useState<string | null>(null);
 
   if (query.isLoading) {
-    return <p className={cn("text-sm text-gray-500 dark:text-gray-400", className)}>Đang tải bản ghi…</p>;
+    return <p className={cn("text-sm text-muted-foreground dark:text-gray-400", className)}>Đang tải bản ghi…</p>;
   }
   if (query.isError && !query.data) {
     return (
@@ -59,7 +59,7 @@ export function RecordingList({
   }
   const recordings = query.data ?? [];
   if (recordings.length === 0) {
-    return <p className={cn("text-sm text-gray-500 dark:text-gray-400", className)}>Buổi học này chưa có bản ghi nào.</p>;
+    return <p className={cn("text-sm text-muted-foreground dark:text-gray-400", className)}>Buổi học này chưa có bản ghi nào.</p>;
   }
 
   return (
@@ -72,13 +72,13 @@ export function RecordingList({
         return (
           <li
             key={rec.id}
-            className="rounded-lg border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-white/5"
+            className="rounded-lg border border-border bg-card p-3 dark:border-white/10 dark:bg-white/5"
             data-testid="recording-item"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{formatVnDateTime(rec.started_at)}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
+                <p className="text-sm font-medium text-foreground dark:text-gray-100">{formatVnDateTime(rec.started_at)}</p>
+                <p className="text-xs text-muted-foreground dark:text-gray-400">
                   {duration ? `Thời lượng ${duration}` : rec.status === "active" ? "Đang ghi…" : "Chưa có thời lượng"}
                 </p>
               </div>

@@ -19,13 +19,13 @@ export function AbsenceRequestReviewCard({ request: r }: { request: AbsenceReque
     review.mutate({ requestId: r.id, decision, note, sessionId: r.session_id });
 
   return (
-    <li className="rounded-lg border bg-white p-4 text-sm dark:border-gray-800 dark:bg-gray-950">
+    <li className="rounded-lg border bg-card p-4 text-sm dark:border-gray-800 dark:bg-gray-950">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-medium text-gray-900 dark:text-gray-100">
+          <p className="font-medium text-foreground dark:text-gray-100">
             {r.student_name} · {r.class_name} · Buổi {r.session_number}
           </p>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-muted-foreground dark:text-gray-400">
             {formatVnDateOnly(r.session_date)} · {r.start_time}–{r.end_time} · Phụ huynh {r.parent_name} gửi lúc{" "}
             {formatVnDateTime(r.created_at)}
           </p>
@@ -34,19 +34,19 @@ export function AbsenceRequestReviewCard({ request: r }: { request: AbsenceReque
           {ABSENCE_STATUS_LABEL[r.status] ?? r.status}
         </span>
       </div>
-      <p className="mt-2 whitespace-pre-line text-gray-800 dark:text-gray-200">Lý do: {r.reason}</p>
-      {r.review_note && <p className="mt-1 text-gray-700 dark:text-gray-300">Ghi chú: {r.review_note}</p>}
+      <p className="mt-2 whitespace-pre-line text-foreground dark:text-gray-200">Lý do: {r.reason}</p>
+      {r.review_note && <p className="mt-1 text-foreground/85 dark:text-gray-300">Ghi chú: {r.review_note}</p>}
 
       {r.status === "pending" && (
         <div className="mt-3 space-y-2">
-          <label className="block text-gray-700 dark:text-gray-300">
+          <label className="block text-foreground/85 dark:text-gray-300">
             Ghi chú cho phụ huynh (tuỳ chọn)
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={NOTE_MAX}
               rows={2}
-              className="mt-1 block w-full rounded-md border bg-white px-2 py-1.5 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+              className="mt-1 block w-full rounded-md border bg-card px-2 py-1.5 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
             />
           </label>
           <div className="flex flex-wrap gap-2">

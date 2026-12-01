@@ -26,12 +26,12 @@ export function PlayerHeader({ courseTitle, courseSlug, exerciseCount = 0, onEnt
   const role = mapOrgRoleToSystemRole(activeRole, roles) ?? activeRole;
 
   return (
-    <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 shrink-0 z-20">
+    <header className="h-14 bg-card border-b border-border flex items-center justify-between px-4 sm:px-6 shrink-0 z-20">
       {/* Left: Back arrow */}
       <div className="flex items-center">
         <Link
           href="/home"
-          className="flex items-center text-gray-500 hover:text-gray-900 transition-colors"
+          className="flex items-center text-muted-foreground hover:text-foreground transition-colors"
         >
           <ChevronLeft className="w-6 h-6" />
         </Link>
@@ -45,7 +45,7 @@ export function PlayerHeader({ courseTitle, courseSlug, exerciseCount = 0, onEnt
             onClick={onEnterFocusMode}
             title="Chế độ tập trung (phím T)"
             aria-label="Bật chế độ tập trung (phím T)"
-            className="flex items-center gap-1.5 rounded-full px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-100"
+            className="flex items-center gap-1.5 rounded-full px-2 py-1 text-sm text-foreground/85 hover:bg-gray-100 hover:text-gray-900 transition-colors dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-100"
           >
             <Focus className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Tập trung</span>
@@ -53,14 +53,14 @@ export function PlayerHeader({ courseTitle, courseSlug, exerciseCount = 0, onEnt
         )}
         <Link
           href={resolveRoleAwareHref("/my-courses", role)}
-          className="text-sm text-gray-700 hover:text-gray-900 transition-colors whitespace-nowrap"
+          className="text-sm text-foreground/85 hover:text-foreground transition-colors whitespace-nowrap"
         >
           Khoá học của tôi
         </Link>
 
         <Link
           href={`/courses/${courseSlug}/exercises`}
-          className="relative text-sm text-gray-700 hover:text-gray-900 transition-colors"
+          className="relative text-sm text-foreground hover:text-foreground transition-colors"
         >
           Bài tập
           {exerciseCount > 0 && (
@@ -73,7 +73,7 @@ export function PlayerHeader({ courseTitle, courseSlug, exerciseCount = 0, onEnt
         <Link
           href={user?.id ? `/profile/${user.id}` : "/login"}
           aria-label="Trang cá nhân"
-          className="p-0.5 rounded-full hover:ring-2 hover:ring-gray-200 transition-all"
+          className="p-0.5 rounded-full hover:ring-2 hover:ring-border transition-all"
         >
           <Avatar src={user?.avatar} fallback={user?.name || "U"} size="sm" />
         </Link>

@@ -25,7 +25,7 @@ export function CourseBasicInfoStep({ formData, update }: { formData: CourseForm
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-gray-900">Thông tin cơ bản</h2>
+        <h2 className="text-xl font-semibold text-foreground">Thông tin cơ bản</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Thiết lập thông tin cốt lõi cho khoá học của bạn
         </p>

@@ -45,7 +45,7 @@ function getAchievementRarity(category: string): FeaturedAchievement["rarity"] {
 
 function PublicProfilePageSkeleton() {
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-muted/50">
       <div className="bg-primary-600">
         <div className="container mx-auto px-4 py-8">
           <div className="flex flex-col md:flex-row items-center gap-6">
@@ -156,7 +156,7 @@ export default function PublicProfilePage() {
   const missing = !!error && isMissingResourceError(error);
   if (error && !missing && !data) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-muted/50 dark:bg-gray-900 flex items-center justify-center px-4">
         <div className="w-full max-w-md">
           <QueryState isError error={error} onRetry={() => refetch()}>
             {null}
@@ -168,9 +168,9 @@ export default function PublicProfilePage() {
 
   if (missing || !data || !user || !stats) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-muted/50 flex items-center justify-center px-4">
         <Card className="p-8 max-w-md w-full text-center">
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+          <h1 className="text-xl font-semibold text-foreground mb-2">
             Không tải được hồ sơ công khai
           </h1>
           <p className="text-muted-foreground">
@@ -189,7 +189,7 @@ export default function PublicProfilePage() {
   // S6: hồ sơ riêng tư chỉ có tên + ảnh; không hiện số liệu 0 như thể người đó chưa học gì.
   if (data.is_private && !isOwnProfile) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-muted/50 dark:bg-gray-900 flex items-center justify-center px-4">
         <div className="w-full max-w-md">
         {staleNotice}
         <Card className="p-8 w-full text-center">
@@ -201,7 +201,7 @@ export default function PublicProfilePage() {
               getInitials(user.fullName)
             )}
           </div>
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-white">{user.fullName}</h1>
+          <h1 className="text-xl font-semibold text-foreground">{user.fullName}</h1>
           <p className="mt-2 text-muted-foreground">Người dùng này đã đặt hồ sơ ở chế độ riêng tư.</p>
         </Card>
         </div>
@@ -213,7 +213,7 @@ export default function PublicProfilePage() {
   // level/XP/streak, thống kê, thành tích hay lịch sử hoạt động.
   if (isOwnProfile && normalizeRole(activeRole) === "PARENT") {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-screen bg-muted/50">
         <ProfileHeader user={user} isOwnProfile stats={stats} showLearningStats={false} />
         {staleNotice && <div className="container max-w-6xl mx-auto px-4">{staleNotice}</div>}
       </div>
@@ -223,7 +223,7 @@ export default function PublicProfilePage() {
   // Q4-T10: giảng viên xem hồ sơ của chính mình: thông tin giảng dạy thay cho cấp/XP/chuỗi ngày/huy hiệu học viên.
   if (isOwnProfile && normalizeRole(activeRole) === "TEACHER") {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-screen bg-muted/50 dark:bg-gray-900">
         <ProfileHeader user={user} isOwnProfile stats={stats} showLearningStats={false} />
         <div className="container max-w-6xl mx-auto px-4 py-8">
           {staleNotice}
@@ -234,7 +234,7 @@ export default function PublicProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-muted/50">
       <ProfileHeader user={user} isOwnProfile={isOwnProfile} stats={stats} />
 
       <div className="container max-w-6xl mx-auto px-4 py-8">
@@ -253,7 +253,7 @@ export default function PublicProfilePage() {
 
                 <Card className="p-6">
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="font-semibold text-gray-900 dark:text-white">
+                    <h2 className="font-semibold text-foreground">
                       Hoạt động học tập
                     </h2>
                     <span className="text-sm text-muted-foreground">20 tuần gần nhất</span>
@@ -262,7 +262,7 @@ export default function PublicProfilePage() {
                 </Card>
 
                 <Card className="p-6">
-                  <h2 className="font-semibold mb-4 text-gray-900 dark:text-white">
+                  <h2 className="font-semibold mb-4 text-foreground">
                     Khoá học đã hoàn thành
                   </h2>
                   {completedCourses.length === 0 ? (
@@ -272,14 +272,14 @@ export default function PublicProfilePage() {
                       {completedCourses.map((course) => (
                         <div
                           key={course.id}
-                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800"
+                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-muted/50 dark:bg-gray-800"
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <div className="w-10 h-10 rounded-xl bg-green-500 flex items-center justify-center">
                               <span className="text-white text-lg">✓</span>
                             </div>
                             <div>
-                              <p className="font-medium text-gray-900 dark:text-white">
+                              <p className="font-medium text-foreground">
                                 {course.title}
                               </p>
                               <p className="text-xs text-muted-foreground">
@@ -299,7 +299,7 @@ export default function PublicProfilePage() {
 
               <div className="space-y-6">
                 <Card className="p-6">
-                  <h3 className="font-semibold mb-4 text-gray-900 dark:text-white">
+                  <h3 className="font-semibold mb-4 text-foreground">
                     Thống kê
                   </h3>
                   <div className="space-y-4">
@@ -331,7 +331,7 @@ export default function PublicProfilePage() {
                 </Card>
 
                 <Card className="p-6">
-                  <h3 className="font-semibold mb-4 text-gray-900 dark:text-white">
+                  <h3 className="font-semibold mb-4 text-foreground">
                     Huy hiệu nổi bật
                   </h3>
                   {achievements.length === 0 ? (
@@ -356,7 +356,7 @@ export default function PublicProfilePage() {
 
           <TabsContent value="achievements">
             <Card className="p-6">
-              <h2 className="font-semibold mb-6 text-gray-900 dark:text-white">
+              <h2 className="font-semibold mb-6 text-foreground">
                 Toàn bộ thành tích ({stats.achievements})
               </h2>
               {achievements.length === 0 ? (
@@ -366,12 +366,12 @@ export default function PublicProfilePage() {
                   {achievements.map((achievement) => (
                     <div
                       key={achievement.id}
-                      className="text-center p-4 rounded-2xl bg-gray-50 dark:bg-gray-800"
+                      className="text-center p-4 rounded-2xl bg-muted/50"
                     >
                       <div className="w-14 h-14 mx-auto rounded-xl bg-yellow-500 flex items-center justify-center text-2xl mb-2 shadow-lg text-white">
                         <AchievementGlyph achievement={achievement} />
                       </div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
+                      <p className="text-sm font-medium text-foreground">
                         {achievement.name}
                       </p>
                       <Badge variant="outline" size="sm" className="mt-1 capitalize">
@@ -386,7 +386,7 @@ export default function PublicProfilePage() {
 
           <TabsContent value="activity">
             <Card className="p-6">
-              <h2 className="font-semibold mb-4 text-gray-900 dark:text-white">
+              <h2 className="font-semibold mb-4 text-foreground">
                 Lịch sử hoạt động
               </h2>
               <ActivityHeatmap data={data.activity} weeks={52} />

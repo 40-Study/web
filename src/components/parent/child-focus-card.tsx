@@ -18,7 +18,7 @@ export function ChildFocusCard({ childId, period }: { childId: string; period: I
   const { data, isLoading, isError, error, refetch } = useChildFocus(childId, period);
 
   const heading = (
-    <h2 id="child-focus-heading" className="text-base font-semibold text-gray-900 dark:text-gray-100">
+    <h2 id="child-focus-heading" className="text-base font-semibold text-foreground dark:text-gray-100">
       Mức tập trung khi học
     </h2>
   );
@@ -52,8 +52,8 @@ export function ChildFocusCard({ childId, period }: { childId: string; period: I
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-gray-200 dark:stroke-gray-700" />
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="currentColor" className="text-gray-500" />
-              <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} stroke="currentColor" className="text-gray-500" />
+              <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="currentColor" className="text-muted-foreground" />
+              <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} stroke="currentColor" className="text-muted-foreground" />
               <Tooltip />
               <Line dataKey="focus_score" name="Điểm tập trung" stroke="#8b5cf6" strokeWidth={2} connectNulls={false} dot />
             </LineChart>
@@ -78,7 +78,7 @@ export function ChildFocusCard({ childId, period }: { childId: string; period: I
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+        <p className="mt-2 text-xs text-muted-foreground dark:text-gray-400">
           Điểm 0–100 tính tự động theo quy tắc từ hành vi khi xem bài video (thời gian xem, chuyển tab, ngừng thao tác).
         </p>
       </>
@@ -88,7 +88,7 @@ export function ChildFocusCard({ childId, period }: { childId: string; period: I
   return (
     <section
       aria-labelledby="child-focus-heading"
-      className="rounded-lg border border-gray-100 p-3 dark:border-gray-800"
+      className="rounded-lg border border-border/70 p-3 dark:border-gray-800"
     >
       {heading}
       <div className="mt-3">
@@ -100,5 +100,5 @@ export function ChildFocusCard({ childId, period }: { childId: string; period: I
 }
 
 function EmptyNote({ text }: { text: string }) {
-  return <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">{text}</p>;
+  return <p className="py-4 text-center text-sm text-muted-foreground dark:text-gray-400">{text}</p>;
 }

@@ -36,7 +36,7 @@ export function ChildAssignmentDetail({
     <button
       type="button"
       onClick={onBack}
-      className="mb-3 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-primary-600 dark:text-gray-400"
+      className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary-600 dark:text-gray-400"
     >
       <ArrowLeft className="h-4 w-4" aria-hidden />
       Danh sách bài tập
@@ -60,7 +60,7 @@ export function ChildAssignmentDetail({
         {isError ? (
           <ChildSectionError label="chi tiết bài tập" onRetry={() => refetch()} />
         ) : (
-          <p className="py-8 text-center text-sm text-gray-500">Không tìm thấy bài tập.</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">Không tìm thấy bài tập.</p>
         )}
       </div>
     );
@@ -72,11 +72,11 @@ export function ChildAssignmentDetail({
       <div>
         {back}
         {isError && <StaleDataNotice resourceLabel="chi tiết bài tập" onRetry={() => refetch()} />}
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{data.title}</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <h2 className="text-lg font-semibold text-foreground dark:text-gray-100">{data.title}</h2>
+        <p className="text-sm text-muted-foreground dark:text-gray-400">
           {[data.class_name, data.teacher_name ? `GV ${data.teacher_name}` : null].filter(Boolean).join(" · ")}
         </p>
-        <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">
+        <p className="mt-1 text-sm text-foreground/85 dark:text-gray-300">
           {CHILD_ASSIGNMENT_STATUS_LABEL[data.status] ?? data.status}
           {data.due_date && <> · Hạn nộp {formatVnDateTime(data.due_date)}</>}
         </p>
@@ -84,10 +84,10 @@ export function ChildAssignmentDetail({
 
       {data.description && (
         <section aria-labelledby="assignment-desc-heading">
-          <h3 id="assignment-desc-heading" className="mb-1 text-sm font-semibold text-gray-800 dark:text-gray-200">
+          <h3 id="assignment-desc-heading" className="mb-1 text-sm font-semibold text-foreground dark:text-gray-200">
             Đề bài
           </h3>
-          <p className="whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{data.description}</p>
+          <p className="whitespace-pre-line text-sm text-foreground/85 dark:text-gray-300">{data.description}</p>
         </section>
       )}
 
@@ -111,21 +111,21 @@ export function ChildAssignmentDetail({
 
       <section
         aria-labelledby="assignment-result-heading"
-        className="rounded-lg border border-gray-100 p-3 dark:border-gray-800"
+        className="rounded-lg border border-border/70 p-3 dark:border-gray-800"
       >
-        <h3 id="assignment-result-heading" className="mb-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
+        <h3 id="assignment-result-heading" className="mb-2 text-sm font-semibold text-foreground dark:text-gray-200">
           Bài nộp gần nhất
         </h3>
         {!sub ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">Con chưa nộp bài này.</p>
+          <p className="text-sm text-muted-foreground dark:text-gray-400">Con chưa nộp bài này.</p>
         ) : (
           <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-gray-500 dark:text-gray-400">Nộp lúc</dt>
-            <dd className="text-gray-900 dark:text-gray-100">{formatVnDateTime(sub.submitted_at)}</dd>
-            <dt className="text-gray-500 dark:text-gray-400">Kết quả chấm</dt>
-            <dd className="text-gray-900 dark:text-gray-100">{submissionVerdictLabel(sub.status)}</dd>
-            <dt className="text-gray-500 dark:text-gray-400">Điểm</dt>
-            <dd className="text-gray-900 dark:text-gray-100">
+            <dt className="text-muted-foreground dark:text-gray-400">Nộp lúc</dt>
+            <dd className="text-foreground dark:text-gray-100">{formatVnDateTime(sub.submitted_at)}</dd>
+            <dt className="text-muted-foreground dark:text-gray-400">Kết quả chấm</dt>
+            <dd className="text-foreground dark:text-gray-100">{submissionVerdictLabel(sub.status)}</dd>
+            <dt className="text-muted-foreground dark:text-gray-400">Điểm</dt>
+            <dd className="text-foreground dark:text-gray-100">
               {!canViewGrades
                 ? "Bạn chưa được cấp quyền xem điểm"
                 : sub.score === null
@@ -134,8 +134,8 @@ export function ChildAssignmentDetail({
             </dd>
             {canViewGrades && sub.feedback && (
               <>
-                <dt className="text-gray-500 dark:text-gray-400">Nhận xét</dt>
-                <dd className="whitespace-pre-line text-gray-900 dark:text-gray-100">{sub.feedback}</dd>
+                <dt className="text-muted-foreground dark:text-gray-400">Nhận xét</dt>
+                <dd className="whitespace-pre-line text-foreground dark:text-gray-100">{sub.feedback}</dd>
               </>
             )}
           </dl>

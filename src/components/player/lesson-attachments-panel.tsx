@@ -36,7 +36,7 @@ export function LessonAttachmentsPanel({ lessonId }: { lessonId: string }) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-gray-400">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Đang tải tài liệu...
       </div>
     );
@@ -46,7 +46,7 @@ export function LessonAttachmentsPanel({ lessonId }: { lessonId: string }) {
     const status = error instanceof ApiError ? error.status : undefined;
     return (
       <div className="space-y-2 text-sm">
-        <p className="text-gray-600 dark:text-gray-300">
+        <p className="text-muted-foreground dark:text-gray-300">
           {status === 403
             ? "Bài học đang khoá nên chưa xem được tài liệu."
             : status === 404
@@ -67,7 +67,7 @@ export function LessonAttachmentsPanel({ lessonId }: { lessonId: string }) {
   }
 
   if (items.length === 0) {
-    return <p className="text-sm text-gray-500 dark:text-gray-400">Chưa có tài liệu học tập.</p>;
+    return <p className="text-sm text-muted-foreground dark:text-gray-400">Chưa có tài liệu học tập.</p>;
   }
 
   return (
@@ -79,12 +79,12 @@ export function LessonAttachmentsPanel({ lessonId }: { lessonId: string }) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={(event) => void handleDownload(event, item)}
-            className="group flex items-center gap-3 rounded-lg border border-gray-200 p-3 transition-colors hover:border-primary-300 hover:bg-primary-50 dark:border-gray-700 dark:hover:border-primary-500 dark:hover:bg-primary-950/40"
+            className="group flex items-center gap-3 rounded-lg border border-border p-3 transition-colors hover:border-primary-300 hover:bg-primary-50 dark:border-gray-700 dark:hover:border-primary-500 dark:hover:bg-primary-950/40"
           >
             <FileText className="h-5 w-5 shrink-0 text-primary-500" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{item.file_name}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <p className="truncate text-sm font-medium text-foreground dark:text-gray-100">{item.file_name}</p>
+              <p className="text-xs text-muted-foreground dark:text-gray-400">
                 {attachmentKindLabel(item.file_name)} · {formatAttachmentSize(item.file_size)}
               </p>
             </div>

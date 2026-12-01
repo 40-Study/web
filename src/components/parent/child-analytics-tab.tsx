@@ -38,7 +38,7 @@ export function ChildAnalyticsTab({
               "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
               period === opt.value
                 ? "bg-primary-600 text-white"
-                : "text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800",
+                : "text-muted-foreground hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800",
             )}
           >
             {opt.label}

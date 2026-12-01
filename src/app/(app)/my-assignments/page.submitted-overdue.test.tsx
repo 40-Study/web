@@ -32,7 +32,7 @@ describe("/my-assignments — bài đã nộp quá hạn", () => {
   it("chỉ bài chưa nộp mới ghi 'Quá hạn, còn nộp muộn'", () => {
     render(<MyAssignmentsPage />);
     expect(screen.getAllByText(/Quá hạn, còn nộp muộn/)).toHaveLength(1);
-    const graded = screen.getByText("Bài đã chấm").closest("div.bg-white") as HTMLElement;
+    const graded = screen.getByText("Bài đã chấm").closest("div.bg-card, div.bg-white") as HTMLElement;
     expect(graded.textContent).toContain("Đã chấm 10/10");
     expect(graded.textContent).not.toContain("Quá hạn");
     expect(graded.textContent).toContain("Hạn:");
