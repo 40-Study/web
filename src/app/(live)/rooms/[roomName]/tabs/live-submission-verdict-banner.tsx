@@ -15,6 +15,9 @@ interface Props {
     verdict?: unknown;
     test_cases_passed?: number;
     total_test_cases?: number;
+    /** Thông báo của trình biên dịch / lỗi khi chạy (trường tuỳ chọn, backend cũ không trả). */
+    compile_output?: unknown;
+    error?: unknown;
   } | null;
   /** Hết thời gian hỏi trạng thái mà backend vẫn đang chấm. */
   timedOut: boolean;
@@ -50,9 +53,20 @@ function describe(submission: NonNullable<Props['submission']>, timedOut: boolea
   };
 }
 
+/** Lỗi biên dịch/khi chạy của bài nộp đã chấm xong, để học viên biết sai ở đâu (như bài học, cuộc thi). */
+export function submissionErrorDetail(submission: NonNullable<Props['submission']>): string {
+  const verdict = String(submission.verdict);
+  if (verdict === 'accepted' || isGradingVerdict(verdict) || isJudgeUnavailableVerdict(verdict)) return '';
+  for (const value of [submission.compile_output, submission.error]) {
+    if (typeof value === 'string' && value.trim()) return value.trimEnd();
+  }
+  return '';
+}
+
 export default function LiveSubmissionVerdictBanner({ submission, timedOut, manualGrading = false }: Props) {
   if (!submission || typeof submission.verdict !== 'string') return null;
   const { text, tone } = describe(submission, timedOut, manualGrading);
+  const detail = manualGrading ? '' : submissionErrorDetail(submission);
   return (
     <div
       role="status"
@@ -68,6 +82,24 @@ export default function LiveSubmissionVerdictBanner({ submission, timedOut, manu
       }}
     >
       {text}
+      {detail && (
+        <pre
+          data-testid="live-submission-error-detail"
+          style={{
+            margin: '0.4rem 0 0',
+            maxHeight: '160px',
+            overflow: 'auto',
+            fontSize: '0.72rem',
+            fontWeight: 400,
+            fontFamily: 'monospace',
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-word',
+            color: '#ffb4a8',
+          }}
+        >
+          {detail}
+        </pre>
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { GradingRow } from "@/lib/submission-grading";
 import { formatDateTime } from "./submission-grade-dialog";
+import { formatScoreOutOf } from "@/lib/format-score-vi";
 
 interface SubmissionCardListProps {
   rows: GradingRow[];
@@ -44,7 +45,7 @@ export function SubmissionCardList({ rows, canGrade, onOpen }: SubmissionCardLis
                 {row.grade ? (
                   <>
                     <span className="font-medium">
-                      {row.grade.score}/{row.grade.max_score}
+                      {formatScoreOutOf(row.grade.score, row.grade.max_score)}
                     </span>
                     <span className="block text-xs text-muted-foreground">
                       Chấm bởi {row.grade.graded_by_name || "không rõ"}

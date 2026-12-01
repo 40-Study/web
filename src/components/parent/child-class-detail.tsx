@@ -7,6 +7,7 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { ChildAttendanceStatus } from "./child-attendance-status";
 import { CLASS_STATUS_LABEL, SESSION_STATUS_LABEL } from "./child-analytics-format";
+import { formatScoreOutOf } from "@/lib/format-score-vi";
 
 /** "19:00" của một mốc theo giờ Việt Nam (lấy phần giờ của formatVnDateTime để không dựng formatter riêng). */
 function vnTime(iso: string): string {
@@ -143,7 +144,7 @@ export function ChildClassDetail({
                   <p className="text-xs text-muted-foreground dark:text-gray-400">Chấm ngày {formatVnDate(g.graded_at)}</p>
                 </div>
                 <span className="shrink-0 font-medium text-foreground dark:text-gray-100">
-                  {g.score.toLocaleString("vi-VN")}/{g.max_score.toLocaleString("vi-VN")}
+                  {formatScoreOutOf(g.score, g.max_score)}
                 </span>
               </li>
             ))}

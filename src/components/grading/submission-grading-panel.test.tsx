@@ -128,6 +128,17 @@ describe("SubmissionGradingPanel", () => {
     expect(within(row).getByText(/Chấm bởi Nguyễn Văn A/)).toBeTruthy();
   });
 
+  it("điểm lẻ hiện kiểu Việt (8,5/10) ở bảng và trong ô sửa điểm", () => {
+    mockGrades = [grade({ score: 8.5 })];
+    render(<SubmissionGradingPanel assignmentId="a1" />);
+
+    const row = screen.getByText("Lê Văn C").closest("tr")!;
+    expect(within(row).getByText("8,5/10")).toBeTruthy();
+    expect(within(row).queryByText("8.5/10")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Xem bài/ }));
+    expect((screen.getByLabelText(/Điểm \(thang 10\)/) as HTMLInputElement).value).toBe("8,5");
+  });
+
   it("'Xem bài' mở hộp thoại có bài làm của học viên", () => {
     render(<SubmissionGradingPanel assignmentId="a1" />);
 

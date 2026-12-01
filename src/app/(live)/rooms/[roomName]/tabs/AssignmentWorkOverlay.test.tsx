@@ -65,3 +65,19 @@ describe("AssignmentWorkOverlay — máy chấm không sẵn sàng (503)", () =>
     expect(screen.queryByText("HTTP 503")).toBeNull();
   });
 });
+
+describe("AssignmentWorkOverlay — lỗi 4xx khi chạy/nộp code", () => {
+  it.each([
+    ["Chạy thử", 429, "Bạn chạy thử quá nhanh, hãy đợi 10 giây."],
+    ["Nộp bài", 409, "Đã quá hạn nộp bài, không thể nộp thêm."],
+  ])("%s: hiện câu tiếng Việt của máy chủ (%i), không phải 'HTTP ...'", async (button, status, message) => {
+    post.mockRejectedValue(new MeetApiError(status, `HTTP ${status}`, message, "SOME_NEW_CODE"));
+    render(<AssignmentWorkOverlay assignmentId="a1" title="T" userId="u1" onClose={() => {}} />);
+
+    const buttons = await screen.findAllByRole("button", { name: button });
+    fireEvent.click(buttons[buttons.length - 1]);
+
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.queryByText(`HTTP ${status}`)).toBeNull();
+  });
+});

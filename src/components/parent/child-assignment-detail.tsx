@@ -6,6 +6,7 @@ import { formatVnDateTime } from "@/lib/vn-datetime";
 import { submissionVerdictLabel } from "@/lib/live-submission-verdict";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
+import { formatScoreOutOf } from "@/lib/format-score-vi";
 
 /** Nhãn trạng thái dòng bài tập của backend (not_started, in_progress, completed, overdue). */
 export const CHILD_ASSIGNMENT_STATUS_LABEL: Record<string, string> = {
@@ -130,7 +131,7 @@ export function ChildAssignmentDetail({
                 ? "Bạn chưa được cấp quyền xem điểm"
                 : sub.score === null
                   ? "Chưa chấm điểm"
-                  : `${sub.score.toLocaleString("vi-VN")}${sub.max_score !== null ? `/${sub.max_score.toLocaleString("vi-VN")}` : ""}`}
+                  : formatScoreOutOf(sub.score, sub.max_score)}
             </dd>
             {canViewGrades && sub.feedback && (
               <>

@@ -51,6 +51,7 @@ import { getInitials } from "@/lib/initials";
 import { ChildSectionError } from "@/components/parent/child-section-error";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
+import { formatScoreOutOf } from "@/lib/format-score-vi";
 
 type TabType =
   | "overview"
@@ -329,7 +330,7 @@ export default function ChildDetailPage() {
                           </div>
                           <div className="shrink-0 text-right">
                             <p className="font-medium text-foreground">
-                              {grade.score}/{grade.max_score}
+                              {formatScoreOutOf(grade.score, grade.max_score)}
                             </p>
                             <p
                               className={cn(
@@ -371,7 +372,7 @@ export default function ChildDetailPage() {
                             <td className="px-4 py-2">{gradeTypeLabel(grade.grade_type)}</td>
                             <td className="px-4 py-2">{grade.title}</td>
                             <td className="px-4 py-2 text-right">
-                              {grade.score}/{grade.max_score}
+                              {formatScoreOutOf(grade.score, grade.max_score)}
                             </td>
                             <td className="px-4 py-2 text-right font-medium">
                               <span

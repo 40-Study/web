@@ -71,6 +71,33 @@ describe("AssignmentWorkOverlay — Chạy thử", () => {
     expect(await screen.findByText("(không có kết quả in ra)")).toBeTruthy();
   });
 
+  it("quá thời gian: ghi rõ verdict, không giả vờ là chương trình chạy xong mà không in gì", async () => {
+    mockBackend([]);
+    post.mockResolvedValue({ output: "", verdict: "time_limit_exceeded", exec_time: 4006 });
+    render(<AssignmentWorkOverlay assignmentId="a1" title="T" userId="u1" onClose={() => {}} />);
+    fireEvent.click(await runButton());
+    expect((await screen.findByTestId("assignment-run-verdict")).textContent).toBe("Kết quả chạy thử: Quá thời gian");
+    expect(screen.queryByText("(không có kết quả in ra)")).toBeNull();
+  });
+
+  it("lỗi khi chạy: verdict cùng stderr, output đã in vẫn giữ", async () => {
+    mockBackend([]);
+    post.mockResolvedValue({ output: "1\n", verdict: "runtime_error", error: "ZeroDivisionError: division by zero" });
+    render(<AssignmentWorkOverlay assignmentId="a1" title="T" userId="u1" onClose={() => {}} />);
+    fireEvent.click(await runButton());
+    expect((await screen.findByTestId("assignment-run-verdict")).textContent).toContain("Lỗi khi chạy");
+    expect(screen.getByText("ZeroDivisionError: division by zero")).toBeTruthy();
+    expect(document.body.textContent).toContain("1");
+  });
+
+  it("quá bộ nhớ cũng được ghi rõ", async () => {
+    mockBackend([]);
+    post.mockResolvedValue({ output: "", verdict: "memory_limit_exceeded" });
+    render(<AssignmentWorkOverlay assignmentId="a1" title="T" userId="u1" onClose={() => {}} />);
+    fireEvent.click(await runButton());
+    expect((await screen.findByTestId("assignment-run-verdict")).textContent).toContain("Quá bộ nhớ");
+  });
+
   it("ẩn kết quả nộp cũ khi chạy thử lại", async () => {
     mockBackend([WRONG]);
     post.mockResolvedValue({ output: "4\n", verdict: "accepted" });

@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestCodeResult } from "@/types/contest";
+import { ApiError } from "@/lib/errors";
 
 const get = vi.fn();
 const judge = vi.fn();
@@ -166,6 +167,23 @@ describe("LessonCodeWorkspace — bản nháp", () => {
   });
 });
 
+describe("LessonCodeWorkspace — lần mở đầu tiên", () => {
+  it("chọn ngôn ngữ đầu tiên của bài tập (không theo thứ tự cố định) và nạp sẵn mã khởi tạo", async () => {
+    const d = detail();
+    d.exercise.language = ["javascript", "python"];
+    d.exercise.starter_code = "function solve() {}";
+    get.mockResolvedValue(d);
+    renderWorkspace();
+    await screen.findByLabelText("Mã nguồn bài tập");
+    await waitFor(() => expect(languageSelect().value).toBe("javascript"));
+    expect(Array.from(languageSelect().options).map((o) => o.value)).toEqual(["javascript", "python"]);
+    await waitFor(() => expect(editor().value).toBe("function solve() {}"));
+    expect(editor().dataset.language).toBe("javascript");
+    expect((screen.getByRole("button", { name: /Chạy thử/ }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: /Nộp bài/ }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
 describe("LessonCodeWorkspace — lịch sử nộp bài", () => {
   const rows = [
     {
@@ -312,6 +330,17 @@ describe("LessonCodeWorkspace — chấm bài", () => {
     await screen.findAllByText(/Máy chấm Judge0 đang không sẵn sàng/);
     expect(within(panel).queryByText("Chấp nhận")).toBeNull();
     expect(editor().value).toBe("print(3)");
+  });
+
+  it("lỗi 4xx khi nộp bài hiện đúng câu tiếng Việt của máy chủ", async () => {
+    judge.mockRejectedValue(
+      new ApiError(409, "SUBMISSION_DEADLINE_PASSED", "Đã quá hạn nộp bài, không thể nộp thêm.")
+    );
+    renderWorkspace();
+    await screen.findByLabelText("Mã nguồn bài tập");
+    fireEvent.change(editor(), { target: { value: "print(3)" } });
+    fireEvent.click(screen.getByRole("button", { name: /Nộp bài/ }));
+    expect((await screen.findAllByText("Đã quá hạn nộp bài, không thể nộp thêm.")).length).toBeGreaterThan(0);
   });
 
   it("bấm Nộp bài hai lần liên tiếp chỉ gửi một yêu cầu", async () => {

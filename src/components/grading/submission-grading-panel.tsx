@@ -40,6 +40,7 @@ import { matchesSearchQuery } from "@/lib/text-search";
 import { SubmissionGradeDialog, formatDateTime } from "./submission-grade-dialog";
 import { SubmissionCardList } from "./submission-card-list";
 import { getInitials } from "@/lib/initials";
+import { formatScoreOutOf } from "@/lib/format-score-vi";
 
 type StatusFilter = "all" | "ungraded" | "graded" | "late";
 
@@ -252,7 +253,7 @@ export function SubmissionGradingPanel({ assignmentId }: SubmissionGradingPanelP
                   {row.grade ? (
                     <div>
                       <span className="font-medium">
-                        {row.grade.score}/{row.grade.max_score}
+                        {formatScoreOutOf(row.grade.score, row.grade.max_score)}
                       </span>
                       <span className="block text-xs text-muted-foreground">
                         Chấm bởi {row.grade.graded_by_name || "không rõ"}

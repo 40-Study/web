@@ -83,16 +83,16 @@
 .coding-contest {
   position: relative;
   min-height: calc(100dvh - 64px);
-  background: #f4f6f8;
+  background: hsl(var(--background));
   overflow-y: auto;
-  color: #243044;
+  color: hsl(var(--foreground));
 }
 .code-contest-header {
   display: flex;
   align-items: center;
   gap: 18px;
-  background: white;
-  border-bottom: 1px solid #e0e5ec;
+  background: hsl(var(--card));
+  border-bottom: 1px solid hsl(var(--border));
   padding: 13px 24px;
 }
 .code-contest-back {
@@ -101,7 +101,7 @@
   justify-content: center;
   height: 32px;
   width: 32px;
-  border: 1px solid #e0e5ec;
+  border: 1px solid hsl(var(--border));
   border-radius: 7px;
 }
 .code-contest-title {
@@ -110,7 +110,7 @@
 }
 .code-contest-title small {
   display: block;
-  color: #8792a3;
+  color: hsl(var(--muted-foreground));
   font-size: 10px;
   letter-spacing: 0.04em;
   margin-bottom: 3px;
@@ -124,12 +124,12 @@
 }
 .code-contest-score {
   font-size: 11px;
-  color: #7b8799;
+  color: hsl(var(--muted-foreground));
   text-align: right;
 }
 .code-contest-score strong {
   display: block;
-  color: #17283e;
+  color: hsl(var(--foreground));
   font-size: 18px;
 }
 .code-contest-timer {
@@ -149,8 +149,8 @@
   align-items: center;
   gap: 22px;
   padding: 0 24px;
-  background: white;
-  border-bottom: 1px solid #e0e5ec;
+  background: hsl(var(--card));
+  border-bottom: 1px solid hsl(var(--border));
 }
 .code-contest-nav button,
 .code-panel-tabs button {
@@ -159,7 +159,7 @@
   gap: 7px;
   padding: 14px 1px;
   border-bottom: 2px solid transparent;
-  color: #718095;
+  color: hsl(var(--muted-foreground));
   font-size: 12px;
   white-space: nowrap;
 }
@@ -181,8 +181,8 @@
 .code-problem-panel,
 .code-editor-panel {
   min-width: 0;
-  background: white;
-  border: 1px solid #e0e5ec;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
   border-radius: 10px;
   overflow: hidden;
 }
@@ -190,7 +190,7 @@
   display: flex;
   gap: 7px;
   padding: 10px 14px;
-  border-bottom: 1px solid #edf0f4;
+  border-bottom: 1px solid hsl(var(--border));
   flex-wrap: wrap;
 }
 .code-problem-tabs button {
@@ -200,7 +200,7 @@
   padding: 7px 10px;
   border-radius: 6px;
   font-size: 11px;
-  color: #6a788c;
+  color: hsl(var(--muted-foreground));
 }
 .code-problem-tabs button[aria-pressed="true"] {
   color: #087c51;
@@ -216,19 +216,19 @@
   letter-spacing: -0.5px;
   font-weight: 650;
   margin: 12px 0 17px;
-  color: #16283e;
+  color: hsl(var(--foreground));
 }
 .code-problem-meta {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  color: #77859a;
+  color: hsl(var(--muted-foreground));
   font-size: 10px;
 }
 .code-problem-meta span {
   padding: 4px 7px;
   border-radius: 4px;
-  background: #f3f6f9;
+  background: hsl(var(--muted));
 }
 .code-problem-meta span:first-child {
   background: #eaf8f0;
@@ -238,7 +238,7 @@
   white-space: pre-wrap;
   font-size: 13px;
   line-height: 1.9;
-  color: #526176;
+  color: hsl(var(--muted-foreground));
 }
 .code-example {
   margin-top: 24px;
@@ -255,13 +255,13 @@
 }
 .code-example pre {
   font-size: 12px;
-  background: #f6f8fb;
-  border: 1px solid #e7ecf2;
+  background: hsl(var(--muted));
+  border: 1px solid hsl(var(--border));
   border-radius: 6px;
   padding: 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: #334155;
+  color: hsl(var(--foreground));
 }
 .code-example pre small {
   display: block;
@@ -269,7 +269,7 @@
   font-size: 9px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #8b96a7;
+  color: hsl(var(--muted-foreground));
   margin-bottom: 9px;
 }
 .code-editor-toolbar {
@@ -278,14 +278,14 @@
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  border-bottom: 1px solid #e7ecf2;
+  border-bottom: 1px solid hsl(var(--border));
   font-size: 11px;
 }
 .code-editor-toolbar select {
   padding: 7px 10px;
-  border: 1px solid #dce3ec;
+  border: 1px solid hsl(var(--input));
   border-radius: 6px;
-  background: white;
+  background: hsl(var(--card));
   min-width: 125px;
   font-size: 11px;
 }
@@ -293,7 +293,7 @@
   display: flex;
   gap: 6px;
   align-items: center;
-  color: #8793a6;
+  color: hsl(var(--muted-foreground));
 }
 .code-editor-panel .monaco-workbench {
   border: 0;
@@ -303,11 +303,11 @@
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  border-top: 1px solid #e7ecf2;
+  border-top: 1px solid hsl(var(--border));
 }
 .code-editor-actions p {
   flex: 1;
-  color: #8b96a7;
+  color: hsl(var(--muted-foreground));
   font-size: 10px;
 }
 .code-submit-button {
@@ -322,8 +322,8 @@
   align-items: center;
   gap: 20px;
   padding: 0 16px;
-  border-bottom: 1px solid #e7ecf2;
-  background: #fcfdfe;
+  border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--muted));
 }
 .code-panel-body {
   padding: 16px;
@@ -334,17 +334,17 @@
 .code-panel-body textarea {
   width: 100%;
   resize: vertical;
-  border: 1px solid #e0e5ec;
+  border: 1px solid hsl(var(--border));
   border-radius: 6px;
   padding: 12px;
-  background: #f8fafc;
+  background: hsl(var(--muted));
   font-family: monospace;
   font-size: 12px;
   min-height: 76px;
 }
 .code-panel-empty {
   font-size: 12px;
-  color: #94a0b2;
+  color: hsl(var(--muted-foreground));
   padding: 15px 0;
   text-align: center;
 }
@@ -355,22 +355,22 @@
 }
 .code-history-table th {
   padding: 12px 16px;
-  color: #7d899b;
+  color: hsl(var(--muted-foreground));
   font-size: 10px;
   font-weight: 500;
-  background: #f8fafc;
-  border-bottom: 1px solid #e7ecf2;
+  background: hsl(var(--muted));
+  border-bottom: 1px solid hsl(var(--border));
 }
 .code-history-table td {
   padding: 14px 16px;
-  border-bottom: 1px solid #edf1f5;
+  border-bottom: 1px solid hsl(var(--border));
 }
 .code-history-table tr:hover td {
-  background: #f9fbfd;
+  background: hsl(var(--muted));
 }
 .code-summary {
   border: 1px solid #d9eee2;
-  background: linear-gradient(120deg, #f0faf4, white);
+  background: linear-gradient(120deg, #f0faf4, hsl(var(--card)));
   border-radius: 10px;
   padding: 24px;
   margin-bottom: 18px;
@@ -382,7 +382,7 @@
 }
 .code-summary p {
   font-size: 12px;
-  color: #718095;
+  color: hsl(var(--muted-foreground));
 }
 .code-summary-stats {
   display: flex;
@@ -393,7 +393,7 @@
 .code-summary-stats small {
   display: block;
   font-size: 10px;
-  color: #809085;
+  color: hsl(var(--muted-foreground));
 }
 .code-summary-stats strong {
   font-size: 23px;
@@ -403,8 +403,8 @@
   font-size: 12px;
 }
 .lesson-code-workbench {
-  background: #f5f7fa;
-  border: 1px solid #dfe6ee;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border));
   border-radius: 12px;
   overflow: hidden;
 }
@@ -441,7 +441,7 @@
   .code-contest-columns[data-layout="code-output"] .code-editor-panel > .monaco-workbench {
     grid-column: 1;
     grid-row: 2 / span 3;
-    border-right: 1px solid #e7ecf2;
+    border-right: 1px solid hsl(var(--border));
   }
   .code-contest-columns[data-layout="code-output"] .code-editor-actions,
   .code-contest-columns[data-layout="code-output"] .code-panel-tabs,
@@ -455,35 +455,23 @@
 }
 .code-layout-toggle {
   display: inline-flex;
-  border: 1px solid #d5dde7;
+  border: 1px solid hsl(var(--input));
   border-radius: 6px;
   overflow: hidden;
 }
 .code-layout-toggle button {
   padding: 4px 8px;
   font-size: 11px;
-  color: #64748b;
-  background: white;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--card));
 }
 .code-layout-toggle button + button {
-  border-left: 1px solid #d5dde7;
+  border-left: 1px solid hsl(var(--input));
 }
 .code-layout-toggle button[aria-pressed="true"] {
   background: #effaf4;
   color: #087a50;
   font-weight: 600;
-}
-:is(.dark) .code-layout-toggle,
-:is(.dark) .code-layout-toggle button + button {
-  border-color: #354052;
-}
-:is(.dark) .code-layout-toggle button {
-  background: #1e232b;
-  color: #a7b3c6;
-}
-:is(.dark) .code-layout-toggle button[aria-pressed="true"] {
-  background: #12392b;
-  color: #6ee7b7;
 }
 @media (max-width: 900px) {
   .code-layout-toggle {
@@ -517,10 +505,10 @@
 }
 .judge-test-grid button {
   padding: 7px 10px;
-  border: 1px solid #dce4ec;
+  border: 1px solid hsl(var(--border));
   border-radius: 5px;
-  color: #64748b;
-  background: white;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--card));
   font-size: 10px;
 }
 .judge-test-grid button[aria-pressed="true"] {
@@ -529,18 +517,62 @@
   color: #087a50;
 }
 .judge-test-detail {
-  border: 1px solid #e5eaf1;
+  border: 1px solid hsl(var(--border));
   border-radius: 7px;
   padding: 12px;
 }
 .judge-test-detail pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: #f6f8fb;
+  background: hsl(var(--muted));
   border-radius: 5px;
   padding: 10px;
   margin-top: 7px;
   font-size: 11px;
+}
+/* Lượt chạy thử không lỗi: chưa so đáp án nên không tô xanh "đạt". */
+.judge-result-banner[data-passed="neutral"] {
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+/*
+ * Dark mode: nền, viền và chữ trung tính ở trên đã dùng token theme (--card, --border, --foreground...).
+ * Khối này chỉ đổi các màu nhấn xanh/đỏ vốn là nền sáng, để chữ vẫn đủ tương phản trên nền tối.
+ */
+:is(.dark) .code-contest-timer {
+  background: #12392b;
+  border-color: #1d5a42;
+  color: #6ee7b7;
+}
+:is(.dark) .code-contest-nav button[aria-selected="true"],
+:is(.dark) .code-panel-tabs button[aria-selected="true"] {
+  border-bottom-color: #34d399;
+  color: #6ee7b7;
+}
+:is(.dark) .code-problem-tabs button[aria-pressed="true"],
+:is(.dark) .code-problem-meta span:first-child,
+:is(.dark) .code-layout-toggle button[aria-pressed="true"],
+:is(.dark) .judge-test-grid button[aria-pressed="true"] {
+  background: #12392b;
+  color: #6ee7b7;
+}
+:is(.dark) .judge-test-grid button[aria-pressed="true"] {
+  border-color: #34d399;
+}
+:is(.dark) .code-summary {
+  border-color: #1d5a42;
+  background: linear-gradient(120deg, #12392b, hsl(var(--card)));
+}
+:is(.dark) .code-summary-stats strong {
+  color: #6ee7b7;
+}
+:is(.dark) .judge-result-banner[data-passed="true"] {
+  background: #12392b;
+  color: #6ee7b7;
+}
+:is(.dark) .judge-result-banner[data-passed="false"] {
+  background: #3b1717;
+  color: #fca5a5;
 }
 @media (max-width: 900px) {
   .code-contest-columns,
