@@ -44,6 +44,17 @@ export interface UpdateClassScheduleDTO {
 // Class Session (individual)
 export type SessionStatus = "scheduled" | "in_progress" | "completed" | "cancelled";
 
+/**
+ * Quyền của người đang gọi trên một buổi (dto.SessionViewerDTO); chỉ có ở chi tiết và danh sách buổi của lớp.
+ * `can_mark_attendance` luôn true khi chưa tới giờ bắt đầu (backend chỉ từ chối lúc ghi: 422 ERR_SESSION_NOT_STARTED),
+ * và false khi lớp đã lưu trữ. Backend cũ không trả `viewer`.
+ */
+export interface SessionViewer {
+  teacher_role?: "primary" | "assistant" | "substitute" | "admin" | "manager";
+  can_read_attendance: boolean;
+  can_mark_attendance: boolean;
+}
+
 export interface ClassSession {
   id: string;
   class_id: string;
@@ -53,11 +64,18 @@ export interface ClassSession {
   end_time: string;
   topic?: string;
   notes?: string;
+  /** Backend mới tính theo giờ VN lúc đọc (scheduled | in_progress | completed | cancelled); backend cũ chỉ trả giá trị đã lưu. */
   status: SessionStatus;
   cancel_reason?: string;
   meeting_url?: string;
   created_at?: string;
   updated_at?: string;
+  /** Tiến độ điểm danh: học viên đang học / số đã có dòng điểm danh. Backend cũ không trả. */
+  student_count?: number;
+  attendance_count?: number;
+  /** Có học viên và mọi học viên đều đã có dòng điểm danh. Vắng = backend cũ (web tự suy trạng thái từ giờ). */
+  attendance_complete?: boolean;
+  viewer?: SessionViewer;
 }
 
 export interface ClassSessionListResponse {

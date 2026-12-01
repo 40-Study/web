@@ -16,6 +16,7 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
 import { ResourceUnavailable, isResourceUnavailableError, unavailableStatus } from "@/components/common/resource-unavailable";
 import { formatVnDateOnly } from "@/lib/vn-datetime";
+import { ATTENDANCE_NOT_STARTED_NOTE, sessionAttendanceAccess } from "@/lib/session-attendance-access";
 import {
   useBulkMarkAttendance,
   useAllClassSessions,
@@ -30,7 +31,7 @@ function SessionOption({ session: s }: { session: ClassSession }) {
     <option value={s.id}>
       {formatVnDateOnly(s.date)} · {s.start_time}–{s.end_time}
       {s.topic ? ` · ${s.topic}` : ""}
-      {s.status === "cancelled" ? " · Đã huỷ" : ""}
+      {s.status === "cancelled" ? " · Đã huỷ" : s.attendance_complete ? " · Đã điểm danh đủ" : ""}
     </option>
   );
 }
@@ -105,11 +106,15 @@ export default function ClassAttendancePage() {
   // Lớp lưu trữ chỉ đọc: backend từ chối ghi điểm danh (409 CLASS_ARCHIVED).
   const { data: classInfo } = useClassById(classId);
   const archived = isClassArchived(classInfo?.status);
-  // Q4-T07: buổi sau hôm nay (giờ Việt Nam) chưa được điểm danh; backend cũng chặn (422 ERR_SESSION_NOT_STARTED).
-  const notStarted = groups.upcoming.some((s) => s.id === sessionId);
+  const selectedSession = sessions.find((s) => s.id === sessionId);
+  // Quyền ghi theo `viewer` của buổi (backend mới): chỉ-xem thì khoá ghi + nêu rõ lý do. Chưa tới GIỜ BẮT ĐẦU (giờ VN) cũng khoá;
+  // Q4-T07: buổi sau hôm nay luôn chưa điểm danh được dù thiếu giờ bắt đầu. Backend cũng chặn (422 ERR_SESSION_NOT_STARTED).
+  const access = sessionAttendanceAccess(selectedSession);
+  const viewOnly = access.reason === "view-only";
+  const notStarted = access.reason === "not-started" || groups.upcoming.some((s) => s.id === sessionId);
   // Chưa tải được danh sách học viên/điểm danh thì cũng khoá lưu: bảng không có dữ liệu thật để sửa. Lỗi điểm danh LÚC CÒN
   // bản cũ cũng khoá (attendancesStale): đọc được, không ghi được tới khi tải lại thành công.
-  const readOnly = archived || notStarted || rosterLoadFailed || attendancesStale;
+  const readOnly = archived || viewOnly || notStarted || rosterLoadFailed || attendancesStale;
 
   async function handleSave() {
     if (readOnly) return;
@@ -137,7 +142,6 @@ export default function ClassAttendancePage() {
     }
   }
 
-  const selectedSession = sessions.find((s) => s.id === sessionId);
   // B-18: lớp không tồn tại hoặc của giảng viên khác (API 404/403) trước đây hiện trang điểm danh rỗng như lớp chưa có buổi.
   if (sessionsError && isResourceUnavailableError(sessionsErrorValue)) {
     return (<ResourceUnavailable status={unavailableStatus(sessionsErrorValue)} resourceLabel="lớp học" backHref="/teacher/classes" backLabel="Về Lớp học của tôi" />);
@@ -246,10 +250,18 @@ export default function ClassAttendancePage() {
             </p>
           )}
 
-          {notStarted && selectedSession && (
+          {/* Lớp lưu trữ đã có câu riêng ở trên (backend cũng đặt can_mark_attendance=false), không chồng thêm câu "chỉ xem". */}
+          {viewOnly && !archived && (
             <p role="status" className="mb-4 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-800">
-              Buổi học ngày {formatVnDateOnly(selectedSession.date)} chưa diễn ra nên chưa thể điểm danh. Bạn có thể
-              điểm danh từ ngày học trở đi.
+              {access.note}. Bạn xem được danh sách nhưng không đánh dấu hay lưu được.
+            </p>
+          )}
+
+          {notStarted && !viewOnly && selectedSession && (
+            <p role="status" className="mb-4 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-800">
+              {ATTENDANCE_NOT_STARTED_NOTE}. Buổi học ngày {formatVnDateOnly(selectedSession.date)}
+              {selectedSession.start_time ? ` bắt đầu lúc ${selectedSession.start_time.slice(0, 5)}` : ""}, bạn điểm danh
+              được từ giờ học trở đi.
             </p>
           )}
 

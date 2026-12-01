@@ -74,8 +74,9 @@ export function isAccountDeletedError(error: unknown): boolean {
 }
 
 export class ForbiddenError extends ApiError {
-  constructor(message = "Insufficient permissions") {
-    super(403, "FORBIDDEN", message);
+  /** `code` là mã ổn định backend gửi kèm 403 (vd. ATTENDANCE_WRITE_FORBIDDEN); không có thì giữ "FORBIDDEN". */
+  constructor(message = "Insufficient permissions", code = "FORBIDDEN") {
+    super(403, code || "FORBIDDEN", message);
     this.name = "ForbiddenError";
   }
 }

@@ -201,12 +201,18 @@ export function useSessionAttendances(sessionId: string) {
   });
 }
 
+/** Lưu điểm danh đổi tiến độ (attendance_count / attendance_complete) nằm trong danh sách buổi của lớp: làm mới mọi danh sách buổi. */
+function invalidateSessionLists(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: [...sessionKeys.all, "sessions"] });
+}
+
 export function useMarkAttendance(sessionId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: MarkAttendanceDTO) => sessionService.markAttendance(sessionId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: sessionKeys.attendances(sessionId) });
+      invalidateSessionLists(queryClient);
       toast.success("Đã điểm danh");
     },
     onError: (err) => toast.error("Không thể điểm danh", { description: getErrorMessage(err) }),
@@ -219,6 +225,7 @@ export function useBulkMarkAttendance(sessionId: string) {
     mutationFn: (data: BulkAttendanceDTO) => sessionService.bulkMarkAttendance(sessionId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: sessionKeys.attendances(sessionId) });
+      invalidateSessionLists(queryClient);
       // Q4-T21: lưu điểm danh của một học viên cũng đi qua bulk, nên không nói "hàng loạt".
       toast.success("Đã lưu điểm danh");
     },
@@ -233,6 +240,7 @@ export function useUpdateAttendance(sessionId: string) {
       sessionService.updateAttendance(sessionId, attendanceId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: sessionKeys.attendances(sessionId) });
+      invalidateSessionLists(queryClient);
       toast.success("Đã cập nhật điểm danh");
     },
     onError: (err) => toast.error("Không thể cập nhật điểm danh", { description: getErrorMessage(err) }),
