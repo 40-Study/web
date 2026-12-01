@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { CheckCircle2, XCircle, LockKeyhole, Clock3 } from "lucide-react";
+import { CheckCircle2, XCircle, LockKeyhole, Clock3, Terminal } from "lucide-react";
 import type { ContestCodeResult } from "@/types/contest";
 import "./workbench.css";
 
@@ -12,24 +12,39 @@ export const CODE_VERDICT_LABELS: Record<string, string> = {
   COMPILATION_ERROR: "Lỗi biên dịch",
   RUNTIME_ERROR: "Lỗi khi chạy",
 };
+/** Nhãn của lượt chạy thử không lỗi: chạy thử không so đáp án nên không được gọi là "Chấp nhận". */
+export const RUN_FINISHED_LABEL = "Chạy xong";
+export const RUN_EMPTY_OUTPUT_NOTE = "Chương trình không in ra gì.";
+
 export function CodeJudgeResult({ result }: { result: ContestCodeResult }) {
   const [selected, setSelected] = useState(0);
   const test = result.tests[Math.min(selected, result.tests.length - 1)];
   const accepted = result.status === "ACCEPTED";
+  // Lượt chạy thử (chưa có id bài nộp) không có đáp án để so: ACCEPTED chỉ nghĩa là chạy hết, không lỗi.
+  const isRun = !result.id;
+  const ranClean = isRun && accepted;
+  const label = (status: string) =>
+    isRun && status === "ACCEPTED" ? RUN_FINISHED_LABEL : (CODE_VERDICT_LABELS[status] ?? status);
+  const emptyOutput = ranClean && result.tests.every((t) => t.hidden || !t.output?.trim());
   return (
     <div className="judge-result" aria-label="Kết quả Judge0">
-      <div role="status" className="judge-result-banner" data-passed={accepted}>
-        {accepted ? (
+      <div role="status" className="judge-result-banner" data-passed={ranClean ? "neutral" : accepted}>
+        {ranClean ? (
+          <Terminal className="h-5 w-5 shrink-0" />
+        ) : accepted ? (
           <CheckCircle2 className="h-5 w-5 shrink-0" />
         ) : (
           <XCircle className="h-5 w-5 shrink-0" />
         )}
         <div className="flex-1">
-          <strong>{CODE_VERDICT_LABELS[result.status] ?? result.status}</strong>
+          <strong>{label(result.status)}</strong>
           <p className="mt-1 text-[10px] opacity-75">
-            {result.passed}/{result.total} test {result.id ? "đạt" : "chạy thành công"} ·{" "}
-            {result.id ? `${result.score}/${result.max_score} điểm` : "Chạy thử, không tính điểm"}
+            {result.passed}/{result.total} test {isRun ? "chạy không lỗi" : "đạt"} ·{" "}
+            {isRun
+              ? "Chạy thử, không tính điểm và không so với đáp án"
+              : `${result.score}/${result.max_score} điểm`}
           </p>
+          {emptyOutput && <p className="mt-1 text-[11px] font-medium">{RUN_EMPTY_OUTPUT_NOTE}</p>}
         </div>
         <span className="flex items-center gap-1 text-[10px]">
           <Clock3 className="h-3 w-3" />
@@ -45,7 +60,9 @@ export function CodeJudgeResult({ result }: { result: ContestCodeResult }) {
             onClick={() => setSelected(index)}
             className="inline-flex items-center gap-1.5"
           >
-            {item.status === "ACCEPTED" ? (
+            {ranClean ? (
+              <Terminal className="h-3 w-3" />
+            ) : item.status === "ACCEPTED" ? (
               <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
             ) : (
               <XCircle className="h-3 w-3 text-red-500" />
@@ -58,7 +75,7 @@ export function CodeJudgeResult({ result }: { result: ContestCodeResult }) {
       {test && (
         <div className="judge-test-detail">
           <p className="text-[11px] font-medium">
-            Test {test.number} · {CODE_VERDICT_LABELS[test.status] ?? test.status}
+            Test {test.number} · {label(test.status)}
           </p>
           {test.hidden ? (
             <p className="mt-2 text-[11px] text-muted-foreground">

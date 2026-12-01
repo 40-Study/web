@@ -46,4 +46,56 @@ describe("Judge result details", () => {
     expect(screen.getByRole("status").textContent).toContain("Chạy thử, không tính điểm");
     expect(screen.getByRole("status").textContent).not.toContain("50/100 điểm");
   });
+  it("a trial run that finished without errors is not called accepted, and an empty output is pointed out", () => {
+    render(
+      <CodeJudgeResult
+        result={{
+          ...result,
+          id: undefined,
+          status: "ACCEPTED",
+          passed: 1,
+          total: 1,
+          tests: [{ number: 1, hidden: false, status: "ACCEPTED", output: "" }],
+        }}
+      />
+    );
+    const banner = screen.getByRole("status");
+    expect(banner.textContent).toContain("Chạy xong");
+    expect(banner.textContent).not.toContain("Chấp nhận");
+    expect(banner.textContent).toContain("Chương trình không in ra gì.");
+    expect(banner.getAttribute("data-passed")).toBe("neutral");
+    expect(screen.getByText("Test 1 · Chạy xong")).toBeTruthy();
+  });
+  it("a trial run with output does not show the empty-output note", () => {
+    render(
+      <CodeJudgeResult
+        result={{
+          ...result,
+          id: undefined,
+          status: "ACCEPTED",
+          tests: [{ number: 1, hidden: false, status: "ACCEPTED", output: "3" }],
+        }}
+      />
+    );
+    expect(screen.getByRole("status").textContent).not.toContain("không in ra gì");
+  });
+  it("a failed trial run keeps its real verdict", () => {
+    render(
+      <CodeJudgeResult
+        result={{
+          ...result,
+          id: undefined,
+          status: "RUNTIME_ERROR",
+          tests: [{ number: 1, hidden: false, status: "RUNTIME_ERROR", output: "", error: "boom" }],
+        }}
+      />
+    );
+    expect(screen.getByRole("status").textContent).toContain("Lỗi khi chạy");
+    expect(screen.getByRole("status").getAttribute("data-passed")).toBe("false");
+  });
+  it("a scored submission that passed is still accepted", () => {
+    render(<CodeJudgeResult result={{ ...result, status: "ACCEPTED", passed: 2, score: 100 }} />);
+    expect(screen.getByRole("status").textContent).toContain("Chấp nhận");
+    expect(screen.getByRole("status").getAttribute("data-passed")).toBe("true");
+  });
 });
