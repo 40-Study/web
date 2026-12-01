@@ -161,6 +161,17 @@ describe("SubmissionGradingPanel", () => {
     );
   });
 
+  it.each([
+    ["không bị trừ điểm", { verdict: "accepted", late_penalty_percent: 0 }, "Nộp muộn."],
+    ["máy chấm lỗi (system_error)", { verdict: "system_error", late_penalty_percent: 20 }, "Nộp muộn, bị trừ 20% điểm tự động."],
+    ["chưa chấm / chấm thủ công (pending)", { verdict: "pending", late_penalty_percent: 20 }, "Nộp muộn, bị trừ 20% điểm tự động."],
+  ] as const)("bài nộp muộn %s: không in điểm tự động sau khi trừ", (_case, over, text) => {
+    mockSubmissions = [sub({ ...over, score: 80, is_late: true })];
+    render(<SubmissionGradingPanel assignmentId="a1" />);
+    fireEvent.click(screen.getAllByRole("button", { name: /Xem bài|Chấm điểm/ })[0]);
+    expect(screen.getByTestId("submission-late-penalty").textContent).toBe(text);
+  });
+
   it("bài nộp đúng hạn: không có khối nộp muộn", () => {
     render(<SubmissionGradingPanel assignmentId="a1" />);
     fireEvent.click(screen.getAllByRole("button", { name: /Xem bài|Chấm điểm/ })[0]);

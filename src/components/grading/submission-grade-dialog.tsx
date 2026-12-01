@@ -24,7 +24,11 @@ import {
   submissionText,
   type GradingRow,
 } from "@/lib/submission-grading";
-import { submissionVerdictLabel } from "@/lib/live-submission-verdict";
+import {
+  isGradingVerdict,
+  isJudgeUnavailableVerdict,
+  submissionVerdictLabel,
+} from "@/lib/live-submission-verdict";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 
 /** Ngày giờ hiển thị chung của app (QA7): "dd/MM/yyyy HH:mm" giờ Việt Nam, rỗng/hỏng thì "—". */
@@ -38,9 +42,12 @@ export function formatDateTime(iso: string | undefined): string {
  */
 export function latePenaltyText(submission: { score: number; is_late?: boolean; late_penalty_percent?: number; verdict: string }): string {
   const penalty = submission.late_penalty_percent ?? 0;
-  const head = penalty > 0 ? `Nộp muộn, bị trừ ${penalty}% điểm tự động.` : "Nộp muộn.";
-  const graded = submission.verdict !== "pending" && submission.verdict !== "running";
-  return graded ? `${head} Điểm tự động sau khi trừ: ${submission.score}/100.` : head;
+  if (penalty <= 0) return "Nộp muộn.";
+  const head = `Nộp muộn, bị trừ ${penalty}% điểm tự động.`;
+  // Chỉ có điểm tự động khi máy chấm đã chấm xong: chưa chấm / chấm thủ công (`pending`, `running`) hay máy chấm
+  // lỗi (`system_error`, bài không được tính) thì `score` không phải điểm sau phạt.
+  const autoJudged = !isGradingVerdict(submission.verdict) && !isJudgeUnavailableVerdict(submission.verdict);
+  return autoJudged ? `${head} Điểm tự động sau khi trừ: ${submission.score}/100.` : head;
 }
 
 interface Props {
