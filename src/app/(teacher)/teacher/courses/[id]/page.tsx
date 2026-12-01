@@ -109,6 +109,7 @@ import { parseLessonMinutes } from "@/lib/lesson-minutes";
 import { VideoDurationField } from "@/components/teacher/video-duration-field";
 import { ClassCreateForm } from "@/components/teacher/class-create-form";
 import { CourseNoActiveClassCallout } from "@/components/teacher/course-no-active-class-callout";
+import { CourseDeliveryModeBadge } from "@/components/course/course-delivery-mode-badge";
 import { QuizDuplicateButton } from "@/components/teacher/quiz-duplicate-button";
 import { QuizSettingsEditor, type QuizSettingsEditState } from "@/components/teacher/quiz-settings-editor";
 import { quizKeys } from "@/hooks/queries/use-quiz";
@@ -1167,6 +1168,7 @@ export default function CourseDetailPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-xl font-bold truncate">{course.title}</h1>
             <CourseStatusBadge status={course.status} />
+            <CourseDeliveryModeBadge mode={course.delivery_mode} />
           </div>
           {course.short_description && (
             <p className="text-sm text-muted-foreground mt-0.5 truncate">{course.short_description}</p>
@@ -1208,7 +1210,12 @@ export default function CourseDetailPage() {
         <DeleteDraftCourseButton courseId={courseId} title={course.title} status={course.status} />
       </div>
 
-      <CourseNoActiveClassCallout courseId={courseId} onOpenClasses={() => setClassDialog(true)} />
+      <CourseNoActiveClassCallout
+        courseId={courseId}
+        onOpenClasses={() => setClassDialog(true)}
+        deliveryMode={course.delivery_mode}
+        intakeSubscriberCount={course.intake_subscriber_count}
+      />
 
       {/* Sections & Lessons */}
       {sections.length === 0 ? (
