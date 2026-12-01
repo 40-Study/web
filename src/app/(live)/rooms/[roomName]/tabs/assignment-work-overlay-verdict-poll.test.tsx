@@ -134,12 +134,14 @@ describe("AssignmentWorkOverlay — verdict bài nộp code (chấm nền)", () 
 
     expect(verdictText()).toBe("Đang chấm bài...");
     expect(submit().disabled).toBe(true);
+    expect(screen.getByTestId("submit-locked-hint").textContent).toBe("Bài nộp trước đang được chấm");
     fireEvent.click(submit());
     expect(post).toHaveBeenCalledTimes(1);
 
     await flush(3_000);
     expect(verdictText()).toBe("Kết quả: Đạt toàn bộ test · 3/3 test đạt");
     expect(submit().disabled).toBe(false);
+    expect(screen.queryByTestId("submit-locked-hint")).toBeNull();
   });
 
   it("chấm quá lâu (hết thời gian theo dõi): mở lại nút Nộp bài để không bị khoá mãi", async () => {

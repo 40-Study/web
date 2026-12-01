@@ -994,6 +994,12 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
             >
               {submitting ? 'Đang nộp...' : 'Nộp bài'}
             </button>
+            {previousStillGrading && (
+              // Dòng hiện rõ (không chỉ tooltip) để người dùng màn cảm ứng biết vì sao nút bị khoá.
+              <span data-testid="submit-locked-hint" style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.6)' }}>
+                Bài nộp trước đang được chấm
+              </span>
+            )}
 
             {/* Score badge */}
             {results && !results.error && totalCount > 0 && (
