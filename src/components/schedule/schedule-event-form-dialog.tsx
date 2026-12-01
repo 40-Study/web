@@ -14,17 +14,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
 import type { ScheduleEvent } from "./week-calendar-grid";
-import { useMyCourses } from "@/hooks/queries/use-courses";
-import { useClasses } from "@/hooks/queries/use-classes";
-import { selectableClasses } from "@/lib/class-status";
+import { useMyClasses } from "@/hooks/queries/use-classes";
+import { ClassSelectField, WeeklyScheduleHint } from "./class-select-field";
 
 export interface EventFormData {
   title: string;
@@ -99,15 +91,12 @@ export default function ScheduleEventFormDialog({
   const [location, setLocation] = useState("");
   const [description, setDescription] = useState("");
   const [dateStr, setDateStr] = useState("");
-  const [courseId, setCourseId] = useState("");
   const [classId, setClassId] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  // P1 QA 260927 teacher: khoá/lớp thật của giáo viên — bắt buộc khi tạo mới.
-  const { data: apiCourses = [], isLoading: coursesLoading } = useMyCourses(undefined, { enabled: open && !isEditing });
-  const { data: classes = [], isLoading: classesLoading } = useClasses(courseId, {
-    enabled: open && !isEditing && !!courseId,
-  });
+  // course_id không nhập tay: suy ra từ lớp đã chọn (lớp luôn thuộc đúng một khoá). Cùng query với ô chọn lớp nên không tốn request.
+  const { data: myClasses = [] } = useMyClasses({ enabled: open && !isEditing });
+  const courseId = isEditing ? (event?.courseId ?? "") : (myClasses.find((c) => c.id === classId)?.course_id ?? "");
 
   // Populate form when event or defaults change
   useEffect(() => {
@@ -122,12 +111,10 @@ export default function ScheduleEventFormDialog({
       setDateStr(format(startDate, "yyyy-MM-dd"));
       setLocation(event.location || "");
       setDescription(event.description || "");
-      setCourseId(event.courseId || "");
     } else {
       setTitle("");
       setLocation("");
       setDescription("");
-      setCourseId("");
       setClassId("");
       if (defaultDate) {
         setDateStr(format(defaultDate, "yyyy-MM-dd"));
@@ -139,11 +126,6 @@ export default function ScheduleEventFormDialog({
       }
     }
   }, [event, defaultDate, defaultHour, defaultEndTime, open]);
-
-  // Đổi khoá học thì reset lớp đã chọn — lớp thuộc khoá cũ không còn hợp lệ.
-  useEffect(() => {
-    setClassId("");
-  }, [courseId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -205,12 +187,12 @@ export default function ScheduleEventFormDialog({
       <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {isEditing ? "Chỉnh sửa lịch dạy" : "Tạo lịch dạy mới"}
+            {isEditing ? "Chỉnh sửa lịch dạy" : "Thêm buổi học lẻ / buổi bù"}
           </DialogTitle>
           <DialogDescription>
             {isEditing
               ? "Cập nhật thông tin buổi học"
-              : "Thêm buổi học mới vào lịch giảng dạy"}
+              : "Thêm một buổi học riêng lẻ hoặc buổi bù cho lớp của bạn"}
           </DialogDescription>
         </DialogHeader>
 
@@ -229,52 +211,16 @@ export default function ScheduleEventFormDialog({
             />
           </div>
 
-          {/* Khoá học + Lớp — bắt buộc khi tạo mới, cố định sau khi tạo (backend
-              không hỗ trợ đổi lớp của một buổi live đã tồn tại). */}
+          {/* Lớp — bắt buộc khi tạo mới, cố định sau khi tạo (backend không hỗ trợ đổi lớp của một buổi live đã tồn tại). */}
           {isEditing ? (
             <div className="rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
               Buổi học đã gắn với lớp học của bạn — không thể đổi khoá/lớp sau khi tạo.
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="event-course">Khoá học *</Label>
-                <Select value={courseId} onValueChange={setCourseId}>
-                  <SelectTrigger id="event-course" disabled={coursesLoading}>
-                    <SelectValue placeholder={coursesLoading ? "Đang tải..." : "Chọn khoá học"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {apiCourses.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="event-class">Lớp *</Label>
-                <Select value={classId} onValueChange={setClassId}>
-                  <SelectTrigger id="event-class" disabled={!courseId || classesLoading}>
-                    <SelectValue
-                      placeholder={
-                        !courseId ? "Chọn khoá học trước" : classesLoading ? "Đang tải..." : "Chọn lớp"
-                      }
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {selectableClasses(classes).map((cls) => (
-                      <SelectItem key={cls.id} value={cls.id}>
-                        {cls.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {courseId && !classesLoading && classes.length === 0 && (
-                  <p className="text-xs text-amber-600 dark:text-amber-400">Khoá học này chưa có lớp nào.</p>
-                )}
-              </div>
-            </div>
+            <>
+              <ClassSelectField value={classId} onChange={setClassId} enabled={open} />
+              <WeeklyScheduleHint classId={classId} />
+            </>
           )}
 
           {/* Date + Time — B-09: gửi đủ giờ bắt đầu/kết thúc và đổi được sau khi tạo (PUT /livestream/:id
@@ -365,7 +311,7 @@ export default function ScheduleEventFormDialog({
               {isEditing && onDelete ? "Đóng" : "Huỷ"}
             </Button>
             <Button type="submit" disabled={!title || !dateStr || (!isEditing && !classId)}>
-              {busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{isEditing ? "Lưu thay đổi" : "Tạo buổi học"}
+              {busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{isEditing ? "Lưu thay đổi" : "Thêm buổi học"}
             </Button>
           </DialogFooter>
           </fieldset>

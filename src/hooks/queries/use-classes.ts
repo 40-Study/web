@@ -40,10 +40,11 @@ export function useClasses(courseId: string, options: { enabled?: boolean } = {}
 }
 
 /** Mọi lớp giảng viên đang phụ trách (trang /teacher/classes). */
-export function useMyClasses() {
+export function useMyClasses(options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: classKeys.mine(),
     queryFn: () => classService.listMine(),
+    enabled: options.enabled,
   });
 }
 
