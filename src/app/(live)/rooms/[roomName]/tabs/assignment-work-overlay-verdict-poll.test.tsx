@@ -239,6 +239,20 @@ describe("AssignmentWorkOverlay — verdict bài nộp code (chấm nền)", () 
     expect(pollCalls()).toBe(1);
   });
 
+  it("mở lại màn: bài nộp mới nhất bị nộp muộn hiện ghi chú đã trừ điểm; không có `is_late` thì không hiện", async () => {
+    mockBackend({ mine: [sub("accepted", { test_cases_passed: 4, total_test_cases: 4, score: 80, is_late: true, late_penalty_percent: 20 })] });
+    const view = render(<AssignmentWorkOverlay assignmentId="a1" title="T" userId="u1" onClose={() => {}} />);
+    await flush();
+    expect(screen.getByTestId("live-submission-late").textContent).toBe("Nộp muộn, đã trừ 20% điểm.");
+    expect(pollCalls()).toBe(0);
+    view.unmount();
+
+    mockBackend({ mine: [sub("accepted", { test_cases_passed: 4, total_test_cases: 4 })] });
+    render(<AssignmentWorkOverlay assignmentId="a1" title="T" userId="u1" onClose={() => {}} />);
+    await flush();
+    expect(screen.queryByTestId("live-submission-late")).toBeNull();
+  });
+
   it("system_error: bấm Thoát hiện hộp xác nhận, không báo đã nộp (onClose(true))", async () => {
     mockBackend({ mine: [sub("system_error")] });
     const onClose = vi.fn();
