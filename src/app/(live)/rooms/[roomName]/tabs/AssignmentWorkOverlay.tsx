@@ -7,7 +7,7 @@ import { meetErrorMessage } from '@/lib/meet/error-message';
 import { codeJudgeErrorMessage } from '@/lib/meet/code-judge-error-message';
 import type { Assignment, TestCase, SandboxResponse, SubmissionResult } from '@/lib/meet/types-assignment';
 import RichTextEditor, { RichTextViewer } from '@/components/meet/RichTextEditor';
-import { isJudgeUnavailableVerdict } from '@/lib/live-submission-verdict';
+import { isGradingVerdict, isJudgeUnavailableVerdict } from '@/lib/live-submission-verdict';
 import type { SubmissionResponseDTO } from '@/services/submission.service';
 import { useLiveSubmissionVerdictPoll } from './use-live-submission-verdict-poll';
 import LiveSubmissionVerdictBanner from './live-submission-verdict-banner';
@@ -96,6 +96,9 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
   const { timedOut: verdictPollTimedOut } = useLiveSubmissionVerdictPoll(manualGrading ? null : mySubmission, onVerdictFinal);
   // `system_error` = máy chấm không chấm được, bài KHÔNG được tính: không coi là "Đã nộp".
   const submissionCounted = !!mySubmission && !isJudgeUnavailableVerdict(mySubmission.verdict);
+  // Bài trước còn đang chấm thì backend trả 409 JUDGE_BUSY: khoá nút thay vì gửi một request chắc chắn bị từ chối.
+  // Hết thời gian theo dõi (bài kẹt `pending`) thì mở lại để học viên không bị khoá vĩnh viễn; backend vẫn là chốt chặn.
+  const previousStillGrading = !manualGrading && !!mySubmission && isGradingVerdict(mySubmission.verdict) && !verdictPollTimedOut;
 
   // Check time status (waiting for start_time, active)
   // Note: We don't auto-expire assignments - schedule time is just for opening
@@ -976,16 +979,17 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
 
             <button
               onClick={handleSubmit}
-              disabled={submitting || running}
+              disabled={submitting || running || previousStillGrading}
+              title={previousStillGrading ? 'Bài nộp trước đang được chấm. Chờ có kết quả rồi hãy nộp tiếp.' : undefined}
               style={{
-                background: submitting ? 'rgba(255,99,82,0.4)' : '#ff6352',
+                background: submitting || previousStillGrading ? 'rgba(255,99,82,0.4)' : '#ff6352',
                 border: 'none',
                 borderRadius: '8px',
                 padding: '0.4rem 1.25rem',
                 color: '#fff',
                 fontSize: '0.8rem',
                 fontWeight: 700,
-                cursor: submitting || running ? 'not-allowed' : 'pointer',
+                cursor: submitting || running || previousStillGrading ? 'not-allowed' : 'pointer',
               }}
             >
               {submitting ? 'Đang nộp...' : 'Nộp bài'}
