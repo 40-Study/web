@@ -38,7 +38,8 @@ const ROLE_CONFIG: Record<string, { label: string; icon: LucideIcon }> = {
   // Q4-T21: cả ứng dụng gọi là "Giảng viên"; huy hiệu menu tài khoản từng ghi "Giáo viên".
   TEACHER: { label: "Giảng viên", icon: Presentation },
   PARENT: { label: "Phụ huynh", icon: Users },
-  ORG_OWNER: { label: "Quản lý", icon: Building2 },
+  // Cùng nhãn với trang đăng nhập, khu tổ chức và role-labels.ts ("Chủ tổ chức"), không phải "Quản lý".
+  ORG_OWNER: { label: "Chủ tổ chức", icon: Building2 },
   SYSTEM_ADMIN: { label: "Admin", icon: ShieldCheck },
   TEACHER_APPLICANT: { label: "Ứng viên GV", icon: FileText },
 };

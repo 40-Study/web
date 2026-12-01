@@ -11,6 +11,8 @@ import { selectableClasses } from "@/lib/class-status";
 import type { Class } from "@/services/class.service";
 
 const UNKNOWN_COURSE = "Khoá học khác";
+/** Lớp không gắn khoá (backend `course_id` null/vắng, vd. lớp tổ chức): gom một nhóm, khoá React ổn định thay vì `undefined`. */
+const NO_COURSE_KEY = "__no_course__";
 
 export interface ClassGroup {
   courseId: string;
@@ -22,13 +24,14 @@ export interface ClassGroup {
 export function groupClassesByCourse(classes: readonly Class[], titles: ReadonlyMap<string, string>): ClassGroup[] {
   const groups = new Map<string, ClassGroup>();
   for (const cls of selectableClasses(classes)) {
-    const group = groups.get(cls.course_id) ?? {
-      courseId: cls.course_id,
-      courseTitle: titles.get(cls.course_id) ?? UNKNOWN_COURSE,
+    const key = cls.course_id || NO_COURSE_KEY;
+    const group = groups.get(key) ?? {
+      courseId: key,
+      courseTitle: titles.get(key) ?? UNKNOWN_COURSE,
       classes: [],
     };
     group.classes.push(cls);
-    groups.set(cls.course_id, group);
+    groups.set(key, group);
   }
   return Array.from(groups.values());
 }

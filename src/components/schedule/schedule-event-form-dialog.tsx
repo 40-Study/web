@@ -225,8 +225,9 @@ export default function ScheduleEventFormDialog({
 
           {/* Date + Time — B-09: gửi đủ giờ bắt đầu/kết thúc và đổi được sau khi tạo (PUT /livestream/:id
               nay nhận scheduled_at/scheduled_end_at); chỉ khoá khi buổi đã bắt đầu hoặc kết thúc. */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-2">
+          {/* 390px: 3 cột làm ô ngày cắt mất năm ("01/12/202"); mobile cho ngày một hàng riêng, hai ô giờ chung hàng dưới. */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="col-span-2 space-y-2 sm:col-span-1">
               <Label htmlFor="event-date">Ngày *</Label>
               <Input
                 id="event-date"

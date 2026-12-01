@@ -10,6 +10,8 @@ import { useAuthStore } from "@/stores/auth.store";
 export const NO_OPEN_CLASS_TITLE = "Khoá học chưa mở lớp";
 const SUBSCRIBE_LABEL = "Đăng ký nhận thông báo khai giảng";
 const SUBSCRIBED_LABEL = "Đã đăng ký nhận thông báo khai giảng";
+// Nút lg mặc định `whitespace-nowrap` + h-12: nhãn dài làm cột rộng quá màn 390px (tràn 16px). Cho xuống dòng, cao theo nội dung.
+const WRAPPING_BUTTON = "w-full gap-2 h-auto min-h-[3rem] whitespace-normal px-4 py-3 text-center";
 
 /**
  * Khối thay cho nút mua của khoá học theo lớp chưa có lớp mở còn chỗ (contract course-delivery-mode, Web mục 2): báo "chưa mở lớp"
@@ -29,8 +31,8 @@ export function CourseIntakePanel({ courseId, courseSlug }: { courseId: string; 
   function renderAction() {
     if (!isAuthenticated) {
       return (
-        <Button className="w-full gap-2" size="lg" onClick={goToLogin} isLoading={isSessionPending} disabled={isSessionPending}>
-          <Bell className="h-4 w-4" aria-hidden="true" />
+        <Button className={WRAPPING_BUTTON} size="lg" onClick={goToLogin} isLoading={isSessionPending} disabled={isSessionPending}>
+          <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
           {SUBSCRIBE_LABEL}
         </Button>
       );
@@ -54,7 +56,7 @@ export function CourseIntakePanel({ courseId, courseSlug }: { courseId: string; 
     if (query.data) {
       return (
         <div className="flex items-center justify-between gap-3 rounded-lg bg-primary-50 px-3 py-2 text-sm text-primary-900 dark:bg-primary-500/10 dark:text-primary-200">
-          <p role="status" className="flex items-center gap-2 font-medium">
+          <p role="status" className="flex min-w-0 items-center gap-2 font-medium">
             <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
             {SUBSCRIBED_LABEL}
           </p>
@@ -75,13 +77,13 @@ export function CourseIntakePanel({ courseId, courseSlug }: { courseId: string; 
     }
     return (
       <Button
-        className="w-full gap-2"
+        className={WRAPPING_BUTTON}
         size="lg"
         onClick={() => subscribe.mutate()}
         isLoading={subscribe.isPending}
         disabled={subscribe.isPending}
       >
-        <Bell className="h-4 w-4" aria-hidden="true" />
+        <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
         {SUBSCRIBE_LABEL}
       </Button>
     );
