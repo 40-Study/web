@@ -80,11 +80,12 @@ export function useVerifyPurchase() {
   });
 }
 
-const VERIFY_POLL_INTERVAL_MS = 5_000;
+// Dự phòng cho socket payment_status (xem PAYMENT_STATUS_POLL_INTERVAL_MS ở use-orders).
+export const VERIFY_POLL_INTERVAL_MS = 12_000;
 const VERIFY_POLL_TIMEOUT_MS = 10 * 60 * 1000;
 
 /**
- * Poll POST /coins/purchases/:id/verify mỗi 5s cho tới khi COMPLETED, lỗi
+ * Poll POST /coins/purchases/:id/verify mỗi VERIFY_POLL_INTERVAL_MS cho tới khi COMPLETED, lỗi
  * thật (vd "payment amount mismatch"), hoặc hết ~10 phút. status="PENDING"
  * không phải lỗi — tiếp tục poll, không hiển thị toast lỗi.
  */

@@ -350,7 +350,7 @@ export function StudyTeacherPanel({
           </div>
           {progress !== null && (
             <button onClick={() => controller.current?.abort()} className={button}>
-              Hủy chép lời
+              Huỷ chép lời
             </button>
           )}
           {!live && segments.length > 0 && onTranscriptReady && (
