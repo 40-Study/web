@@ -18,14 +18,60 @@ export interface RecordingActionResult {
   status: RecordingActionStatus;
 }
 
+/** `hosted`: file nằm trên MinIO của hệ thống; `external`: link ngoài GV dán vào (chưa lưu về). */
+export type RecordingSource = "hosted" | "external";
+/** Trạng thái lưu một bản ghi link ngoài về hệ thống. */
+export type RecordingImportStatus = "none" | "pending" | "done" | "failed";
+
 export interface LivestreamRecording {
   id: string;
   status: RecordingStatus;
   started_at: string;
   ended_at: string | null;
   duration_seconds: number | null;
-  /** Presigned MinIO hạn 1 giờ, chỉ có khi `completed`. */
+  /**
+   * Đường phát: backend chọn file đã lưu trước (presigned MinIO hạn 1 giờ), không có thì link ngoài gốc. Chỉ có khi
+   * `completed`.
+   */
   playback_url: string | null;
+  /**
+   * `hosted` khi có file trên MinIO (kể cả link ngoài đã lưu về xong), `external` khi chỉ có link ngoài (playback_url
+   * chính là link đó, phát thẳng). Backend cũ chưa trả: coi như `hosted`. Đọc qua `recordingSource`.
+   */
+  source?: RecordingSource;
+  /** Backend cũ chưa trả: coi như `none`. */
+  import_status?: RecordingImportStatus;
+  /**
+   * Lý do lưu về thất bại, câu tiếng Việt ngắn đã lọc ở backend. Chỉ trả cho người quản lý phiên (host, GV lớp,
+   * instructor, admin) và khi `import_status` = `failed`; người xem thường không có.
+   */
+  import_error?: string | null;
+  /** Số phần GV nhập khi thêm từ link; null khi không nhập (xếp theo giờ bắt đầu). */
+  part?: number | null;
+}
+
+/** Kết quả POST .../import: `pending` khi vừa bắt đầu hoặc đang chạy (202), `done` khi đã có file (200). */
+export interface RecordingImportResult {
+  recording_id: string;
+  import_status: RecordingImportStatus;
+}
+
+/**
+ * Nguồn phát hiện tại, tin theo backend (lưu về xong thì backend tự trả `hosted`; nếu ký URL file lỗi nó quay về link
+ * ngoài và trả `external`). Backend cũ không có trường này: coi như `hosted`.
+ */
+export function recordingSource(rec: Pick<LivestreamRecording, "source">): RecordingSource {
+  return rec.source ?? "hosted";
+}
+
+/**
+ * Body thêm bản ghi từ link ngoài: `url` https của host được phép; `duration_seconds` 0..86400; `part` 1..100 (bỏ trống
+ * để xếp theo thời gian).
+ */
+export interface AddExternalRecordingInput {
+  url: string;
+  duration_seconds?: number;
+  part?: number;
 }
 
 export const livestreamRecordingService = {
@@ -43,10 +89,28 @@ export const livestreamRecordingService = {
 
   /**
    * GET /livestream/:id/recordings. Backend trả theo thứ tự ghi (started_at tăng dần) nhưng nơi dùng không dựa vào thứ tự:
-   * danh sách xem lại tự sắp (sortRecordingsChronologically), nút ghi hình chọn bằng currentRecording.
+   * danh sách xem lại tự sắp (sortRecordingParts), nút ghi hình chọn bằng currentRecording.
    */
   list: (sessionId: string) =>
     api
       .get<Envelope<LivestreamRecording[] | null>>(`/livestream/${sessionId}/recordings`)
       .then((r) => r.data.data ?? []),
+
+  /**
+   * POST /livestream/:id/recordings/external -> 201 bản ghi (như phần tử GET recordings). 400 RECORDING_URL_INVALID (link
+   * sai/host không được phép), 400 ERR_VALIDATION (thời lượng/số phần), 409 LIVESTREAM_STATE_CONFLICT (buổi chưa kết thúc).
+   */
+  addExternal: (sessionId: string, input: AddExternalRecordingInput) =>
+    api
+      .post<Envelope<LivestreamRecording>>(`/livestream/${sessionId}/recordings/external`, input)
+      .then((r) => r.data.data),
+
+  /**
+   * POST /livestream/:id/recordings/:recId/import — lưu link ngoài về hệ thống ở nền (poll danh sách để thấy xong/lỗi).
+   * 409 RECORDING_NO_SOURCE, 400 RECORDING_URL_INVALID, 503 RECORDING_UNAVAILABLE.
+   */
+  importExternal: (sessionId: string, recordingId: string) =>
+    api
+      .post<Envelope<RecordingImportResult>>(`/livestream/${sessionId}/recordings/${recordingId}/import`)
+      .then((r) => r.data.data),
 };

@@ -107,3 +107,20 @@ describe("currentRecording: không dựa vào thứ tự danh sách", () => {
     expect(currentRecording(undefined)).toBeUndefined();
   });
 });
+
+describe("recordingPollInterval: đang lưu link ngoài về hệ thống", () => {
+  it("có bản import_status pending -> poll dày như khi đang ghi", () => {
+    const pending = { ...rec("e1", "completed"), source: "external" as const, import_status: "pending" as const };
+    expect(recordingPollInterval([pending], null, RECORDING_ACTIVE_POLL_MS)).toBe(RECORDING_ACTIVE_POLL_MS);
+    expect(recordingPollInterval([{ ...pending, import_status: "done" as const }], null)).toBe(RECORDING_IDLE_REFRESH_MS);
+  });
+
+  it("pending liên tục quá 10 phút -> về nhịp thường (job có thể đã chết, chờ backend chuyển failed)", () => {
+    const pending = { ...rec("e1", "completed"), source: "external" as const, import_status: "pending" as const };
+    const start = Date.parse("2026-12-02T10:00:00Z");
+    expect(recordingPollInterval([pending], null, RECORDING_ACTIVE_POLL_MS, start, start + 9 * 60_000)).toBe(RECORDING_ACTIVE_POLL_MS);
+    expect(recordingPollInterval([pending], null, RECORDING_ACTIVE_POLL_MS, start, start + 10 * 60_000)).toBe(RECORDING_IDLE_REFRESH_MS);
+    // Đang ghi hình thì vẫn poll dày dù có bản pending cũ.
+    expect(recordingPollInterval([pending, rec("a1", "active")], null, RECORDING_ACTIVE_POLL_MS, start, start + 60 * 60_000)).toBe(RECORDING_ACTIVE_POLL_MS);
+  });
+});

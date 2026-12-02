@@ -63,13 +63,25 @@ export const RECORDING_VIEWER_POLL_MS = 30_000;
  */
 export const RECORDING_IDLE_REFRESH_MS = 50 * 60 * 1000;
 
+/**
+ * Lưu link ngoài về hệ thống chỉ poll dày trong 10 phút liền: job chết thì backend mới chuyển `pending` sang `failed`
+ * (khá lâu sau), không nên poll 5 giây suốt thời gian đó.
+ */
+export const RECORDING_PENDING_FAST_POLL_LIMIT_MS = 10 * 60 * 1000;
+
 export function recordingPollInterval(
   recordings: LivestreamRecording[] | undefined,
   stoppingId: string | null,
-  activePollMs: number = RECORDING_ACTIVE_POLL_MS
+  activePollMs: number = RECORDING_ACTIVE_POLL_MS,
+  /** Lúc bắt đầu thấy có bản `pending` liên tục (null = chưa thấy); quá giới hạn thì về nhịp thường. */
+  pendingSinceMs: number | null = null,
+  nowMs: number = Date.now()
 ): number {
-  const hasOpen = recordings?.some((r) => r.status === "active") ?? false;
-  return hasOpen || stoppingId ? activePollMs : RECORDING_IDLE_REFRESH_MS;
+  const hasActive = recordings?.some((r) => r.status === "active") ?? false;
+  const hasPending = recordings?.some((r) => r.import_status === "pending") ?? false;
+  const pendingFresh =
+    hasPending && (pendingSinceMs === null || nowMs - pendingSinceMs < RECORDING_PENDING_FAST_POLL_LIMIT_MS);
+  return hasActive || stoppingId || pendingFresh ? activePollMs : RECORDING_IDLE_REFRESH_MS;
 }
 
 /** Vai hệ thống backend cho ghi hình ngoài host: GV lớp / instructor khoá (TEACHER) và quản trị (SYSTEM_ADMIN). */
