@@ -23,17 +23,19 @@ import { useAuthStore } from "@/stores/auth.store";
  *   `false`: không chặn mua theo phỏng đoán, backend vẫn trả 409 COURSE_NO_OPEN_CLASS nếu thật sự chưa có lớp.
  */
 export function useCourseClassPick(courseId: string, isEnrolled: boolean, deliveryMode: DeliveryMode = DEFAULT_DELIVERY_MODE) {
-  const query = useOpenClasses(courseId);
-  const myClass = useMyClass(courseId, isEnrolled);
+  // Khoá tự học KHÔNG có lớp (chỉ khoá học theo lớp mới có): không hỏi lớp, và dù API có trả lớp cũng coi như không có
+  // (`classes = null` = "không áp dụng"): không hiện mục lớp, không bắt chọn, mua/ghi danh thẳng.
+  const isCohort = deliveryMode === "cohort";
+  const query = useOpenClasses(isCohort ? courseId : "");
+  const myClass = useMyClass(courseId, isEnrolled && isCohort);
   const isParent = useAuthStore((s) => normalizeRole(s.activeRole) === "PARENT");
   const [selectedId, select] = useState<string | null>(null);
 
-  const classes = query.data;
+  const classes = isCohort ? query.data : null;
   const readOnly = isEnrolled || isParent;
   const openList = Array.isArray(classes) ? classes : null;
   const picked = !readOnly && openList ? openList.find((c) => c.id === selectedId && !c.is_full) : undefined;
-  const enrolledLabel = isEnrolled ? enrolledClassLabel(myClass.data, classes) : null;
-  const isCohort = deliveryMode === "cohort";
+  const enrolledLabel = isEnrolled && isCohort ? enrolledClassLabel(myClass.data, classes) : null;
 
   return {
     deliveryMode,
@@ -42,8 +44,8 @@ export function useCourseClassPick(courseId: string, isEnrolled: boolean, delive
     classes,
     isEnrolled,
     readOnly,
-    pending: !readOnly && query.isLoading,
-    loadFailed: !readOnly && query.isError && classes === undefined,
+    pending: isCohort && !readOnly && query.isLoading,
+    loadFailed: isCohort && !readOnly && query.isError && classes === undefined,
     required: !readOnly && openList !== null && pickableClasses(openList).length > 0,
     classId: picked?.id ?? null,
     className: picked?.name,

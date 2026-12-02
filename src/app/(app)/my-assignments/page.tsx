@@ -24,7 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Assignment } from "@/services/livestream-classroom.service";
-import { fetchMyAssignments } from "@/lib/fetch-my-assignments";
+import { MY_ASSIGNMENTS_QUERY_KEY, fetchMyAssignments } from "@/lib/fetch-my-assignments";
 import {
   ASSIGNMENT_TABS,
   DUE_GROUP_LABELS,
@@ -47,8 +47,6 @@ const AssignmentWorkOverlay = dynamic(
   { ssr: false },
 );
 
-const ASSIGNMENTS_QUERY_KEY = ["my-assignments-aggregated"] as const;
-
 const EMPTY_COPY: Record<AssignmentTab, { title: string; description: string }> = {
   todo: { title: "Bạn đã làm hết bài tập", description: "Bài mới của giảng viên sẽ xuất hiện ở đây." },
   submitted: { title: "Chưa có bài nào đã nộp", description: "Bài bạn nộp sẽ hiện ở đây kèm điểm khi giảng viên chấm." },
@@ -69,9 +67,9 @@ function MyAssignmentsContent() {
   const queryClient = useQueryClient();
   // staleTime 30 s và không tải lại khi focus: nộp bài xong mà không làm mới thì danh sách vẫn ghi "Làm bài"
   // và đếm bài đó là việc cần làm (QA5 review #127, mục 3). Làm mới ngay khi nộp và khi đóng màn làm bài.
-  const refreshAssignments = () => queryClient.invalidateQueries({ queryKey: ASSIGNMENTS_QUERY_KEY });
+  const refreshAssignments = () => queryClient.invalidateQueries({ queryKey: MY_ASSIGNMENTS_QUERY_KEY });
 
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ASSIGNMENTS_QUERY_KEY, queryFn: fetchMyAssignments });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: MY_ASSIGNMENTS_QUERY_KEY, queryFn: fetchMyAssignments });
   // `GET /me/assignments` trả thêm `class_name` (tên lớp của bài) mà kiểu DTO chung chưa khai báo.
   const assignments: StudentAssignment[] = data ?? [];
   // Q9-STU-01: lỗi API không được đọc thành "0 bài tập"; chỉ coi là lỗi khi chưa có dữ liệu cache.

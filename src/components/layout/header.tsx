@@ -28,7 +28,6 @@ interface MenuItem {
   label: string;
   href: string;
   icon: typeof FileText;
-  badge?: boolean;
 }
 
 // Role display config — icon lucide (không emoji), một tông màu chung; phân biệt vai trò bằng icon + nhãn
@@ -48,9 +47,9 @@ function getRoleDisplay(roleName: string) {
   return ROLE_CONFIG[roleName] || { label: roleName, icon: UserCircle };
 }
 
-// Student-only menu items (shown before common items)
+// Student-only menu items (shown before common items). Menu avatar chỉ giữ mục tài khoản/mua sắm: "Bài tập" đã có chỗ
+// chính ở sidebar và tab dưới (kèm số bài cần làm), không lặp ở đây.
 const studentMenuItems: MenuItem[] = [
-  { label: "Bài tập", href: "/my-assignments", icon: FileText, badge: true },
   { label: "Voucher của tôi", href: "/my-vouchers", icon: Ticket },
   { label: "Khoá học yêu thích", href: "/wishlist", icon: Heart },
 ];
@@ -136,7 +135,7 @@ export function Header() {
       ? { label: "Khoá học giảng dạy", href: "/teacher/courses" }
       : { label: "Khoá học của tôi", href: "/my-courses" };
 
-  // Students: Bài tập + Đơn hàng + Cài đặt; Parents: Đơn hàng + Cài đặt; Teachers/Admins: only Cài đặt
+  // Students: Voucher + Yêu thích + Đơn hàng + Cài đặt; Parents: Đơn hàng + Cài đặt; Teachers/Admins: only Cài đặt
   const userMenuItems = [
     // Q5-T13: hồ sơ giảng viên có trang riêng nhưng trước đây chỉ vào được bằng cách gõ URL.
     ...(normalizedRole === "TEACHER" && user?.id ? [{ label: "Hồ sơ giảng viên", href: `/profile/${user.id}`, icon: UserCircle }] : []),
@@ -457,7 +456,6 @@ export function Header() {
                           >
                             <Icon className="w-5 h-5 text-muted-foreground" />
                             <span className="text-sm text-foreground">{item.label}</span>
-                            {item.badge && <span className="ml-auto w-2 h-2 rounded-full bg-red-500" />}
                           </Link>
                         );
                       })}
@@ -542,7 +540,6 @@ export function Header() {
                           >
                             <Icon className="w-5 h-5 text-muted-foreground" />
                             <span className="text-sm text-foreground">{item.label}</span>
-                            {item.badge && <span className="ml-auto w-2 h-2 rounded-full bg-red-500" />}
                           </Link>
                         );
                       })}

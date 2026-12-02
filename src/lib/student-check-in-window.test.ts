@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { CHECK_IN_OPENS_BEFORE_MINUTES, checkInWindow } from "@/lib/student-check-in-window";
+
+// Giờ tường VN của buổi 19:00–21:00 ngày 02/12/2026 (đồng hồ ghim qua tham số `now`).
+const start = new Date(2026, 11, 2, 19, 0);
+const end = new Date(2026, 11, 2, 21, 0);
+const at = (h: number, m = 0) => new Date(2026, 11, 2, h, m);
+
+describe("checkInWindow", () => {
+  it("trước cửa sổ: chưa mời check-in, trả giờ mở", () => {
+    const state = checkInWindow({ start, end }, at(15, 30));
+    expect(state).toEqual({ kind: "not-yet", opensAt: new Date(start.getTime() - CHECK_IN_OPENS_BEFORE_MINUTES * 60_000) });
+  });
+
+  it("mở đúng 30 phút trước giờ học và đóng lúc kết thúc", () => {
+    expect(checkInWindow({ start, end }, at(18, 29)).kind).toBe("not-yet");
+    expect(checkInWindow({ start, end }, at(18, 30)).kind).toBe("open");
+    expect(checkInWindow({ start, end }, at(20, 59)).kind).toBe("open");
+    expect(checkInWindow({ start, end }, at(21, 0)).kind).toBe("closed");
+  });
+
+  it("đã check-in thì mời check-out, đã check-out thì xong (kể cả sau giờ học)", () => {
+    expect(checkInWindow({ start, end, checkedInAt: "2026-12-02T12:05:00Z" }, at(19, 10)).kind).toBe("checked-in");
+    expect(checkInWindow({ start, end, checkedInAt: "x", checkedOutAt: "y" }, at(22, 0)).kind).toBe("done");
+  });
+
+  it("buổi đã kết thúc hoặc bị huỷ thì không còn hành động", () => {
+    expect(checkInWindow({ start, end, sessionStatus: "completed" }, at(19, 30)).kind).toBe("closed");
+    expect(checkInWindow({ start, end, sessionStatus: "cancelled" }, at(19, 30)).kind).toBe("closed");
+  });
+});

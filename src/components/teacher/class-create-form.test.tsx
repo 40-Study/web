@@ -32,7 +32,7 @@ const SYSTEM_TEACHER = role({ id: "s1", type: "system", role_name: "TEACHER", di
 
 function renderForm() {
   const onCreated = vi.fn();
-  renderWithQuery(<ClassCreateForm courseId="course-1" onCreated={onCreated} />);
+  renderWithQuery(<ClassCreateForm deliveryMode="cohort" courseId="course-1" onCreated={onCreated} />);
   return { onCreated };
 }
 

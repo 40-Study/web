@@ -12,6 +12,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { Course, EnrolledCourse } from "@/types/course";
 import { WishlistButton } from "@/components/course/wishlist-button";
 import { CourseThumbnailPlaceholder } from "@/components/course/course-thumbnail-placeholder";
+import { CourseDeliveryModeBadge } from "@/components/course/course-delivery-mode-badge";
 
 interface CourseCardProps {
   course: Course | EnrolledCourse;
@@ -94,9 +95,12 @@ export function CourseCard({ course, className, priority = false, showWishlist =
         </div>
 
         <div className="flex flex-1 flex-col p-4 md:p-5">
-          <p className="text-xs font-medium text-muted-foreground">
-            {meta}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {/* Hình thức học, cùng nhãn với trang chi tiết. `undefined` = API không nói (vd. danh sách đã ghi danh của backend cũ):
+                không đoán, không hiện. */}
+            {course.deliveryMode && <CourseDeliveryModeBadge mode={course.deliveryMode} size="sm" />}
+            {meta && <p className="text-xs font-medium text-muted-foreground">{meta}</p>}
+          </div>
 
           <h3 className="text-h4 mt-1 line-clamp-2 min-h-[56px] text-foreground">
             {course.title}

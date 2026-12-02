@@ -24,7 +24,7 @@ beforeEach(() => {
 describe("ClassCreateForm — người tạo đã được backend gán", () => {
   it("tạo lớp xong không gọi thêm API gán giảng viên", async () => {
     const onCreated = vi.fn();
-    renderWithQuery(<ClassCreateForm courseId="course-1" onCreated={onCreated} />);
+    renderWithQuery(<ClassCreateForm deliveryMode="cohort" courseId="course-1" onCreated={onCreated} />);
     fireEvent.change(screen.getByPlaceholderText("VD: Lớp A - K67"), { target: { value: "Lớp A" } });
     fireEvent.click(screen.getByRole("button", { name: /Tạo lớp/ }));
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));

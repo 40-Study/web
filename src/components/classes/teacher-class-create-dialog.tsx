@@ -5,11 +5,13 @@ import { BookOpen, ChevronRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { isCohortCourse } from "@/lib/course-delivery-mode";
 
 interface TeacherClassCreateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  courses: { id: string; title: string }[];
+  /** Khoá của giảng viên; chỉ khoá học theo lớp (`delivery_mode = cohort`) mới mở lớp được. */
+  courses: { id: string; title: string; delivery_mode?: string | null }[];
   /** /courses/mine chưa về: hiện đang tải, không vội nói "chưa có khoá". */
   loading?: boolean;
 }
@@ -18,7 +20,10 @@ interface TeacherClassCreateDialogProps {
  * "+ Tạo lớp": lớp luôn thuộc một khoá, form tạo lớp nằm ở trang khoá (nút "Quản lý lớp"), nên hộp này chỉ cho chọn
  * khoá rồi chuyển sang trang đó. Chưa có khoá nào thì dẫn tới tạo khoá học.
  */
-export function TeacherClassCreateDialog({ open, onOpenChange, courses, loading = false }: TeacherClassCreateDialogProps) {
+export function TeacherClassCreateDialog({ open, onOpenChange, courses: allCourses, loading = false }: TeacherClassCreateDialogProps) {
+  // Khoá tự học không có lớp: chỉ cho chọn khoá học theo lớp.
+  const courses = allCourses.filter((course) => isCohortCourse(course.delivery_mode));
+  const onlySelfPaced = allCourses.length > 0 && courses.length === 0;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
@@ -28,8 +33,10 @@ export function TeacherClassCreateDialog({ open, onOpenChange, courses, loading 
             {loading
               ? "Đang tải khoá học của bạn…"
               : courses.length > 0
-                ? "Chọn khoá học của lớp. Ở trang khoá, bấm \"Quản lý lớp\" để tạo lớp."
-                : "Lớp học thuộc một khoá học. Bạn cần tạo khoá học trước."}
+                ? "Chọn khoá học theo lớp của lớp. Ở trang khoá, bấm \"Quản lý lớp\" để tạo lớp."
+                : onlySelfPaced
+                  ? "Lớp chỉ mở cho khoá \"Học theo lớp\". Các khoá của bạn đều là khoá tự học: vào sửa một khoá và đổi Hình thức học sang \"Học theo lớp\"."
+                  : "Lớp học thuộc một khoá học. Bạn cần tạo khoá học trước."}
           </DialogDescription>
         </DialogHeader>
         {loading ? (
@@ -53,6 +60,10 @@ export function TeacherClassCreateDialog({ open, onOpenChange, courses, loading 
               </li>
             ))}
           </ul>
+        ) : onlySelfPaced ? (
+          <Link href="/teacher/courses" onClick={() => onOpenChange(false)} className={buttonVariants({ className: "w-full" })}>
+            Đến danh sách khoá học
+          </Link>
         ) : (
           <Link href="/teacher/courses/create" onClick={() => onOpenChange(false)} className={buttonVariants({ className: "w-full" })}>
             Tạo khoá học

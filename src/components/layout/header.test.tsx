@@ -118,6 +118,17 @@ describe("Header — menu tài khoản", () => {
     expect(screen.getAllByRole("link", { name: /Khoá học yêu thích/ })[0].getAttribute("href")).toBe("/wishlist");
   });
 
+  // Menu avatar học viên chỉ còn mục tài khoản/mua sắm; "Bài tập" có chỗ chính ở sidebar và tab dưới.
+  it("học viên: menu avatar có Voucher, Yêu thích, Đơn hàng, Cài đặt; không còn 'Bài tập'", () => {
+    render(<Header />);
+    openMenu();
+    for (const name of [/Voucher của tôi/, /Khoá học yêu thích/, /Đơn hàng của tôi/, /Cài đặt tài khoản/]) {
+      expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
+    }
+    expect(screen.queryByRole("link", { name: /^Bài tập$/ })).toBeNull();
+    expect(document.querySelector('a[href="/my-assignments"]')).toBeNull();
+  });
+
   it.each(["TEACHER", "PARENT"])("%s KHÔNG thấy 'Khoá học yêu thích' (route chỉ dành cho học viên)", (role) => {
     authState.activeRole = role;
     render(<Header />);

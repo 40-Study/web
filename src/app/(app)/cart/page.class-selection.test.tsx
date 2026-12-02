@@ -28,7 +28,7 @@ const cartOf = (items: Cart["items"]): Cart => ({ items, total: 0, total_item: i
 const item = (id: string, over: Partial<Cart["items"][number]> = {}): Cart["items"][number] => ({
   id: `ci-${id}`,
   course_id: id,
-  course: { id, title: `Khoá ${id}`, price: 100000 },
+  course: { id, title: `Khoá ${id}`, price: 100000, delivery_mode: "cohort" },
   ...over,
 });
 
@@ -96,9 +96,9 @@ describe("CartPage — chọn lớp", () => {
     expect(payButton().disabled).toBe(false);
   });
 
-  it("khoá không có lớp mở / backend không có endpoint: không bắt chọn", () => {
-    state.cart = cartOf([item("c1"), item("c2")]);
-    state.byCourse = { c1: entry([]), c2: entry(null) };
+  it("khoá tự học / backend không có endpoint lớp: không bắt chọn", () => {
+    state.cart = cartOf([item("c1", { course: { id: "c1", title: "Khoá c1", price: 100000, delivery_mode: "self_paced" } }), item("c2")]);
+    state.byCourse = { c2: entry(null) };
     render(<CartPage />);
     expect(payButton().disabled).toBe(false);
     expect(screen.queryByRole("combobox")).toBeNull();
@@ -126,6 +126,16 @@ describe("CartPage — chọn lớp", () => {
     expect(screen.getByTestId("cart-class-hint").textContent).toContain("chưa mở lớp");
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Chọn Khoá lớp" }));
+    expect(payButton().disabled).toBe(false);
+  });
+
+  it("khoá tự học: không ô chọn lớp, không chặn thanh toán, kể cả khi dòng giỏ còn lớp cũ", () => {
+    const selfPaced = { id: "c3", title: "Khoá tự học", price: 100000, delivery_mode: "self_paced" };
+    state.cart = cartOf([item("c3", { course: selfPaced, class_id: "k-old", class_name: "Lớp cũ" })]);
+    state.byCourse = {};
+    render(<CartPage />);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByText(/Lớp cũ/)).toBeNull();
     expect(payButton().disabled).toBe(false);
   });
 });

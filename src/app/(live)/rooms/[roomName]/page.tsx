@@ -1,8 +1,9 @@
-import Link from 'next/link';
-import { BackToClassesLink } from './back-to-classes-link';
 import RoomClient from './RoomClient';
 import { joinLivestream } from './join-livestream';
 import { forbiddenFlagsFromCode } from '@/lib/meet/forbidden-code';
+import { readSessionBrief } from './read-session-brief';
+import { RoomUnavailableNotice } from './room-unavailable-notice';
+import { describeRoomUnavailable, type RoomUnavailableInfo } from './room-unavailable-reason';
 
 /**
  * H5 fix (plans/reports/code-reviewer-260909-1340-web-logic-integration.md):
@@ -22,41 +23,39 @@ export default async function RoomPage({
   params: Promise<{ roomName: string }>;
 }) {
   const { roomName } = await params;
-  const { result: join, forbiddenCode, user } = await joinLivestream(roomName);
+  const { result: join, forbiddenCode, conflictCode, user } = await joinLivestream(roomName);
 
   if (!join?.token || !join?.server_url || !user) {
     // I2 (review vòng 2 web PR #18): trước đây chỉ phân nhánh NOT_SESSION_MEMBER
     // — học sinh bị đuổi (KICKED) rồi F5 thấy nhầm thông báo chung chung.
     const { isNotMember, isKicked } = forbiddenFlagsFromCode(forbiddenCode);
 
-    const heading = isNotMember
-      ? 'Bạn không thuộc lớp này.'
+    // Còn lại (không phải 403 uỷ quyền): API tham gia không nói LÝ DO, nên đọc trạng thái buổi để báo đúng
+    // (chưa bắt đầu + giờ bắt đầu / đã kết thúc / đã huỷ / chưa đăng nhập) thay cho một câu chung chung.
+    const info: RoomUnavailableInfo = isNotMember
+      ? {
+          heading: 'Bạn không thuộc lớp này.',
+          detail:
+            'Buổi học trực tiếp này chỉ dành cho học sinh của lớp được gán. Liên hệ giáo viên nếu bạn nghĩ đây là nhầm lẫn.',
+          showRecordings: false,
+          backTo: 'courses',
+          showLogin: false,
+        }
       : isKicked
-        ? 'Bạn đã bị mời ra khỏi buổi học này.'
-        : 'Không thể tham gia buổi học trực tiếp này.';
-    const detail = isNotMember
-      ? 'Buổi học trực tiếp này chỉ dành cho học sinh của lớp được gán. Liên hệ giáo viên nếu bạn nghĩ đây là nhầm lẫn.'
-      : isKicked
-        ? 'Giáo viên đã yêu cầu bạn rời khỏi buổi học. Liên hệ giáo viên nếu bạn nghĩ đây là nhầm lẫn.'
-        : 'Buổi học có thể chưa bắt đầu, đã kết thúc, hoặc bạn chưa đăng nhập.';
+        ? {
+            heading: 'Bạn đã bị mời ra khỏi buổi học này.',
+            detail: 'Giáo viên đã yêu cầu bạn rời khỏi buổi học. Liên hệ giáo viên nếu bạn nghĩ đây là nhầm lẫn.',
+            showRecordings: false,
+            backTo: 'courses',
+            showLogin: false,
+          }
+        : describeRoomUnavailable(
+            // Phòng đầy đã rõ lý do từ mã 409, không cần đọc thêm trạng thái buổi.
+            conflictCode === 'SESSION_FULL' ? { joinConflictCode: conflictCode } : await readSessionBrief(roomName),
+            new Date(),
+          );
 
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-950 px-4 text-center text-white">
-        <div>
-          <p className="text-lg font-medium">{heading}</p>
-          <p className="mt-2 text-sm text-gray-400">{detail}</p>
-          {/* C3: buổi đã kết thúc vẫn xem lại được bản ghi; người ngoài lớp / bị mời ra thì backend chặn nên không gợi ý. */}
-          {!isNotMember && !isKicked && (
-            <p className="mt-4 text-sm">
-              <Link href={`/rooms/${encodeURIComponent(roomName)}/recordings`} className="text-primary-300 underline hover:text-primary-200">
-                Xem bản ghi của buổi học
-              </Link>
-            </p>
-          )}
-          <BackToClassesLink />
-        </div>
-      </div>
-    );
+    return <RoomUnavailableNotice roomName={roomName} info={info} hideRecordings={isNotMember || isKicked} />;
   }
 
   return (

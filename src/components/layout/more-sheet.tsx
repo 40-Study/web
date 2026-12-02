@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { RoleSwitchList } from "@/components/layout/role-switch-list";
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
 /** Một mục menu điều hướng (sidebar, bottom-nav, hộp "Khác"). */
@@ -10,6 +11,8 @@ export interface NavMenuItem {
   label: string;
   href: string;
   icon: LucideIcon;
+  /** Badge đặt góc trên phải icon (vd. số lời mời kết bạn). */
+  badge?: ReactNode;
 }
 
 /**
@@ -45,7 +48,10 @@ export function MoreSheet({ open, onOpenChange, items, navLabel }: MoreSheetProp
               onClick={close}
               className="flex min-h-[44px] items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              <item.icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="relative shrink-0">
+                <item.icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                {item.badge}
+              </span>
               <span className="min-w-0 break-words">{item.label}</span>
             </Link>
           ))}

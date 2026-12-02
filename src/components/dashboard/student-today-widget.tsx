@@ -1,0 +1,229 @@
+"use client";
+
+import { useMemo } from "react";
+import Link from "next/link";
+import { format } from "date-fns";
+import { CalendarCheck } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { RetryButton } from "@/components/common/retry-button";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { staleQueries, type StaleCheckableQuery } from "@/components/common/stale-queries";
+import { TodaySessions, type TodaySessionItem } from "@/components/common/today-sessions";
+import { SessionCheckIn } from "@/components/attendance/session-check-in";
+import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
+import { useLiveSessions } from "@/hooks/queries/use-live-sessions";
+import { useMyAssignmentList } from "@/hooks/queries/use-my-assignment-list";
+import { useMyAttendances } from "@/hooks/queries/use-sessions";
+import { useVnNow } from "@/hooks/use-vn-now";
+import { liveRecordingsHref } from "@/lib/live-recordings-link";
+import { checkInWindow } from "@/lib/student-check-in-window";
+import {
+  STUDENT_LIVE_PARAMS,
+  buildStudentTodayItems,
+  todayAssignmentItems,
+  todayClassItems,
+  todayLiveItems,
+  upcomingRange,
+  type StudentTodayItem,
+} from "@/lib/student-today-items";
+import { cn } from "@/lib/utils";
+
+/** Nguồn dữ liệu của khối "Hôm nay". */
+export type StudentTodaySource = "timetable" | "live" | "assignments" | "attendances";
+
+/** Mobile: nút hành động cao 44px (vùng chạm); từ sm về cỡ nút nhỏ như khu giảng viên. */
+const TAP = "min-h-[44px] sm:min-h-0";
+const smallButton = (variant: "default" | "outline") => cn(buttonVariants({ variant, size: "sm" }), TAP);
+
+interface StudentTodayWidgetProps {
+  /** Trang chủ hiện thẻ "Hôm nay bạn không có…" khi trống; trang Lịch học thì ẩn hẳn (trừ thông báo lỗi). */
+  showEmpty?: boolean;
+  /**
+   * Nguồn mà KHỐI NÀY tự báo lỗi (thông báo "Thử lại"). Nguồn còn lại do trang chứa báo, vì trang đã tải đúng query đó
+   * (cùng khoá cache) và đã có thông báo của mình: mỗi query lỗi chỉ được có MỘT nút "Thử lại" trên trang (Q10 #148 M3).
+   */
+  reportSources?: readonly StudentTodaySource[];
+}
+
+/**
+ * Khối "Hôm nay" của học viên (trang chủ, trang Lịch học): buổi lớp có Check-in trong cửa sổ quanh giờ học, buổi live
+ * có "Vào lớp live" khi đang diễn ra, bài tập hạn hôm nay hoặc quá hạn còn nộp muộn có "Làm bài". "Bây giờ" tính lại
+ * mỗi phút và khi tab hiện lại (`useVnNow`).
+ */
+export function StudentTodayWidget({ showEmpty = false, reportSources = [] }: StudentTodayWidgetProps) {
+  const { vnNow, realNow } = useVnNow();
+  // Khoảng là chuỗi ngày nên khoá cache chỉ đổi khi sang ngày mới. Cùng khoảng với "Buổi sắp tới" ở trang chủ.
+  const range = useMemo(() => upcomingRange(vnNow), [vnNow]);
+
+  const timetable = useMyTimetableEntries(range);
+  const live = useLiveSessions(STUDENT_LIVE_PARAMS);
+  const assignments = useMyAssignmentList();
+  const attendances = useMyAttendances({ page: 1, page_size: 50 });
+
+  const items = useMemo(
+    () =>
+      buildStudentTodayItems({
+        classes: todayClassItems(timetable.data?.entries ?? [], timetable.data?.cancelled ?? [], vnNow),
+        lives: todayLiveItems(live.data?.sessions ?? [], vnNow),
+        assignments: todayAssignmentItems(assignments.data ?? [], realNow, vnNow),
+      }),
+    [timetable.data, live.data, assignments.data, vnNow, realNow],
+  );
+
+  const attendanceBySession = useMemo(
+    () => new Map((attendances.data?.attendances ?? []).map((a) => [a.session_id, a])),
+    [attendances.data],
+  );
+
+  const sources: Record<StudentTodaySource, StaleCheckableQuery> = {
+    timetable: { isError: timetable.isError, data: timetable.data, refetch: timetable.refetch },
+    live: { isError: live.isError, data: live.data, refetch: live.refetch },
+    assignments: { isError: assignments.isError, data: assignments.data, refetch: assignments.refetch },
+    attendances: { isError: attendances.isError, data: attendances.data, refetch: attendances.refetch },
+  };
+  const reported = reportSources.map((key) => sources[key]);
+  const stale = staleQueries(reported);
+  const firstLoadFailed = reported.filter((q) => q.isError && q.data === undefined);
+  const retryFailed = () => Promise.all(firstLoadFailed.map((q) => q.refetch()));
+
+  // Lần tải đầu của thời khoá biểu: chưa được kết luận "hôm nay không có buổi".
+  if (timetable.isPending) {
+    return showEmpty ? <Skeleton className="h-36 w-full rounded-xl" /> : null;
+  }
+
+  const notices = (
+    <>
+      {stale.isStale && <StaleDataNotice resourceLabel="khối hôm nay" onRetry={stale.retry} />}
+      {firstLoadFailed.length > 0 && (
+        <p role="alert" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          Chưa tải được đầy đủ dữ liệu hôm nay.
+          <RetryButton asLink onRetry={retryFailed} className={cn("font-medium underline", TAP)} />
+        </p>
+      )}
+    </>
+  );
+  const hasNotice = stale.isStale || firstLoadFailed.length > 0;
+
+  // Thời khoá biểu lỗi lần đầu: không kết luận "hôm nay trống". Nút "Thử lại" chỉ có khi khối này báo nguồn đó
+  // (nằm trong `notices`); nếu không, trang chứa đã có nút cho chính query này.
+  if (timetable.isError && !timetable.data) {
+    if (!showEmpty) return hasNotice ? <div className="space-y-2">{notices}</div> : null;
+    return (
+      <div className="space-y-2">
+        {notices}
+        <Card className="p-4 text-sm text-muted-foreground md:p-5">Chưa tải được lịch hôm nay.</Card>
+      </div>
+    );
+  }
+
+  const rows: TodaySessionItem[] = items.map((item) => toRow(item, vnNow, attendanceBySession, live.data?.sessions ?? []));
+
+  if (rows.length === 0) {
+    if (!showEmpty) return hasNotice ? <div className="space-y-2">{notices}</div> : null;
+    return (
+      <div className="space-y-2">
+        {notices}
+        <Card className="flex items-center gap-3 p-4 md:p-5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400">
+            <CalendarCheck className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-foreground">Hôm nay bạn không có buổi học hay bài đến hạn.</p>
+            <Link href="/schedule" className={cn("inline-flex items-center text-sm font-medium text-primary-600 hover:underline dark:text-primary-400", TAP)}>
+              Xem lịch học
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {notices}
+      <TodaySessions
+        items={rows}
+        now={vnNow}
+        limit={4}
+        unit="mục"
+        footerLink={showEmpty ? { href: "/schedule", label: "Xem lịch học" } : undefined}
+      />
+    </div>
+  );
+}
+
+type Attendance = { session_id: string; check_in_time?: string; check_out_time?: string };
+
+function toRow(
+  item: StudentTodayItem,
+  now: Date,
+  attendanceBySession: Map<string, Attendance>,
+  liveSessions: { id: string; status: string }[],
+): TodaySessionItem {
+  if (item.kind === "assignment") {
+    return {
+      id: item.id,
+      start: item.start,
+      end: item.end,
+      timeLabel: item.overdue ? "Quá hạn" : `Hạn ${format(item.start, "HH:mm")}`,
+      title: `Bài tập: ${item.title}`,
+      detail: item.overdue ? "Còn nộp muộn được" : undefined,
+      // Trang Bài tập chưa có link tới đúng một bài; dẫn tới danh sách.
+      action: (
+        <Link href="/my-assignments" className={smallButton("default")}>
+          Làm bài
+        </Link>
+      ),
+    };
+  }
+  if (item.kind === "live") {
+    const liveId = item.id.replace(/^live-/, "");
+    const recordings = liveRecordingsHref(liveSessions.find((s) => s.id === liveId) ?? { id: liveId, status: item.liveStatus });
+    return {
+      id: item.id,
+      start: item.start,
+      end: item.end,
+      title: `Live: ${item.title}`,
+      detail: item.detail,
+      action:
+        item.liveStatus === "live" ? (
+          <Link href={`/rooms/${encodeURIComponent(liveId)}`} className={smallButton("default")}>
+            Vào lớp live
+          </Link>
+        ) : recordings ? (
+          <Link href={recordings} className={smallButton("outline")}>
+            Xem bản ghi
+          </Link>
+        ) : undefined,
+    };
+  }
+  const att = item.sessionId ? attendanceBySession.get(item.sessionId) : undefined;
+  const state = item.sessionId
+    ? checkInWindow(
+        { start: item.start, end: item.end, sessionStatus: item.sessionStatus, checkedInAt: att?.check_in_time, checkedOutAt: att?.check_out_time },
+        now,
+      )
+    : null;
+  return {
+    id: item.id,
+    start: item.start,
+    end: item.end,
+    title: item.title,
+    detail: item.detail,
+    action:
+      state && item.sessionId && (state.kind === "open" || state.kind === "checked-in") ? (
+        // Nút của SessionCheckIn nằm trong div bọc: kéo vùng chạm 44px xuống các nút con.
+        <SessionCheckIn
+          sessionId={item.sessionId}
+          checkedInAt={att?.check_in_time}
+          className="[&_button]:min-h-[44px] sm:[&_button]:min-h-0"
+        />
+      ) : state?.kind === "not-yet" ? (
+        <span className="text-xs text-muted-foreground">Check-in từ {format(state.opensAt, "HH:mm")}</span>
+      ) : state?.kind === "done" ? (
+        <span className="text-xs text-muted-foreground">Đã điểm danh</span>
+      ) : undefined,
+  };
+}

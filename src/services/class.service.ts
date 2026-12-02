@@ -76,6 +76,9 @@ export interface UpdateClassDTO {
   description?: string;
   status?: string;
   max_students?: number;
+  /** YYYY-MM-DD; vắng = không đổi. */
+  start_date?: string;
+  end_date?: string;
 }
 
 export interface ClassTeacher {
@@ -241,7 +244,7 @@ export const classService = {
   getByClassId: (classId: string) =>
     api.get<R<Class>>(`/classes/${classId}`).then((r) => r.data.data),
 
-  /** PUT /classes/:classId — kích hoạt lớp (draft → active), lưu trữ, đổi tên. */
+  /** PUT /classes/:classId — kích hoạt lớp (draft → active), lưu trữ, sửa thông tin (tên, mô tả, sĩ số, ngày). */
   updateByClassId: (classId: string, data: UpdateClassDTO) =>
     api.put<R<Class>>(`/classes/${classId}`, data).then((r) => r.data.data),
 

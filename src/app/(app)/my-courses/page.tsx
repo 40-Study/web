@@ -105,8 +105,10 @@ export default function MyCoursesPage() {
   const visibleIds = visibleCourses.map((c) => String(c.id));
   const { byCourse: openClasses } = useOpenClassesByCourse(visibleIds);
   const myClasses = useMyClassByCourse(visibleIds);
+  // Khoá tự học không có lớp: không "Chờ xếp lớp". Chưa biết hình thức (backend cũ) thì giữ nhãn như trước.
+  const selfPacedIds = new Set(visibleCourses.filter((c) => c.deliveryMode === "self_paced").map((c) => String(c.id)));
   const classLabelOf = (courseId: string): EnrolledCourseClassLabel | null =>
-    enrolledClassLabel(myClasses[courseId], openClasses[courseId]?.classes);
+    selfPacedIds.has(courseId) ? null : enrolledClassLabel(myClasses[courseId], openClasses[courseId]?.classes);
 
   // Calculate stats
   const stats = useMemo(() => {
