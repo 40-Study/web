@@ -96,25 +96,36 @@ export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenL
           </section>
         )}
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
+      {/* Dưới lg: 3 chip số nhỏ trên một hàng (nhãn ngắn, không icon) để lịch còn trong màn hình đầu; lg: cột thẻ bên phải. */}
+      <div className="grid grid-cols-3 gap-2 lg:grid-cols-1 lg:gap-3">
         {stats.map((s) => (
-          <div key={s.key} data-testid="schedule-stat" className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs">
-            {s.icon && <div className="rounded-lg bg-muted/50 p-2">{s.icon}</div>}
+          <div key={s.key} data-testid="schedule-stat" className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2 shadow-xs lg:px-4 lg:py-3">
+            {s.icon && <div className="hidden rounded-lg bg-muted/50 p-2 lg:block">{s.icon}</div>}
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">{s.label}</p>
-              <p className="text-lg font-semibold text-foreground">{s.value}</p>
+              <p className="text-xs text-muted-foreground">
+                <span className="lg:hidden">{s.shortLabel ?? s.label}</span>
+                <span className="hidden lg:inline">{s.label}</span>
+              </p>
+              <p className="text-base font-semibold text-foreground lg:text-lg">{s.value}</p>
             </div>
           </div>
         ))}
         {pendingAbsences !== undefined && (
-          <div className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs">
-            <div className="rounded-lg bg-muted/50 p-2"><FileClock className="h-5 w-5 text-amber-500" aria-hidden="true" /></div>
+          <div className="relative flex items-center gap-3 rounded-xl border bg-card px-3 py-2 shadow-xs lg:px-4 lg:py-3">
+            <div className="hidden rounded-lg bg-muted/50 p-2 lg:block"><FileClock className="h-5 w-5 text-amber-500" aria-hidden="true" /></div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground">Đơn xin vắng chờ duyệt</p>
-              <p className="text-lg font-semibold text-foreground">{pendingAbsences}</p>
+              <p className="text-xs text-muted-foreground">
+                <span className="lg:hidden">Đơn vắng chờ</span>
+                <span className="hidden lg:inline">Đơn xin vắng chờ duyệt</span>
+              </p>
+              <p className="text-base font-semibold text-foreground lg:text-lg">{pendingAbsences}</p>
             </div>
-            <Link href="/teacher/absence-requests" className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400">
-              Xem đơn
+            {/* Mobile: cả chip là link (chữ "Xem đơn" chỉ cho trình đọc màn hình); lg: link chữ cao ≥ 32px bên phải. */}
+            <Link
+              href="/teacher/absence-requests"
+              className="absolute inset-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:static lg:inline-flex lg:min-h-8 lg:items-center lg:text-sm lg:font-medium lg:text-primary-600 lg:hover:underline lg:dark:text-primary-400"
+            >
+              <span className="sr-only lg:not-sr-only">Xem đơn</span>
             </Link>
           </div>
         )}

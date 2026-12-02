@@ -158,7 +158,7 @@ export default function TeacherClassesPage() {
                 return (
                   <div key={row.groups.map((g) => g.key).join("|")} className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                     {row.groups.map((group) => (
-                      <TeacherClassGroupSection key={group.key} group={group} gridClassName="grid grid-cols-1 gap-4" {...shared} />
+                      <TeacherClassGroupSection key={group.key} group={group} gridClassName="grid grid-cols-1 gap-4" packed {...shared} />
                     ))}
                   </div>
                 );

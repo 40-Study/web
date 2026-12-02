@@ -143,6 +143,8 @@ const DEFAULT_SELECTION_HELP = "Bấm hoặc kéo trên lịch để chọn gi�
 export interface ScheduleStat {
   key: string;
   label: string;
+  /** Nhãn ngắn cho chip số trên màn hình hẹp (vd. "Giờ dạy"); vắng thì dùng `label`. */
+  shortLabel?: string;
   value: string;
   icon?: React.ReactNode;
 }
@@ -222,6 +224,22 @@ export default function WeekCalendarGrid({
   const Heading = headingLevel;
   const calendarRef = useRef<FullCalendar>(null);
   const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
+  // Popover "+N" của FullCalendar đang mở: tooltip hover của sự kiện bên dưới không được đè lên nó. FullCalendar không
+  // báo lúc popover đóng nên theo dõi chính phần tử `.fc-popover` trong lịch.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [morePopoverOpen, setMorePopoverOpen] = useState(false);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof MutationObserver === "undefined") return;
+    const sync = () => {
+      const open = !!root.querySelector(".fc-popover");
+      setMorePopoverOpen(open);
+      if (open) setHoveredEventId(null);
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
   const [selection, setSelection] = useState<SelectionInfo | null>(null);
 
   const [title, setTitle] = useState("");
@@ -311,7 +329,7 @@ export default function WeekCalendarGrid({
       return null;
     }
 
-    const isHovered = hoveredEventId === ev.id;
+    const isHovered = hoveredEventId === ev.id && !morePopoverOpen;
 
     if (renderEventTooltip) {
       return (
@@ -412,7 +430,7 @@ export default function WeekCalendarGrid({
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="school-calendar">
+    <div className="school-calendar" ref={rootRef}>
       <div className="calendar-toolbar">
         <div className="calendar-heading"><CalendarDays className="h-5 w-5 text-blue-600" /><Heading>{heading}</Heading></div>
         <button className="calendar-today" onClick={() => navigate(toVnWallClock(new Date()))}>Hôm nay</button>

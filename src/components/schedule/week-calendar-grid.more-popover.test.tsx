@@ -1,0 +1,43 @@
+/**
+ * Tooltip hover của sự kiện không được đè lên popover "+N" của FullCalendar: khi popover mở thì tooltip ẩn.
+ */
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import WeekCalendarGrid, { type ScheduleEvent } from "./week-calendar-grid";
+
+beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const day = new Date();
+const at = (h: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h).toISOString();
+const EVENT: ScheduleEvent = { id: "e1", title: "Lớp tối", startTime: at(19), endTime: at(21), type: "video", status: "upcoming", kind: "class-session" };
+
+describe("WeekCalendarGrid — tooltip và popover '+N'", () => {
+  it("đang hover hiện tooltip; popover '+N' mở thì tooltip ẩn và không hiện lại tới khi popover đóng", async () => {
+    render(<WeekCalendarGrid events={[EVENT]} renderEventTooltip={() => <div>Tooltip của buổi</div>} />);
+    const card = (await screen.findAllByText("Lớp tối"))[0];
+    fireEvent.mouseEnter(card.closest(".relative") as HTMLElement);
+    expect(screen.getByText("Tooltip của buổi")).toBeTruthy();
+
+    // FullCalendar gắn popover vào trong lịch; jsdom không có bố cục để bấm "+N" thật nên gắn phần tử giống hệt.
+    const popover = document.createElement("div");
+    popover.className = "fc-popover";
+    await act(async () => {
+      document.querySelector(".fc")!.appendChild(popover);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(screen.queryByText("Tooltip của buổi")).toBeNull();
+    fireEvent.mouseEnter(card.closest(".relative") as HTMLElement);
+    expect(screen.queryByText("Tooltip của buổi")).toBeNull();
+
+    await act(async () => {
+      popover.remove();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    fireEvent.mouseEnter(card.closest(".relative") as HTMLElement);
+    expect(screen.getByText("Tooltip của buổi")).toBeTruthy();
+  });
+});

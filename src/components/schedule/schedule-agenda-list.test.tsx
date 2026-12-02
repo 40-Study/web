@@ -72,29 +72,38 @@ describe("ScheduleAgendaList", () => {
   });
 });
 
-describe("ScheduleAgendaList — tự cuộn tới hôm nay", () => {
+describe("ScheduleAgendaList — mở từ hôm nay, trang cuộn bình thường", () => {
   afterEach(() => vi.restoreAllMocks());
+  const WEEK = [ev("Thứ Hai", "2026-11-30", "08:00", "09:00"), ev("Thứ Ba", "2026-12-01", "08:00", "09:00"), ev("Thứ Tư", "2026-12-02", "08:00", "09:00"), ev("Thứ Sáu", "2026-12-04", "08:00", "09:00")];
 
-  it("lúc mở và khi tín hiệu 'Hôm nay' đổi: khung danh sách cuộn tới mục hôm nay (không cuộn trang)", () => {
-    // jsdom không tính bố cục: giả lập mục hôm nay nằm 600px dưới đầu khung.
-    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
-      // Khung danh sách nằm 900px dưới đầu trang: phải bị bỏ qua (mục đo từ đầu khung, khung là offsetParent).
-      if (this.dataset.testid === "schedule-agenda") return 900;
-      return this.hasAttribute("data-agenda-today") ? 600 : 0;
-    });
-    const events = [ev("Thứ Hai", "2026-11-30", "08:00", "09:00"), ev("Thứ Tư", "2026-12-02", "08:00", "09:00")];
-    const { rerender } = render(<ScheduleAgendaList start={START} end={END} now={NOW} events={events} scrollTodaySignal={0} />);
-    const scroller = screen.getByTestId("schedule-agenda");
-    expect(scroller.scrollTop).toBe(600);
-
-    scroller.scrollTop = 0;
-    rerender(<ScheduleAgendaList start={START} end={END} now={NOW} events={events} scrollTodaySignal={1} />);
-    expect(scroller.scrollTop).toBe(600);
+  it("khoảng chứa hôm nay: mở từ hôm nay, ngày đã qua gộp sau 'Hiện N ngày đã qua'; không có khung cuộn lồng", () => {
+    render(<ScheduleAgendaList start={START} end={END} now={NOW} events={WEEK} />);
+    const list = screen.getByTestId("schedule-agenda");
+    expect(list.className).not.toMatch(/max-h|overflow-y-auto/);
+    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["Thứ Tư, 02/12", "Thứ Sáu, 04/12"]);
+    fireEvent.click(screen.getByRole("button", { name: "Hiện 2 ngày đã qua" }));
+    expect(screen.getAllByRole("region")).toHaveLength(4);
+    expect(screen.queryByRole("button", { name: /ngày đã qua/ })).toBeNull();
   });
 
-  it("khoảng không chứa hôm nay: không cuộn", () => {
-    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(600);
-    render(<ScheduleAgendaList start={START} end={END} now={new Date("2026-12-20T10:00:00")} events={[ev("Lớp", "2026-12-02", "08:00", "09:00")]} />);
-    expect(screen.getByTestId("schedule-agenda").scrollTop).toBe(0);
+  it("khoảng không chứa hôm nay: hiện đủ các ngày, không có nút gộp", () => {
+    render(<ScheduleAgendaList start={START} end={END} now={new Date("2026-12-20T10:00:00")} events={WEEK} />);
+    expect(screen.getAllByRole("region")).toHaveLength(4);
+    expect(screen.queryByRole("button", { name: /ngày đã qua/ })).toBeNull();
+  });
+
+  it("mở lần đầu không cuộn trang; tín hiệu 'Hôm nay' đổi thì cuộn trang tới mục hôm nay (chờ tới khi hết tải)", () => {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: scrollIntoView });
+    const { rerender } = render(<ScheduleAgendaList start={START} end={END} now={NOW} events={WEEK} scrollTodaySignal={0} />);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    // Bấm "Hôm nay" khi tuần còn đang tải: chưa có mục để cuộn tới.
+    rerender(<ScheduleAgendaList start={START} end={END} now={NOW} events={WEEK} scrollTodaySignal={1} loading />);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    rerender(<ScheduleAgendaList start={START} end={END} now={NOW} events={WEEK} scrollTodaySignal={1} />);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect((scrollIntoView.mock.contexts[0] as HTMLElement).getAttribute("aria-label")).toBe("Thứ Tư, 02/12");
+    delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 });

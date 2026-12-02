@@ -87,8 +87,13 @@ describe("/teacher/schedule — màn đầu", () => {
     expect(within(todayBlock).getByText("Ôn tập hooks")).toBeTruthy();
     expect(within(todayBlock).getByRole("link", { name: /Vào phòng live/ }).getAttribute("href")).toBe("/rooms/live-1");
 
-    expect(screen.getByText("Đơn xin vắng chờ duyệt").parentElement?.textContent).toContain("3");
+    expect(screen.getByText("Đơn xin vắng chờ duyệt").closest("div")?.textContent).toContain("3");
     expect(screen.getByRole("link", { name: "Xem đơn" }).getAttribute("href")).toBe("/teacher/absence-requests");
+    // Dưới lg: chip số một hàng với nhãn ngắn (lịch còn trong màn hình đầu); lg: nhãn đầy đủ.
+    expect(screen.getByText("Giờ dạy").className).toContain("lg:hidden");
+    expect(screen.getByText("Giờ dạy trong khoảng đang xem").className).toContain("lg:inline");
+    expect(screen.getByText("Đơn vắng chờ").className).toContain("lg:hidden");
+    expect(screen.getAllByTestId("schedule-stat")[0].parentElement?.className).toContain("grid-cols-3");
 
     const calendarHeading = screen.getByRole("heading", { level: 2, name: "Lịch giảng dạy" });
     const firstStat = screen.getAllByTestId("schedule-stat")[0];
