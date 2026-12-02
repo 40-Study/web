@@ -154,6 +154,24 @@ describe("ChildTuitionTab — huỷ đơn phụ huynh đã mua", () => {
     );
   });
 
+  it("chi tiết đơn mình mua: Người mua / Học viên đúng ngay cả trước khi chi tiết tải xong, rồi theo tên từ backend", async () => {
+    useAuthStore.setState({ user: { id: "p1" } as never, isAuthenticated: true });
+    const listRow = order({ status: "completed", payment_state: "success", purchased_by_parent: true, purchaser_id: "p1" });
+    let releaseDetail: (v: unknown) => void = () => {};
+    const detail = new Promise((r) => (releaseDetail = r));
+    route((c) =>
+      c.url.endsWith("/orders/o1")
+        ? detail
+        : ok({ orders: [listRow], total_count: 1, page: 1, limit: 10, total_pages: 1 })
+    );
+    renderWithProviders(<ChildTuitionTab childId="c1" childName="Nguyễn An" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Toán 9/ }));
+    expect(await screen.findByText("Bạn (phụ huynh)")).toBeTruthy();
+    expect(screen.getByText("Nguyễn An")).toBeTruthy();
+    releaseDetail(ok({ ...listRow, purchased_by: { id: "p1", full_name: "Trần Bố", email: "" }, buyer: { id: "c1", full_name: "Nguyễn An", email: "" } }));
+    expect(await screen.findByText("Trần Bố (phụ huynh)")).toBeTruthy();
+  });
+
   it("đơn con tự tạo (hoặc phụ huynh khác đặt): không có nút Huỷ đơn", async () => {
     useAuthStore.setState({ user: { id: "p1" } as never, isAuthenticated: true });
     const other = order({ status: "pending", purchased_by_parent: true, purchaser_id: "p2" });
