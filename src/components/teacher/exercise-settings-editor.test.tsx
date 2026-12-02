@@ -3,7 +3,7 @@
  * thời gian / bộ nhớ / điểm đạt, thay vì chỉ đổi tiêu đề.
  */
 
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api-client", async () => {
@@ -51,7 +51,17 @@ describe("ExerciseSettingsEditor", () => {
 
   it("chưa sửa gì: không có gì để lưu, không chặn", async () => {
     const onChange = await renderEditor();
-    expect(lastState(onChange)).toEqual({ plan: null, blocked: false });
+    // Đợi trạng thái đã ổn định: onChange chạy trong effect sau lần vẽ có dữ liệu, có thể chưa kịp khi findBy trả về.
+    await waitFor(() => expect(lastState(onChange)).toEqual({ plan: null, blocked: false }));
+  });
+
+  it("nạp xong dữ liệu: không bao giờ báo 'chặn' dù chỉ trong một lần vẽ trung gian", async () => {
+    const onChange = await renderEditor();
+    await waitFor(() => expect(lastState(onChange)).toEqual({ plan: null, blocked: false }));
+    // Lần vẽ đầu có `data` nhưng bản nháp/giới hạn chưa được nạp từ data: nếu tính trạng thái ở đó thì giới hạn rỗng
+    // bị coi là "đã sửa và sai" -> blocked:true thoáng qua (hộp thoại không lưu được trong khoảnh khắc đó).
+    const states = onChange.mock.calls.map(([state]) => state as ExerciseSettingsEditState);
+    expect(states.filter((state) => state.blocked)).toEqual([]);
   });
 
   it("sửa kết quả test ẩn + giới hạn thời gian -> kế hoạch PUT đúng phần đổi", async () => {
