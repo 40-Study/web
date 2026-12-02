@@ -8,7 +8,7 @@ vi.mock("@/hooks/queries/use-auth", () => ({ useMyRoles: () => ({ data: { roles:
 
 beforeEach(() => vi.restoreAllMocks());
 function renderForm() {
-  renderWithQuery(<ClassCreateForm courseId="course-1" onCreated={vi.fn()} />);
+  renderWithQuery(<ClassCreateForm courseId="course-1" deliveryMode="cohort" onCreated={vi.fn()} />);
   fireEvent.change(screen.getByPlaceholderText("VD: Lớp A - K67"), { target: { value: "Lớp QA" } });
 }
 describe("class capacity must not be silently truncated", () => {
