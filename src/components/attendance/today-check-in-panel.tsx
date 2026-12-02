@@ -3,10 +3,12 @@
 import { useMemo } from "react";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
+import { useVnNow } from "@/hooks/use-vn-now";
+import { vnWallClockAt } from "@/lib/student-check-in-window";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import type { SessionAttendance } from "@/services/session.service";
 import type { TimetableEntry } from "@/types/class-schedule";
-import { SessionCheckIn } from "./session-check-in";
+import { SessionCheckInByWindow } from "./session-check-in-by-window";
 
 /** Ngày hôm nay theo giờ Việt Nam (UTC+7, không có giờ mùa hè), "YYYY-MM-DD" — không phụ thuộc múi giờ máy. */
 export function vnTodayYmd(now: Date = new Date()): string {
@@ -24,11 +26,14 @@ export function todaySessions(entries: TimetableEntry[], today: string): Timetab
 }
 
 /**
- * G26: học viên tự check-in/check-out cho buổi học HÔM NAY (backend chỉ mở check-in trong ngày của buổi, giờ VN).
+ * G26: học viên tự check-in/check-out cho buổi học HÔM NAY. Nút theo cửa sổ check-in chung với khối "Hôm nay" ở trang
+ * chủ / Lịch học (`checkInWindow`): trước cửa sổ hiện "Mở check-in lúc …", để hai trang không nói ngược nhau.
  * `attendances` là toàn bộ lịch sử của trang Chuyên cần (đã tải sẵn) — dùng để biết buổi nào đã vào/ra lớp.
  */
 export function TodayCheckInPanel({ attendances }: { attendances: SessionAttendance[] | undefined }) {
-  const today = vnTodayYmd();
+  const { vnNow, realNow } = useVnNow();
+  // Ngày tính lại theo đồng hồ chạy: tab mở qua nửa đêm chuyển sang buổi của ngày mới.
+  const today = vnTodayYmd(realNow);
   const range = useMemo(() => ({ from: today, to: today }), [today]);
   const { data, isLoading, isError, refetch } = useMyTimetableEntries(range);
   const sessions = useMemo(() => todaySessions(data?.entries ?? [], today), [data, today]);
@@ -66,10 +71,14 @@ export function TodayCheckInPanel({ attendances }: { attendances: SessionAttenda
                   {!!att?.early_leave_minutes && ` · Về sớm ${att.early_leave_minutes} phút`}
                 </p>
               </div>
-              <SessionCheckIn
+              <SessionCheckInByWindow
                 sessionId={s.session_id as string}
+                start={vnWallClockAt(s.date ?? today, s.start_time)}
+                end={vnWallClockAt(s.date ?? today, s.end_time)}
+                sessionStatus={s.status}
                 checkedInAt={att?.check_in_time}
                 checkedOutAt={att?.check_out_time}
+                now={vnNow}
               />
             </li>
           );

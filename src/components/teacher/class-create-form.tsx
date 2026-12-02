@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { ClassSourceBadge } from "@/components/classes/class-source-badge";
 import { ClassOrganizationField } from "@/components/teacher/class-organization-field";
 import { classService, type Class } from "@/services/class.service";
+import { CLASS_NEEDS_COHORT_MESSAGE, isCohortCourse, isNotCohortError } from "@/lib/course-delivery-mode";
+import { getErrorMessage } from "@/lib/error-messages";
 
 /**
  * Form tạo lớp trong một khoá. Người dùng thuộc tổ chức thì có ô chọn tổ chức; chọn tổ chức thì gửi
@@ -17,10 +20,13 @@ import { classService, type Class } from "@/services/class.service";
  */
 export function ClassCreateForm({
   courseId,
+  deliveryMode,
   onCreated,
   onCancel,
 }: {
   courseId: string;
+  /** Hình thức học của khoá: chỉ khoá học theo lớp (`cohort`) mới tạo được lớp; vắng = tự học. */
+  deliveryMode?: string | null;
   onCreated: (created: Class) => void;
   /** Có thì hiện nút "Huỷ" (khi đã có lớp khác để quay về danh sách). */
   onCancel?: () => void;
@@ -54,12 +60,27 @@ export function ClassCreateForm({
       setMaxStudents("");
       setOrganizationId("");
       onCreated(created);
-    } catch {
-      toast.error("Không thể tạo lớp học");
+    } catch (error) {
+      toast.error(isNotCohortError(error) ? CLASS_NEEDS_COHORT_MESSAGE : getErrorMessage(error, "Không thể tạo lớp học"));
     } finally {
       setCreating(false);
     }
   };
+
+  if (!isCohortCourse(deliveryMode)) {
+    // Khoá tự học không có lớp (backend trả 422 COURSE_NOT_COHORT): không mời điền form, chỉ đường đổi hình thức học.
+    return (
+      <div className="space-y-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+        <p>
+          Khoá học này là khoá <strong>Tự học</strong> nên không có lớp. Muốn mở lớp, đổi Hình thức học sang{" "}
+          <strong>Học theo lớp</strong>.
+        </p>
+        <Link href={`/teacher/courses/${courseId}/edit`} className="font-medium underline">
+          Sửa hình thức học
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">

@@ -50,17 +50,18 @@ describe("/my-assignments — làm mới sau khi làm bài", () => {
       .mockResolvedValue(page([{ ...base, my_submission: { id: "x", status: "submitted", score: null, max_score: null } }]) as never);
   });
 
-  it("đóng màn làm bài thì danh sách tải lại: 'Làm bài ngay' thành 'Xem bài nộp'", async () => {
+  it("đóng màn làm bài thì danh sách tải lại: bài vừa nộp rời tab 'Cần làm' sang 'Đã nộp'", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Làm bài ngay" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Làm bài" }));
     fireEvent.click(screen.getByRole("button", { name: "dong-bai" }));
-    expect(await screen.findByRole("button", { name: "Xem bài nộp" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Làm bài ngay" })).toBeNull();
+    expect(await screen.findByText("Bạn đã làm hết bài tập")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Đã nộp 1" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Làm bài" })).toBeNull();
   });
 
   it("nộp thành công (màn còn mở) cũng làm mới danh sách phía sau", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Làm bài ngay" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Làm bài" }));
     fireEvent.click(screen.getByRole("button", { name: "nop-xong" }));
     await waitFor(() => expect(assignmentService.getMine).toHaveBeenCalledTimes(2));
   });

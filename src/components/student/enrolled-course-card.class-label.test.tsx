@@ -33,3 +33,12 @@ describe("EnrolledCourseCard — lớp của học viên", () => {
     expect(screen.queryByText(/^Lớp:/)).toBeNull();
   });
 });
+
+describe("EnrolledCourseCard — hình thức học", () => {
+  it("có hình thức học thì hiện nhãn; backend chưa gửi (undefined) thì không đoán", () => {
+    const { rerender } = render(<EnrolledCourseCard course={{ ...course, deliveryMode: "cohort" }} classLabel={null} />);
+    expect(screen.getByTestId("course-delivery-mode-badge").textContent).toBe("Học theo lớp");
+    rerender(<EnrolledCourseCard course={course} classLabel={null} />);
+    expect(screen.queryByTestId("course-delivery-mode-badge")).toBeNull();
+  });
+});

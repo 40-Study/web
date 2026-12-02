@@ -149,6 +149,10 @@ export default function TeacherAssignmentsPage() {
     user?.id ?? "",
     selectedCourseId
   );
+  const selectedSession = useMemo(
+    () => sessions.find((session) => session.id === selectedSessionId),
+    [sessions, selectedSessionId]
+  );
 
   const {
     data: assignmentList,
@@ -189,6 +193,8 @@ export default function TeacherAssignmentsPage() {
         sessionId: selectedSessionId,
         dto: {
           session_id: selectedSessionId,
+          // Một bài live vẫn thuộc lớp của phiên. Giữ class_id để màn bài nộp mở đúng sổ điểm lớp.
+          class_id: selectedSession?.class_id,
           type,
           title: title.trim(),
           description: instructions.trim(),
@@ -353,7 +359,7 @@ export default function TeacherAssignmentsPage() {
                 <div className="rounded-lg border p-3">
                   <p className="text-xs text-muted-foreground">Buổi học đang chọn</p>
                   <p className="mt-1 font-medium">
-                    {sessions.find((s) => s.id === selectedSessionId)?.title ?? "Chưa chọn"}
+                    {selectedSession?.title ?? "Chưa chọn"}
                   </p>
                 </div>
               </div>

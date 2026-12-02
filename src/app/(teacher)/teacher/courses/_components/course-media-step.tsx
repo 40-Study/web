@@ -38,6 +38,7 @@ export function CourseMediaStep({
   onThumbnailUploadingChange?: (uploading: boolean) => void;
 }) {
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
+  const thumbnailRequestRef = useRef<AbortController | null>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const [thumbnailUploading, setThumbnailUploadingLocal] = useState(false);
   const setThumbnailUploading = useCallback(
@@ -61,9 +62,14 @@ export function CourseMediaStep({
       return;
     }
 
+    thumbnailRequestRef.current?.abort();
+    const request = new AbortController();
+    thumbnailRequestRef.current = request;
     const previewUrl = URL.createObjectURL(file);
     update("thumbnail_file", file);
     update("thumbnail_preview", previewUrl);
+    // A preview represents this file, so its URL must never belong to the previous cover.
+    update("thumbnail_url", "");
 
     setThumbnailUploading(true);
     try {
@@ -71,20 +77,27 @@ export function CourseMediaStep({
       fd.append("file", file);
       const res = await api.post<{ message: string; data: { url: string } }>("/upload", fd, {
         headers: { "Content-Type": "multipart/form-data" },
+        signal: request.signal,
       });
+      if (thumbnailRequestRef.current !== request) return;
       update("thumbnail_url", res.data.data.url);
       toast.success("Tải ảnh bìa thành công");
     } catch {
-      // Preview still works, URL just won't be set — user can retry or paste URL later
-      toast.error("Tải ảnh bìa thất bại, nhưng ảnh xem trước vẫn hiển thị");
+      if (thumbnailRequestRef.current !== request) return;
+      toast.error("Chưa tải được ảnh bìa. Hãy thử tải lại hoặc xoá ảnh đã chọn.");
     } finally {
-      setThumbnailUploading(false);
+      if (thumbnailRequestRef.current === request) {
+        thumbnailRequestRef.current = null;
+        setThumbnailUploading(false);
+      }
     }
   }, [update, setThumbnailUploading]);
 
   const handleThumbnailSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) processThumbnail(file);
+    if (file) void processThumbnail(file);
+    // Selecting the same file after a failed upload must trigger change again.
+    e.target.value = "";
   };
 
   // Drag & Drop handlers
@@ -125,6 +138,10 @@ export function CourseMediaStep({
   };
 
   const removeThumbnail = () => {
+    thumbnailRequestRef.current?.abort();
+    thumbnailRequestRef.current = null;
+    setThumbnailUploading(false);
+    if (thumbnailInputRef.current) thumbnailInputRef.current.value = "";
     update("thumbnail_file", null);
     update("thumbnail_preview", "");
     update("thumbnail_url", "");
@@ -169,6 +186,7 @@ export function CourseMediaStep({
         </Label>
         <input
           ref={thumbnailInputRef}
+          aria-label="Ảnh bìa khoá học"
           type="file"
           accept="image/*"
           className="hidden"
@@ -190,6 +208,8 @@ export function CourseMediaStep({
               </div>
             )}
             <button
+              type="button"
+              aria-label="Xoá ảnh bìa"
               onClick={removeThumbnail}
               className="absolute top-2 right-2 w-8 h-8 bg-black/60 hover:bg-black/80 text-white rounded-full flex items-center justify-center transition"
             >
@@ -223,6 +243,12 @@ export function CourseMediaStep({
               1280x720px khuyến nghị. JPG, PNG. Tối đa 5MB
             </p>
           </button>
+        )}
+        {formData.thumbnail_file && !formData.thumbnail_url && !thumbnailUploading && (
+          <Button type="button" variant="outline" size="sm"
+            onClick={() => { if (formData.thumbnail_file) void processThumbnail(formData.thumbnail_file); }}>
+            Thử tải ảnh lại
+          </Button>
         )}
       </div>
 

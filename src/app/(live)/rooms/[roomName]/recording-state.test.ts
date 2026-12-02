@@ -8,6 +8,8 @@ import {
   RECORDING_ACTIVE_POLL_MS,
   RECORDING_IDLE_REFRESH_MS,
   recordingPollInterval,
+  RECORDING_PENDING_SLOW_POLL_MS,
+  trackPendingSince,
 } from "./recording-state";
 
 const rec = (id: string, status: LivestreamRecording["status"]): LivestreamRecording => ({
@@ -105,5 +107,36 @@ describe("currentRecording: không dựa vào thứ tự danh sách", () => {
     expect(currentRecording([r1, r3])?.id).toBe("r3");
     expect(currentRecording([])).toBeUndefined();
     expect(currentRecording(undefined)).toBeUndefined();
+  });
+});
+
+describe("recordingPollInterval: đang lưu link ngoài về hệ thống", () => {
+  it("có bản import_status pending -> poll dày như khi đang ghi", () => {
+    const pending = { ...rec("e1", "completed"), source: "external" as const, import_status: "pending" as const };
+    expect(recordingPollInterval([pending], null, RECORDING_ACTIVE_POLL_MS)).toBe(RECORDING_ACTIVE_POLL_MS);
+    expect(recordingPollInterval([{ ...pending, import_status: "done" as const }], null)).toBe(RECORDING_IDLE_REFRESH_MS);
+  });
+
+  it("pending quá 10 phút -> thưa lại 60 giây (không về nhịp nghỉ 50 phút); đang ghi hình thì vẫn dày", () => {
+    const pending = { ...rec("e1", "completed"), source: "external" as const, import_status: "pending" as const };
+    const start = Date.parse("2026-12-02T10:00:00Z");
+    const since = new Map([["e1", start]]);
+    expect(recordingPollInterval([pending], null, RECORDING_ACTIVE_POLL_MS, since, start + 9 * 60_000)).toBe(RECORDING_ACTIVE_POLL_MS);
+    expect(recordingPollInterval([pending], null, RECORDING_ACTIVE_POLL_MS, since, start + 10 * 60_000)).toBe(RECORDING_PENDING_SLOW_POLL_MS);
+    expect(recordingPollInterval([pending, rec("a1", "active")], null, RECORDING_ACTIVE_POLL_MS, since, start + 60 * 60_000)).toBe(RECORDING_ACTIVE_POLL_MS);
+  });
+
+  it("mốc pending tính theo từng bản: bản mới bắt đầu vẫn được poll dày dù bản cũ đã chờ lâu", () => {
+    const p = (id: string) => ({ ...rec(id, "completed"), source: "external" as const, import_status: "pending" as const });
+    const start = Date.parse("2026-12-02T10:00:00Z");
+    const since = trackPendingSince([p("old")], new Map(), start);
+    const later = start + 30 * 60_000;
+    trackPendingSince([p("old"), p("new")], since, later);
+    expect(since.get("old")).toBe(start);
+    expect(since.get("new")).toBe(later);
+    expect(recordingPollInterval([p("old"), p("new")], null, RECORDING_ACTIVE_POLL_MS, since, later + 60_000)).toBe(RECORDING_ACTIVE_POLL_MS);
+    // Bản xong thì bỏ mốc.
+    trackPendingSince([p("new")], since, later + 120_000);
+    expect(since.has("old")).toBe(false);
   });
 });

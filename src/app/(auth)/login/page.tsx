@@ -129,7 +129,7 @@ export default function LoginPage() {
         {isForCartIntent ? "Đăng nhập để thêm vào giỏ" : "Chào mừng bạn quay trở lại"}
       </p>
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form method="post" onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Input
           type="email"
           label="Email"

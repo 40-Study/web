@@ -72,17 +72,17 @@ describe("ClassScheduleSection", () => {
 
     await screen.findByText(/Thứ hai/);
     expect(screen.queryByRole("button", { name: /Thêm lịch học/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Sinh buổi học/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Tạo buổi từ lịch tuần/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Sửa lịch/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Xoá lịch/ })).toBeNull();
   });
 
-  it("chưa có lịch: trạng thái rỗng và nút 'Sinh buổi học' bị khoá", async () => {
+  it("chưa có lịch: trạng thái rỗng và nút 'Tạo buổi từ lịch tuần' bị khoá", async () => {
     serve();
     renderWithProviders(<ClassScheduleSection classId={CLASS_ID} canWrite />);
 
     expect(await screen.findByText("Chưa có lịch học hằng tuần")).toBeTruthy();
-    expect((screen.getByRole("button", { name: /Sinh buổi học/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: /Tạo buổi từ lịch tuần/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("form lịch: giờ kết thúc không sau giờ bắt đầu thì báo lỗi và KHÔNG gọi API", async () => {
@@ -124,15 +124,15 @@ describe("ClassScheduleSection", () => {
     );
   });
 
-  it("sinh buổi học: gửi start_date/end_date tới /sessions/generate", async () => {
+  it("tạo buổi từ lịch tuần: gửi start_date/end_date tới /sessions/generate", async () => {
     serve({ schedules: [SCHEDULE] });
     renderWithProviders(<ClassScheduleSection classId={CLASS_ID} canWrite />);
     await screen.findByText(/Thứ hai/);
-    await userEvent.click(screen.getByRole("button", { name: /Sinh buổi học/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Tạo buổi từ lịch tuần/ }));
 
     await userEvent.type(screen.getByLabelText("Từ ngày"), "2026-11-02");
     await userEvent.type(screen.getByLabelText("Đến ngày"), "2026-12-02");
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sinh buổi học" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Tạo buổi học" }));
 
     await waitFor(() =>
       expect(mockApi.post).toHaveBeenCalledWith(`/classes/${CLASS_ID}/sessions/generate`, {

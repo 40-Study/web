@@ -12,6 +12,7 @@ const entry = (classes: OpenClassesEntry["classes"]): OpenClassesEntry => ({ cla
 const asked = vi.hoisted(() => ({ ids: [] as string[][] }));
 const byCourse = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 const myClasses = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
+const modes = vi.hoisted(() => ({ value: {} as Record<string, string> }));
 
 const course = (id: string, title: string) => ({
   id,
@@ -23,6 +24,7 @@ const course = (id: string, title: string) => ({
   totalLessons: 5,
   enrolledAt: "2026-11-01T00:00:00Z",
   watchedSeconds: 0,
+  deliveryMode: modes.value[id],
 });
 
 vi.mock("@/stores/auth.store", () => ({ useAuthStore: () => ({ user: { name: "An Nguyễn" } }) }));
@@ -101,5 +103,16 @@ describe("MyCoursesPage — lớp của học viên", () => {
 
   it("chỉ hỏi lớp của các khoá đang hiện trong lưới", () => {
     expect(asked.ids.at(-1)).toEqual(["c1", "c2", "c3", "c4"]);
+  });
+
+  it("khoá tự học không có lớp: không 'Chờ xếp lớp' dù API còn trả lớp mở", () => {
+    modes.value = { c2: "self_paced" };
+    byCourse.value = { c2: entry([makeOpenClass({ id: "k3", name: "Lớp sáng" })]) };
+    myClasses.value = { c2: { supported: true, myClass: null } };
+    render(<MyCoursesPage />);
+    const card = screen.getByText("Lý 9").closest("a") as HTMLElement;
+    expect(within(card).queryByText("Chờ xếp lớp")).toBeNull();
+    expect(within(card).getByTestId("course-delivery-mode-badge").textContent).toBe("Tự học");
+    modes.value = {};
   });
 });

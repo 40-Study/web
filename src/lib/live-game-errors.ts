@@ -6,9 +6,17 @@
 
 import { ApiError } from "@/lib/errors";
 
-const LIVE_GAME_ERROR_MESSAGES: Record<string, string> = {
+export const LIVE_GAME_ERROR_MESSAGES: Record<string, string> = {
   RECORDING_ACTIVE: "Buổi học đang được ghi hình rồi.",
   RECORDING_UNAVAILABLE: "Chức năng ghi hình chưa được bật trên máy chủ. Liên hệ quản trị viên.",
+  RECORDING_URL_INVALID: "Link không hợp lệ: chỉ nhận link https từ nguồn được phép.",
+  RECORDING_NO_SOURCE: "Bản ghi này không có link ngoài để lưu về.",
+  RECORDING_SESSION_NOT_ENDED: "Buổi học chưa kết thúc nên chưa thêm được bản ghi.",
+  RECORDING_IMPORT_PENDING: "Bản ghi đang được lưu về hệ thống, chờ xong rồi mới xoá được.",
+  RECORDING_NOT_EXTERNAL: "Chỉ xoá được bản ghi thêm bằng link ngoài.",
+  RECORDING_IMPORT_BUSY: "Hệ thống đang lưu bản ghi khác, thử lại sau ít phút.",
+  RECORDING_LIMIT_REACHED: "Buổi học đã đủ số bản ghi từ link cho phép.",
+  CLASS_ARCHIVED: "Lớp đã được lưu trữ nên không thay đổi được nữa.",
   LIVESTREAM_STATE_CONFLICT: "Chỉ ghi hình được khi buổi học đang diễn ra.",
   NOT_SESSION_HOST: "Chỉ giáo viên chủ trì buổi học mới bật/tắt ghi hình được.",
   NOT_SESSION_MEMBER: "Bạn không thuộc buổi học này nên không xem được bản ghi.",

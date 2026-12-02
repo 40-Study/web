@@ -85,7 +85,7 @@ export function ClassScheduleForm({
         <DialogHeader>
           <DialogTitle>{schedule ? "Sửa lịch học hằng tuần" : "Thêm lịch học hằng tuần"}</DialogTitle>
           <DialogDescription>
-            Lịch lặp lại mỗi tuần. Dùng &quot;Sinh buổi học&quot; để tạo các buổi cụ thể từ lịch này.
+            Lịch lặp lại mỗi tuần. Dùng &quot;Tạo buổi từ lịch tuần&quot; để tạo các buổi cụ thể từ lịch này.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">

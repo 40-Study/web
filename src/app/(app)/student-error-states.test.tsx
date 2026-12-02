@@ -12,7 +12,12 @@ vi.mock("@/lib/api-client", async () => {
   const { mockApi } = await import("@/test/mock-api");
   return { api: mockApi };
 });
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/",
+  // /livestream và /my-assignments đọc tab từ ?tab=.
+  useSearchParams: () => new URLSearchParams(),
+}));
 // `user: null` mô phỏng chưa có user id (M2): trang /achievements không được gọi profile khi retry.
 const authState = vi.hoisted(() => ({ user: { id: "u1", name: "Học viên" } as { id: string; name: string } | null }));
 vi.mock("@/stores/auth.store", () => ({
@@ -34,6 +39,9 @@ vi.mock("@/components/schedule/week-calendar-grid", async () => {
   return { default: StubWeekCalendarGrid };
 });
 vi.mock("@/components/schedule/schedule-event-detail-dialog", () => ({ default: () => null }));
+// Khối "Hôm nay" của /schedule tải thêm nguồn riêng (thời khoá biểu hôm nay..+7, bài tập, điểm danh) và tự báo lỗi
+// cho chúng; test riêng ở student-today-widget*.test.tsx. Ở đây chỉ kiểm banner lỗi cấp trang và retry đúng nguồn.
+vi.mock("@/components/dashboard/student-today-widget", () => ({ StudentTodayWidget: () => null }));
 
 import AchievementsPage from "./achievements/page";
 import CertificatesPage from "./certificates/page";

@@ -34,7 +34,7 @@ const entry = (classes: OpenClassesEntry["classes"]): OpenClassesEntry => ({ cla
 const item = (id: string, over: Partial<Cart["items"][number]> = {}): Cart["items"][number] => ({
   id: `ci-${id}`,
   course_id: id,
-  course: { id, title: `Khoá ${id}`, price: 100000 },
+  course: { id, title: `Khoá ${id}`, price: 100000, delivery_mode: "cohort" },
   ...over,
 });
 const cartOf = (items: Cart["items"]): Cart => ({ items, total: 0, total_item: items.length });
@@ -64,9 +64,10 @@ describe("/checkout — chọn lớp", () => {
     expect(payButton().disabled).toBe(false);
   });
 
-  it("gửi class_selections của các dòng đã chọn lớp (dòng không lớp thì bỏ qua)", async () => {
-    state.cart = cartOf([item("c1", { class_id: "k1", class_name: "Lớp tối" }), item("c2")]);
-    state.byCourse = { c1: entry([makeOpenClass({ id: "k1" })]), c2: entry([]) };
+  it("gửi class_selections của các dòng khoá theo lớp đã chọn lớp; khoá tự học bỏ qua dù dòng giỏ còn lớp cũ", async () => {
+    const selfPaced = { id: "c2", title: "Khoá c2", price: 100000, delivery_mode: "self_paced" };
+    state.cart = cartOf([item("c1", { class_id: "k1", class_name: "Lớp tối" }), item("c2", { course: selfPaced, class_id: "k-old", class_name: "Lớp cũ" })]);
+    state.byCourse = { c1: entry([makeOpenClass({ id: "k1" })]) };
     mutateAsync.mockResolvedValue({ id: "o1", status: "pending", total_amount: 200000, order_number: "ORD-1" });
     renderPage();
     fireEvent.click(payButton());
@@ -75,6 +76,8 @@ describe("/checkout — chọn lớp", () => {
     expect(dto.source).toBe("cart");
     expect(dto.course_ids).toEqual(["c1", "c2"]);
     expect(dto.class_selections).toEqual([{ course_id: "c1", class_id: "k1" }]);
+    // Dòng tự học không hiện lớp cũ.
+    expect(screen.queryByText("Lớp: Lớp cũ")).toBeNull();
   });
 
   it("không dòng nào chọn lớp: KHÔNG gửi class_selections (giữ payload cũ)", async () => {

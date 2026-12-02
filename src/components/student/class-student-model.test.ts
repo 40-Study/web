@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+import type { Assignment } from "@/services/livestream-classroom.service";
+import type { LiveSession } from "@/services/live-session.service";
+import type { SessionAttendance } from "@/services/session.service";
+import type { EnrolledCourse } from "@/types/course";
+import type { TimetableEntry } from "@/types/class-schedule";
+import {
+  buildStudentClassRefs,
+  classActiveLives,
+  classAttendances,
+  classUpcomingSessions,
+  groupClassAssignments,
+  mayHaveClass,
+  sessionTitleInClass,
+} from "./class-student-model";
+
+// 15:00 thứ Tư 02/12/2026 giờ VN (giờ tường) và thời điểm thật tương ứng.
+const vnNow = new Date(2026, 11, 2, 15, 0);
+const realNow = new Date("2026-12-02T08:00:00Z");
+
+const course = (id: string, over: Partial<EnrolledCourse> = {}) => ({ id, title: `Khoá ${id}`, slug: id, deliveryMode: "cohort", ...over }) as EnrolledCourse;
+const mine = (class_id: string, class_name: string, is_ended = false) => ({ supported: true as const, myClass: { class_id, class_name, status: "active", is_ended } });
+
+const entry = (over: Partial<TimetableEntry>): TimetableEntry => ({
+  class_name: "Lớp A",
+  class_id: "A",
+  day_of_week: 3,
+  start_time: "19:00",
+  end_time: "21:00",
+  status: "scheduled",
+  ...over,
+});
+
+const assignment = (over: Partial<Assignment>): Assignment =>
+  ({
+    id: "x",
+    title: "Bài",
+    class_id: "A",
+    is_published: true,
+    start_time: "2026-11-25T00:00:00Z",
+    end_time: "2026-12-05T10:00:00Z",
+    allow_late_submission: false,
+    max_late_days: 0,
+    grace_period_minutes: 0,
+    my_submission: null,
+    ...over,
+  }) as Assignment;
+
+describe("buildStudentClassRefs", () => {
+  it("một lớp mỗi khoá, bỏ khoá không có lớp / backend cũ / chưa tải; lớp đang học trước lớp đã kết thúc", () => {
+    const courses = [course("c1"), course("c2"), course("c3"), course("c4"), course("c5")];
+    const refs = buildStudentClassRefs(courses, {
+      c1: mine("K1", "Lớp Python K3", true),
+      c2: mine("K2", "Lớp ReactJS K12"),
+      c3: { supported: true, myClass: null },
+      c4: { supported: false },
+      c5: undefined,
+    });
+    expect(refs.map((r) => [r.classId, r.className, r.isEnded, r.course.id])).toEqual([
+      ["K2", "Lớp ReactJS K12", false, "c2"],
+      ["K1", "Lớp Python K3", true, "c1"],
+    ]);
+  });
+
+  it("khoá tự học không hỏi lớp; backend cũ chưa trả hình thức học thì vẫn hỏi", () => {
+    expect(mayHaveClass({ deliveryMode: "self_paced" })).toBe(false);
+    expect(mayHaveClass({ deliveryMode: undefined })).toBe(true);
+    expect(mayHaveClass({ deliveryMode: "cohort" })).toBe(true);
+  });
+});
+
+describe("classUpcomingSessions", () => {
+  it("chỉ buổi của lớp; buổi hôm nay chưa xong rồi các ngày sau", () => {
+    const entries = [
+      entry({ session_id: "s1", date: "2026-12-02" }),
+      entry({ session_id: "s0", date: "2026-12-02", start_time: "08:00", end_time: "10:00" }),
+      entry({ session_id: "s2", date: "2026-12-04" }),
+      entry({ session_id: "b1", class_id: "B", class_name: "Lớp B", date: "2026-12-03" }),
+    ];
+    const items = classUpcomingSessions(entries, [], "A", vnNow);
+    expect(items.map((s) => [s.start.getDate(), s.start.getHours()])).toEqual([
+      [2, 19],
+      [4, 19],
+    ]);
+  });
+});
+
+describe("groupClassAssignments", () => {
+  it("chia cần làm / đã nộp / chưa mở / đã đóng, chỉ bài của lớp", () => {
+    const list = [
+      assignment({ id: "todo" }),
+      assignment({ id: "done", my_submission: { id: "s", status: "submitted" } }),
+      assignment({ id: "soon", start_time: "2026-12-10T00:00:00Z", end_time: "2026-12-20T00:00:00Z" }),
+      assignment({ id: "closed", end_time: "2026-11-30T00:00:00Z" }),
+      assignment({ id: "draft", is_published: false }),
+      assignment({ id: "other", class_id: "B" }),
+    ];
+    const g = groupClassAssignments(list, "A", realNow);
+    expect([g.todo, g.submitted, g.upcoming, g.closed].map((xs) => xs.map((a) => a.id))).toEqual([["todo"], ["done"], ["soon"], ["closed"]]);
+  });
+});
+
+describe("classActiveLives / classAttendances", () => {
+  it("live: đang diễn ra trước, rồi sắp tới theo giờ; bỏ buổi đã kết thúc, đã huỷ, lớp khác", () => {
+    const s = (id: string, status: string, scheduled_at: string, class_id = "A") => ({ id, status, scheduled_at, class_id, created_at: "" }) as LiveSession;
+    const out = classActiveLives(
+      [s("late", "scheduled", "2026-12-05T10:00:00Z"), s("early", "scheduled", "2026-12-03T10:00:00Z"), s("now", "live", "2026-12-02T07:00:00Z"), s("old", "ended", "2026-12-01T00:00:00Z"), s("x", "cancelled", "2026-12-03T00:00:00Z"), s("b", "live", "2026-12-02T07:00:00Z", "B")],
+      "A",
+    );
+    expect(out.map((x) => x.id)).toEqual(["now", "early", "late"]);
+  });
+
+  const att = (id: string, class_name?: string, class_id?: string) =>
+    ({ id, class_name, class_id, session_id: id, student_id: "u", status: "present" }) as SessionAttendance;
+
+  it("backend cũ (không có class_id): khớp theo tên lớp (bỏ khoảng trắng), bản ghi không có tên lớp không gán", () => {
+    expect(classAttendances([att("1", " Lớp A "), att("2", "Lớp B"), att("3")], { classId: "A", className: "Lớp A" }).map((x) => x.id)).toEqual(["1"]);
+  });
+
+  it("hai lớp trùng tên: có class_id thì chỉ lấy bản ghi của đúng lớp", () => {
+    const list = [att("mine", "Lớp ReactJS K12", "A"), att("other", "Lớp ReactJS K12", "Z"), att("legacy", "Lớp ReactJS K12")];
+    expect(classAttendances(list, { classId: "A", className: "Lớp ReactJS K12" }).map((x) => x.id)).toEqual(["mine", "legacy"]);
+    expect(classAttendances(list, { classId: "Z", className: "Lớp ReactJS K12" }).map((x) => x.id)).toEqual(["other", "legacy"]);
+  });
+});
+
+describe("sessionTitleInClass", () => {
+  it("bỏ tiền tố tên lớp, giữ chủ đề buổi; tiêu đề khác giữ nguyên", () => {
+    expect(sessionTitleInClass("Lớp A: Buổi 14: Widget tree", "Lớp A")).toBe("Buổi 14: Widget tree");
+    expect(sessionTitleInClass("Lớp A", "Lớp A")).toBe("Lớp A");
+  });
+});

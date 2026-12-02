@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-messages";
+import { chatAttachmentErrorMessage, isChatAttachmentError } from "@/lib/chat-attachment";
 import { ForbiddenError } from "@/lib/errors";
-import { conversationService } from "@/services/conversation.service";
+import { conversationService, type SendMessageData } from "@/services/conversation.service";
 
 export const conversationKeys = {
   all: ["conversations"] as const,
@@ -92,14 +93,17 @@ export function createDirectErrorMessage(error: unknown, forbiddenMessage?: stri
 export function useSendMessage(convId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { content?: string; type?: string; reply_to_id?: string }) =>
-      conversationService.sendMessage(convId, data),
+    mutationFn: (data: SendMessageData) => conversationService.sendMessage(convId, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: conversationKeys.messages(convId) });
       qc.invalidateQueries({ queryKey: conversationKeys.list() });
     },
     // 403 ERR_CONVERSATION_BLOCKED (DM bị chặn) có câu riêng từ getErrorMessage; lỗi khác giữ câu chung.
-    onError: (error) => toast.error(getErrorMessage(error, "Không thể gửi tin nhắn")),
+    // Lỗi do tệp đính kèm (hết hạn, đã gửi, quá 10 tệp...) có câu riêng ở chat-attachment.ts.
+    onError: (error) =>
+      toast.error(
+        isChatAttachmentError(error) ? chatAttachmentErrorMessage(error) : getErrorMessage(error, "Không thể gửi tin nhắn")
+      ),
   });
 }
 

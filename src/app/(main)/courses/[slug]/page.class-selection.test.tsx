@@ -28,7 +28,7 @@ vi.mock("@/stores/auth.store", () => ({
     select({ isAuthenticated: true, activeRole: state.role }),
 }));
 vi.mock("@/hooks/use-courses", () => ({
-  useCourseBySlug: () => ({ isLoading: false, error: null, data: { id: "c1", slug: "toan-9", title: "Toán 9", price: 0, sections: [] } }),
+  useCourseBySlug: () => ({ isLoading: false, error: null, data: { id: "c1", slug: "toan-9", title: "Toán 9", price: 0, sections: [], deliveryMode: "cohort" } }),
   useEnrolledCourses: () => ({ data: state.enrolled ? [{ id: "c1", slug: "toan-9", progress: 0 }] : [], isLoading: false }),
   useEnrollCourse: () => ({ mutateAsync }),
 }));
@@ -81,12 +81,13 @@ describe("CourseDetailPage — chọn lớp", () => {
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ courseId: "c1", classId: "k1" }));
   });
 
-  it("không chọn lớp (khoá không có lớp trống): đăng ký như cũ, chỉ courseId", async () => {
+  it("khoá theo lớp mà mọi lớp đã đủ chỗ: không bán (intakeOnly), đăng ký không chạy", async () => {
     state.classes = [makeOpenClass({ is_full: true, seats_left: 0 })];
     render(<CourseDetailPage />);
-    expect(lastSelection()).toMatchObject({ required: false });
+    expect(lastSelection()).toMatchObject({ required: false, intakeOnly: true });
     fireEvent.click(screen.getByText("enroll"));
-    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith("c1"));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mutateAsync).not.toHaveBeenCalled();
   });
 
   it("backend chưa có endpoint (null): không có mục lớp, không bắt chọn", () => {

@@ -27,6 +27,8 @@ import { toVnWallClock } from "@/lib/teacher-schedule-events";
 import { defaultCalendarView } from "@/lib/calendar-view";
 import { pickCalendarScrollTime } from "./calendar-scroll-time";
 import "./calendar.css";
+import { ScheduleAgendaList } from "./schedule-agenda-list";
+import { SCHEDULE_KINDS } from "./schedule-kind-colors";
 import CalendarEventCard, { getEventColor } from "./calendar-event-card";
 import ScheduleQuickCreatePopover, {
   type QuickCreateData,
@@ -117,13 +119,32 @@ interface WeekCalendarGridProps {
    * trang đã có h1 riêng (tên con ở trang phụ huynh) truyền "h2" để mỗi trang chỉ có một h1 (Q6-PG-08).
    */
   headingLevel?: "h1" | "h2";
+  /** Chữ của tiêu đề ở thanh công cụ. Mặc định "Lịch học"; trang giảng viên truyền "Lịch giảng dạy" cho khớp menu. */
+  heading?: string;
+  /**
+   * Số buổi trùng giờ tối đa xếp cạnh nhau ở chế độ Tuần/Ngày; phần còn lại gộp thành "+N" (FullCalendar
+   * `eventMaxStack`). Vắng = hành vi cũ (xếp hết). Lịch giảng dạy bật vì 6-7 lớp cùng giờ bị ép thành sọc không đọc được.
+   */
+  eventMaxStack?: number;
+  /**
+   * Thêm chế độ "Danh sách" (nhóm theo ngày) và mở sẵn chế độ này dưới 640px thay cho lưới giờ một cột. Vắng = hành vi
+   * cũ (lịch học viên/phụ huynh mở chế độ Ngày ở mobile).
+   */
+  agendaView?: boolean;
+  /** Dữ liệu của khoảng đang xem đang tải lần đầu: chế độ danh sách hiện khung chờ thay vì "Không có buổi nào". */
+  loading?: boolean;
 }
+
+/** Giá trị ô "Chế độ xem lịch" cho chế độ danh sách; FullCalendar vẫn chạy ngầm ở chế độ Tuần để giữ khoảng ngày. */
+const AGENDA_VIEW = "agenda";
 
 const DEFAULT_SELECTION_HELP = "Bấm hoặc kéo trên lịch để chọn giờ cho buổi học mới.";
 
 export interface ScheduleStat {
   key: string;
   label: string;
+  /** Nhãn ngắn cho chip số trên màn hình hẹp (vd. "Giờ dạy"); vắng thì dùng `label`. */
+  shortLabel?: string;
   value: string;
   icon?: React.ReactNode;
 }
@@ -195,10 +216,30 @@ export default function WeekCalendarGrid({
   selectionHelp = DEFAULT_SELECTION_HELP,
   railLabel = "Lịch của tôi",
   headingLevel = "h1",
+  heading = "Lịch học",
+  eventMaxStack,
+  agendaView = false,
+  loading = false,
 }: WeekCalendarGridProps) {
   const Heading = headingLevel;
   const calendarRef = useRef<FullCalendar>(null);
   const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
+  // Popover "+N" của FullCalendar đang mở: tooltip hover của sự kiện bên dưới không được đè lên nó. FullCalendar không
+  // báo lúc popover đóng nên theo dõi chính phần tử `.fc-popover` trong lịch.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [morePopoverOpen, setMorePopoverOpen] = useState(false);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof MutationObserver === "undefined") return;
+    const sync = () => {
+      const open = !!root.querySelector(".fc-popover");
+      setMorePopoverOpen(open);
+      if (open) setHoveredEventId(null);
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
   const [selection, setSelection] = useState<SelectionInfo | null>(null);
 
   const [title, setTitle] = useState("");
@@ -213,8 +254,13 @@ export default function WeekCalendarGrid({
   useEffect(() => {
     const initial = defaultCalendarView(window.innerWidth);
     if (initial === "timeGridWeek") return;
+    if (agendaView) {
+      setView(AGENDA_VIEW);
+      return;
+    }
     calendarRef.current?.getApi().changeView(initial);
     setView(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chọn chế độ mặc định một lần khi mount
   }, []);
   const fcEvents = useMemo(() => toFcEvents(events.filter(event => !hiddenKinds.includes(event.kind ?? "livestream"))).map(event => ({
     ...event,
@@ -231,15 +277,32 @@ export default function WeekCalendarGrid({
     [events, hiddenKinds, visibleRange]
   );
   const appliedScrollRef = useRef("");
+  // Tăng mỗi lần bấm "Hôm nay"/chọn ngày: chế độ danh sách cuộn lại tới mục hôm nay dù khoảng ngày không đổi.
+  const [agendaScrollSignal, setAgendaScrollSignal] = useState(0);
   useEffect(() => {
-    if (!scrollTarget || !visibleRange) return;
+    // Chế độ danh sách: lưới đang ẩn, cuộn lúc này không có tác dụng mà lại đánh dấu "đã cuộn" cho khoảng này.
+    if (view === AGENDA_VIEW || !scrollTarget || !visibleRange) return;
     const key = `${visibleRange.start.getTime()}|${scrollTarget}`;
     if (appliedScrollRef.current === key) return;
     appliedScrollRef.current = key;
     calendarRef.current?.getApi().scrollToTime(scrollTarget);
-  }, [scrollTarget, visibleRange]);
+  }, [scrollTarget, visibleRange, view]);
+  const changeViewTo = (next: string) => {
+    const api = calendarRef.current?.getApi();
+    setView(next);
+    if (next === AGENDA_VIEW) {
+      api?.changeView("timeGridWeek");
+      return;
+    }
+    api?.changeView(next);
+    // Đổi chế độ thì cho phép cuộn lại tới buổi sớm nhất của khoảng mới.
+    appliedScrollRef.current = "";
+    // Lưới vừa hiện lại sau khi ẩn ở chế độ danh sách: đo lại kích thước.
+    requestAnimationFrame(() => calendarRef.current?.getApi().updateSize());
+  };
   const navigate = (date: Date) => {
     calendarRef.current?.getApi().gotoDate(date);
+    setAgendaScrollSignal((n) => n + 1);
     setFocusDate(date);
     setMonth(startOfMonth(date));
   };
@@ -266,7 +329,7 @@ export default function WeekCalendarGrid({
       return null;
     }
 
-    const isHovered = hoveredEventId === ev.id;
+    const isHovered = hoveredEventId === ev.id && !morePopoverOpen;
 
     if (renderEventTooltip) {
       return (
@@ -367,16 +430,17 @@ export default function WeekCalendarGrid({
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="school-calendar">
+    <div className="school-calendar" ref={rootRef}>
       <div className="calendar-toolbar">
-        <div className="calendar-heading"><CalendarDays className="h-5 w-5 text-blue-600" /><Heading>Lịch học</Heading></div>
+        <div className="calendar-heading"><CalendarDays className="h-5 w-5 text-blue-600" /><Heading>{heading}</Heading></div>
         <button className="calendar-today" onClick={() => navigate(toVnWallClock(new Date()))}>Hôm nay</button>
         <div className="flex items-center">
           <button className="calendar-icon" aria-label="Khoảng trước" onClick={() => calendarRef.current?.getApi().prev()}><ChevronLeft className="h-4 w-4" /></button>
           <button className="calendar-icon" aria-label="Khoảng tiếp theo" onClick={() => calendarRef.current?.getApi().next()}><ChevronRight className="h-4 w-4" /></button>
         </div>
         <h2 className="calendar-title" aria-live="polite">{title}</h2>
-        <select aria-label="Chế độ xem lịch" className="calendar-view" value={view} onChange={event => { setView(event.target.value); calendarRef.current?.getApi().changeView(event.target.value); }}>
+        <select aria-label="Chế độ xem lịch" className="calendar-view" value={view} onChange={event => changeViewTo(event.target.value)}>
+          {agendaView && <option value={AGENDA_VIEW}>Danh sách</option>}
           <option value="dayGridMonth">Tháng</option><option value="timeGridWeek">Tuần</option><option value="timeGridDay">Ngày</option>
         </select>
         {headerActions}
@@ -396,13 +460,26 @@ export default function WeekCalendarGrid({
             })}
           </div>
           <p className="calendar-rail-label">{railLabel}</p>
-          {([{ key: "livestream", label: "Lớp học trực tuyến", color: "#2563eb" }, { key: "class-schedule", label: "Thời khoá biểu", color: "#0d9488" }, { key: "class-session", label: "Buổi học của lớp", color: "#7c3aed" }] as const).map(item => (
+          {SCHEDULE_KINDS.map(item => (
             <label className="calendar-filter" key={item.key}><input type="checkbox" style={{ accentColor: item.color }} checked={!hiddenKinds.includes(item.key)} onChange={() => setHiddenKinds(current => current.includes(item.key) ? current.filter(key => key !== item.key) : [...current, item.key])} />{item.label}</label>
           ))}
           <div className="calendar-reminder-note"><Bell className="h-4 w-4 shrink-0" /><p>Nhắc trước 15 phút và khi đến giờ.<br /><span>Giáo viên · Học sinh · Phụ huynh</span></p></div>
           {selectable && <p className="calendar-rail-help">{selectionHelp}</p>}
         </aside>
-        <div className="fc-custom-wrap calendar-surface">
+        <div className="min-w-0">
+        {view === AGENDA_VIEW && visibleRange && (
+          <ScheduleAgendaList
+            events={events.filter(event => !hiddenKinds.includes(event.kind ?? "livestream"))}
+            start={visibleRange.start}
+            end={visibleRange.end}
+            now={toVnWallClock(new Date())}
+            onEventClick={onEventClick}
+            loading={loading}
+            scrollTodaySignal={agendaScrollSignal}
+          />
+        )}
+        {/* Chế độ danh sách: lưới vẫn mount (ẩn) để giữ khoảng ngày và nút ‹ › điều khiển cùng một tuần. */}
+        <div className={view === AGENDA_VIEW ? "fc-custom-wrap calendar-surface hidden" : "fc-custom-wrap calendar-surface"}>
         <FullCalendar
           ref={calendarRef}
           plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
@@ -411,6 +488,7 @@ export default function WeekCalendarGrid({
           headerToolbar={false}
           dayHeaderContent={arg => arg.view.type === "dayGridMonth" ? arg.text : <div className="calendar-day-heading"><span>{format(arg.date, "EEE", { locale: vi })}</span><strong>{arg.date.getDate()}</strong></div>}
           dayMaxEvents={3}
+          eventMaxStack={eventMaxStack}
           locale="vi"
           firstDay={1}
           slotMinTime="00:00:00"
@@ -465,6 +543,7 @@ export default function WeekCalendarGrid({
             day: "Ngày",
           }}
         />
+        </div>
         </div>
       </div>
 

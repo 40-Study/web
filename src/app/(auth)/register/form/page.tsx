@@ -94,7 +94,7 @@ export default function RegisterFormPage() {
       {/* noValidate: để validate() tự chạy và hiện lỗi tiếng Việt thay vì
           tooltip validate mặc định tiếng Anh của trình duyệt cho input
           type="email"/required (QA khách P3, 260927). */}
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form method="post" onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Input
           label="Tên đăng nhập"
           placeholder="username"

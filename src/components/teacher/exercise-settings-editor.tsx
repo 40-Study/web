@@ -71,15 +71,19 @@ export function ExerciseSettingsEditor({ exerciseId, onChange }: ExerciseSetting
   const [drafts, setDrafts] = useState<ExerciseTestCaseDraft[]>([]);
   const [limits, setLimits] = useState<ExerciseLimitsDraft>({ timeLimit: "", memoryLimit: "", passPercentage: "" });
 
+  // Dữ liệu đã được nạp vào form. Lần vẽ đầu có `data` mà drafts/limits còn rỗng (effect nạp chạy SAU lần vẽ đó): tính trạng
+  // thái ở đó thì giới hạn rỗng bị coi là "đã sửa và sai" và báo blocked:true thoáng qua.
+  const [seededFrom, setSeededFrom] = useState<typeof data>(undefined);
   useEffect(() => {
     if (!data) return;
     setDrafts(draftsFromTestCases(data.testCases));
     setLimits(limitsDraftFromExercise(data.exercise));
+    setSeededFrom(data);
   }, [data]);
 
   const state = useMemo<ExerciseSettingsEditState & { limitErrors: ExerciseLimitsErrors; testsInvalid: boolean }>(() => {
     const none = { plan: null, blocked: false, limitErrors: {}, testsInvalid: false };
-    if (!data) return none;
+    if (!data || seededFrom !== data) return none;
     const initialLimits = limitsDraftFromExercise(data.exercise);
     // Chỉ kiểm và chỉ gửi ô giảng viên ĐÃ đổi: giá trị cũ lệch khoảng (bài tạo trước khi backend kiểm) không
     // được chặn việc sửa ô khác, và cũng không bị gửi lại.
@@ -96,7 +100,7 @@ export function ExerciseSettingsEditor({ exerciseId, onChange }: ExerciseSetting
     const testsInvalid = !!plan && hasTestCaseChanges(plan) && !isValidTestCaseSet(drafts);
     const blocked = !limitsValid || testsInvalid;
     return { plan: blocked ? null : plan, blocked, limitErrors, testsInvalid };
-  }, [data, drafts, limits]);
+  }, [data, seededFrom, drafts, limits]);
 
   const planKey = JSON.stringify(state.plan);
   useEffect(() => {

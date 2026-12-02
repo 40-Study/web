@@ -8,7 +8,12 @@ import { ApiError } from "@/lib/errors";
 import type { LivestreamRecording } from "@/services/livestream-recording.service";
 
 const svc = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(), list: vi.fn() }));
-vi.mock("@/services/livestream-recording.service", () => ({ livestreamRecordingService: svc }));
+// Giữ các hàm thuần của module (recordingSource), chỉ thay phần gọi API.
+vi.mock("@/services/livestream-recording.service", async (orig) => ({
+  ...(await orig<typeof import("@/services/livestream-recording.service")>()),
+  // Hook danh sách gọi listWithMeta; test vẫn điều khiển bằng svc.list.
+  livestreamRecordingService: { ...svc, listWithMeta: async (id: string) => ({ recordings: await svc.list(id) }) },
+}));
 
 import { RecordingControls } from "./recording-controls";
 

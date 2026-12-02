@@ -39,6 +39,8 @@ export interface LiveSession {
   description: string;
   host_id: string;
   class_id: string;
+  /** Tên lớp của buổi (`GET /livestream` trả kèm); vắng ở backend cũ. */
+  class_name?: string;
   course_id?: string;
   lesson_content_id?: string;
   room_name: string;
@@ -145,8 +147,11 @@ export interface LiveParticipant {
 }
 
 export interface LiveSessionListParams {
-  status?: LiveSessionStatus;
+  /** Một trạng thái, hoặc nhiều trạng thái cách nhau bằng dấu phẩy ("live,scheduled"): backend tách rồi lọc theo trạng thái hiển thị. */
+  status?: LiveSessionStatus | `${LiveSessionStatus},${string}`;
   host_id?: string;
+  /** Chỉ buổi của một lớp (backend thu hẹp trong phạm vi quyền của người gọi). */
+  class_id?: string;
   page?: number;
   page_size?: number;
 }

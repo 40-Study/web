@@ -73,14 +73,16 @@ describe("ChildRecordingsTab", () => {
     renderWithProviders(<ChildRecordingsTab childId="c1" />);
     await waitFor(() => expect(screen.getByText("Chưa có buổi học trực tuyến nào đã kết thúc.")).toBeTruthy());
   });
-  it("mở một buổi mà backend từ chối (con đã rời lớp): câu riêng, không có Thử lại", async () => {
+  it("mở một buổi mà backend từ chối (rời lớp / bị mời khỏi buổi / hết liên kết): câu trung tính, không có Thử lại", async () => {
     api.get.mockImplementation(async (url: string) => {
       if (url === "/parent/children/c1/live-sessions") return { data: { data: [session("s1")], total: 1, page: 1, page_size: 20 } };
       throw new ApiError(403, "FORBIDDEN", "forbidden");
     });
     renderWithProviders(<ChildRecordingsTab childId="c1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Xem bản ghi: Buổi s1" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("con không còn trong lớp");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Bạn không còn xem được bản ghi buổi này của con (con đã rời lớp, bị mời khỏi buổi, hoặc liên kết phụ huynh hết hiệu lực)."
+    );
     expect(screen.queryByRole("button", { name: /Thử lại/ })).toBeNull();
   });
 });

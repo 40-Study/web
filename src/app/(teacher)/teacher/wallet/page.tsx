@@ -87,7 +87,7 @@ export default function TeacherWalletPage() {
   ]);
 
   const transactions: TeacherTransaction[] = txResponse?.transactions ?? [];
-  const totalPages = txResponse?.total_pages ?? 1;
+  const totalPages = Math.max(1, txResponse?.total_pages ?? 1);
 
   // QA-B-14: đơn đã huỷ không đem lại tiền nhưng chiếm chỗ trong bảng, làm giảng viên cộng bảng không ra tổng.
   // Mặc định ẩn (trong trang đang xem, vì backend chưa lọc theo trạng thái) và nói rõ đã ẩn bao nhiêu.

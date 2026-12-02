@@ -9,21 +9,20 @@ import {
   Trophy,
   User,
   Calendar,
-  BarChart3,
+  GraduationCap,
   Users,
   Wallet,
   ClipboardList,
-  UserCheck,
-  Radio,
   MessageSquare,
   MoreHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
-import { FriendsNavBadge } from "@/components/friends/friends-nav-badge";
-import { canUseFriends } from "@/components/friends/friends-access";
-import { normalizeRole } from "@/lib/routes";
-import { TeacherMoreSheet, getTeacherOverflowItems } from "@/components/layout/teacher-more-sheet";
+import { MoreSheet, getOverflowItems, type NavMenuItem } from "@/components/layout/more-sheet";
+import { getTeacherOverflowItems } from "@/components/layout/teacher-more-sheet";
+import { groupStudentMenuItems } from "@/components/layout/student-menu";
+import { AssignmentsNavBadge, LiveNowDot, StudentMenuBadgeView } from "@/components/layout/student-nav-badges";
+import { useVisibleStudentMenuItems } from "@/components/layout/use-student-menu";
 
 type UserRole = "student" | "teacher" | "parent" | "guest" | "admin";
 
@@ -38,16 +37,13 @@ interface NavItem {
 // Nhãn thống nhất tiếng Việt cho mọi vai trò (M-03); /children và /reports trỏ tới
 // route thật (/settings/family) hoặc bị bỏ khi chưa có trang tương ứng (H-06).
 const navConfigs: Record<UserRole, NavItem[]> = {
+  // 4 tab việc học hằng ngày + "Khác". Live, Điểm, Chuyên cần, Chứng chỉ, Khám phá, Xếp hạng, Bạn bè, Cá nhân... nằm
+  // trong hộp "Khác", suy ra từ cùng menu sidebar (`student-menu.ts`) nên không trang nào bị mất đường vào ở 390px.
   student: [
     { icon: <Home className="w-5 h-5" />, label: "Trang chủ", href: "/home" },
-    { icon: <Calendar className="w-5 h-5" />, label: "Lịch học", href: "/schedule" },
-    // Nhãn ngắn "Live": bottom-nav học viên có 7 tab, "Livestream" không vừa 390px.
-    { icon: <Radio className="w-5 h-5" />, label: "Live", href: "/livestream" },
-    { icon: <BookOpen className="w-5 h-5" />, label: "Khoá học", href: "/courses" },
-    { icon: <Trophy className="w-5 h-5" />, label: "Xếp hạng", href: "/leaderboard" },
-    // Bạn bè chỉ dành cho học viên (Q1): các vai khác không có mục này.
-    { icon: <UserCheck className="w-5 h-5" />, label: "Bạn bè", href: "/friends", badge: <FriendsNavBadge /> },
-    { icon: <User className="w-5 h-5" />, label: "Cá nhân", href: "/profile" },
+    { icon: <GraduationCap className="w-5 h-5" />, label: "Học tập", href: "/my-courses" },
+    { icon: <ClipboardList className="w-5 h-5" />, label: "Bài tập", href: "/my-assignments", badge: <AssignmentsNavBadge /> },
+    { icon: <Calendar className="w-5 h-5" />, label: "Lịch", href: "/schedule", badge: <LiveNowDot /> },
   ],
   teacher: [
     { icon: <Calendar className="w-5 h-5" />, label: "Lịch", href: "/teacher/schedule" },
@@ -55,7 +51,8 @@ const navConfigs: Record<UserRole, NavItem[]> = {
     { icon: <Users className="w-5 h-5" />, label: "Học viên", href: "/teacher/students" },
     // B-11: Tin nhắn là route dùng chung nhưng giảng viên cần vào được từ menu (trước chỉ gõ URL).
     { icon: <MessageSquare className="w-5 h-5" />, label: "Tin nhắn", href: "/messages" },
-    { icon: <BarChart3 className="w-5 h-5" />, label: "Thống kê", href: "/teacher/analytics" },
+    // Lớp học là việc hằng ngày của GV nên lên tab; "Thống kê" xuống hộp "Khác" (tự suy ra từ menu sidebar).
+    { icon: <GraduationCap className="w-5 h-5" />, label: "Lớp học", href: "/teacher/classes" },
     { icon: <Wallet className="w-5 h-5" />, label: "Ví", href: "/teacher/wallet" },
   ],
   parent: [
@@ -92,16 +89,29 @@ interface BottomNavProps {
 export function BottomNav({ role = "student", className }: BottomNavProps) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
-  const { user, activeRole } = useAuthStore();
+  const { user } = useAuthStore();
   const profileHref = user?.id ? `/profile/${user.id}` : "/login";
+  const { items: studentMenu } = useVisibleStudentMenuItems("STUDENT");
+  const studentHrefs = new Set(studentMenu.map((item) => item.href));
   const tabs = navConfigs[role]
-    .filter((tab) => tab.href !== "/friends" || canUseFriends(activeRole))
-    // Cùng nguyên tắc với Bạn bè: tab Live chỉ cho vai học viên THẬT (teacher rơi vào bộ tab student ở B-11).
-    .filter((tab) => tab.href !== "/livestream" || normalizeRole(activeRole) === "STUDENT")
+    // Tab học viên theo cùng quy tắc vai với menu sidebar (vd. vai thật là giảng viên thì không có trang học viên-only).
+    .filter((tab) => role !== "student" || studentHrefs.has(tab.href))
     .map((tab) => (tab.href === "/profile" ? { ...tab, href: profileHref } : tab));
-  // Q3-11: 390px chỉ đủ ~7 tab nên các trang giảng viên còn lại (Lớp học, Bài tập, Cuộc thi, AI Studio...) nằm trong
-  // tab "Khác", suy ra từ chính menu sidebar thay vì liệt kê lại.
-  const overflowItems = role === "teacher" ? getTeacherOverflowItems(tabs.map((tab) => tab.href)) : [];
+  const tabHrefs = tabs.map((tab) => tab.href);
+  // Q3-11: 390px chỉ đủ vài tab nên các trang còn lại nằm trong tab "Khác", suy ra từ chính menu sidebar thay vì liệt
+  // kê lại. Học viên thêm "Cá nhân" (hồ sơ nằm ở menu avatar trên desktop).
+  const overflowItems: NavMenuItem[] =
+    role === "teacher"
+      ? getTeacherOverflowItems(tabHrefs)
+      : role === "student"
+        ? [
+            ...groupStudentMenuItems(getOverflowItems(studentMenu, tabHrefs)).flatMap((g) => g.items).map((item) => ({
+              ...item,
+              badge: item.badge ? <StudentMenuBadgeView badge={item.badge} /> : undefined,
+            })),
+            { label: "Cá nhân", href: profileHref, icon: User },
+          ]
+        : [];
   const isMoreActive = overflowItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
 
   return (
@@ -165,7 +175,12 @@ export function BottomNav({ role = "student", className }: BottomNavProps) {
     </nav>
     {/* Ngoài <nav>: backdrop-blur của nav tạo containing block làm hộp thoại fixed bị kẹt trong thanh nav. */}
     {overflowItems.length > 0 && (
-      <TeacherMoreSheet open={moreOpen} onOpenChange={setMoreOpen} items={overflowItems} />
+      <MoreSheet
+        open={moreOpen}
+        onOpenChange={setMoreOpen}
+        items={overflowItems}
+        navLabel={role === "teacher" ? "Trang giảng viên khác" : "Trang học tập khác"}
+      />
     )}
     </>
   );

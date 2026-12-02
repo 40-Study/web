@@ -412,7 +412,7 @@ function LoginView({
             <h1 className="mb-1 text-center text-xl font-semibold text-foreground">Đăng nhập</h1>
             <p className="mb-6 text-center text-sm text-muted-foreground">Chào mừng bạn quay trở lại</p>
 
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <form method="post" onSubmit={handleSubmit} className="space-y-4" noValidate>
                 <Input
                     type="email"
                     label="Email"
@@ -751,7 +751,7 @@ function RegisterFormView({
             </h1>
             <p className="mb-6 text-center text-sm text-muted-foreground">Điền thông tin của bạn</p>
 
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <form method="post" onSubmit={handleSubmit} className="space-y-4" noValidate>
                 <Input
                     label="Tên đăng nhập"
                     placeholder="username"

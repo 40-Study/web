@@ -110,4 +110,13 @@ describe("CourseCard", () => {
     expect(screen.getByText("4.6")).toBeTruthy();
     expect(screen.getByText(/3\.400 học viên/)).toBeTruthy();
   });
+
+  it("nhãn hình thức học: 'Học theo lớp' / 'Tự học', cùng nhãn trang chi tiết; không biết hình thức thì không đoán", () => {
+    const { rerender } = render(<CourseCard course={{ ...base, deliveryMode: "cohort" }} />);
+    expect(screen.getByTestId("course-delivery-mode-badge").textContent).toBe("Học theo lớp");
+    rerender(<CourseCard course={{ ...base, deliveryMode: "self_paced" }} />);
+    expect(screen.getByTestId("course-delivery-mode-badge").textContent).toBe("Tự học");
+    rerender(<CourseCard course={base} />);
+    expect(screen.queryByTestId("course-delivery-mode-badge")).toBeNull();
+  });
 });

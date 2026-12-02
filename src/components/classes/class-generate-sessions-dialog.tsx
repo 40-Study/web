@@ -36,7 +36,7 @@ export function ClassGenerateSessionsDialog({ classId, onClose }: { classId: str
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Sinh buổi học từ lịch tuần</DialogTitle>
+          <DialogTitle>Tạo buổi từ lịch tuần</DialogTitle>
           <DialogDescription>
             Tạo các buổi học theo lịch hằng tuần trong khoảng ngày (tối đa 1 năm). Buổi đã có hoặc trùng giờ sẽ được bỏ qua.
           </DialogDescription>
@@ -53,7 +53,7 @@ export function ClassGenerateSessionsDialog({ classId, onClose }: { classId: str
           <Button variant="outline" onClick={onClose} disabled={generate.isPending}>Huỷ</Button>
           <Button onClick={submit} disabled={generate.isPending}>
             {generate.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />}
-            Sinh buổi học
+            Tạo buổi học
           </Button>
         </DialogFooter>
       </DialogContent>

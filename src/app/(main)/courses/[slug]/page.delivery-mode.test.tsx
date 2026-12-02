@@ -74,13 +74,15 @@ describe("CourseDetailPage — khoá tự học", () => {
     expect(mutateAsync).toHaveBeenCalledWith("c1");
   });
 
-  it("còn lớp mở: mục lớp hiện như cũ", () => {
+  it("API vẫn trả lớp mở: khoá tự học không có lớp, không mục lớp, không bắt chọn, ghi danh thẳng", () => {
     state.mode = "self_paced";
     state.classes = [makeOpenClass({ id: "k1", name: "Lớp tối" })];
     render(<CourseDetailPage />);
-    expect(screen.getByRole("heading", HEADING)).toBeTruthy();
-    expect(screen.getAllByRole("radio")).toHaveLength(1);
-    expect(lastSelection()).toMatchObject({ required: true, intakeOnly: false });
+    expect(screen.queryByRole("heading", HEADING)).toBeNull();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(lastSelection()).toMatchObject({ required: false, pending: false, intakeOnly: false });
+    fireEvent.click(screen.getByText("enroll"));
+    expect(mutateAsync).toHaveBeenCalledWith("c1");
   });
 
   it("thiếu delivery_mode (backend cũ) = tự học: ẩn mục lớp khi chưa có lớp, không chặn bán", () => {

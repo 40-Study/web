@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { livestreamRecordingService, type RecordingActionStatus } from "@/services/livestream-recording.service";
 import { ApiError } from "@/lib/errors";
 import { liveGameErrorMessage } from "@/lib/live-game-errors";
 import {
   currentRecording,
+  trackPendingSince,
   deriveRecordingUiState,
   RECORDING_ACTIVE_POLL_MS,
   RECORDING_VIEWER_POLL_MS,
@@ -24,7 +25,23 @@ export function recordingErrorMessage(err: unknown, fallback: string, notFound?:
 
 export const recordingKeys = {
   list: (sessionId: string) => ["livestream-recordings", sessionId] as const,
+  /** `can_manage` của lần tải danh sách gần nhất (ghi cùng lúc với `list`, không tự gọi API). */
+  canManage: (sessionId: string) => ["livestream-recordings", sessionId, "can-manage"] as const,
 };
+
+/**
+ * Backend có trả `can_manage` không, và giá trị là gì; undefined khi backend cũ không trả (nơi dùng rơi về vai trò).
+ * Chỉ đọc cache do `useLivestreamRecordings` ghi, không tự gọi API.
+ */
+export function useRecordingsCanManage(sessionId: string): boolean | undefined {
+  const { data } = useQuery({
+    queryKey: recordingKeys.canManage(sessionId),
+    queryFn: () => ({ canManage: undefined as boolean | undefined }),
+    enabled: false,
+    staleTime: Infinity,
+  });
+  return data?.canManage;
+}
 
 /**
  * Danh sách bản ghi của phiên. Mặc định là nhịp của người xem (30 giây khi đang ghi); người điều khiển truyền
@@ -35,11 +52,22 @@ export function useLivestreamRecordings(
   options: { stoppingId?: string | null; activePollMs?: number; enabled?: boolean } = {}
 ) {
   const { stoppingId = null, activePollMs = RECORDING_VIEWER_POLL_MS, enabled = true } = options;
+  // Mốc bắt đầu thấy từng bản đang lưu về (pending), để thôi poll dày cho bản đã chờ lâu.
+  const pendingSince = useRef(new Map<string, number>());
+  const qc = useQueryClient();
   return useQuery({
     queryKey: recordingKeys.list(sessionId),
-    queryFn: () => livestreamRecordingService.list(sessionId),
+    // Cache danh sách vẫn là mảng (mọi nơi khác dùng thẳng); `can_manage` ghi sang key riêng.
+    queryFn: async () => {
+      const { recordings, canManage } = await livestreamRecordingService.listWithMeta(sessionId);
+      qc.setQueryData(recordingKeys.canManage(sessionId), { canManage });
+      return recordings;
+    },
     enabled: !!sessionId && enabled,
-    refetchInterval: (query) => recordingPollInterval(query.state.data, stoppingId, activePollMs),
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      return recordingPollInterval(data, stoppingId, activePollMs, trackPendingSince(data, pendingSince.current));
+    },
   });
 }
 
