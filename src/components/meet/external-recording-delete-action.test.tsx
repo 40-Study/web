@@ -112,6 +112,27 @@ describe("DeleteExternalRecordingAction", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("câu lỗi 409 dưới dòng biến mất khi dòng đổi trạng thái (lưu về xong)", async () => {
+    svc.deleteExternal.mockRejectedValue(
+      new ApiError(409, "RECORDING_IMPORT_PENDING", "RECORDING_IMPORT_PENDING", undefined, {
+        message: "Bản ghi đang được lưu về hệ thống, chờ xong rồi xoá.",
+      })
+    );
+    const { rerender } = renderWithProviders(<DeleteExternalRecordingAction sessionId="s1" rec={ext({ import_status: "failed" })} />);
+    fireEvent.click(screen.getByRole("button", { name: /Xoá bản ghi bắt đầu/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Xoá bản ghi" }));
+    await within(dialog).findByRole("alert");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Giữ lại" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Hộp đã đóng, dòng chưa đổi: câu lỗi còn dưới dòng.
+    expect(screen.getByRole("alert").textContent).toContain("đang được lưu về hệ thống");
+    // Lưu về xong: câu lỗi cũ không còn đúng, bỏ đi.
+    rerender(<DeleteExternalRecordingAction sessionId="s1" rec={ext({ import_status: "done" })} />);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(screen.getByRole("button", { name: /Xoá bản ghi bắt đầu/ })).toBeTruthy();
+  });
+
   it("xoá xong: bỏ dòng khỏi cache ngay và chuyển focus sang dòng kế bên", async () => {
     svc.deleteExternal.mockResolvedValue({ recording_id: "r1" });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,16 @@ export function DeleteExternalRecordingAction({ sessionId, rec }: { sessionId: s
     // Lỗi 409 (đang lưu, lớp lưu trữ) cũng có thể là danh sách đã cũ: tải lại để thấy trạng thái thật.
     onSettled: () => void qc.invalidateQueries({ queryKey: recordingKeys.list(sessionId) }),
   });
+  // Câu lỗi dưới dòng (vd. 409 "đang lưu về") chỉ đúng với trạng thái lúc bấm: dòng đổi trạng thái (lưu xong, lỗi lưu)
+  // thì bỏ câu đó. Đang mở hộp xác nhận thì giữ để câu lỗi vẫn đọc được.
+  const stateKey = `${rec.status}|${rec.import_status ?? ""}`;
+  const lastStateKey = useRef(stateKey);
+  const resetRemove = remove.reset;
+  useEffect(() => {
+    if (lastStateKey.current === stateKey) return;
+    lastStateKey.current = stateKey;
+    if (!confirming) resetRemove();
+  }, [stateKey, confirming, resetRemove]);
   // Không xoá được nữa (vd. 409 rồi danh sách tải lại thấy đang lưu về): ẩn nút. Hộp xác nhận đang mở thì GIỮ lại cho tới
   // khi người dùng đóng, để câu lỗi của backend vẫn đọc được; đóng rồi thì không tự mở lại khi dòng xoá được trở lại.
   const deletable = isDeletableExternalRecording(rec);
