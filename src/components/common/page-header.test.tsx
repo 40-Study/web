@@ -1,11 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { TeacherPageHeader } from "./teacher-page-header";
+import { PageHeader } from "./page-header";
+import { TeacherPageHeader } from "@/components/teacher/teacher-page-header";
 
-describe("TeacherPageHeader", () => {
+describe("PageHeader", () => {
   it("tiêu đề là h1, mô tả và nút hiện đúng chỗ; có link quay lại khi truyền backHref", () => {
     render(
-      <TeacherPageHeader
+      <PageHeader
         title="Lớp học của tôi"
         description="8 lớp đang dạy · 3 lớp đã kết thúc"
         backHref="/teacher/schedule"
@@ -16,7 +17,7 @@ describe("TeacherPageHeader", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Lớp học của tôi" })).toBeTruthy();
     expect(screen.getByText("8 lớp đang dạy · 3 lớp đã kết thúc")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Lịch giảng dạy" }).getAttribute("href")).toBe("/teacher/schedule");
-    const actions = screen.getByTestId("teacher-page-header-actions");
+    const actions = screen.getByTestId("page-header-actions");
     expect(actions.contains(screen.getByRole("button", { name: "+ Tạo lớp" }))).toBe(true);
     // Mobile: nút giãn đều bề ngang (một nút thì full-width), từ sm trở lên về bề rộng tự nhiên.
     expect(actions.className).toContain("[&>*]:flex-1");
@@ -24,16 +25,22 @@ describe("TeacherPageHeader", () => {
   });
 
   it("headingLevel='h2': trang nằm trong khung đã có h1 thì tiêu đề là h2, không thêm h1", () => {
-    render(<TeacherPageHeader title="Lớp A" headingLevel="h2" />);
+    render(<PageHeader title="Lớp A" headingLevel="h2" />);
     expect(screen.getByRole("heading", { level: 2, name: "Lớp A" })).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
 
   it("không truyền mô tả, nút, backHref: chỉ còn tiêu đề", () => {
-    const { container } = render(<TeacherPageHeader title="Đơn xin phép vắng" />);
+    const { container } = render(<PageHeader title="Đơn xin phép vắng" />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Đơn xin phép vắng");
     expect(container.querySelector("a")).toBeNull();
-    expect(screen.queryByTestId("teacher-page-header-actions")).toBeNull();
+    expect(screen.queryByTestId("page-header-actions")).toBeNull();
     expect(container.querySelectorAll("p")).toHaveLength(0);
+  });
+});
+
+describe("TeacherPageHeader (tên cũ của khu giảng viên)", () => {
+  it("vẫn import được từ đường dẫn cũ và chính là PageHeader", () => {
+    expect(TeacherPageHeader).toBe(PageHeader);
   });
 });
