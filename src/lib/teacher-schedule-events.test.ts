@@ -305,3 +305,16 @@ describe("teacherScheduleClickTarget", () => {
     expect(teacherScheduleClickTarget({ kind: "class-session" })).toBe("detail");
   });
 });
+
+describe("phòng live của buổi lớp", () => {
+  it("buổi lớp cụ thể mang room khi mục có livestream_session_id; mục không có thì room vắng", () => {
+    const base = { class_id: "c1", class_name: "Lớp A", day_of_week: 3, start_time: "19:00", end_time: "21:00", status: "scheduled", date: "2026-12-02" };
+    const [withRoom, without] = timetableEntriesToEvents([
+      { ...base, session_id: "s1", livestream_session_id: "room-1", livestream_status: "live" },
+      { ...base, session_id: "s2", date: "2026-12-04" },
+    ]);
+    expect(withRoom.room).toEqual({ sessionId: "room-1", status: "live" });
+    expect(without.room).toBeUndefined();
+  });
+});
+

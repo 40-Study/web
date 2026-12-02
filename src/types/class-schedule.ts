@@ -67,6 +67,10 @@ export interface TimetableEntry {
   organization_name?: string | null;
   /** Tên giảng viên dạy buổi/lịch (phụ huynh xem lịch của con); backend chưa luôn trả, vắng thì không hiện. */
   teacher_name?: string | null;
+  /** Phòng live của buổi (backend tự tạo từ T-15 trước giờ học); vắng/null khi buổi chưa có phòng. */
+  livestream_session_id?: string | null;
+  /** Trạng thái phòng live: scheduled | live | ended | cancelled; vắng khi chưa có phòng. */
+  livestream_status?: string | null;
 }
 
 /**

@@ -7,6 +7,8 @@ import { Ban, Trash2, Clock, User, MapPin, Building2, FileText, Users, Video, Ra
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { canJoinClassRoom, roomHref } from "@/lib/class-session-room";
+import { toVnWallClock } from "@/lib/teacher-schedule-events";
 import { isVnSessionUpcoming } from "@/lib/vn-datetime";
 import { cn } from "@/lib/utils";
 import type { ScheduleEvent } from "./week-calendar-grid";
@@ -69,6 +71,10 @@ export default function ScheduleEventDetailDialog({
   // MINH được buổi còn ở tương lai (cùng quy tắc `isVnSessionUpcoming` với danh sách buổi trong trang lớp).
   const target = event.cancelTarget;
   const canCancel = !!onCancelSession && !!target && isVnSessionUpcoming(target.date, target.startTime);
+  // Phòng live của buổi lớp (backend tự tạo từ T-15): "Vào phòng" từ 15 phút trước giờ học tới 15 phút sau giờ kết thúc.
+  // Giờ của buổi lớp là giờ tường VN nên so với giờ tường VN hiện tại.
+  const room = event.room;
+  const canJoinRoom = !!room && canJoinClassRoom(room, new Date(event.startTime), new Date(event.endTime), toVnWallClock(new Date()));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -153,6 +159,11 @@ export default function ScheduleEventDetailDialog({
             >
               <Trash2 className="mr-1 h-4 w-4" aria-hidden="true" /> Xoá buổi live
             </Button>
+          )}
+          {canJoinRoom && room && (
+            <Link href={roomHref(room)} prefetch={false} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white sm:min-h-0">
+              <Radio className="h-4 w-4" aria-hidden="true" />Vào phòng
+            </Link>
           )}
           {event.meetingUrl?.startsWith("/rooms/") && event.status === "ongoing" && <Link href={event.meetingUrl} prefetch={false} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white"><Radio className="h-4 w-4" />Vào lớp học</Link>}
           {event.recordingsUrl && <Link href={event.recordingsUrl} prefetch={false} className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm text-foreground/85 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Xem bản ghi</Link>}
