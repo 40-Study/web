@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({ useParams: () => ({ roomName: "s1" }), useRo
 vi.mock("../back-to-classes-link", () => ({ BackToClassesLink: () => null }));
 
 import SessionRecordingsPage from "./page";
+import { ForbiddenError } from "@/lib/errors";
 import { useAuthStore } from "@/stores/auth.store";
 import { renderWithProviders } from "@/test/utils";
 
@@ -62,5 +63,33 @@ describe("SessionRecordingsPage", () => {
     expect(await screen.findByRole("button", { name: "Lưu về hệ thống" })).toBeTruthy();
     expect(screen.getByRole("form", { name: "Thêm bản ghi từ link" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Xoá bản ghi/ })).toBeTruthy();
+  });
+
+  // Trước đây can_manage chưa về (đang tải / lỗi) thì trang lùi về theo vai trò: mọi tài khoản giảng viên thấy form.
+  it("đang tải danh sách: giảng viên chưa thấy form hay nút quản lý (không nháy trước khi can_manage về)", async () => {
+    useAuthStore.setState({ activeRole: "TEACHER" });
+    svc.listWithMeta.mockReturnValue(new Promise(() => {}));
+    renderWithProviders(<SessionRecordingsPage />);
+    expect(screen.queryByRole("form", { name: "Thêm bản ghi từ link" })).toBeNull();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("form", { name: "Thêm bản ghi từ link" })).toBeNull();
+  });
+
+  it("giảng viên lớp khác (danh sách trả 403): chỉ có câu báo không có quyền, không có form", async () => {
+    useAuthStore.setState({ activeRole: "TEACHER" });
+    svc.listWithMeta.mockRejectedValue(new ForbiddenError("Bạn không thuộc buổi học này nên không xem được bản ghi.", "NOT_SESSION_MEMBER"));
+    renderWithProviders(<SessionRecordingsPage />);
+    expect(await screen.findByText("Bạn không thuộc buổi học này nên không xem được bản ghi.")).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Thêm bản ghi từ link" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lưu về hệ thống" })).toBeNull();
+  });
+
+  it("lỗi khác (500) khi tải danh sách: giảng viên cũng không thấy công cụ", async () => {
+    useAuthStore.setState({ activeRole: "TEACHER" });
+    svc.listWithMeta.mockRejectedValue(new Error("boom"));
+    renderWithProviders(<SessionRecordingsPage />);
+    await waitFor(() => expect(svc.listWithMeta).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("form", { name: "Thêm bản ghi từ link" })).toBeNull();
   });
 });
