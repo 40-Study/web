@@ -436,6 +436,35 @@ describe("ClassManagePanel: bố cục tab + header", () => {
     expect(await screen.findByRole("link", { name: "Điểm danh" })).toBeTruthy();
   });
 
+  it("đang tải danh sách buổi: chưa có nút điểm danh (không hiện rồi biến mất); tải xong có buổi thì hiện; tải lỗi thì vẫn hiện", async () => {
+    serve({ status: "active", can_manage: true });
+    const base = mockApi.get.getMockImplementation()!;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    mockApi.get.mockImplementation((url: string) =>
+      url === `/classes/${CLASS_ID}/sessions`
+        ? gate.then(() => envelope({ data: [session("t2", 2)], total: 1, page: 1, page_size: 50 }))
+        : base(url),
+    );
+    const first = renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
+
+    // Lớp đã tải nhưng buổi học còn đang tải: các nút khác đã có, riêng điểm danh chưa.
+    await screen.findByRole("button", { name: "Ghi danh học viên" });
+    expect(screen.queryByRole("link", { name: /điểm danh/i })).toBeNull();
+    release();
+    expect(await screen.findByRole("link", { name: "Điểm danh" })).toBeTruthy();
+    first.unmount();
+
+    // Không tải được danh sách buổi: không chứng minh được lớp trống nên vẫn đưa lối vào điểm danh.
+    serve({ status: "active", can_manage: true });
+    const ok = mockApi.get.getMockImplementation()!;
+    mockApi.get.mockImplementation((url: string) =>
+      url === `/classes/${CLASS_ID}/sessions` ? Promise.reject(new Error("boom")) : ok(url),
+    );
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
+    expect(await screen.findByRole("link", { name: "Điểm danh" })).toBeTruthy();
+  });
+
   it("headingLevel: mặc định tên lớp là h1; khu tổ chức truyền h2 để trang chỉ có một h1", async () => {
     serve({ status: "active", can_manage: true });
     const first = renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);

@@ -115,7 +115,9 @@ export function ClassManagePanel({
   const dateRange = cls?.start_date && cls.end_date ? `${formatVnDate(cls.start_date)} – ${formatVnDate(cls.end_date)}` : "";
 
   // Lớp chưa có buổi nào thì trang điểm danh chỉ là trang trống: không đưa nút/link điểm danh (Tổng quan đã có "Tạo lịch học").
-  const attendanceLink = sessionsQuery.data && sessions.total === 0 ? undefined : attendanceHref;
+  // Đang tải danh sách buổi thì chưa biết lớp có buổi hay không: chưa hiện nút, để không có nút hiện rồi biến mất.
+  // Tải lỗi thì vẫn hiện (không chứng minh được lớp trống).
+  const attendanceLink = sessionsQuery.isLoading || (sessionsQuery.data && sessions.total === 0) ? undefined : attendanceHref;
 
   const confirmRemoval = () => {
     if (!pending) return;
