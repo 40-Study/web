@@ -46,16 +46,18 @@ export function TeacherTodaySessions({ items, now, limit = 3, footerLink }: Teac
         {shown.map((item) => {
           const past = item.end.getTime() <= now.getTime();
           return (
-            <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 first:pt-0 last:pb-0">
-              <span className={past ? "w-24 shrink-0 text-sm tabular-nums text-muted-foreground" : "w-24 shrink-0 text-sm font-medium tabular-nums text-foreground"}>
-                {timeRangeLabel(item.start, item.end)}
-              </span>
-              <div className="min-w-0 flex-1">
-                {/* Mobile: tên lớp dài xuống tối đa 2 dòng thay vì bị cắt sau ~10 ký tự cạnh nút. */}
-                <p className="line-clamp-2 break-words text-sm font-medium text-foreground sm:line-clamp-1">{item.title}</p>
-                {item.detail && <p className="truncate text-xs text-muted-foreground">{item.detail}</p>}
+            <li key={item.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+              {/* Mobile: giờ nằm trên tên lớp để tên có đủ bề ngang cạnh nút; từ sm giờ thành cột riêng bên trái. */}
+              <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+                <span className={past ? "block text-sm tabular-nums text-muted-foreground sm:w-24 sm:shrink-0" : "block text-sm font-medium tabular-nums text-foreground sm:w-24 sm:shrink-0"}>
+                  {timeRangeLabel(item.start, item.end)}
+                </span>
+                <div className="min-w-0 sm:flex-1">
+                  <p className="line-clamp-2 break-words text-sm font-medium text-foreground sm:line-clamp-1">{item.title}</p>
+                  {item.detail && <p className="truncate text-xs text-muted-foreground">{item.detail}</p>}
+                </div>
               </div>
-              {item.action}
+              <div className="shrink-0">{item.action}</div>
             </li>
           );
         })}
