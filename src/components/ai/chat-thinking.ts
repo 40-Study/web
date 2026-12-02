@@ -178,7 +178,8 @@ export function mergeThinkingStep(
     completedAt: incoming.status && incoming.status !== "running" ? now : undefined,
   };
   if (existingIdx >= 0) {
-    next[existingIdx] = { ...next[existingIdx], ...entry };
+    // Giữ mốc bắt đầu gốc: cập nhật sau không được reset thời gian đã chạy của bước.
+    next[existingIdx] = { ...next[existingIdx], ...entry, startedAt: next[existingIdx].startedAt ?? now };
   } else {
     next.push(entry);
   }

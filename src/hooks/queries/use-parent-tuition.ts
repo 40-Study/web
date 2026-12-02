@@ -5,7 +5,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BANK_UNAVAILABLE_NOTICE, nextPaymentPollDelay } from "@/hooks/queries/use-orders";
+import { BANK_UNAVAILABLE_NOTICE, keepCompletedPaymentStatus, nextPaymentPollDelay } from "@/hooks/queries/use-orders";
 import {
   parentTuitionErrorMessage,
   parentTuitionService,
@@ -64,9 +64,14 @@ export function nextParentPaymentPollDelay(
 }
 
 export function useParentPaymentStatus(childId: string, orderId: string, enabled: boolean, expiresAt?: string | null) {
+  const qc = useQueryClient();
+  const key = parentTuitionKeys.paymentStatus(childId, orderId);
   return useQuery({
-    queryKey: parentTuitionKeys.paymentStatus(childId, orderId),
-    queryFn: () => parentTuitionService.getPaymentStatus(childId, orderId),
+    queryKey: key,
+    queryFn: async () => {
+      const fetched = await parentTuitionService.getPaymentStatus(childId, orderId);
+      return keepCompletedPaymentStatus(qc.getQueryData<ParentPaymentStatus>(key), fetched);
+    },
     enabled: !!childId && !!orderId && enabled,
     staleTime: 4000,
     refetchInterval: (query) => nextParentPaymentPollDelay(query.state.data, expiresAt),

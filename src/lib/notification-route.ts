@@ -28,10 +28,19 @@ export function getNotificationHref(n: NotificationTarget, role?: string | null)
     if (n.reference_type === "student_schedule") return resolveRoleAwareHref("/schedule", role);
     if (n.reference_type === "livestream") return n.reference_id ? `/rooms/${n.reference_id}` : null;
   }
+  // Thông báo về một phòng live bất kể loại (nhắc học, "phòng đã mở"...): mở thẳng /rooms/:id; trang phòng tự nói
+  // buổi chưa bắt đầu / đã kết thúc.
+  if (n.reference_type === "livestream" && n.reference_id) return `/rooms/${n.reference_id}`;
   // Admin duyệt/từ chối khoá (contract-be1 ADM-N1): notification_type "course_update" nhưng đích nằm ở
   // reference_type. /courses/<id> công khai không tồn tại với khoá chưa xuất bản/bị từ chối.
   if (n.reference_type === "course_review") {
     return n.reference_id ? `/teacher/courses/${n.reference_id}` : null;
+  }
+  // Thanh toán chuyển khoản vừa được xác nhận (backend payment_completion_notifier): ví xu, hoặc đơn hàng. Phụ huynh trả hộ
+  // nhận cùng thông báo về đơn của con nhưng không có trang đơn riêng: về trang Gia đình để chọn con.
+  if (n.notification_type === "payment_success") {
+    if (n.reference_type === "coin_purchase") return "/coins";
+    if (n.reference_type === "order") return role === "PARENT" ? "/settings/family" : "/orders";
   }
   // Q4-T12: thông báo của giảng viên ("Có học viên mới ghi danh", "Khoá học của bạn có đánh giá mới", "Doanh thu ...")
   // là loại chung (course_update + reference_type "course", payment_success) nên đích tuỳ vai đang dùng. Chỉ các

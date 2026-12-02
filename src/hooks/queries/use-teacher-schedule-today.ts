@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import type { ScheduleEvent } from "@/components/schedule/week-calendar-grid";
 import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
+import { classRoomIds } from "@/lib/class-session-room";
 import { toVnWallClock } from "@/lib/teacher-schedule-events";
 import { buildClassOccurrences, lookaheadRange, type ClassOccurrence } from "@/lib/teacher-class-occurrences";
 import type { TimetableSourceFilter } from "@/types/class-schedule";
@@ -25,7 +26,7 @@ export interface TeacherScheduleToday {
  * Dữ liệu khối "Hôm nay" của lịch giảng dạy, KHÔNG phụ thuộc tuần đang xem trên lịch (lật sang tuần khác thì khối vẫn
  * đúng): thời khoá biểu 14 ngày tới (cùng bộ lọc nguồn với lịch) + buổi live của giảng viên đã tải sẵn.
  */
-export function useTeacherScheduleToday(liveEvents: ScheduleEvent[], source?: TimetableSourceFilter): TeacherScheduleToday {
+export function useTeacherScheduleToday(allLiveEvents: ScheduleEvent[], source?: TimetableSourceFilter): TeacherScheduleToday {
   const [now] = useState(() => toVnWallClock(new Date()));
   const range = useMemo(() => lookaheadRange(now), [now]);
   const { data, isPending, isError, refetch } = useMyTimetableEntries(range, source);
@@ -36,6 +37,10 @@ export function useTeacherScheduleToday(liveEvents: ScheduleEvent[], source?: Ti
       .flat()
       .sort((a, b) => a.start.getTime() - b.start.getTime());
     const dayOf = (d: Date) => format(d, "yyyy-MM-dd");
+    // Phòng đã gắn vào một buổi lớp: buổi lớp đã có nút "Vào phòng", không thêm một dòng live trùng (theo cả 14 ngày
+    // của khối này, không chỉ tuần đang xem).
+    const attachedRooms = classRoomIds(data?.entries ?? []);
+    const liveEvents = allLiveEvents.filter((e) => !attachedRooms.has(e.id));
     const classToday = occurrences.filter((o) => dayOf(o.start) === todayKey);
     const liveToday = liveEvents
       .filter((e) => dayOf(new Date(e.startTime)) === todayKey)
@@ -52,7 +57,7 @@ export function useTeacherScheduleToday(liveEvents: ScheduleEvent[], source?: Ti
     const next = candidates.sort((a, b) => a.start.getTime() - b.start.getTime())[0];
 
     return { now, classToday, liveToday, next };
-  }, [data, liveEvents, range, now]);
+  }, [data, allLiveEvents, range, now]);
 
   return { ...derived, isLoading: isPending, isError: isError && !data, refetch: () => void refetch() };
 }

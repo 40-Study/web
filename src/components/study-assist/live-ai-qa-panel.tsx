@@ -30,6 +30,7 @@ import {
   type StoredChat,
 } from "@/components/ai/chat-storage";
 import { finalizeThinkingSteps, mergeThinkingStep } from "@/components/ai/chat-thinking";
+import { replyAnnouncement } from "@/components/ai/reply-announcement";
 
 const LIVE_QUESTION_MAX = 2000;
 
@@ -257,16 +258,16 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
   return (
     <section
       aria-label="Hỏi đáp AI theo bài giảng live"
-      className={cn("flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-gray-50 text-gray-800", className)}
+      className={cn("flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-muted/50 text-foreground", className)}
     >
       {/* Header gọn gàng kiểu AIZ */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200/80 bg-white px-3.5 py-2.5">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200/80 bg-card px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-blue-200/80 bg-blue-50 text-blue-600">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-gray-900">Hỏi AI theo bài giảng</h2>
+            <h2 className="truncate text-sm font-semibold text-foreground">Hỏi AI theo bài giảng</h2>
           </div>
         </div>
 
@@ -277,7 +278,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
             disabled={chat.messages.length === 0}
             title="Cuộc trò chuyện mới"
             aria-label="Cuộc trò chuyện mới"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           >
             <SquarePen className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -287,7 +288,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
               onClick={onClose}
               title="Đóng"
               aria-label="Đóng bảng Hỏi AI"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -296,7 +297,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
       </header>
 
       {/* Thanh trạng thái bám sát lời giảng live */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200/70 bg-gray-50 px-3.5 py-2 text-[11px]">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200/70 bg-muted/50 px-3.5 py-2 text-[11px]">
         {hasContext ? (
           <div className="flex min-w-0 items-center gap-1.5 text-emerald-700">
             <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -312,7 +313,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
             )}
           </div>
         ) : (
-          <div className="flex min-w-0 items-center gap-1.5 text-slate-500">
+          <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
             <BookOpen className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
             <span className="truncate">Chờ giáo viên bật chép lời hoặc cập nhật nội dung giảng…</span>
           </div>
@@ -323,7 +324,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
           disabled={refreshingCtx}
           title="Cập nhật lời giảng mới nhất"
           aria-label="Cập nhật lời giảng mới nhất"
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-gray-200/70 hover:text-slate-700"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-muted hover:text-foreground"
         >
           <RefreshCw className={cn("h-3 w-3", refreshingCtx && "animate-spin")} aria-hidden="true" />
         </button>
@@ -334,19 +335,19 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
         {chat.messages.length === 0 ? (
           <div className="flex h-full flex-col justify-center gap-4">
             <div className="text-center">
-              <div className="mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-2xl border border-gray-200 bg-white text-blue-600 shadow-xs">
+              <div className="mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-2xl border border-border bg-card text-blue-600 shadow-xs">
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
               </div>
-              <p className="text-sm font-semibold text-gray-900">Hỏi ngay về đoạn thầy/cô vừa giảng</p>
-              <p className="mt-1 text-xs leading-relaxed text-gray-500">
+              <p className="text-sm font-semibold text-foreground">Hỏi ngay về đoạn thầy/cô vừa giảng</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 Trợ lý AI bám sát bản chép lời buổi live, dẫn mốc thời gian và không bịa kiến thức ngoài bài.
               </p>
             </div>
 
             {summary.length > 0 && (
-              <div className="rounded-xl border border-gray-200/80 bg-white p-3 text-xs text-gray-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-                <p className="mb-1.5 font-semibold text-gray-900">Ý chính thầy/cô vừa giảng:</p>
-                <ul className="list-disc space-y-1 pl-4 text-gray-600">
+              <div className="rounded-xl border border-gray-200/80 bg-card p-3 text-xs text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <p className="mb-1.5 font-semibold text-foreground">Ý chính thầy/cô vừa giảng:</p>
+                <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
                   {summary.slice(0, 4).map((line, i) => (
                     <li key={i}>{line}</li>
                   ))}
@@ -360,7 +361,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
                   key={s}
                   type="button"
                   onClick={() => send(s)}
-                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-left text-xs text-gray-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-blue-200 hover:bg-blue-50/40 hover:text-gray-900"
+                  className="rounded-xl border border-border bg-card px-3 py-2 text-left text-xs text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-blue-200 hover:bg-blue-50/40 hover:text-foreground"
                 >
                   {s}
                 </button>
@@ -368,17 +369,20 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
             </div>
           </div>
         ) : (
-          <ol aria-label="Hỏi đáp theo bài giảng" aria-live="polite" className="space-y-5">
+          <ol aria-label="Hỏi đáp theo bài giảng" aria-busy={isSending} className="space-y-5">
             {chat.messages.map((m) => (
               <AiChatMessage key={m.id} message={m} canRetry={!isSending} onRetry={retry} />
             ))}
           </ol>
         )}
+        <p role="status" className="sr-only">
+          {replyAnnouncement(chat.messages, isSending)}
+        </p>
         <div ref={endRef} />
       </div>
 
       {/* Khung nhập thẻ trắng nổi kiểu AIZ */}
-      <div className="shrink-0 border-t border-gray-200/70 bg-gray-50 px-3 py-2.5">
+      <div className="shrink-0 border-t border-gray-200/70 bg-muted/50 px-3 py-2.5">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -387,10 +391,10 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
         >
           <div
             className={cn(
-              "rounded-2xl border bg-white p-2.5 shadow-sm transition-all",
+              "rounded-2xl border bg-card p-2.5 shadow-sm transition-all",
               tooLong
                 ? "border-red-300 ring-1 ring-red-200"
-                : "border-gray-200 focus-within:border-gray-300 focus-within:shadow-md"
+                : "border-border focus-within:border-gray-300 focus-within:shadow-md"
             )}
           >
             <textarea
@@ -406,7 +410,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
                   send();
                 }
               }}
-              className="max-h-28 w-full resize-none border-0 bg-transparent px-1 py-0.5 text-sm leading-relaxed text-gray-800 outline-none placeholder:text-gray-400"
+              className="max-h-28 w-full resize-none border-0 bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground outline-none placeholder:text-gray-400"
             />
             <div className="mt-1.5 flex items-center justify-between gap-2">
               <span className="text-[11px] text-gray-400">Enter để gửi</span>
@@ -428,7 +432,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
                     "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
                     canSend
                       ? "bg-blue-600 text-white hover:bg-blue-700"
-                      : "cursor-not-allowed bg-gray-100 text-gray-400"
+                      : "cursor-not-allowed bg-muted text-gray-400"
                   )}
                 >
                   <ArrowUp className="h-4 w-4" aria-hidden="true" />

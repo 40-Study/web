@@ -24,6 +24,7 @@ import { Bell, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { addDays, addMonths, format, isSameDay, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
 import { vi } from "date-fns/locale";
 import { toVnWallClock } from "@/lib/teacher-schedule-events";
+import type { ClassSessionRoom } from "@/lib/class-session-room";
 import { defaultCalendarView } from "@/lib/calendar-view";
 import { pickCalendarScrollTime } from "./calendar-scroll-time";
 import "./calendar.css";
@@ -69,6 +70,11 @@ export interface ScheduleEvent {
    * `DELETE /classes/:classId/sessions/:sessionId` và kiểm tra lại giờ bắt đầu (giờ VN) lúc bấm. Chỉ có ở "class-session".
    */
   cancelTarget?: { classId: string; sessionId: string; date: string; startTime: string };
+  /**
+   * Phòng live của buổi lớp (backend tự tạo từ T-15). Có thì hộp chi tiết hiện "Vào phòng" trong khoảng
+   * [bắt đầu - 15 phút, kết thúc + 15 phút] (`canJoinClassRoom`). Chỉ có ở "class-session".
+   */
+  room?: ClassSessionRoom;
   weekly?: {
     daysOfWeek: number[];
     startTime: string;

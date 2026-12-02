@@ -30,6 +30,8 @@ const SILENT_SHAPE_EXEMPT: Record<string, string> = {
   // hình dạng `isError && x.length === 0` chỉ là nhánh màn lỗi toàn trang khi chưa có gì để hiện.
   "app/(app)/messages/page.tsx": "banner riêng showConvBanner cho ca còn hội thoại cache",
   "components/chat/conversation-chat.tsx": "banner riêng showBanner cho ca còn tin nhắn cache",
+  // `isFailed && !isWaiting` ở đây là trạng thái của một bước suy nghĩ AI, không phải lỗi truy vấn: không có dữ liệu cache.
+  "components/ai/ai-thinking-process.tsx": "status of a thinking step, not a query error",
 };
 
 function walk(dir: string, out: string[] = []): string[] {

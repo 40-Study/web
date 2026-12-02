@@ -9,7 +9,10 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/stores/auth.store";
 import { getWsUrl } from "@/lib/ws-url";
 import { getNotificationHref, isFriendNotification } from "@/lib/notification-route";
+import { isPaymentShownInDialog } from "@/lib/payment-status-events";
 import { normalizeRole } from "@/lib/routes";
+import { classScheduleKeys } from "./queries/use-class-schedule";
+import { handlePaymentStatusMessage } from "./payment-status-socket-handler";
 import { friendKeys } from "./queries/use-friends";
 import { liveSessionKeys } from "./queries/use-live-sessions";
 import { notificationKeys } from "./queries/use-notifications";
@@ -45,8 +48,11 @@ export function useNotificationSocket() {
     (payload: NotificationPayload) => {
       // Thông báo bạn bè/nhóm có đích riêng (lib/notification-route); loại cũ dùng reference_type.
       const href = getNotificationHref(payload, normalizeRole(roleRef.current));
+      // Hộp thanh toán của chính khoản này đang mở hoặc vừa hiện màn thành công (rồi tự đóng): không bật thêm toast trùng.
+      const shownInDialog =
+        payload.notification_type === "payment_success" && isPaymentShownInDialog(payload.reference_id);
       // Show toast notification with icon based on type
-      toast(payload.title, {
+      if (!shownInDialog) toast(payload.title, {
         description: payload.content,
         duration: 5000,
         action: payload.reference_type || href
@@ -69,8 +75,10 @@ export function useNotificationSocket() {
 
       // Invalidate notification queries to refresh the list and count
       queryClient.invalidateQueries({ queryKey: notificationKeys.all });
-      if (payload.notification_type === "lesson_reminder" && payload.reference_type === "livestream") {
+      if (payload.reference_type === "livestream") {
         queryClient.invalidateQueries({ queryKey: liveSessionKeys.all });
+        // "Phòng đã mở": buổi lớp trên lịch vừa có phòng live (livestream_session_id), làm mới để hiện "Vào phòng".
+        queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });
       }
       // Lời mời mới / vừa được chấp nhận: làm mới badge lời mời và danh sách bạn.
       if (isFriendNotification(payload.notification_type)) {
@@ -111,6 +119,10 @@ export function useNotificationSocket() {
               if (message.payload) {
                 handleNotification(message.payload as NotificationPayload);
               }
+              break;
+            case "payment_status":
+              // Khoản chuyển khoản vừa được xác nhận: hộp thanh toán đang mở chuyển màn ngay, dữ liệu liên quan làm mới.
+              handlePaymentStatusMessage(queryClient, message.payload);
               break;
             case "pong":
               // Heartbeat response
@@ -155,7 +167,7 @@ export function useNotificationSocket() {
     } catch (error) {
       console.error("[WS] Failed to create connection:", error);
     }
-  }, [isAuthenticated, handleNotification]);
+  }, [isAuthenticated, handleNotification, queryClient]);
 
   const disconnect = useCallback(() => {
     if (reconnectTimeoutRef.current) {

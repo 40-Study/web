@@ -120,4 +120,51 @@ describe("StudentTodayWidget", () => {
     render(<StudentTodayWidget showEmpty />);
     expect(screen.getByText("Hôm nay bạn không có buổi học hay bài đến hạn.")).toBeTruthy();
   });
+
+  describe("Vào phòng (phòng live gắn với buổi lớp)", () => {
+    const withRoom = (over: Record<string, unknown> = {}) => session({ livestream_session_id: "room-1", livestream_status: "scheduled", ...over });
+
+    it("từ T-15 tới hết giờ kết thúc + 15 phút: có link tới /rooms/:id; ngoài khung giờ thì không", () => {
+      timetable = { data: { entries: [withRoom()], cancelled: [] } };
+      const at = (iso: string) => {
+        vi.setSystemTime(new Date(iso));
+        return render(<StudentTodayWidget showEmpty />);
+      };
+      let view = at("2026-12-02T11:44:00Z"); // 18:44 VN
+      expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+      view.unmount();
+      view = at("2026-12-02T11:45:00Z"); // 18:45 VN = T-15
+      expect(screen.getByRole("link", { name: "Vào phòng" }).getAttribute("href")).toBe("/rooms/room-1");
+      view.unmount();
+      view = at("2026-12-02T14:15:00Z"); // 21:15 VN = kết thúc + 15
+      expect(screen.getByRole("link", { name: "Vào phòng" })).toBeTruthy();
+      view.unmount();
+      at("2026-12-02T14:16:00Z"); // 21:16 VN
+      expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+    });
+
+    it("buổi chưa có phòng (backend chưa trả trường mới) hoặc phòng đã kết thúc: không có nút", () => {
+      vi.setSystemTime(new Date("2026-12-02T12:30:00Z")); // 19:30 VN
+      timetable = { data: { entries: [session()], cancelled: [] } };
+      const first = render(<StudentTodayWidget showEmpty />);
+      expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+      first.unmount();
+      timetable = { data: { entries: [withRoom({ livestream_status: "ended" })], cancelled: [] } };
+      render(<StudentTodayWidget showEmpty />);
+      expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+    });
+
+    it("buổi live của chính phòng đó không thêm dòng 'Live:' thứ hai", () => {
+      vi.setSystemTime(new Date("2026-12-02T12:30:00Z"));
+      timetable = { data: { entries: [withRoom({ livestream_status: "live" })], cancelled: [] } };
+      live = {
+        data: {
+          sessions: [{ id: "room-1", title: "Buổi 36", status: "live", class_id: "c1", scheduled_at: "2026-12-02T12:00:00Z", scheduled_end_at: "2026-12-02T14:00:00Z", created_at: "" }],
+        },
+      };
+      render(<StudentTodayWidget showEmpty />);
+      expect(screen.queryByText(/^Live:/)).toBeNull();
+      expect(screen.getAllByRole("link", { name: /Vào phòng|Vào lớp live/ })).toHaveLength(1);
+    });
+  });
 });

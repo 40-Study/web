@@ -1,5 +1,6 @@
 import { addDays, format } from "date-fns";
 import { classifyAssignment, isPastDue } from "@/lib/assignment-status";
+import type { ClassSessionRoom } from "@/lib/class-session-room";
 import { hasSubmitted } from "@/lib/assignment-submission";
 import { liveSessionToEvent, timetableEntriesToEvents, toVnWallClock } from "@/lib/teacher-schedule-events";
 import type { Assignment } from "@/services/livestream-classroom.service";
@@ -21,6 +22,8 @@ export type StudentTodayItem =
       /** Có khi là buổi học cụ thể (điểm danh được); mục trải từ lịch lặp tuần thì vắng. */
       sessionId?: string;
       sessionStatus?: string;
+      /** Phòng live của buổi (backend tự tạo từ T-15); vắng khi chưa có. */
+      room?: ClassSessionRoom;
     }
   | { kind: "live"; id: string; start: Date; end: Date; title: string; detail?: string; liveStatus: LiveSession["status"] }
   | { kind: "assignment"; id: string; start: Date; end: Date; title: string; detail?: string; overdue: boolean };
@@ -51,6 +54,7 @@ export function todayClassItems(
         detail: ev.location,
         sessionId,
         sessionStatus: sessionId ? statusBySession.get(sessionId) : undefined,
+        room: ev.room,
       };
     });
 }
@@ -92,10 +96,15 @@ export function upcomingClassItems(
 }
 
 /** Buổi live hôm nay chưa bị huỷ. */
-export function todayLiveItems(sessions: LiveSession[], now: Date): Extract<StudentTodayItem, { kind: "live" }>[] {
+export function todayLiveItems(
+  sessions: LiveSession[],
+  now: Date,
+  /** Phòng đã gắn vào một buổi lớp (`classRoomIds`): buổi lớp đã có nút "Vào phòng", không thêm dòng live thứ hai. */
+  attachedRoomIds: ReadonlySet<string> = new Set(),
+): Extract<StudentTodayItem, { kind: "live" }>[] {
   const today = dayKey(now);
   return sessions
-    .filter((s) => s.status !== "cancelled")
+    .filter((s) => s.status !== "cancelled" && !attachedRoomIds.has(s.id))
     .map((s) => ({ s, ev: liveSessionToEvent(s) }))
     .filter(({ ev }) => dayKey(new Date(ev.startTime)) === today)
     .map(({ s, ev }) => ({

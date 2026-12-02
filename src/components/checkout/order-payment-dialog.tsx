@@ -11,8 +11,9 @@
  *    gọi được 1 lần khi order còn "pending" (backend chuyển sang
  *    "processing" ngay khi tạo intent, gọi lần 2 lỗi "invalid state
  *    transition") → trả bank_transfer_info + payment_code + expired_at.
- * 2. Poll GET /orders/:id/payment-status mỗi 5s tới khi "completed" hoặc
- *    quá expired_at (usePaymentStatus, đã có logic dừng đúng chỗ).
+ * 2. Nghe socket payment_status (backend đẩy ngay khi đơn hoàn tất) và poll
+ *    GET /orders/:id/payment-status làm dự phòng (12s/lần) tới khi "completed"
+ *    hoặc quá expired_at (usePaymentStatus, đã có logic dừng đúng chỗ).
  * 3. Nút "Tôi đã chuyển khoản" → POST /orders/:id/check-payment (ép kiểm
  *    tra ngay, dùng cùng useCheckPayment).
  * 4. Khi "completed", backend đã tự tạo enrollment — gọi onPaid() để
@@ -31,11 +32,14 @@ import {
   isOrderAlreadyPaidError,
   isOrderExpiredError,
   isPaymentVerifyingError,
+  orderKeys,
   useCreatePaymentIntent,
   useCheckPayment,
   usePaymentStatus,
 } from "@/hooks/queries/use-orders";
-import type { PaymentIntent } from "@/services/order.service";
+import { usePaymentStatusEvent } from "@/hooks/use-payment-status-event";
+import { markPaymentHandled } from "@/lib/payment-status-events";
+import type { PaymentIntent, PaymentStatus } from "@/services/order.service";
 import {
   BankTransferDialog,
   type BankTransferDialogStatus,
@@ -131,6 +135,18 @@ export function OrderPaymentDialog({
     open && !!intent && !checkPayment.isPending,
     intent?.expired_at
   );
+  // Backend đẩy payment_status ngay khi đơn hoàn tất: ghi thẳng vào cache poll để hộp chuyển màn thành công không chờ
+  // lượt poll kế (poll vẫn chạy làm dự phòng khi socket rớt).
+  usePaymentStatusEvent(orderId, open, (event) => {
+    if (!orderId) return;
+    qc.setQueryData<PaymentStatus>(orderKeys.paymentStatus(orderId), (old) => ({
+      ...old,
+      order_id: orderId,
+      status: "completed",
+      paid_at: event.paid_at ?? old?.paid_at ?? null,
+      amount: old?.amount ?? Number(event.amount ?? amount),
+    }));
+  });
   // Khi đang đối chiếu (không có intent nên không poll), kết quả "Kiểm tra lại" lấy từ check-payment.
   const checked = checkPayment.variables === orderId ? checkPayment.data : undefined;
   const latest = polled ?? checked;
@@ -156,6 +172,7 @@ export function OrderPaymentDialog({
   useEffect(() => {
     if (open && isCompleted && orderId && notifiedOrder.current !== orderId) {
       notifiedOrder.current = orderId;
+      markPaymentHandled(orderId); // thông báo in-app tới sau khi hộp tự đóng: không bật toast trùng
       // Đã thanh toán = đã ghi danh (và có thể đã vào lớp): bỏ cache lớp (30 giây) để trang khoá / "Khoá học của tôi" không hiện "Chờ xếp lớp".
       invalidateAfterEnrollment(qc);
       onPaid();

@@ -30,7 +30,7 @@ function RetryRow({ text, id, canRetry, onRetry }: { text: string; id: string } 
         type="button"
         disabled={!canRetry}
         onClick={() => onRetry(id)}
-        className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-200 bg-white px-2.5 text-xs font-medium text-amber-900 shadow-xs transition-colors hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-200 bg-card px-2.5 text-xs font-medium text-amber-900 shadow-xs transition-colors hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <RefreshCw className="h-3 w-3" aria-hidden="true" />
         Thử lại
@@ -73,7 +73,7 @@ function AgentActionBar({
           "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
           copied
             ? "bg-emerald-50 text-emerald-600"
-            : "text-gray-400 hover:bg-gray-200/60 hover:text-gray-700"
+            : "text-gray-400 hover:bg-muted hover:text-foreground"
         )}
       >
         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -85,7 +85,7 @@ function AgentActionBar({
         onClick={onRetry}
         aria-label="Tạo lại câu trả lời"
         title="Tạo lại câu trả lời"
-        className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-200/60 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
       >
         <RefreshCw className="h-4 w-4" />
       </button>
@@ -97,8 +97,8 @@ function AgentActionBar({
         aria-pressed={reaction === "like"}
         onClick={() => setReaction((prev) => (prev === "like" ? null : "like"))}
         className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-gray-200/60",
-          reaction === "like" ? "text-blue-600" : "text-gray-400 hover:text-gray-700"
+          "flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-muted",
+          reaction === "like" ? "text-blue-600" : "text-gray-400 hover:text-foreground"
         )}
       >
         <ThumbsUp className="h-4 w-4" />
@@ -111,8 +111,8 @@ function AgentActionBar({
         aria-pressed={reaction === "dislike"}
         onClick={() => setReaction((prev) => (prev === "dislike" ? null : "dislike"))}
         className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-gray-200/60",
-          reaction === "dislike" ? "text-red-600" : "text-gray-400 hover:text-gray-700"
+          "flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-muted",
+          reaction === "dislike" ? "text-red-600" : "text-gray-400 hover:text-foreground"
         )}
       >
         <ThumbsDown className="h-4 w-4" />
@@ -123,8 +123,8 @@ function AgentActionBar({
 
 /**
  * Hiển thị một lượt tin nhắn theo bố cục AIZ (`UserChatMessage` + `AgentChatMessage`):
- * - Người dùng: bong bóng xanh nhạt bo tròn mềm (`bg-blue-50 text-gray-800 rounded-3xl`), căn phải, không avatar cồng kềnh.
- * - Trợ lý AI: chữ biên tập không khung nặng trực tiếp trên nền sáng `bg-gray-50`, kèm `AiThinkingProcess` phía trên
+ * - Người dùng: bong bóng xanh nhạt bo tròn mềm (`bg-blue-50 text-foreground rounded-3xl`), căn phải, không avatar cồng kềnh.
+ * - Trợ lý AI: chữ biên tập không khung nặng trực tiếp trên nền sáng `bg-muted/50`, kèm `AiThinkingProcess` phía trên
  *   và thanh thao tác tinh gọn phía dưới.
  */
 export function AiChatMessage({ message, canRetry, onRetry }: Props) {
@@ -135,7 +135,7 @@ export function AiChatMessage({ message, canRetry, onRetry }: Props) {
       <li className="flex justify-end">
         <div className="max-w-[85%] sm:max-w-[75%]">
           <span className="sr-only">Bạn:</span>
-          <div className="inline-block max-w-full rounded-3xl bg-blue-50 px-4 py-2.5 text-[15px] leading-relaxed text-gray-800">
+          <div className="inline-block max-w-full rounded-3xl bg-blue-50 px-4 py-2.5 text-[15px] leading-relaxed text-foreground">
             <p className="whitespace-pre-wrap break-words">{message.content}</p>
           </div>
         </div>

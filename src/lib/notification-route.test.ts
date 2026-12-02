@@ -64,6 +64,12 @@ it("nhắc học mở đúng lịch và không cho phụ huynh link vào phòng"
  expect(getNotificationHref({ notification_type: "lesson_reminder", reference_type: "livestream", reference_id: "session-1" })).toBe("/rooms/session-1");
 });
 
+it("thông báo về phòng live (vd. 'phòng đã mở', bất kể loại) mở thẳng /rooms/:id; thiếu id thì không có đích", () => {
+ expect(getNotificationHref({ notification_type: "room_opened", reference_type: "livestream", reference_id: "room-1" })).toBe("/rooms/room-1");
+ expect(getNotificationHref({ notification_type: "room_opened", reference_type: "livestream", reference_id: "room-1" }, "TEACHER")).toBe("/rooms/room-1");
+ expect(getNotificationHref({ notification_type: "room_opened", reference_type: "livestream" })).toBeNull();
+});
+
 describe("getNotificationHref — thông báo của giảng viên (Q4-T12)", () => {
   it("ghi danh mới / đánh giá mới (course_update + course) -> trang khoá của giảng viên", () => {
     expect(
@@ -116,6 +122,14 @@ describe("getNotificationHref — thông báo của giảng viên (Q4-T12)", () 
     expect(
       getNotificationHref({ notification_type: "absence_request_approved", ...ref, data: { child_id: "c1" } }, "PARENT"),
     ).toBe("/parent/children/c1?tab=absence");
+  });
+
+  it("thanh toán chuyển khoản vừa xác nhận: đơn -> /orders (phụ huynh -> Gia đình), mua xu -> /coins, kể cả vai giảng viên", () => {
+    const order = { notification_type: "payment_success", reference_type: "order", reference_id: "o1" };
+    expect(getNotificationHref(order, "STUDENT")).toBe("/orders");
+    expect(getNotificationHref(order, "TEACHER")).toBe("/orders");
+    expect(getNotificationHref(order, "PARENT")).toBe("/settings/family");
+    expect(getNotificationHref({ notification_type: "payment_success", reference_type: "coin_purchase", reference_id: "c1" }, "STUDENT")).toBe("/coins");
   });
 
   it("vai khác giữ cách cũ", () => {
