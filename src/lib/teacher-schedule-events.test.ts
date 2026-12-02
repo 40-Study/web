@@ -316,5 +316,18 @@ describe("phòng live của buổi lớp", () => {
     expect(withRoom.room).toEqual({ sessionId: "room-1", status: "live" });
     expect(without.room).toBeUndefined();
   });
+
+  it("trường phòng bị OMIT (không phải null) và lịch lặp tuần không có phòng: không sinh room, không lỗi", () => {
+    const entries = [
+      // Buổi cụ thể: backend bỏ hẳn hai trường khi chưa có phòng.
+      { class_id: "c1", class_name: "Lớp A", day_of_week: 3, start_time: "19:00", end_time: "21:00", status: "scheduled", date: "2026-12-02", session_id: "s1" },
+      // Lịch lặp tuần: không bao giờ có phòng.
+      { class_id: "c1", class_name: "Lớp A", day_of_week: 3, start_time: "19:00", end_time: "21:00", status: "scheduled", schedule_id: "w1" },
+    ];
+    expect("livestream_session_id" in entries[0]).toBe(false);
+    const events = timetableEntriesToEvents(entries);
+    expect(events).toHaveLength(2);
+    expect(events.every((e) => e.room === undefined)).toBe(true);
+  });
 });
 
