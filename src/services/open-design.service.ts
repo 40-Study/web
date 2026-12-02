@@ -83,7 +83,8 @@ export const openDesignService = {
           message: string;
           artifact: unknown;
           thinking?: string;
-          steps?: ThinkingEvent[];
+          /** Chưa kiểm: finalizeThinking kiểm từng phần tử và bỏ phần tử sai. */
+          steps?: unknown;
           save_target?: unknown;
           duration_ms?: number;
         };
@@ -94,7 +95,7 @@ export const openDesignService = {
         message: data.message,
         artifact: artifactSchema.parse(data.artifact),
         thinking: data.thinking ?? "",
-        steps: data.steps ?? [],
+        steps: Array.isArray(data.steps) ? (data.steps as unknown[]) : [],
         saveTarget: target.success ? (target.data as SaveTarget) : undefined,
         durationMs: data.duration_ms ?? 0,
       };

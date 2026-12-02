@@ -6,11 +6,11 @@
 import { useEffect, useRef } from "react";
 import { useAuthStore } from "@/stores/auth.store";
 import { getWsUrl } from "@/lib/ws-url";
-import type { ThinkingEvent } from "@/services/open-design.service";
+import { parseThinkingEvent, type ThinkingEventInput } from "@/lib/open-design/thinking";
 
 export const AI_STUDIO_THINKING_EVENT = "ai_studio.thinking";
 
-export function useAiStudioSocket(onEvent: (event: ThinkingEvent) => void) {
+export function useAiStudioSocket(onEvent: (event: ThinkingEventInput) => void) {
   const handler = useRef(onEvent);
   handler.current = onEvent;
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -39,9 +39,11 @@ export function useAiStudioSocket(onEvent: (event: ThinkingEvent) => void) {
       };
       ws.onmessage = (message) => {
         try {
-          const parsed = JSON.parse(message.data) as { event?: string; payload?: ThinkingEvent };
-          if (parsed.event === AI_STUDIO_THINKING_EVENT && parsed.payload)
-            handler.current(parsed.payload);
+          const parsed = JSON.parse(message.data) as { event?: string; payload?: unknown };
+          if (parsed.event !== AI_STUDIO_THINKING_EVENT) return;
+          // Khung sai kiểu bị bỏ ở đây, không đi vào timeline hay localStorage.
+          const event = parseThinkingEvent(parsed.payload);
+          if (event) handler.current(event);
         } catch {
           /* bỏ qua khung không phải JSON */
         }
