@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { Archive, ArchiveRestore, ClipboardCheck, Loader2, MoreHorizontal, PlayCircle, UserPlus } from "lucide-react";
+import { Archive, ArchiveRestore, ClipboardCheck, Loader2, MoreHorizontal, Pencil, PlayCircle, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -26,6 +26,7 @@ export function ClassHeaderActions({
   onReopen,
   onEnroll,
   onArchive,
+  onEditInfo,
 }: {
   status?: string;
   archived: boolean;
@@ -42,6 +43,8 @@ export function ClassHeaderActions({
   onReopen: () => void;
   onEnroll: () => void;
   onArchive: () => void;
+  /** "Sửa thông tin lớp" (tên, mô tả, sĩ số, ngày): chỉ khi `canWrite`; vắng thì không có nút. */
+  onEditInfo?: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -88,6 +91,12 @@ export function ClassHeaderActions({
   return (
     <>
       {viewAttendance}
+      {canWrite && onEditInfo && (
+        <Button variant="outline" onClick={onEditInfo}>
+          <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
+          Sửa thông tin lớp
+        </Button>
+      )}
       {canEnroll && (
         <Button variant={primary ? "outline" : "default"} onClick={onEnroll}>
           <UserPlus className="mr-1 h-4 w-4" aria-hidden="true" />
