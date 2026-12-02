@@ -25,10 +25,13 @@ export default function SessionRecordingsPage() {
   const roles = useAuthStore((s) => s.roles);
   // Backend trả `can_manage` theo đúng phiên này (GV lớp khác không thấy công cụ); backend cũ thì xét theo vai trò.
   const backendCanManage = useRecordingsCanManage(sessionId);
-  const canManage =
+  const mayManage =
     backendCanManage ?? canManageLiveRecording(false, mapOrgRoleToSystemRole(activeRole, roles) ?? activeRole);
-  // GV đang chờ lưu link về hệ thống thì poll dày để thấy lúc xong.
-  const recordings = useLivestreamRecordings(sessionId, canManage ? { activePollMs: RECORDING_ACTIVE_POLL_MS } : {});
+  // GV đang chờ lưu link về hệ thống thì poll dày để thấy lúc xong (chỉ ảnh hưởng nhịp tải lại, không lộ công cụ).
+  const recordings = useLivestreamRecordings(sessionId, mayManage ? { activePollMs: RECORDING_ACTIVE_POLL_MS } : {});
+  // Công cụ chỉ hiện khi danh sách đã tải THÀNH CÔNG: đang tải hoặc lỗi (vd. 403 của GV lớp khác) thì không có, vì
+  // lúc đó chưa có `can_manage` và vai trò "giảng viên" không có nghĩa là quản lý được phiên này.
+  const canManage = recordings.isSuccess && mayManage;
   const playbackNote = recordingPlaybackNote(recordings.data);
 
   return (
