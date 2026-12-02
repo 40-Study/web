@@ -1,4 +1,7 @@
-/** QA7 S7-05: bài chấm thủ công (auto_grade=false) không chạy test nên thẻ không được ghi "Giới hạn Ns/test". */
+/**
+ * QA7 S7-05: bài chấm thủ công (auto_grade=false) không chạy test nên không được ghi "Giới hạn Ns/test". Bố cục mới bỏ giới
+ * hạn chạy test khỏi danh sách (chỉ còn trong màn làm bài code), nên mọi dòng đều không ghi, kể cả bài tự chấm.
+ */
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -23,10 +26,11 @@ vi.mock("next/dynamic", () => ({ default: () => () => null }));
 import MyAssignmentsPage from "./page";
 
 describe("/my-assignments — chấm thủ công (S7-05)", () => {
-  it("chỉ bài tự chấm (và backend cũ không có auto_grade) mới ghi 'Giới hạn 2s/test'", () => {
+  it("không dòng nào ghi 'Giới hạn Ns/test', dù bài tự chấm, chấm thủ công hay backend cũ", () => {
     render(<MyAssignmentsPage />);
-    expect(screen.getAllByText("Giới hạn 2s/test")).toHaveLength(2);
-    const dart = screen.getByText("Bài Dart").closest("div.bg-card, div.bg-white") as HTMLElement;
-    expect(dart.textContent).not.toContain("Giới hạn");
+    expect(screen.getByText("Bài Dart")).toBeTruthy();
+    expect(screen.getByText("Bài Python")).toBeTruthy();
+    expect(screen.getByText("Bài backend cũ")).toBeTruthy();
+    expect(screen.queryByText(/Giới hạn/)).toBeNull();
   });
 });
