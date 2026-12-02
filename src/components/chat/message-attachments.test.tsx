@@ -55,4 +55,15 @@ describe("MessageAttachments", () => {
     fireEvent.click(screen.getByRole("button", { name: /bai-tap.pdf/ }));
     expect(onExpired).toHaveBeenCalled();
   });
+
+  it("ảnh tải lỗi (URL hết hạn khi cuộn tới): làm mới MỘT lần cho mỗi tệp, lỗi tiếp không lặp", () => {
+    const onExpired = vi.fn();
+    const { rerender } = render(<MessageAttachments attachments={[img]} isOwn={false} onExpired={onExpired} />);
+    fireEvent.error(screen.getByRole("img", { name: "anh.png" }));
+    expect(onExpired).toHaveBeenCalledTimes(1);
+    // Tin tải lại với URL mới nhưng vẫn lỗi: không gọi làm mới nữa.
+    rerender(<MessageAttachments attachments={[{ ...img, file_url: "https://minio.example/anh.png?sig=2" }]} isOwn={false} onExpired={onExpired} />);
+    fireEvent.error(screen.getByRole("img", { name: "anh.png" }));
+    expect(onExpired).toHaveBeenCalledTimes(1);
+  });
 });

@@ -50,4 +50,14 @@ describe("conversationService.uploadAttachment", () => {
       retryAfter: 12,
     });
   });
+
+  it("truyền AbortSignal để huỷ được; deleteUpload gọi DELETE /attachments/:id", async () => {
+    vi.mocked(api.request).mockResolvedValue({ status: 200, data: { message: "ok", data: null }, headers: {} } as never);
+    const controller = new AbortController();
+    await conversationService.uploadAttachment(file, undefined, controller.signal);
+    expect((vi.mocked(api.request).mock.calls[0][0] as AxiosRequestConfig).signal).toBe(controller.signal);
+
+    await conversationService.deleteUpload("u9");
+    expect(vi.mocked(api.request).mock.calls[1][0]).toMatchObject({ method: "DELETE", url: "/attachments/u9" });
+  });
 });

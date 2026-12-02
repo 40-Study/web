@@ -141,4 +141,66 @@ describe("ConversationChat — tệp đính kèm", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/hết hạn/)));
     expect(screen.getByRole("list", { name: "Tệp đính kèm" })).toBeTruthy();
   });
+
+  it("Enter hai lần nhanh khi đang gửi: chỉ gửi một lần (không 409 tệp đã gửi)", async () => {
+    vi.spyOn(conversationService, "uploadAttachment").mockResolvedValue(upload("up-4", "anh.png"));
+    const send = vi.spyOn(conversationService, "sendMessage").mockReturnValue(new Promise(() => {}));
+    renderWithQuery(<ConversationChat conversationId="c1" currentUserId="me" />);
+    await screen.findByText(/Chưa có tin nhắn nào/);
+
+    pick([png()]);
+    const input = screen.getByLabelText("Nhập tin nhắn");
+    await waitFor(() => expect((screen.getByRole("button", { name: "Gửi tin nhắn" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("gửi xong chỉ gỡ tệp đã gửi; tệp chọn thêm lúc đang gửi vẫn ở lại", async () => {
+    vi.spyOn(conversationService, "uploadAttachment")
+      .mockResolvedValueOnce(upload("up-a", "a.png"))
+      .mockResolvedValueOnce(upload("up-b", "b.png"));
+    let resolveSend!: (m: Message) => void;
+    vi.spyOn(conversationService, "sendMessage").mockReturnValue(new Promise((r) => (resolveSend = r)));
+    renderWithQuery(<ConversationChat conversationId="c1" currentUserId="me" />);
+    await screen.findByText(/Chưa có tin nhắn nào/);
+
+    pick([png("a.png")]);
+    await waitFor(() => expect((screen.getByRole("button", { name: "Gửi tin nhắn" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Gửi tin nhắn" }));
+    pick([png("b.png")]);
+    await screen.findByText("b.png");
+
+    await act(async () => resolveSend(sent([])));
+    await waitFor(() => expect(screen.queryByText("a.png")).toBeNull());
+    expect(screen.getByText("b.png")).toBeTruthy();
+  });
+
+  it("gỡ tệp đang tải thì huỷ request; gỡ tệp đã tải xong thì gọi DELETE để trả chỗ trong hạn mức", async () => {
+    let signal: AbortSignal | undefined;
+    vi.spyOn(conversationService, "uploadAttachment")
+      .mockImplementationOnce((_f, _p, s) => {
+        signal = s;
+        return new Promise(() => {});
+      })
+      .mockResolvedValueOnce(upload("up-done", "xong.png"));
+    const del = vi.spyOn(conversationService, "deleteUpload").mockResolvedValue({});
+    renderWithQuery(<ConversationChat conversationId="c1" currentUserId="me" />);
+    await screen.findByText(/Chưa có tin nhắn nào/);
+
+    pick([png("dang-tai.png")]);
+    await screen.findByRole("progressbar", { name: "Đang tải dang-tai.png" });
+    fireEvent.click(screen.getByRole("button", { name: "Gỡ dang-tai.png" }));
+    expect(signal?.aborted).toBe(true);
+    expect(del).not.toHaveBeenCalled();
+    expect(screen.queryByText("dang-tai.png")).toBeNull();
+
+    pick([png("xong.png")]);
+    await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Gỡ xong.png" }));
+    expect(del).toHaveBeenCalledWith("up-done");
+    expect(screen.queryByText("xong.png")).toBeNull();
+  });
 });

@@ -58,7 +58,7 @@ export function ComposerAttachments({
             type="button"
             onClick={() => onRemove(it.localId)}
             aria-label={`Gỡ ${it.file.name}`}
-            className="absolute -right-1.5 -top-1.5 rounded-full border bg-background p-0.5 shadow-sm hover:bg-muted"
+            className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border bg-background shadow-sm hover:bg-muted"
           >
             <X className="h-3 w-3" />
           </button>

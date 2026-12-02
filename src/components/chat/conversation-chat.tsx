@@ -153,8 +153,13 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
 
   useMarkConversationRead(conversationId, markAsRead);
 
-  // Gửi được khi có chữ hoặc ít nhất một tệp đã tải xong, và không còn tệp đang tải dở (tránh gửi thiếu tệp).
-  const canSend = !blocked && !uploads.isUploading && (!!messageInput.trim() || uploads.uploadIds.length > 0);
+  // Gửi được khi có chữ hoặc ít nhất một tệp đã tải xong, không còn tệp đang tải dở (tránh gửi thiếu tệp) và không có
+  // lần gửi nào đang chờ (Enter hai lần nhanh không gửi trùng cùng upload_id).
+  const canSend =
+    !blocked &&
+    !sendMessage.isPending &&
+    !uploads.isUploading &&
+    (!!messageInput.trim() || uploads.uploadIds.length > 0);
 
   const handleSend = () => {
     if (!canSend) return;
@@ -167,8 +172,8 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
         // tin nào, trong lúc chờ khung chat nháy "Chưa có tin nhắn nào" ~2 giây dù tin đã gửi xong. Tin về lại qua
         // WebSocket hay lượt tải lại sau đó được `prependMessage` khử trùng theo id.
         onSuccess: (sent) => {
-          // Tệp đã gắn vào tin: gỡ khỏi ô soạn. Gửi lỗi thì giữ nguyên để người dùng gửi lại.
-          uploads.clear();
+          // Chỉ gỡ các tệp đã gắn vào tin; tệp chọn thêm trong lúc chờ gửi vẫn ở lại. Gửi lỗi thì giữ nguyên để gửi lại.
+          uploads.removeSent(attachments);
           if (!sent?.id) return;
           qc.setQueryData<MessageListData>(messagesKey, (data) => prependMessage(data, sent));
         },
@@ -292,7 +297,7 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
         <Button
           size="icon"
           onClick={handleSend}
-          disabled={!canSend || sendMessage.isPending}
+          disabled={!canSend}
           aria-label="Gửi tin nhắn"
         >
           <Send className="h-4 w-4" />

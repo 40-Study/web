@@ -152,13 +152,14 @@ export const conversationService = {
 
   // Tải tệp đính kèm trước khi gửi tin. Qua businessRequest để giữ `code` của 429 (ATTACHMENT_RATE_LIMITED /
   // ATTACHMENT_QUOTA_EXCEEDED kèm `reason`) mà chat-attachment.ts đổi thành câu tiếng Việt.
-  uploadAttachment: (file: File, onProgress?: (percent: number) => void) => {
+  uploadAttachment: (file: File, onProgress?: (percent: number) => void, signal?: AbortSignal) => {
     const form = new FormData();
     form.append("file", file);
     return businessRequest<MessageUpload>({
       method: "POST",
       url: "/attachments/upload",
       data: form,
+      signal,
       // Tệp 4 MB qua mạng chậm vượt timeout mặc định 15s của client.
       timeout: 60_000,
       headers: { "Content-Type": "multipart/form-data" },
@@ -167,6 +168,10 @@ export const conversationService = {
       },
     });
   },
+
+  /** Gỡ tệp đã tải lên mà chưa gửi: trả lại một chỗ trong hạn mức tệp chờ gửi (404 nếu đã gửi/đã gỡ). */
+  deleteUpload: (uploadId: string) =>
+    businessRequest<unknown>({ method: "DELETE", url: `/attachments/${uploadId}` }),
 
   editMessage: (convId: string, messageId: string, content: string) =>
     businessRequest<Message>({ method: "PUT", url: `/conversations/${convId}/messages/${messageId}`, data: { content } }),

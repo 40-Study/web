@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Download, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -9,6 +10,8 @@ import type { MessageAttachment } from "@/services/conversation.service";
 /**
  * Tệp đính kèm trong một tin: ảnh hiện thu nhỏ, tệp khác là chip có tên + dung lượng; bấm để mở/tải qua signed URL
  * (hạn 15 phút). URL đã hết hạn thì không mở link chết mà gọi `onExpired` để tải lại tin (server ký URL mới).
+ * Ảnh tải lỗi (vd thu nhỏ lazy hiện ra sau khi URL hết hạn) cũng gọi `onExpired`, tối đa MỘT lần cho mỗi tệp để ký lại
+ * mãi lỗi không thành vòng lặp tải lại.
  */
 export function MessageAttachments({
   attachments,
@@ -19,7 +22,14 @@ export function MessageAttachments({
   isOwn: boolean;
   onExpired?: () => void;
 }) {
+  const retried = useRef(new Set<string>());
   if (attachments.length === 0) return null;
+
+  const retryImage = (id: string) => {
+    if (retried.current.has(id)) return;
+    retried.current.add(id);
+    onExpired?.();
+  };
 
   const guard = (a: MessageAttachment) => (e: React.MouseEvent) => {
     if (!isSignedUrlExpired(a.url_expires_at)) return;
@@ -59,6 +69,7 @@ export function MessageAttachments({
                 src={a.thumbnail_url || a.file_url}
                 alt={a.file_name}
                 loading="lazy"
+                onError={() => retryImage(a.id)}
                 className="max-h-48 max-w-full rounded-lg border object-cover"
               />
             </a>

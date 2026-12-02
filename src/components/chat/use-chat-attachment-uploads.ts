@@ -33,6 +33,7 @@ function revoke(item: PendingAttachment) {
 /**
  * Tệp đính kèm của ô soạn: chọn tệp là tải lên ngay (kèm % tiến độ) để lúc bấm Gửi chỉ còn gửi `upload_id`.
  * Tệp sai loại/quá cỡ/quá 10 tệp bị chặn trước khi gọi server; lỗi server (hạn mức, tải quá nhanh) hiện trên chính tệp.
+ * Gỡ tệp đang tải thì huỷ request; gỡ tệp đã tải xong thì gọi DELETE để server trả lại chỗ trong hạn mức tệp chờ gửi.
  */
 export function useChatAttachmentUploads() {
   const [items, setItems] = useState<PendingAttachment[]>([]);
@@ -40,11 +41,16 @@ export function useChatAttachmentUploads() {
   itemsRef.current = items;
   const nextId = useRef(1);
   const mounted = useRef(true);
+  // AbortController của từng lần tải đang chạy, theo localId.
+  const inFlight = useRef(new Map<number, AbortController>());
 
   useEffect(() => {
     mounted.current = true;
+    const controllers = inFlight.current;
     return () => {
       mounted.current = false;
+      controllers.forEach((c) => c.abort());
+      controllers.clear();
       itemsRef.current.forEach(revoke);
     };
   }, []);
@@ -73,31 +79,41 @@ export function useChatAttachmentUploads() {
       if (accepted.length === 0) return;
       setItems((prev) => [...prev, ...accepted]);
       for (const item of accepted) {
+        const controller = new AbortController();
+        inFlight.current.set(item.localId, controller);
         conversationService
-          .uploadAttachment(item.file, (progress) => patch(item.localId, { progress }))
+          .uploadAttachment(item.file, (progress) => patch(item.localId, { progress }), controller.signal)
           .then((res) => patch(item.localId, { status: "done", progress: 100, uploadId: res.upload_id }))
-          .catch((err) => patch(item.localId, { status: "error", error: chatAttachmentErrorMessage(err) }));
+          .catch((err) => {
+            // Đã huỷ vì người dùng gỡ tệp (hoặc unmount): tệp không còn trong danh sách, không có gì để báo.
+            if (!controller.signal.aborted) patch(item.localId, { status: "error", error: chatAttachmentErrorMessage(err) });
+          })
+          .finally(() => inFlight.current.delete(item.localId));
       }
     },
     [patch]
   );
 
   const remove = useCallback((localId: number) => {
-    setItems((prev) => {
-      const gone = prev.find((it) => it.localId === localId);
-      if (gone) revoke(gone);
-      return prev.filter((it) => it.localId !== localId);
-    });
+    const gone = itemsRef.current.find((it) => it.localId === localId);
+    if (!gone) return;
+    revoke(gone);
+    inFlight.current.get(localId)?.abort();
+    // Cố gắng trả lại chỗ trong hạn mức; lỗi (mạng, đã hết hạn) bỏ qua vì tệp chưa gửi sẽ tự bị dọn sau 24 giờ.
+    if (gone.status === "done" && gone.uploadId) conversationService.deleteUpload(gone.uploadId).catch(() => undefined);
+    setItems((prev) => prev.filter((it) => it.localId !== localId));
   }, []);
 
-  const clear = useCallback(() => {
-    itemsRef.current.forEach(revoke);
-    setItems([]);
+  /** Gỡ các tệp vừa gửi kèm tin (theo upload_id), giữ tệp chọn thêm trong lúc chờ gửi. Không gọi DELETE: tệp đã gắn tin. */
+  const removeSent = useCallback((uploadIds: string[]) => {
+    const sent = new Set(uploadIds);
+    const isSent = (it: PendingAttachment) => !!it.uploadId && sent.has(it.uploadId);
+    itemsRef.current.filter(isSent).forEach(revoke);
+    setItems((prev) => prev.filter((it) => !isSent(it)));
   }, []);
 
   const uploadIds = items.flatMap((it) => (it.status === "done" && it.uploadId ? [it.uploadId] : []));
   const isUploading = items.some((it) => it.status === "uploading");
-  const hasErrors = items.some((it) => it.status === "error");
 
-  return { items, add, remove, clear, uploadIds, isUploading, hasErrors };
+  return { items, add, remove, removeSent, uploadIds, isUploading };
 }
