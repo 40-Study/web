@@ -1713,3 +1713,8 @@
 .od-slide-editable { display: inline-block; min-width: 1ch; min-height: 1em; cursor: text; border-radius: 3px; white-space: pre-wrap; }
 .od-slide-editable:hover { outline: 1px dashed hsl(var(--primary)); outline-offset: 3px; }
 .od-slide-editable:focus { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }
+
+@media (max-width: 480px) {
+  .od-composer-footer .od-model { display: none; }
+  .od-composer-footer .od-send { margin-left: auto; }
+}
