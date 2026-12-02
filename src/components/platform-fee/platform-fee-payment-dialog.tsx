@@ -6,6 +6,7 @@ import {
   type BankTransferDialogStatus,
 } from "@/components/payment/bank-transfer-dialog";
 import { usePlatformFeeInvoiceVerification } from "@/hooks/queries/use-platform-fee";
+import { usePaymentStatusEvent } from "@/hooks/use-payment-status-event";
 import { isPaymentProviderUnavailableError } from "@/hooks/queries/use-orders";
 import { getErrorMessage } from "@/lib/error-messages";
 import { formatVnDate } from "@/lib/vn-datetime";
@@ -39,24 +40,29 @@ interface Props {
 export function PlatformFeePaymentDialog({ invoice, open, onOpenChange }: Props) {
   const [reported, setReported] = useState(false);
   const [polling, setPolling] = useState(true);
+  // Backend đẩy payment_status khi hoá đơn được ghi nhận (kể cả do job đối chiếu nền, khi đối tác chưa bấm "Tôi đã
+  // chuyển khoản"): chuyển màn thành công ngay, không chờ lượt poll.
+  const [completedBySocket, setCompletedBySocket] = useState(false);
 
   useEffect(() => {
     setReported(false);
     setPolling(true);
+    setCompletedBySocket(false);
   }, [invoice?.id]);
+  usePaymentStatusEvent(invoice?.id, open, () => setCompletedBySocket(true));
 
   const bankConfigured = Boolean(
     invoice?.bank_transfer_info?.bank_name && invoice?.bank_transfer_info?.account_number
   );
   const { data: polled, error, refetch, isFetching } = usePlatformFeeInvoiceVerification(
     invoice?.id ?? "",
-    open && polling && bankConfigured && reported && invoice?.status !== "PAID"
+    open && polling && bankConfigured && reported && !completedBySocket && invoice?.status !== "PAID"
   );
 
   if (!invoice) return null;
 
   const current = polled ?? invoice;
-  const status: BankTransferDialogStatus = current.status === "PAID" ? "success" : "pending";
+  const status: BankTransferDialogStatus = current.status === "PAID" || completedBySocket ? "success" : "pending";
   const newDeadline = polled?.paid_until ?? polled?.period_end ?? null;
 
   const handleOpenChange = (next: boolean) => {
