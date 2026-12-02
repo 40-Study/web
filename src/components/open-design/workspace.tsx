@@ -30,8 +30,11 @@ import {
   activeArtifact,
   artifactSchema,
   backupUnreadableProjects,
+  clearUnreadableBackups,
   fitReply,
   loadProjects,
+  readUnreadableBackups,
+  unreadableBackupKeys,
   newProject,
   saveProjects,
   selectedProjectStorageKey,
@@ -70,6 +73,8 @@ type Confirmation =
 const field = "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm";
 const UNREADABLE_BACKED_UP_NOTICE =
   "Không đọc được bản lưu cũ. Bản gốc đã được sao lưu trên trình duyệt và không bị ghi đè.";
+const DELETE_BACKUPS_CONFIRM =
+  "Xoá bản sao lưu? Hãy tải bản sao lưu trước nếu cần. Sau khi xoá không thể khôi phục.";
 const UNREADABLE_NOT_BACKED_UP_NOTICE =
   "Không đọc được bản lưu cũ và chưa sao lưu được, nên chưa lưu thay đổi mới vào trình duyệt để giữ bản cũ. Hãy tải kết quả trước khi đóng trang.";
 
@@ -96,6 +101,9 @@ export function OpenDesignWorkspace() {
   const unreadableNotice = useRef("");
   // Khi bản sao lưu của dữ liệu không đọc được thất bại, không ghi khoá chính để tránh xoá bản gốc.
   const writesBlocked = useRef(false);
+  // Khoá chính đang không đọc được (lần đọc gần nhất lỗi và chưa có lần lưu thành công).
+  const mainUnreadable = useRef(false);
+  const [hasBackup, setHasBackup] = useState(false);
   const [tab, setTab] = useState<"preview" | "edit">("preview");
   const [slideIndex, setSlideIndex] = useState(0);
   const [quizKey, setQuizKey] = useState(0);
@@ -143,17 +151,20 @@ export function OpenDesignWorkspace() {
     // Trạng thái cảnh báo thuộc về một người dùng; không mang sang người dùng đăng nhập sau trong cùng phiên.
     unreadableNotice.current = "";
     writesBlocked.current = false;
+    mainUnreadable.current = false;
     setStorageWarning("");
     let initial: DesignProject[] = [];
     try {
       initial = loadProjects(userID);
     } catch {
       // Sao lưu trước: lần ghi đầu tiên sau đó sẽ ghi đè khoá chính, nên bản gốc phải nằm ở khoá khác trước.
+      mainUnreadable.current = true;
       const backedUp = backupUnreadableProjects(userID);
       writesBlocked.current = !backedUp;
       unreadableNotice.current = backedUp ? UNREADABLE_BACKED_UP_NOTICE : UNREADABLE_NOT_BACKED_UP_NOTICE;
       setStorageWarning(unreadableNotice.current);
     }
+    setHasBackup(unreadableBackupKeys(userID).length > 0);
     if (!initial.length) initial = [newProject()];
     projectsRef.current = initial;
     setProjects(initial);
@@ -211,6 +222,7 @@ export function OpenDesignWorkspace() {
     } else {
       try {
         saveProjects(userID, next);
+        mainUnreadable.current = false;
         setStorageWarning(unreadableNotice.current);
       } catch {
         setStorageWarning("Chưa lưu được trên trình duyệt. Hãy tải kết quả trước khi đóng trang.");
@@ -218,6 +230,35 @@ export function OpenDesignWorkspace() {
     }
     projectsRef.current = next;
     setProjects(next);
+  }
+  function downloadBackups() {
+    if (!userID) return;
+    const entries = readUnreadableBackups(userID, mainUnreadable.current);
+    const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ban-sao-luu-du-an-${new Date().toLocaleDateString("sv-SE")}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function deleteBackups() {
+    if (!userID || !window.confirm(DELETE_BACKUPS_CONFIRM)) return;
+    clearUnreadableBackups(userID);
+    unreadableNotice.current = "";
+    if (!mainUnreadable.current) {
+      // Không có bản lưu nào đang thiếu sao lưu: xoá xong là xong.
+      setHasBackup(false);
+      writesBlocked.current = false;
+      setStorageWarning("Đã xoá bản sao lưu.");
+      return;
+    }
+    // Bản lưu hiện không đọc được: sao lưu lại trước khi cho phép lần lưu tiếp theo ghi đè nó.
+    const backedUp = backupUnreadableProjects(userID);
+    writesBlocked.current = !backedUp;
+    unreadableNotice.current = backedUp ? UNREADABLE_BACKED_UP_NOTICE : UNREADABLE_NOT_BACKED_UP_NOTICE;
+    setStorageWarning(unreadableNotice.current);
+    setHasBackup(unreadableBackupKeys(userID).length > 0);
   }
   function selectProject(next: DesignProject) {
     setSelectedID(next.id);
@@ -844,6 +885,17 @@ export function OpenDesignWorkspace() {
           >
             {storageWarning}
           </p>
+        )}
+        {hasBackup && (
+          <div className="mx-4 mb-2 flex flex-wrap items-center gap-3 text-[11px] text-amber-900 dark:text-amber-300">
+            <span>Trình duyệt đang giữ bản sao lưu của bản lưu cũ.</span>
+            <button type="button" className="underline" onClick={downloadBackups}>
+              Tải bản sao lưu
+            </button>
+            <button type="button" className="underline" onClick={deleteBackups}>
+              Xoá bản sao lưu
+            </button>
+          </div>
         )}
         {!hasChat ? (
           <div className="od-home">

@@ -29,6 +29,7 @@ const NOT_BACKED_UP = /chưa sao lưu được/;
 const SLIDE_SUMMARY = "Đã tạo 1 slide. Bạn có thể trình chiếu, chỉnh sửa, tải PowerPoint hoặc lưu vào bài giảng.";
 
 describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
+  let storageSpy: ReturnType<typeof vi.spyOn> | undefined;
   // jsdom không có scrollIntoView; chỉ là hiệu ứng cuộn, không ảnh hưởng dữ liệu được kiểm tra. Gỡ sau bộ test.
   beforeAll(() => {
     Element.prototype.scrollIntoView = vi.fn();
@@ -48,6 +49,8 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
     });
   });
   afterEach(() => {
+    storageSpy?.mockRestore();
+    storageSpy = undefined;
     useAuthStore.setState({
       isAuthenticated: false,
       activeRole: null,
@@ -70,7 +73,7 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
 
   it("khi không sao lưu được thì không ghi đè khoá chính và cảnh báo nói rõ điều đó", async () => {
     const realSetItem = Storage.prototype.setItem;
-    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
+    storageSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
       this: Storage,
       key: string,
       value: string
@@ -90,7 +93,6 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
     await waitFor(() => expect(screen.queryByText(NOT_BACKED_UP)).not.toBeNull());
     expect(localStorage.getItem(projectStorageKey(USER))).toBe(CORRUPT);
     expect(localStorage.getItem(projectBackupStorageKey(USER))).toBeNull();
-    setItemSpy.mockRestore();
   }, 20_000);
 
   it("cắt phần lời nhắn AI dài, giữ nguyên dòng tóm tắt cuối", async () => {
@@ -119,5 +121,81 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
       expect(reply?.text.endsWith(`…\n\n${SLIDE_SUMMARY}`)).toBe(true);
     });
     expect(screen.queryByText(/Chưa lưu được trên trình duyệt/)).toBeNull();
+  }, 20_000);
+
+  it("tải nguyên văn bản sao lưu; huỷ xác nhận thì giữ nguyên bản sao lưu", async () => {
+    const createObjectURL = vi.fn(() => "blob:qa");
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    try {
+      renderWithQuery(<OpenDesignWorkspace />);
+      expect(await screen.findByText(BACKED_UP)).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "Tải bản sao lưu" }));
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "Xoá bản sao lưu" }));
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
+    } finally {
+      confirm.mockRestore();
+      Reflect.deleteProperty(URL, "createObjectURL");
+    }
+  }, 20_000);
+
+  it("xoá khi lần đọc đã lỗi: sao lưu lại bản đang không đọc được trước khi cho ghi đè", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderWithQuery(<OpenDesignWorkspace />);
+    expect(await screen.findByText(BACKED_UP)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Xoá bản sao lưu" }));
+    await waitFor(() => expect(screen.queryByText(BACKED_UP)).not.toBeNull());
+    expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
+  }, 20_000);
+
+  it("xoá khi dữ liệu đọc được: bản sao lưu cũ biến mất và chỉ báo đã xoá", async () => {
+    localStorage.setItem(projectStorageKey(USER), "[]");
+    localStorage.setItem(projectBackupStorageKey(USER), CORRUPT);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderWithQuery(<OpenDesignWorkspace />);
+    fireEvent.click(await screen.findByRole("button", { name: "Xoá bản sao lưu" }));
+    expect(await screen.findByText("Đã xoá bản sao lưu.")).toBeTruthy();
+    expect(localStorage.getItem(projectBackupStorageKey(USER))).toBeNull();
+    expect(screen.queryByRole("button", { name: "Xoá bản sao lưu" })).toBeNull();
+    confirm.mockRestore();
+  }, 20_000);
+
+  it("khi đang chặn ghi do quota, xoá bản cũ rồi sao lưu bản không đọc được trước lần lưu kế tiếp", async () => {
+    // Bản sao lưu cũ (A) chiếm khoá gốc; bản không đọc được (B) không đủ chỗ để sao lưu thêm.
+    const OLD = '[{"bad":"A"}]';
+    localStorage.setItem(projectBackupStorageKey(USER), OLD);
+    let quotaFull = true;
+    const realSetItem = Storage.prototype.setItem;
+    storageSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string
+    ) {
+      if (quotaFull && key.startsWith(projectBackupStorageKey(USER))) {
+        throw new DOMException("quota", "QuotaExceededError");
+      }
+      realSetItem.call(this, key, value);
+    });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    renderWithQuery(<OpenDesignWorkspace />);
+    expect(await screen.findByText(NOT_BACKED_UP)).toBeTruthy();
+    expect(localStorage.getItem(projectStorageKey(USER))).toBe(CORRUPT);
+
+    quotaFull = false;
+    fireEvent.click(await screen.findByRole("button", { name: "Xoá bản sao lưu" }));
+    await waitFor(() => expect(screen.queryByText(BACKED_UP)).not.toBeNull());
+    expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
+
+    fireEvent.click((await screen.findAllByRole("button", { name: /Tạo mới/ }))[0]);
+    await waitFor(() => expect(localStorage.getItem(projectStorageKey(USER))).not.toBe(CORRUPT));
+    expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
   }, 20_000);
 });
