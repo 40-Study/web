@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ClassCard } from "@/components/course/class-picker/class-card";
 import type { OpenClass } from "@/services/open-class.service";
 
@@ -59,6 +60,8 @@ export function ChildClassPickField({
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium text-foreground">Chọn lớp cho con</legend>
+      {/* Tải lại lỗi mà còn danh sách cũ: giữ danh sách (số chỗ có thể đã cũ) + báo "Thử lại". */}
+      {query.isError && !!query.data && <StaleDataNotice resourceLabel="danh sách lớp" onRetry={() => query.refetch()} />}
       {body}
       <p className="text-xs text-muted-foreground">Hệ thống kiểm tra lớp không trùng giờ với lớp con đang học.</p>
     </fieldset>
