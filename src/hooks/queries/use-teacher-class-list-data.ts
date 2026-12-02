@@ -7,6 +7,7 @@ import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
 import { useMyClasses } from "@/hooks/queries/use-classes";
 import { useMyCourses } from "@/hooks/queries/use-courses";
 import { classSourceLabel } from "@/components/classes/class-source-badge";
+import type { ScheduleLoadState } from "@/components/classes/teacher-class-card";
 import {
   buildClassOccurrences,
   lookaheadRange,
@@ -21,12 +22,16 @@ import {
  */
 export function useTeacherClassListData() {
   const classesQuery = useMyClasses();
-  const { data: courses } = useMyCourses();
+  const coursesQuery = useMyCourses();
+  const courses = coursesQuery.data;
   const { data: roles } = useMyRoles();
   // Mốc "bây giờ" cố định theo lần mở trang để khoảng ngày (khoá query) không đổi mỗi lần render.
   const [now] = useState(() => new Date());
   const range = useMemo(() => lookaheadRange(now), [now]);
-  const { data: timetable } = useMyTimetableEntries(range);
+  const timetableQuery = useMyTimetableEntries(range);
+  const timetable = timetableQuery.data;
+  // Trạng thái lịch cho thẻ lớp: chỉ nói "chưa có buổi" khi lịch đã tải được; lỗi thì nói là không tải được.
+  const scheduleState: ScheduleLoadState = timetableQuery.isSuccess ? "ready" : timetableQuery.isError ? "error" : "loading";
 
   const derived = useMemo(() => {
     const classes = classesQuery.data ?? [];
@@ -53,15 +58,23 @@ export function useTeacherClassListData() {
       organizationName: (id: string) => classSourceLabel(id, orgNames),
       weekly,
       nextByClass,
-      // `/me/timetable` có mục thiếu `class_name`: lấy tên từ danh sách lớp thay vì để dòng trống.
-      today: occurrencesOn(occurrences, now).map((o) => ({
-        ...o,
-        className: o.className || classes.find((c) => c.id === o.classId)?.name || "Buổi học của lớp",
-      })),
+      // `ownClass`: lớp có trong /classes/me (điểm danh được). Không có = buổi dạy thay lớp người khác. Mục thiếu
+      // `class_name` thì lấy tên từ danh sách lớp thay vì để dòng trống.
+      today: occurrencesOn(occurrences, now).map((o) => {
+        const own = classes.find((c) => c.id === o.classId);
+        return { ...o, ownClass: !!own, className: o.className || own?.name || "Buổi học của lớp" };
+      }),
       courseOptions,
       sourceOptions,
     };
   }, [classesQuery.data, courses, roles, timetable, range, now]);
 
-  return { ...classesQuery, ...derived };
+  return {
+    ...classesQuery,
+    ...derived,
+    scheduleState,
+    // Đã có kết quả /courses/mine (kể cả lỗi): tới lúc đó mới nhóm lớp, để thẻ không nhảy từ "Lớp khác" sang nhóm khoá.
+    coursesSettled: !coursesQuery.isPending,
+    coursesLoading: coursesQuery.isPending,
+  };
 }

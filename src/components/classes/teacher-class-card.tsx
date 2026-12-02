@@ -9,6 +9,9 @@ import type { ClassOccurrence } from "@/lib/teacher-class-occurrences";
 import { relativeDayLabel, timeRangeLabel } from "@/lib/teacher-class-date-label";
 import { cn } from "@/lib/utils";
 
+/** Trạng thái tải thời khoá biểu của cả trang (một request cho mọi thẻ). */
+export type ScheduleLoadState = "loading" | "ready" | "error";
+
 interface TeacherClassCardProps {
   cls: Class;
   next?: ClassOccurrence;
@@ -16,6 +19,8 @@ interface TeacherClassCardProps {
   weekly?: string;
   /** Lớp đang dạy/nháp chưa có buổi thì nhắc tạo lịch; lớp đã kết thúc/lưu trữ thì không. */
   showScheduleHint: boolean;
+  /** Chỉ khi "ready" mới được nói lớp chưa có buổi; đang tải thì không hiện gì, lỗi thì báo không tải được lịch. */
+  scheduleState: ScheduleLoadState;
   now: Date;
 }
 
@@ -23,7 +28,7 @@ interface TeacherClassCardProps {
  * Thẻ một lớp: thông tin để nhận ra lớp (tên, trạng thái, sĩ số, lịch tuần, nguồn, buổi tới) rồi 2 nút. Cả thẻ bấm được
  * (link tên lớp phủ cả thẻ qua `after:inset-0`); các nút nằm trên lớp phủ nên vẫn bấm riêng được.
  */
-export function TeacherClassCard({ cls, next, weekly, showScheduleHint, now }: TeacherClassCardProps) {
+export function TeacherClassCard({ cls, next, weekly, showScheduleHint, scheduleState, now }: TeacherClassCardProps) {
   const badge = getClassDisplayBadge(cls);
   const manageHref = `/teacher/classes/${cls.id}`;
   const students = cls.max_students ? `${cls.student_count ?? 0} / ${cls.max_students}` : `${cls.student_count ?? 0}`;
@@ -63,7 +68,9 @@ export function TeacherClassCard({ cls, next, weekly, showScheduleHint, now }: T
             {next.room ? ` · ${next.room}` : ""}
           </span>
         </p>
-      ) : showScheduleHint ? (
+      ) : scheduleState === "error" ? (
+        <p className="text-sm text-muted-foreground">Không tải được lịch của lớp.</p>
+      ) : scheduleState === "ready" && showScheduleHint ? (
         <p className="relative z-10 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           Chưa có buổi học trong 2 tuần tới.

@@ -112,6 +112,8 @@ describe("TeacherClassesPage", () => {
     expect(within(card("Lớp cá nhân")).getAllByText("Cá nhân")).toHaveLength(1);
     // Chưa tra được tên tổ chức (chưa đăng nhập trong test): nhãn chung "Tổ chức", không bao giờ là UUID.
     expect(within(card("Lớp tổ chức")).getAllByText("Tổ chức")).toHaveLength(1);
+    // Lớp tổ chức không mang nhãn "Cá nhân".
+    expect(within(card("Lớp tổ chức")).queryByText("Cá nhân")).toBeNull();
     expect(screen.queryByText("org-1")).toBeNull();
   });
 });
