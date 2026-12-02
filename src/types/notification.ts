@@ -7,6 +7,8 @@ export type NotificationType =
   | "new_lesson"
   | "quiz_reminder"
   | "lesson_reminder"
+  // Backend tự mở phòng live của buổi lớp ở T-15: reference_type "livestream", reference_id = id buổi live (= /rooms/:id).
+  | "live_room_opened"
   | "certificate_earned"
   | "payment_success"
   | "payment_failed"

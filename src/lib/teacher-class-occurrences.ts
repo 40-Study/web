@@ -1,6 +1,7 @@
 import { addDays, format } from "date-fns";
 import type { TimetableEntry, TimetableOccurrence } from "@/types/class-schedule";
 import { formatClockTime } from "@/lib/schedule-time";
+import type { ClassSessionRoom } from "@/lib/class-session-room";
 import { timetableEntriesToEvents } from "@/lib/teacher-schedule-events";
 
 /** Số ngày danh sách lớp nhìn tới để tìm "buổi tới" (một request `/me/timetable` cho cả trang). */
@@ -14,6 +15,8 @@ export interface ClassOccurrence {
   start: Date;
   end: Date;
   room?: string;
+  /** Phòng live của buổi (có ở buổi lớp cụ thể khi backend đã tạo phòng). */
+  liveRoom?: ClassSessionRoom;
 }
 
 /** Khoảng YYYY-MM-DD từ hôm nay tới hôm nay + `days` (gồm cả hai đầu), theo giờ máy người xem. */
@@ -47,6 +50,7 @@ export function buildClassOccurrences(
         start: new Date(ev.startTime),
         end: new Date(ev.endTime),
         room: ev.location,
+        liveRoom: ev.room,
       }))
       .sort((a, b) => a.start.getTime() - b.start.getTime());
     if (occurrences.length > 0) out.set(classId, occurrences);
