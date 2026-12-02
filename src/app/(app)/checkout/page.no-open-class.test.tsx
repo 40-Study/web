@@ -3,7 +3,7 @@
  * kèm đường về trang khoá học (hoặc giỏ hàng khi không biết khoá nào), không phải toast chung.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CheckoutPage from "./page";
 import { ApiError } from "@/lib/errors";
@@ -113,5 +113,24 @@ describe("/checkout — ảnh khoá học từ host lạ", () => {
     renderPage();
     expect(screen.getByAltText("Khoá ảnh MinIO").getAttribute("src")).toBe("http://172.18.0.4:9000/m/c.png");
     expect(screen.getByRole("button", { name: /Thanh toán/ })).toBeTruthy();
+  });
+});
+
+describe("/checkout — đơn 0đ hoàn tất", () => {
+  it("giỏ tải lại rỗng (backend đã gỡ khoá) trước khi chuyển trang: vẫn giữ danh sách, không nháy 'Không có khoá học'", async () => {
+    state.cart = cartOf([item("c1")]);
+    mutateAsync.mockResolvedValueOnce({ id: "o1", status: "completed", total_amount: 0, items: [{ course_id: "c1" }] });
+    const view = renderPage();
+    pay();
+    await vi.waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    state.cart = cartOf([]);
+    view.rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <CheckoutPage />
+      </QueryClientProvider>
+    );
+    expect(screen.queryByText("Không có khoá học nào")).toBeNull();
+    expect(screen.getByText("Khoá c1")).toBeTruthy();
   });
 });

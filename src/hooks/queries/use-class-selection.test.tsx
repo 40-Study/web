@@ -231,3 +231,40 @@ describe("làm mới lớp sau khi mua (cache 30 giây không được hiện 'C
     expect(invalidatedKeys(invalidate).some((k) => k.includes("open-classes"))).toBe(false);
   });
 });
+
+describe("ghi danh xong thì giỏ hàng tải lại (backend đã gỡ khoá khỏi giỏ)", () => {
+  it("đăng ký miễn phí ở trang khoá: làm mới giỏ + 'đã trong giỏ'", async () => {
+    vi.spyOn(courseService, "enroll").mockResolvedValue({ message: "ok" });
+    const { wrapper, invalidate } = setup();
+    const { result } = renderHook(() => useEnrollCourse(), { wrapper });
+    act(() => result.current.mutate("c1"));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["cart"] }));
+  });
+
+  it("đơn 0đ hoàn tất (từ giỏ hoặc Mua ngay): làm mới giỏ", async () => {
+    vi.spyOn(orderService, "createOrder").mockResolvedValue({
+      id: "o2",
+      status: "completed",
+      total_amount: 0,
+      items: [{ course_id: "c1" }],
+    } as never);
+    const { wrapper, invalidate } = setup();
+    const { result } = renderHook(() => useCreateOrder(), { wrapper });
+    act(() => result.current.mutate({ source: "cart", course_ids: ["c1"] } as never));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["cart"] }));
+  });
+
+  it("đơn trả phí còn chờ chuyển khoản: chưa đụng giỏ", async () => {
+    vi.spyOn(orderService, "createOrder").mockResolvedValue({
+      id: "o3",
+      status: "pending",
+      total_amount: 199000,
+      items: [{ course_id: "c1" }],
+    } as never);
+    const { wrapper, invalidate } = setup();
+    const { result } = renderHook(() => useCreateOrder(), { wrapper });
+    act(() => result.current.mutate({ source: "cart", course_ids: ["c1"] } as never));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ["cart"] });
+  });
+});

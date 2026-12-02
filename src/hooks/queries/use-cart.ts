@@ -10,10 +10,10 @@ import { sumCartItemPrices } from "@/lib/cart-pricing";
 import { useAuthStore } from "@/stores/auth.store";
 import { isNoOpenClassError } from "@/lib/course-delivery-mode";
 import { isClassConflictError, splitCourseClassVars, type CourseClassVars } from "@/lib/class-selection";
-import { openClassKeys } from "./open-class-keys";
+import { cartKeyRoot, openClassKeys } from "./open-class-keys";
 
 export const cartKeys = {
-  all: ["cart"] as const,
+  all: cartKeyRoot,
   detail: () => [...cartKeys.all, "detail"] as const,
   check: (courseId: string) => [...cartKeys.all, "check", courseId] as const,
 };
