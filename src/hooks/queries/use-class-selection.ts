@@ -15,7 +15,7 @@ import { myClassKeys, openClassKeys } from "./open-class-keys";
 export { openClassKeys, myClassKeys };
 
 /** Số chỗ còn lại đổi theo từng đơn nên không cache lâu; đủ ngắn để chọn lớp xong không thấy số cũ. */
-const OPEN_CLASSES_STALE_MS = 30_000;
+export const OPEN_CLASSES_STALE_MS = 30_000;
 
 const openClassesQuery = (courseId: string) => ({
   queryKey: openClassKeys.course(courseId),

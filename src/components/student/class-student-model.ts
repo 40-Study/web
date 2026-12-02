@@ -93,10 +93,10 @@ export function classActiveLives(sessions: LiveSession[], classId: string): Live
 }
 
 /**
- * Điểm danh của lớp. `/me/attendances` chỉ có `class_name` (không có `class_id`) nên khớp theo tên lớp; bản ghi của
- * backend cũ không có tên lớp thì không gán được cho lớp nào.
+ * Điểm danh của lớp: khớp theo `class_id` khi bản ghi có (hai lớp trùng tên không lẫn nhau). Backend cũ chỉ trả
+ * `class_name` thì mới khớp theo tên; bản ghi không có cả hai thì không gán được cho lớp nào.
  */
-export function classAttendances(attendances: SessionAttendance[], className: string): SessionAttendance[] {
-  const name = className.trim();
-  return attendances.filter((a) => a.class_name?.trim() === name);
+export function classAttendances(attendances: SessionAttendance[], cls: { classId: string; className: string }): SessionAttendance[] {
+  const name = cls.className.trim();
+  return attendances.filter((a) => (a.class_id ? a.class_id === cls.classId : a.class_name?.trim() === name));
 }

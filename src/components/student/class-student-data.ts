@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { useEnrolledCourses } from "@/hooks/use-courses";
 import { myClassKeys } from "@/hooks/queries/open-class-keys";
+import { OPEN_CLASSES_STALE_MS } from "@/hooks/queries/use-class-selection";
 import { myClassService, type MyClassResult } from "@/services/my-class.service";
 import { buildStudentClassRefs, mayHaveClass } from "./class-student-model";
 
@@ -21,7 +22,8 @@ export function useStudentClasses() {
     queries: courses.map((c) => ({
       queryKey: myClassKeys.course(String(c.id)),
       queryFn: () => myClassService.get(String(c.id)),
-      staleTime: 30_000,
+      // Cùng khoá cache với `useMyClass`/`useMyClassByCourse`: cùng staleTime để hai nơi không làm mới lệch nhau.
+      staleTime: OPEN_CLASSES_STALE_MS,
     })),
   });
 

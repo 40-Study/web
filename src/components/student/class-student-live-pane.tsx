@@ -6,16 +6,23 @@ import { QueryState } from "@/components/common/query-state";
 import { buttonVariants } from "@/components/ui/button";
 import { ClassLiveRecordings, sessionTimeLabel } from "@/components/meet/class-live-recordings";
 import { useLiveSessions } from "@/hooks/queries/use-live-sessions";
-import { STUDENT_LIVE_PARAMS } from "@/lib/student-today-items";
 import { cn } from "@/lib/utils";
 import { classActiveLives } from "./class-student-model";
+
+/** Cỡ trang đủ cho buổi live chưa kết thúc của một lớp (buổi đã kết thúc tải theo trang ở khối bản ghi). */
+const CLASS_LIVE_PAGE_SIZE = 50;
+
+/** Buổi live của MỘT lớp: backend lọc theo `class_id` (`GET /livestream?class_id=`), không tải mọi lớp rồi lọc ở web. */
+export function useClassLiveSessions(classId: string) {
+  return useLiveSessions({ class_id: classId, page_size: CLASS_LIVE_PAGE_SIZE });
+}
 
 /**
  * Buổi live của lớp: đang diễn ra ("Vào lớp live") và sắp tới, rồi bản ghi các buổi đã kết thúc (dùng lại khối bản ghi
  * của trang lớp giảng viên, cùng API `/livestream?class_id=` mà học viên được gọi).
  */
 export function ClassStudentLivePane({ classId }: { classId: string }) {
-  const live = useLiveSessions(STUDENT_LIVE_PARAMS);
+  const live = useClassLiveSessions(classId);
   const sessions = classActiveLives(live.data?.sessions ?? [], classId);
 
   return (

@@ -6,11 +6,11 @@ import { CalendarClock, ClipboardList, GraduationCap, Radio, User, UserCheck } f
 import { summarizeAttendances } from "@/components/attendance/attendance-stats";
 import { TodaySessions } from "@/components/common/today-sessions";
 import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
-import { useLiveSessions } from "@/hooks/queries/use-live-sessions";
 import { useMyAssignmentList } from "@/hooks/queries/use-my-assignment-list";
 import { useAllMyAttendances } from "@/hooks/queries/use-sessions";
 import { relativeDayLabel, timeRangeLabel } from "@/lib/teacher-class-date-label";
-import { STUDENT_LIVE_PARAMS, upcomingRange } from "@/lib/student-today-items";
+import { upcomingRange } from "@/lib/student-today-items";
+import { useClassLiveSessions } from "./class-student-live-pane";
 import { classActiveLives, classAttendances, classUpcomingSessions, groupClassAssignments, sessionTitleInClass, type StudentClassRef } from "./class-student-model";
 import type { ClassStudentTab } from "./class-student-tabs";
 
@@ -44,7 +44,7 @@ export function ClassStudentOverviewPane({ item, vnNow, realNow, onOpenTab }: Pr
   const timetable = useMyTimetableEntries(range);
   const assignments = useMyAssignmentList();
   const attendances = useAllMyAttendances();
-  const live = useLiveSessions(STUDENT_LIVE_PARAMS);
+  const live = useClassLiveSessions(item.classId);
 
   const sessions = timetable.data ? classUpcomingSessions(timetable.data.entries, timetable.data.cancelled ?? [], item.classId, vnNow) : [];
   const next = sessions[0];
@@ -52,7 +52,7 @@ export function ClassStudentOverviewPane({ item, vnNow, realNow, onOpenTab }: Pr
     .filter((s) => relativeDayLabel(s.start, vnNow) === "Hôm nay")
     .map((s) => ({ ...s, title: sessionTitleInClass(s.title, item.className) }));
   const todo = assignments.data ? groupClassAssignments(assignments.data, item.classId, realNow).todo.length : undefined;
-  const summary = attendances.data ? summarizeAttendances(classAttendances(attendances.data, item.className)) : undefined;
+  const summary = attendances.data ? summarizeAttendances(classAttendances(attendances.data, item)) : undefined;
   const lives = live.data ? classActiveLives(live.data.sessions, item.classId) : undefined;
   const liveNow = lives?.filter((s) => s.status === "live").length;
   const teacher = item.course.instructor?.name?.trim();

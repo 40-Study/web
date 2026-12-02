@@ -83,7 +83,7 @@ export default function MyClassDetailPage() {
                 <ClassStudentLivePane classId={item.classId} />
               </TabsContent>
               <TabsContent value="attendance" className="pt-2">
-                <ClassStudentAttendancePane className={item.className} />
+                <ClassStudentAttendancePane classId={item.classId} className={item.className} />
               </TabsContent>
             </Tabs>
           </>
