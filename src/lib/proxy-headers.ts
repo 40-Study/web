@@ -26,13 +26,14 @@ const LONG_RUNNING_POST_PATHS: readonly RegExp[] = [
 // ─── Lane C (contract C2, 29/11): trợ lý AI ────────────────────────────────
 // Qwen chạy CPU: backend chờ tới 60 s cho chat/code-hint (vừa trong 100 s) và 120 s cho tạo quiz (cần mức riêng).
 // Chỉ 3 path này được nới; mọi path khác giữ nguyên mức cũ.
-const AI_LONG_POST_PATHS: readonly RegExp[] = [/^ai\/(chat|code-hint)$/];
+const AI_LONG_POST_PATHS: readonly RegExp[] = [/^ai\/(chat|code-hint)$/, /^study-assist\/generate$/];
 const AI_QUIZ_POST_PATH = /^ai\/quiz\/generate$/;
 const AI_QUIZ_TIMEOUT_MS = 130_000;
 /** Path SSE duy nhất được chuyển tiếp dạng luồng (không gom buffer, không timeout của proxy). */
 const AI_STREAM_POST_PATH = "ai/chat/stream";
 
 function backendTimeoutMs(method: string, encodedPath: string): number {
+  if (method === "POST" && encodedPath === "study-assist/transcribe") return 320_000;
   if (method === "POST" && AI_QUIZ_POST_PATH.test(encodedPath)) return AI_QUIZ_TIMEOUT_MS;
   const long =
     method === "POST" &&
@@ -200,7 +201,12 @@ export async function proxyRequest(request: NextRequest, path: string[]) {
       responseHeaders.append("set-cookie", normalizeSetCookie(cookie, request));
     }
 
-    return new NextResponse(response.data, {
+    // Fetch/Response forbids a body for these statuses. Axios represents an empty
+    // upstream response as an ArrayBuffer, and passing that buffer to NextResponse
+    // throws; the catch below used to turn a successful 204 into a misleading 502.
+    const responseBody =
+      request.method === "HEAD" || [204, 205, 304].includes(response.status) ? null : response.data;
+    return new NextResponse(responseBody, {
       status: response.status,
       statusText: response.statusText || undefined,
       headers: responseHeaders,
