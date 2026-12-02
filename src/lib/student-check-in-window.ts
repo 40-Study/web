@@ -1,9 +1,10 @@
 /**
- * Khi nào khối "Hôm nay" của học viên mời bấm "Check-in" cho một buổi học.
+ * Khi nào học viên được mời bấm "Check-in" cho một buổi học. MỌI trang (khối "Hôm nay" ở trang chủ và Lịch học, khối
+ * "Buổi học hôm nay" ở Chuyên cần) dùng chung cửa sổ này để cùng một buổi không lúc thì "chưa mở", lúc thì có nút.
  *
- * Backend (schedule_service.go StudentCheckIn) cho check-in suốt NGÀY của buổi (giờ VN), buổi chưa huỷ/kết thúc. Trên
- * trang chủ, mời check-in từ 8 giờ sáng hay 2 tiếng trước giờ học là sai lúc, nên UI chỉ mời trong cửa sổ quanh giờ học:
- * từ `CHECK_IN_OPENS_BEFORE_MINUTES` phút trước giờ bắt đầu tới giờ kết thúc. Trang Chuyên cần vẫn cho check-in cả ngày.
+ * Backend (schedule_service.go StudentCheckIn) cho check-in suốt NGÀY của buổi (giờ VN), buổi chưa huỷ/kết thúc. Mời
+ * check-in từ 8 giờ sáng hay 2 tiếng trước giờ học là sai lúc, nên UI chỉ mời trong cửa sổ quanh giờ học: từ
+ * `CHECK_IN_OPENS_BEFORE_MINUTES` phút trước giờ bắt đầu tới giờ kết thúc (nằm trong cửa sổ của backend).
  *
  * Mọi mốc giờ là "giờ tường" VN (cùng hệ giờ với lịch, xem `toVnWallClock`).
  */
@@ -38,4 +39,30 @@ export function checkInWindow(input: CheckInWindowInput, now: Date): CheckInWind
   const opensAt = new Date(input.start.getTime() - CHECK_IN_OPENS_BEFORE_MINUTES * 60_000);
   if (now.getTime() < opensAt.getTime()) return { kind: "not-yet", opensAt };
   return { kind: "open" };
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * Dòng chữ thay cho nút khi chưa/không còn check-in được. "Mở check-in lúc 18:30" (không phải "Check-in từ…", đọc như
+ * "chưa được phép") để học viên biết nút sẽ tự hiện đúng giờ. `null` khi có nút (open / checked-in).
+ */
+export function checkInHint(state: CheckInWindowState): string | null {
+  switch (state.kind) {
+    case "not-yet":
+      return `Mở check-in lúc ${pad(state.opensAt.getHours())}:${pad(state.opensAt.getMinutes())}`;
+    case "done":
+      return "Đã điểm danh";
+    case "closed":
+      return "Đã hết giờ check-in";
+    default:
+      return null;
+  }
+}
+
+/** "2026-12-02" (hoặc ISO có giờ) + "19:00" -> Date giờ tường VN, cùng hệ giờ với `toVnWallClock`. */
+export function vnWallClockAt(ymd: string, hhmm: string): Date {
+  const [y, m, d] = ymd.slice(0, 10).split("-").map(Number);
+  const [h, mi] = hhmm.split(":").map(Number);
+  return new Date(y, m - 1, d, h, mi);
 }

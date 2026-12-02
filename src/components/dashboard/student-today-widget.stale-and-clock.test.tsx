@@ -20,7 +20,7 @@ vi.mock("@/hooks/queries/use-sessions", () => ({
   useCheckOut: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-import { StudentTodayWidget } from "./student-today-widget";
+import { StudentTodayWidget, todaySummary } from "./student-today-widget";
 
 beforeEach(() => {
   timetable = { data: { entries: [session()], cancelled: [] } };
@@ -75,7 +75,7 @@ describe("StudentTodayWidget: đồng hồ", () => {
   it("tab mở từ 18:20: sau 10 phút nút Check-in tự hiện", () => {
     vi.setSystemTime(new Date("2026-12-02T11:20:00Z")); // 18:20 VN
     render(<StudentTodayWidget showEmpty />);
-    expect(screen.getByText("Check-in từ 18:30")).toBeTruthy();
+    expect(screen.getByText("Mở check-in lúc 18:30")).toBeTruthy();
     act(() => {
       vi.advanceTimersByTime(10 * 60_000);
     });
@@ -92,5 +92,34 @@ describe("StudentTodayWidget: đồng hồ", () => {
     });
     expect(screen.queryByRole("button", { name: "Check-in" })).toBeNull();
     expect(screen.getByText("Hôm nay bạn không có buổi học hay bài đến hạn.")).toBeTruthy();
+  });
+});
+
+describe("StudentTodayWidget: thu gọn trên mobile (trang Lịch học)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T08:00:00Z"));
+  });
+
+  it("một dòng tóm tắt bấm để mở; nội dung ẩn dưới sm cho tới khi mở, từ sm luôn hiện", () => {
+    render(<StudentTodayWidget collapsibleOnMobile />);
+    const toggle = screen.getByRole("button", { name: /Hôm nay\s*1 buổi/ });
+    expect(toggle.className).toContain("sm:hidden");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    const panel = document.getElementById(toggle.getAttribute("aria-controls") as string) as HTMLElement;
+    expect(panel.className).toBe("hidden sm:block");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(panel.className).toBe("");
+  });
+
+  it("mặc định (trang chủ) không có dòng tóm tắt", () => {
+    render(<StudentTodayWidget showEmpty />);
+    expect(screen.queryByRole("button", { name: /Hôm nay/ })).toBeNull();
+  });
+
+  it("todaySummary đếm buổi (kể cả live) và bài", () => {
+    expect(todaySummary([{ kind: "class" }, { kind: "live" }, { kind: "assignment" }])).toBe("2 buổi · 1 bài đến hạn");
+    expect(todaySummary([{ kind: "assignment" }])).toBe("1 bài đến hạn");
   });
 });

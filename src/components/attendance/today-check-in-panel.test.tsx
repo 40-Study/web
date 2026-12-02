@@ -60,12 +60,28 @@ describe("vnTodayYmd / todaySessions", () => {
 });
 
 describe("TodayCheckInPanel", () => {
-  it("gọi lịch đúng một ngày hôm nay; chưa check-in -> nút Check-in", () => {
+  it("gọi lịch đúng một ngày hôm nay; trước cửa sổ: 'Mở check-in lúc 18:30' như khối Hôm nay, chưa có nút", () => {
     timetable.mockReturnValue({ data: { entries: [entry({ session_id: "s1", date: "2026-11-29" })] }, isLoading: false, isError: false });
     render(<TodayCheckInPanel attendances={[]} />);
     expect(timetable).toHaveBeenLastCalledWith({ from: "2026-11-29", to: "2026-11-29" });
+    expect(screen.getByText("Mở check-in lúc 18:30")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Check-in" })).toBeNull();
+  });
+
+  it("trong cửa sổ (18:45): nút Check-in", () => {
+    vi.setSystemTime(new Date("2026-11-29T11:45:00Z")); // 18:45 VN
+    timetable.mockReturnValue({ data: { entries: [entry({ session_id: "s1", date: "2026-11-29" })] }, isLoading: false, isError: false });
+    render(<TodayCheckInPanel attendances={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Check-in" }));
     expect(checkIn).toHaveBeenCalledWith("s1");
+  });
+
+  it("qua giờ kết thúc mà chưa check-in: 'Đã hết giờ check-in', không có nút", () => {
+    vi.setSystemTime(new Date("2026-11-29T14:30:00Z")); // 21:30 VN
+    timetable.mockReturnValue({ data: { entries: [entry({ session_id: "s1", date: "2026-11-29" })] }, isLoading: false, isError: false });
+    render(<TodayCheckInPanel attendances={[]} />);
+    expect(screen.getByText("Đã hết giờ check-in")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("đã check-in -> Check-out; hiện phút muộn", () => {
@@ -92,7 +108,7 @@ describe("TodayCheckInPanel", () => {
       early_leave_minutes: 20,
     };
     render(<TodayCheckInPanel attendances={[att]} />);
-    expect(screen.getByText("Đã điểm danh xong buổi này.")).toBeTruthy();
+    expect(screen.getByText("Đã điểm danh")).toBeTruthy();
     expect(screen.getByText(/Về sớm 20 phút/)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });

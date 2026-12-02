@@ -350,7 +350,7 @@ export default function SchedulePage() {
   return <div className="mx-auto w-full max-w-[1600px] space-y-4 px-3 py-4 sm:px-4 lg:px-6">
     <PageHeader title="Lịch học" description="Buổi học của lớp, buổi live và ghi chú cá nhân của bạn." />
     {/* Khối "Hôm nay" (check-in, vào live, bài đến hạn) không phụ thuộc tuần đang xem; trống thì ẩn. */}
-    <StudentTodayWidget reportSources={TODAY_WIDGET_OWN_SOURCES} />
+    <StudentTodayWidget reportSources={TODAY_WIDGET_OWN_SOURCES} collapsibleOnMobile />
     {isLoading && <p role="status" className="mb-2 text-xs text-muted-foreground">Đang tải lịch học…</p>}
     {(timetableFailed || liveFailed) && <p role="alert" className="mb-2 flex flex-wrap items-center gap-2 text-sm text-red-600">Chưa tải được đầy đủ lịch học. <RetryButton asLink onRetry={retryLoad} className="min-h-[44px] font-medium underline disabled:opacity-60 sm:min-h-0" /></p>}
     {stale.isStale && <StaleDataNotice resourceLabel="lịch học" onRetry={stale.retry} />}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHECK_IN_OPENS_BEFORE_MINUTES, checkInWindow } from "@/lib/student-check-in-window";
+import { CHECK_IN_OPENS_BEFORE_MINUTES, checkInHint, checkInWindow, vnWallClockAt } from "@/lib/student-check-in-window";
 
 // Giờ tường VN của buổi 19:00–21:00 ngày 02/12/2026 (đồng hồ ghim qua tham số `now`).
 const start = new Date(2026, 11, 2, 19, 0);
@@ -27,5 +27,20 @@ describe("checkInWindow", () => {
   it("buổi đã kết thúc hoặc bị huỷ thì không còn hành động", () => {
     expect(checkInWindow({ start, end, sessionStatus: "completed" }, at(19, 30)).kind).toBe("closed");
     expect(checkInWindow({ start, end, sessionStatus: "cancelled" }, at(19, 30)).kind).toBe("closed");
+  });
+});
+
+describe("checkInHint / vnWallClockAt", () => {
+  it("câu chữ chung cho mọi trang; có nút thì không có chữ", () => {
+    expect(checkInHint({ kind: "not-yet", opensAt: new Date(2026, 11, 2, 18, 30) })).toBe("Mở check-in lúc 18:30");
+    expect(checkInHint({ kind: "done" })).toBe("Đã điểm danh");
+    expect(checkInHint({ kind: "closed" })).toBe("Đã hết giờ check-in");
+    expect(checkInHint({ kind: "open" })).toBeNull();
+    expect(checkInHint({ kind: "checked-in" })).toBeNull();
+  });
+
+  it("ngày + giờ của lịch thành giờ tường VN, nhận cả ngày dạng ISO có giờ", () => {
+    expect(vnWallClockAt("2026-12-02", "19:00")).toEqual(new Date(2026, 11, 2, 19, 0));
+    expect(vnWallClockAt("2026-12-02T00:00:00+07:00", "08:30:00")).toEqual(new Date(2026, 11, 2, 8, 30));
   });
 });
