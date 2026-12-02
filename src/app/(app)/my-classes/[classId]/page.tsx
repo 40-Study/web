@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/common/page-header";
 import { QueryState } from "@/components/common/query-state";
+import { ScrollFadeStrip } from "@/components/common/scroll-fade-strip";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClassStudentAssignmentsPane } from "@/components/student/class-student-assignments-pane";
@@ -63,13 +64,15 @@ export default function MyClassDetailPage() {
             />
             <Tabs value={tab} onValueChange={(v) => selectTab(parseClassStudentTab(v))}>
               {/* Mobile: thanh tab cuộn ngang, mỗi tab cao 44px. */}
-              <TabsList className="flex h-auto max-w-full justify-start overflow-x-auto sm:inline-flex sm:h-10" aria-label="Mục của lớp">
-                {CLASS_STUDENT_TABS.map((t) => (
-                  <TabsTrigger key={t.value} value={t.value} className="min-h-[44px] shrink-0 sm:min-h-0">
-                    {t.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
+              <ScrollFadeStrip>
+                <TabsList className="h-auto w-max justify-start sm:h-10" aria-label="Mục của lớp">
+                  {CLASS_STUDENT_TABS.map((t) => (
+                    <TabsTrigger key={t.value} value={t.value} className="min-h-[44px] shrink-0 sm:min-h-0">
+                      {t.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </ScrollFadeStrip>
               <TabsContent value="overview" className="pt-2">
                 <ClassStudentOverviewPane item={item} vnNow={vnNow} realNow={realNow} onOpenTab={selectTab} />
               </TabsContent>

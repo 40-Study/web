@@ -65,7 +65,7 @@ export function ClassStudentCard({ item, nextSession, openAssignments, scheduleK
       </dl>
 
       <span className="mt-auto inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-primary-600 group-hover:underline sm:min-h-0 dark:text-primary-400">
-        Vào lớp <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        Xem lớp <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </span>
     </Link>
   );

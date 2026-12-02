@@ -184,7 +184,7 @@ describe("StudentLivestreamPage", () => {
     renderWithProviders(<StudentLivestreamPage />);
     expect(await screen.findByRole("alert")).toBeTruthy();
   });
-  it("nhiều hơn một trang: nói rõ đã tải bao nhiêu trên tổng, 'Tải thêm' lấy trang sau tới khi đủ", async () => {
+  it("tab Đã kết thúc phân trang 20 buổi: nói rõ đã tải bao nhiêu trên tổng, 'Tải thêm' tới khi đủ, bỏ trùng khi danh sách bị đẩy lùi", async () => {
     const ended = (i: number) => ({
       ...base,
       id: `e${i}`,
@@ -192,30 +192,38 @@ describe("StudentLivestreamPage", () => {
       status: "ended",
       scheduled_at: new Date(Date.UTC(2026, 8, 1, 12) + i * 3_600_000).toISOString(),
     });
-    const range = (from: number, to: number) => Array.from({ length: from - to + 1 }, (_, k) => ended(from - k));
-    // 110 buổi: trang 1 = 110..61, trang 2 = 61..12 (61 lặp lại vì danh sách bị đẩy lùi), trang 3 = 11..1.
-    const pages: Record<number, unknown[]> = { 1: range(110, 61), 2: range(61, 12), 3: range(11, 1) };
-    mockApi.get.mockImplementation(async (_url: string, cfg?: { params?: { status?: string; page?: number } }) => {
+    // 110 buổi, mới nhất trước. Từ trang 2 mỗi trang lặp lại buổi cuối của trang trước (danh sách bị đẩy lùi một chỗ).
+    const all = Array.from({ length: 110 }, (_, k) => ended(110 - k));
+    mockApi.get.mockImplementation(async (_url: string, cfg?: { params?: { status?: string; page?: number; page_size?: number } }) => {
       if (cfg?.params?.status !== "ended,cancelled") return { data: { data: [], total: 0, page: 1, page_size: 50 } };
       const page = cfg.params.page ?? 1;
-      return { data: { data: pages[page], total: 110, page, page_size: 50 } };
+      const size = cfg.params.page_size ?? 20;
+      const start = (page - 1) * size - (page > 1 ? 1 : 0);
+      return { data: { data: all.slice(start, start + size), total: 110, page, page_size: size } };
     });
     nav.search = "tab=past";
     renderWithProviders(<StudentLivestreamPage />);
 
+    // Trang đầu chỉ 20 dòng (không đổ cả trăm buổi ra một lúc).
     expect(await screen.findByText("Buổi cũ 110")).toBeTruthy();
-    expect(screen.getByTestId("livestream-loaded-count").textContent).toBe("Đang hiện 50/110 buổi");
-    expect(mockApi.get).toHaveBeenCalledWith("/livestream", { params: { status: "ended,cancelled", page: 1, page_size: 50 } });
+    expect(screen.getAllByRole("link", { name: "Xem bản ghi" })).toHaveLength(20);
+    expect(screen.getByTestId("livestream-loaded-count").textContent).toBe("Đang hiện 20/110 buổi");
+    expect(mockApi.get).toHaveBeenCalledWith("/livestream", { params: { status: "ended,cancelled", page: 1, page_size: 20 } });
 
     fireEvent.click(screen.getByRole("button", { name: "Tải thêm buổi" }));
-    expect(await screen.findByText("Buổi cũ 12")).toBeTruthy();
-    expect(screen.getAllByText("Buổi cũ 61")).toHaveLength(1);
-    expect(screen.getByTestId("livestream-loaded-count").textContent).toBe("Đang hiện 99/110 buổi");
-    expect(mockApi.get).toHaveBeenCalledWith("/livestream", { params: { status: "ended,cancelled", page: 2, page_size: 50 } });
+    expect(await screen.findByText("Buổi cũ 91")).toBeTruthy();
+    expect(screen.getAllByText("Buổi cũ 91")).toHaveLength(1);
+    expect(screen.getByTestId("livestream-loaded-count").textContent).toBe("Đang hiện 39/110 buổi");
+    expect(mockApi.get).toHaveBeenCalledWith("/livestream", { params: { status: "ended,cancelled", page: 2, page_size: 20 } });
 
-    fireEvent.click(screen.getByRole("button", { name: "Tải thêm buổi" }));
+    // Bấm tới khi hết nút: đủ 110 buổi sau 6 trang.
+    for (let i = 0; i < 4; i++) {
+      fireEvent.click(await screen.findByRole("button", { name: "Tải thêm buổi" }));
+      await waitFor(() => expect(mockApi.get).toHaveBeenCalledWith("/livestream", expect.objectContaining({ params: expect.objectContaining({ page: i + 3 }) })));
+    }
     expect(await screen.findByText("Buổi cũ 1")).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Tải thêm buổi" })).toBeNull());
-    expect(mockApi.get.mock.calls.filter((c) => (c[1] as { params: { status: string } }).params.status === "ended,cancelled")).toHaveLength(3);
+    expect(screen.getByTestId("livestream-loaded-count").textContent).toBe("Đang hiện 110/110 buổi");
+    expect(mockApi.get.mock.calls.filter((c) => (c[1] as { params: { status: string } }).params.status === "ended,cancelled")).toHaveLength(6);
   });
 });

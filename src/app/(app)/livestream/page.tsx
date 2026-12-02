@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/common/page-header";
+import { ScrollFadeStrip } from "@/components/common/scroll-fade-strip";
 import { QueryState } from "@/components/common/query-state";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
@@ -25,8 +26,9 @@ import { liveSessionService, type LiveSessionListParams } from "@/services/live-
  * để đang live lên đầu và xếp theo giờ đúng), "Đã kết thúc" = ended + cancelled (tải thêm theo trang). Số trên tab là
  * `total` của từng truy vấn.
  */
-const PAGE_SIZE = 50;
 type LiveTab = "upcoming" | "past";
+/** Tab "Sắp diễn ra" nhỏ nên tải hết (50/trang); tab "Đã kết thúc" dài nên 20 buổi/trang + "Tải thêm buổi". */
+const PAGE_SIZE: Record<LiveTab, number> = { upcoming: 50, past: 20 };
 const STATUS: Record<LiveTab, NonNullable<LiveSessionListParams["status"]>> = {
   upcoming: "live,scheduled",
   past: "ended,cancelled",
@@ -36,7 +38,7 @@ function useTabSessions(tab: LiveTab) {
   return usePagedLiveSessions(
     liveSessionKeys.list({ status: STATUS[tab] }),
     (page, pageSize) => liveSessionService.list({ status: STATUS[tab], page, page_size: pageSize }),
-    PAGE_SIZE
+    PAGE_SIZE[tab]
   );
 }
 
@@ -97,8 +99,8 @@ function StudentLivestreamContent() {
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="-mx-1 overflow-x-auto px-1 pb-1">
-            <Tabs value={tab} onValueChange={selectTab}>
+          <ScrollFadeStrip className="-mx-1">
+            <Tabs value={tab} onValueChange={selectTab} className="w-max min-w-full px-1 pb-1">
               <TabsList className="w-max justify-start">
                 <TabsTrigger value="upcoming" className="min-h-11 sm:min-h-0">
                   Sắp diễn ra ({Math.max(upcomingQuery.total, upcoming.length)})
@@ -108,7 +110,7 @@ function StudentLivestreamContent() {
                 </TabsTrigger>
               </TabsList>
             </Tabs>
-          </div>
+          </ScrollFadeStrip>
           {list.length === 0 ? (
             <EmptyState
               title={tab === "upcoming" ? "Chưa có buổi nào sắp diễn ra" : "Chưa có buổi nào đã kết thúc"}
