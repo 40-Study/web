@@ -18,6 +18,7 @@ import type { ApiCourse } from "@/services/course.service";
 import {
   buildCourseUpdatePayload,
   courseToFormData,
+  thumbnailPendingUpload,
   type CourseFormData,
 } from "./course-form-model";
 import { CourseBasicInfoStep } from "./course-basic-info-step";
@@ -36,6 +37,9 @@ export function CourseEditForm({ course }: { course: ApiCourse }) {
   const update = useCallback(<K extends keyof CourseFormData>(key: K, value: CourseFormData[K]) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
   }, []);
+
+  // Ảnh bìa mới đã chọn nhưng chưa có URL (tải lỗi mà không có ảnh cũ để giữ): lưu sẽ xoá ảnh bìa ở backend.
+  const coverPending = thumbnailPendingUpload(formData);
 
   const backToCourse = () => router.push(`/teacher/courses/${course.id}`);
 
@@ -95,8 +99,8 @@ export function CourseEditForm({ course }: { course: ApiCourse }) {
           <Button
             onClick={handleSave}
             isLoading={updateCourse.isPending}
-            disabled={updateCourse.isPending || thumbnailUploading}
-            title={thumbnailUploading ? "Đang tải ảnh bìa lên" : undefined}
+            disabled={updateCourse.isPending || thumbnailUploading || coverPending}
+            title={thumbnailUploading ? "Đang tải ảnh bìa lên" : coverPending ? "Ảnh bìa chưa tải lên" : undefined}
           >
             Lưu thay đổi
           </Button>

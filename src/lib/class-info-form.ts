@@ -7,6 +7,7 @@
  * của ô, không lặng lẽ bỏ qua. Thêm ở web: sĩ số tối đa không nhỏ hơn số học viên đang có, ngày kết thúc không trước ngày bắt đầu.
  */
 
+import { parseClassCapacity } from "@/lib/class-capacity";
 import { toDateOnly } from "@/lib/class-schedule-validation";
 import { ApiError } from "@/lib/errors";
 import type { Class, UpdateClassDTO } from "@/services/class.service";
@@ -47,10 +48,10 @@ export function validateClassInfo(values: ClassInfoValues, studentCount: number,
   if (name.length < 2) errors.name = "Tên lớp cần ít nhất 2 ký tự.";
   else if (name.length > 255) errors.name = "Tên lớp tối đa 255 ký tự.";
 
-  if (values.maxStudents.trim() && !errors.maxStudents) {
-    const max = Number(values.maxStudents);
-    if (!Number.isInteger(max) || max < 1) errors.maxStudents = "Sĩ số tối đa phải là số nguyên từ 1 trở lên.";
-    else if (max < studentCount)
+  const capacity = parseClassCapacity(values.maxStudents);
+  if (capacity.kind !== "empty" && !errors.maxStudents) {
+    if (capacity.kind === "invalid") errors.maxStudents = "Sĩ số tối đa phải là số nguyên từ 1 trở lên.";
+    else if (capacity.value < studentCount)
       errors.maxStudents = `Lớp đang có ${studentCount} học viên nên sĩ số tối đa không được nhỏ hơn ${studentCount}.`;
   }
 
@@ -65,9 +66,11 @@ export function buildClassInfoUpdate(initial: ClassInfoValues, values: ClassInfo
   const name = values.name.trim();
   if (name !== initial.name.trim()) body.name = name;
   if (values.description.trim() !== initial.description.trim()) body.description = values.description.trim();
-  // So theo số: "10.0" hay " 10" so với "10" là không đổi.
-  if (values.maxStudents.trim() && Number(values.maxStudents) !== Number(initial.maxStudents || NaN))
-    body.max_students = Number(values.maxStudents);
+  // So theo số đã đọc: " 30" so với "30" là không đổi; ô không hợp lệ đã bị validateClassInfo chặn nên không gửi.
+  const capacity = parseClassCapacity(values.maxStudents);
+  const initialCapacity = parseClassCapacity(initial.maxStudents);
+  if (capacity.kind === "valid" && (initialCapacity.kind !== "valid" || capacity.value !== initialCapacity.value))
+    body.max_students = capacity.value;
   if (values.startDate && values.startDate !== initial.startDate) body.start_date = values.startDate;
   if (values.endDate && values.endDate !== initial.endDate) body.end_date = values.endDate;
   return body;

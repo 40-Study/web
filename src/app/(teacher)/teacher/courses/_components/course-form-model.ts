@@ -221,6 +221,14 @@ export function buildCourseUpdatePayload(form: CourseFormData, original: ApiCour
 }
 
 /**
+ * Đã chọn ảnh bìa mới mà ảnh chưa tải lên được (đang tải hoặc tải lỗi): lưu lúc này sẽ gửi `thumbnail_url` rỗng và
+ * backend xoá ảnh bìa đang có, nên trang sửa khoá chặn nút Lưu.
+ */
+export function thumbnailPendingUpload(form: Pick<CourseFormData, "thumbnail_file" | "thumbnail_url">): boolean {
+  return !!form.thumbnail_file && !form.thumbnail_url;
+}
+
+/**
  * Q4-T14: bước 2 đánh dấu "Ảnh bìa *" và "Mô tả chi tiết *" bắt buộc nhưng vẫn cho đi tiếp khi trống (chỉ bị chặn
  * lúc gửi duyệt, 422 COURSE_INCOMPLETE). Trả danh sách mục còn thiếu; ảnh đang tải lên được tính là đã có.
  */

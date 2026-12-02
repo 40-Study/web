@@ -49,6 +49,19 @@ export function CourseMediaStep({
     [onThumbnailUploadingChange],
   );
   const [isDragging, setIsDragging] = useState(false);
+  // Giá trị mới nhất của form cho các callback bất đồng bộ (tránh closure cũ).
+  const formRef = useRef(formData);
+  formRef.current = formData;
+  /**
+   * Ảnh bìa đã có trước khi chọn ảnh mới. Ảnh mới tải lỗi thì khôi phục ảnh này: trước đây URL bị xoá ngay khi chọn,
+   * tải lỗi mà vẫn bấm Lưu thì gửi `thumbnail_url` rỗng và backend xoá mất ảnh bìa đang dùng.
+   */
+  const savedCoverRef = useRef<string | null>(null);
+
+  /** Ảnh xem trước tạo bằng `URL.createObjectURL` phải được giải phóng khi bị thay hoặc xoá. */
+  const releasePreview = useCallback((url: string) => {
+    if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+  }, []);
   const videoUpload = useVideoUpload();
 
   // Shared thumbnail processing (used by both click & drag-drop)
@@ -65,6 +78,10 @@ export function CourseMediaStep({
     thumbnailRequestRef.current?.abort();
     const request = new AbortController();
     thumbnailRequestRef.current = request;
+    const current = formRef.current;
+    // Chỉ ghi nhớ ảnh đã tải lên thật (có URL); thử lại sau lỗi thì URL đang rỗng, giữ ảnh đã nhớ trước đó.
+    if (current.thumbnail_url) savedCoverRef.current = current.thumbnail_url;
+    if (current.thumbnail_preview !== current.thumbnail_url) releasePreview(current.thumbnail_preview);
     const previewUrl = URL.createObjectURL(file);
     update("thumbnail_file", file);
     update("thumbnail_preview", previewUrl);
@@ -81,17 +98,29 @@ export function CourseMediaStep({
       });
       if (thumbnailRequestRef.current !== request) return;
       update("thumbnail_url", res.data.data.url);
+      savedCoverRef.current = null;
       toast.success("Tải ảnh bìa thành công");
     } catch {
       if (thumbnailRequestRef.current !== request) return;
-      toast.error("Chưa tải được ảnh bìa. Hãy thử tải lại hoặc xoá ảnh đã chọn.");
+      const saved = savedCoverRef.current;
+      if (saved) {
+        // Giữ ảnh bìa cũ: form trở lại đúng trạng thái đã lưu, nút Lưu không xoá ảnh ở backend.
+        releasePreview(previewUrl);
+        update("thumbnail_file", null);
+        update("thumbnail_preview", saved);
+        update("thumbnail_url", saved);
+        savedCoverRef.current = null;
+        toast.error("Chưa tải được ảnh bìa mới, vẫn giữ ảnh bìa cũ. Hãy thử chọn lại ảnh.");
+      } else {
+        toast.error("Chưa tải được ảnh bìa. Hãy thử tải lại hoặc xoá ảnh đã chọn.");
+      }
     } finally {
       if (thumbnailRequestRef.current === request) {
         thumbnailRequestRef.current = null;
         setThumbnailUploading(false);
       }
     }
-  }, [update, setThumbnailUploading]);
+  }, [update, setThumbnailUploading, releasePreview]);
 
   const handleThumbnailSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -142,6 +171,9 @@ export function CourseMediaStep({
     thumbnailRequestRef.current = null;
     setThumbnailUploading(false);
     if (thumbnailInputRef.current) thumbnailInputRef.current.value = "";
+    // Xoá có chủ đích: không khôi phục ảnh cũ nữa.
+    savedCoverRef.current = null;
+    releasePreview(formData.thumbnail_preview);
     update("thumbnail_file", null);
     update("thumbnail_preview", "");
     update("thumbnail_url", "");

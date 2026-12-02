@@ -13,6 +13,7 @@ import { ClassOrganizationField } from "@/components/teacher/class-organization-
 import { classService, type Class } from "@/services/class.service";
 import { CLASS_NEEDS_COHORT_MESSAGE, isCohortCourse, isNotCohortError } from "@/lib/course-delivery-mode";
 import { getErrorMessage } from "@/lib/error-messages";
+import { parseClassCapacity } from "@/lib/class-capacity";
 
 /**
  * Form tạo lớp trong một khoá. Người dùng thuộc tổ chức thì có ô chọn tổ chức; chọn tổ chức thì gửi
@@ -38,10 +39,9 @@ export function ClassCreateForm({
   const [organizationId, setOrganizationId] = useState("");
   const [creating, setCreating] = useState(false);
 
-  const capacityText = maxStudents.trim();
-  const validCapacity = capacityText === "" || (
-    /^\d+$/.test(capacityText) && Number.isSafeInteger(Number(capacityText)) && Number(capacityText) > 0
-  );
+  // Cùng luật với hộp "Sửa thông tin lớp" (`lib/class-capacity.ts`); trống = không giới hạn.
+  const capacity = parseClassCapacity(maxStudents);
+  const validCapacity = capacity.kind !== "invalid";
   const capacityError = validCapacity ? null : "Nhập số nguyên lớn hơn 0 hoặc để trống nếu không giới hạn.";
 
   const handleCreate = async () => {
@@ -51,7 +51,7 @@ export function ClassCreateForm({
       const created = await classService.create(courseId, {
         name: name.trim(),
         description: desc.trim() || undefined,
-        max_students: capacityText ? Number(capacityText) : undefined,
+        max_students: capacity.kind === "valid" ? capacity.value : undefined,
         organization_id: organizationId || undefined,
       });
       toast.success("Đã tạo lớp học");
