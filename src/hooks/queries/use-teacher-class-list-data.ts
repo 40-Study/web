@@ -54,7 +54,7 @@ export function useTeacherClassListData() {
       classes,
       now,
       courseTitles,
-      myCourses: (Array.isArray(courses) ? courses : []).map((c) => ({ id: c.id, title: c.title })),
+      myCourses: (Array.isArray(courses) ? courses : []).map((c) => ({ id: c.id, title: c.title, delivery_mode: c.delivery_mode })),
       organizationName: (id: string) => classSourceLabel(id, orgNames),
       weekly,
       nextByClass,

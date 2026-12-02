@@ -33,7 +33,7 @@ const ENTRIES = [
 function routeApi(entries: unknown[] = ENTRIES) {
   mockApi.get.mockImplementation(async (url: string) => {
     if (url === "/classes/me") return envelope({ classes: CLASSES });
-    if (url === "/courses/mine") return envelope({ courses: [{ id: "crs-react", title: "React + Next.js" }], total: 1 });
+    if (url === "/courses/mine") return envelope({ courses: [{ id: "crs-react", title: "React + Next.js", delivery_mode: "cohort" }], total: 1 });
     if (url === "/me/timetable") return envelope({ entries, cancelled_occurrences: [] });
     return envelope({});
   });

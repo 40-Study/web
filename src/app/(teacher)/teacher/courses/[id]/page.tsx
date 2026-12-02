@@ -1373,6 +1373,7 @@ export default function CourseDetailPage() {
       {/* ═══ Class Management Dialog ═══ */}
       <ClassManagementDialog
         courseId={courseId}
+        deliveryMode={course.delivery_mode}
         open={classDialog}
         onOpenChange={(next) => {
           setClassDialog(next);
@@ -1427,10 +1428,12 @@ export default function CourseDetailPage() {
 
 function ClassManagementDialog({
   courseId,
+  deliveryMode,
   open,
   onOpenChange,
 }: {
   courseId: string;
+  deliveryMode?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -1497,6 +1500,7 @@ function ClassManagementDialog({
           /* ── Create Form ── */
           <ClassCreateForm
             courseId={courseId}
+            deliveryMode={deliveryMode}
             onCreated={(created) => {
               setClasses((prev) => [...prev, created]);
               setShowCreateForm(false);
