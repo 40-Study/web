@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Send, WifiOff } from "lucide-react";
+import { Loader2, Paperclip, Send, WifiOff } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,9 @@ import type { Conversation } from "@/services/conversation.service";
 import { useMarkConversationRead } from "@/app/(app)/messages/use-mark-conversation-read";
 import { readDraft, writeDraft } from "@/lib/chat-draft";
 import { MessageBubble, MessageDayDivider } from "./message-bubble";
+import { CHAT_ATTACHMENT_ACCEPT } from "@/lib/chat-attachment";
+import { ComposerAttachments } from "./composer-attachments";
+import { useChatAttachmentUploads } from "./use-chat-attachment-uploads";
 import { dayDividerLabels } from "@/lib/message-day-divider";
 import {
   prependMessage,
@@ -80,6 +83,8 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { mutate: markAsRead } = useMarkAsRead();
   const sendMessage = useSendMessage(conversationId);
+  const uploads = useChatAttachmentUploads();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const messagesKey = conversationKeys.messages(conversationId, PAGE_PARAMS.page);
 
@@ -148,16 +153,27 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
 
   useMarkConversationRead(conversationId, markAsRead);
 
+  // Gửi được khi có chữ hoặc ít nhất một tệp đã tải xong, không còn tệp đang tải dở (tránh gửi thiếu tệp) và không có
+  // lần gửi nào đang chờ (Enter hai lần nhanh không gửi trùng cùng upload_id).
+  const canSend =
+    !blocked &&
+    !sendMessage.isPending &&
+    !uploads.isUploading &&
+    (!!messageInput.trim() || uploads.uploadIds.length > 0);
+
   const handleSend = () => {
-    if (blocked || !messageInput.trim()) return;
+    if (!canSend) return;
     const content = messageInput.trim();
+    const attachments = uploads.uploadIds;
     sendMessage.mutate(
-      { content },
+      { content: content || undefined, attachments: attachments.length > 0 ? attachments : undefined },
       {
         // Chèn ngay tin vừa gửi (server trả về nguyên tin) vào cache thay vì chờ lượt tải lại: hội thoại MỚI chưa có
         // tin nào, trong lúc chờ khung chat nháy "Chưa có tin nhắn nào" ~2 giây dù tin đã gửi xong. Tin về lại qua
         // WebSocket hay lượt tải lại sau đó được `prependMessage` khử trùng theo id.
         onSuccess: (sent) => {
+          // Chỉ gỡ các tệp đã gắn vào tin; tệp chọn thêm trong lúc chờ gửi vẫn ở lại. Gửi lỗi thì giữ nguyên để gửi lại.
+          uploads.removeSent(attachments);
           if (!sent?.id) return;
           qc.setQueryData<MessageListData>(messagesKey, (data) => prependMessage(data, sent));
         },
@@ -220,7 +236,11 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
               return ordered.map((msg, i) => (
                 <Fragment key={msg.id}>
                   {dividers[i] && <MessageDayDivider label={dividers[i]} />}
-                  <MessageBubble message={msg} isOwn={msg.sender_id === currentUserId} />
+                  <MessageBubble
+                    message={msg}
+                    isOwn={msg.sender_id === currentUserId}
+                    onAttachmentExpired={() => qc.invalidateQueries({ queryKey: conversationKeys.messages(conversationId) })}
+                  />
                 </Fragment>
               ));
             })()}
@@ -239,20 +259,49 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
           <p className="text-xs">Cuộc trò chuyện này đang bị chặn. Ô nhập sẽ tự mở lại khi không còn bị chặn.</p>
         </div>
       )}
-      <div className="flex gap-2 border-t p-3">
+      <ComposerAttachments items={uploads.items} onRemove={uploads.remove} />
+      <div className={cn("flex gap-2 p-3", uploads.items.length === 0 && "border-t")}>
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept={CHAT_ATTACHMENT_ACCEPT}
+          className="hidden"
+          data-testid="chat-attachment-input"
+          onChange={(e) => {
+            if (e.target.files) uploads.add(e.target.files);
+            // Cho phép chọn lại đúng tệp vừa gỡ.
+            e.target.value = "";
+          }}
+        />
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={blocked}
+          aria-label="Đính kèm tệp"
+          title="Đính kèm ảnh hoặc tệp (tối đa 4 MB mỗi tệp)"
+        >
+          <Paperclip className="h-4 w-4" />
+        </Button>
         <Input
           placeholder={blocked ? "Không thể gửi tin nhắn" : "Nhập tin nhắn..."}
           disabled={blocked}
           value={messageInput}
           onChange={(e) => setMessageInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
+          onKeyDown={(e) => {
+            // Bộ gõ (IME, vd gõ tiếng Việt trên macOS) đang ghép chữ thì Enter là chốt chữ, không phải gửi.
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+            if (e.key === "Enter" && !e.shiftKey) handleSend();
+          }}
           className="flex-1"
           aria-label="Nhập tin nhắn"
         />
         <Button
           size="icon"
           onClick={handleSend}
-          disabled={blocked || !messageInput.trim() || sendMessage.isPending}
+          disabled={!canSend}
           aria-label="Gửi tin nhắn"
         >
           <Send className="h-4 w-4" />
