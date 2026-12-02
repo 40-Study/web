@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { replyAnnouncement } from "./reply-announcement";
 import { ArrowUp, MessageSquare, Sparkles, Square, SquarePen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
@@ -205,13 +206,16 @@ export function AiChatPanel() {
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-8">
             <ol
               aria-label="Cuộc trò chuyện"
-              aria-live="polite"
+              aria-busy={isSending}
               className="mx-auto w-full max-w-2xl space-y-6 xl:max-w-3xl"
             >
               {messages.map((m) => (
                 <AiChatMessage key={m.id} message={m} canRetry={!isSending} onRetry={retry} />
               ))}
             </ol>
+            <p role="status" className="sr-only">
+              {replyAnnouncement(messages, isSending)}
+            </p>
             <div ref={endRef} />
           </div>
 
