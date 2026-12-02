@@ -18,6 +18,7 @@ import {
 } from "@/components/player";
 import type { StudyToolKey } from "@/components/player";
 import { LessonCodeWorkspace } from "@/components/player/lesson-code-workspace";
+import { isPartnerFeeExpiredError, PartnerFeeLockedNotice } from "@/components/platform-fee/partner-fee-locked-notice";
 import { NonVideoLessonContent } from "@/components/player/non-video-lesson-content";
 import {
   announceCourseCompleted,
@@ -451,7 +452,7 @@ export default function CourseLessonPage() {
     error: courseError,
     refetch: refetchCourse,
   } = useCourseBySlug(courseSlug);
-  const { data: sections = [], isLoading: sectionsLoading } = useSections(apiCourse?.id ?? "");
+  const { data: sections = [], isLoading: sectionsLoading, error: sectionsError } = useSections(apiCourse?.id ?? "");
   // S-P0-4: sidebar bài học phải dùng CÙNG nguồn tiến độ với server (enrollment
   // progress_percentage), không tự tính lại `completed/total` ở client — trước
   // đây gây lệch số % hiển thị so với /courses/[slug] và /my-courses.
@@ -561,6 +562,15 @@ export default function CourseLessonPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-muted/50 px-4">
         <LessonLoadError onRetry={() => refetchCourse()} />
+      </div>
+    );
+  }
+
+  // Phí sàn: giảng viên / trung tâm của khoá hết hạn -> backend trả 403 PARTNER_FEE_EXPIRED cho danh sách bài.
+  if (isPartnerFeeExpiredError(sectionsError)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-muted/50 px-4">
+        <PartnerFeeLockedNotice />
       </div>
     );
   }

@@ -11,6 +11,7 @@ import {
   MessageSquare,
   GraduationCap,
   Sparkles,
+  Receipt,
 } from "lucide-react";
 
 export interface TeacherMenuItem {
@@ -39,4 +40,6 @@ export const TEACHER_MENU_ITEMS: TeacherMenuItem[] = [
   { label: "Tin nhắn", href: "/messages", icon: MessageSquare },
   { label: "Thống kê", href: "/teacher/analytics", icon: BarChart3 },
   { label: "Ví", href: "/teacher/wallet", icon: Wallet },
+  // Phí sàn theo kỳ (backend #204): mức phí, hạn, hoá đơn và thanh toán; vẫn mở được khi tài khoản bị khoá.
+  { label: "Phí sàn", href: "/teacher/platform-fee", icon: Receipt },
 ];

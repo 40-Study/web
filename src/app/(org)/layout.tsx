@@ -9,6 +9,7 @@ import { RoleGuard } from "@/components/guards";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { RoleSwitchList } from "@/components/layout/role-switch-list";
 import { OrgAreaGate } from "@/components/org/org-area-gate";
+import { PlatformFeeLockGuard } from "@/components/platform-fee/platform-fee-lock-guard";
 import { Avatar } from "@/components/ui/avatar";
 import { useLogout } from "@/hooks/queries/use-auth";
 import { orgMenu, type OrgMenuItem } from "@/lib/org-menu";
@@ -150,6 +151,8 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
           </header>
 
           <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">
+            {/* Phí sàn của trung tâm: banner nhắc hạn / khoá, và chuyển về trang Phí sàn khi hết hạn. */}
+            <PlatformFeeLockGuard feeHref="/org/platform-fee" />
             {children}
           </main>
         </div>

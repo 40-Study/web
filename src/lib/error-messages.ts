@@ -220,6 +220,10 @@ const EXACT_MESSAGES: Record<string, string> = {
   "payment required for this course": "Khoá học này cần thanh toán trước khi học",
   // enrollment_handler.go gửi `message: "LESSON_LOCKED"` (không phải "lesson locked" của service).
   lesson_locked: "Bài học đang bị khoá",
+  // Phí sàn (backend #204): message của các lỗi này đã là câu tiếng Việt; mã máy chỉ để dịch nếu nơi nào chỉ có mã.
+  partner_fee_expired:
+    "Nội dung này đang tạm khoá vì đơn vị giảng dạy chưa gia hạn phí sàn. Bạn sẽ học tiếp được ngay khi đơn vị gia hạn.",
+  platform_fee_expired: "Phí sàn đã hết hạn nên tài khoản tạm khoá. Vui lòng thanh toán phí sàn để tiếp tục.",
   "course must be completed before issuing a certificate": "Cần hoàn thành khoá học trước khi nhận chứng chỉ",
   "certificate already issued for this course": "Chứng chỉ của khoá học này đã được cấp",
   // Luồng coupon cũ (coupon_repository.go) không còn được gọi; order_service làm phẳng mọi lỗi
