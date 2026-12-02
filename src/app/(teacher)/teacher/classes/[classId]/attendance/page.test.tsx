@@ -4,9 +4,9 @@
  */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "@/lib/errors";
+import { ApiError, ForbiddenError } from "@/lib/errors";
 
-const state = vi.hoisted(() => ({ sessions: {} as Record<string, unknown>, classStatus: undefined as string | undefined, hasChanges: false, rows: [] as unknown[] }));
+const state = vi.hoisted(() => ({ sessions: {} as Record<string, unknown>, classStatus: undefined as string | undefined, hasChanges: false, rows: [] as unknown[], attendances: { data: [], isLoading: false } as Record<string, unknown>, refetchSessions: vi.fn(), refetchAttendances: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ classId: "class-1" }) }));
 vi.mock("@/hooks/queries/use-classes", () => ({ useClassStudentsByClassId: () => ({ data: [], isLoading: false }) }));
@@ -14,8 +14,8 @@ vi.mock("@/hooks/queries/use-class-manage", () => ({
   useClassById: () => ({ data: state.classStatus ? { id: "class-1", status: state.classStatus } : undefined }),
 }));
 vi.mock("@/hooks/queries/use-sessions", () => ({
-  useAllClassSessions: () => state.sessions,
-  useSessionAttendances: () => ({ data: [], isLoading: false }),
+  useAllClassSessions: () => ({ ...state.sessions, refetch: state.refetchSessions }),
+  useSessionAttendances: () => ({ ...state.attendances, refetch: state.refetchAttendances }),
   useBulkMarkAttendance: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateAttendance: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
@@ -39,6 +39,9 @@ beforeEach(() => {
   state.classStatus = "active";
   state.hasChanges = false;
   state.rows = [];
+  state.attendances = { data: [], isLoading: false };
+  state.refetchSessions = vi.fn();
+  state.refetchAttendances = vi.fn();
 });
 
 describe("ClassAttendancePage — lớp không xem được", () => {
@@ -228,6 +231,93 @@ describe("ClassAttendancePage — quyền ghi theo viewer của buổi", () => {
     setup({ ...pastSession(), attendance_complete: true, student_count: 2, attendance_count: 2 });
 
     expect(screen.getByRole("option", { name: /Đã điểm danh đủ/ })).toBeTruthy();
+  });
+});
+
+describe("ClassAttendancePage — buổi đã huỷ", () => {
+  it("buổi huỷ chưa tới giờ: nêu 'đã bị huỷ', không nói 'Chưa tới giờ bắt đầu', khoá ghi", () => {
+    state.hasChanges = true;
+    state.rows = [{ studentId: "u1" }];
+    state.sessions = {
+      data: {
+        sessions: [{
+          id: "s-cancel", date: "2099-01-05", start_time: "18:00", end_time: "20:00", status: "cancelled", cancel_reason: "Giảng viên bận",
+          viewer: { can_read_attendance: true, can_mark_attendance: true },
+        }],
+      },
+      isLoading: false,
+    };
+    render(<ClassAttendancePage />);
+
+    expect(screen.getByText(/Buổi học này đã bị huỷ: Giảng viên bận/)).toBeTruthy();
+    expect(screen.queryByText(/Chưa tới giờ bắt đầu buổi học/)).toBeNull();
+    expect((screen.getByRole("button", { name: "Lưu điểm danh" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("table").getAttribute("data-disabled")).toBe("true");
+  });
+});
+
+describe("ClassAttendancePage — lỗi tải điểm danh", () => {
+  const withSession = () => {
+    state.sessions = {
+      data: { sessions: [{ id: "s1", date: "2026-10-01", start_time: "19:00", end_time: "20:30", status: "completed" }] },
+      isLoading: false,
+    };
+  };
+
+  it("403 ATTENDANCE_READ_FORBIDDEN: hiện câu tiếng Việt, KHÔNG có nút Thử lại", () => {
+    withSession();
+    state.attendances = {
+      data: undefined, isLoading: false, isError: true,
+      error: new ForbiddenError("forbidden: not your class", "ATTENDANCE_READ_FORBIDDEN"),
+    };
+    render(<ClassAttendancePage />);
+
+    expect(screen.getByRole("alert").textContent).toContain("Bạn không có quyền xem điểm danh của buổi học này.");
+    expect(screen.queryByRole("button", { name: /Thử lại/ })).toBeNull();
+  });
+
+  it("403 FORBIDDEN chung: câu quyền chung bằng tiếng Việt, không Thử lại", () => {
+    withSession();
+    state.attendances = { data: undefined, isLoading: false, isError: true, error: new ForbiddenError("Insufficient permissions") };
+    render(<ClassAttendancePage />);
+
+    expect(screen.getByRole("alert").textContent).toContain("Bạn không có quyền thực hiện thao tác này");
+    expect(screen.queryByRole("button", { name: /Thử lại/ })).toBeNull();
+  });
+
+  it("5xx: vẫn có nút Thử lại", () => {
+    withSession();
+    state.attendances = { data: undefined, isLoading: false, isError: true, error: new ApiError(500, "ERR", "boom") };
+    render(<ClassAttendancePage />);
+
+    expect(screen.getByRole("button", { name: /Thử lại/ })).toBeTruthy();
+  });
+});
+
+describe("ClassAttendancePage — tới giờ bắt đầu khi trang đang mở", () => {
+  it("làm mới danh sách buổi và điểm danh đúng một lần khi tới giờ bắt đầu", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    try {
+      vi.setSystemTime(new Date("2026-11-24T05:00:00Z")); // 12:00 giờ VN
+      state.sessions = {
+        data: { sessions: [{ id: "s-soon", date: "2026-11-24", start_time: "12:30", end_time: "14:00", status: "scheduled" }] },
+        isLoading: false,
+      };
+      render(<ClassAttendancePage />);
+      expect(state.refetchSessions).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(29 * 60_000); // 12:29
+      expect(state.refetchSessions).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(2 * 60_000); // 12:31, qua mốc 12:30 kèm 1s chờ
+      expect(state.refetchSessions).toHaveBeenCalledTimes(1);
+      expect(state.refetchAttendances).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(60 * 60_000); // không còn mốc nào: không gọi thêm
+      expect(state.refetchSessions).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

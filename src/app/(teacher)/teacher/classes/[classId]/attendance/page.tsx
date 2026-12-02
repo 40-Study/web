@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { AttendanceCardList } from "@/components/attendance/attendance-card-list";
 import { AttendanceTable } from "@/components/attendance/attendance-table";
 import { useAttendanceDraft } from "@/components/attendance/use-attendance-draft";
+import { useRunAtNextSessionStart } from "@/hooks/use-run-at-next-session-start";
 import { useClassStudentsByClassId } from "@/hooks/queries/use-classes";
 import { useClassById } from "@/hooks/queries/use-class-manage";
 import { isClassArchived } from "@/lib/class-status";
@@ -16,6 +17,8 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
 import { ResourceUnavailable, isResourceUnavailableError, unavailableStatus } from "@/components/common/resource-unavailable";
 import { formatVnDateOnly } from "@/lib/vn-datetime";
+import { getErrorMessage } from "@/lib/error-messages";
+import { ForbiddenError } from "@/lib/errors";
 import { ATTENDANCE_NOT_STARTED_NOTE, sessionAttendanceAccess } from "@/lib/session-attendance-access";
 import {
   useBulkMarkAttendance,
@@ -33,6 +36,25 @@ function SessionOption({ session: s }: { session: ClassSession }) {
       {s.topic ? ` · ${s.topic}` : ""}
       {s.status === "cancelled" ? " · Đã huỷ" : s.attendance_complete ? " · Đã điểm danh đủ" : ""}
     </option>
+  );
+}
+
+/**
+ * Lỗi tải danh sách điểm danh. 403 (ATTENDANCE_READ_FORBIDDEN hay FORBIDDEN) là thiếu quyền, thử lại vẫn 403: chỉ hiện
+ * câu tiếng Việt, không nút "Thử lại". Lỗi mạng và 5xx vẫn cho thử lại.
+ */
+function RosterLoadError({ error, onRetry }: { error: unknown; onRetry: () => unknown }) {
+  if (error instanceof ForbiddenError) {
+    return (
+      <QueryState isError error={new Error(getErrorMessage(error))}>
+        {null}
+      </QueryState>
+    );
+  }
+  return (
+    <QueryState isError error={error} onRetry={onRetry}>
+      {null}
+    </QueryState>
   );
 }
 
@@ -95,6 +117,11 @@ export default function ClassAttendancePage() {
     { isError: studentsError, data: students, refetch: refetchStudents },
     { isError: attendancesFailing, data: attendances, refetch: refetchAttendances },
   ]);
+  // Tới giờ bắt đầu của buổi sắp tới gần nhất: làm mới danh sách buổi (status do backend tính) và điểm danh một lần.
+  useRunAtNextSessionStart(sessions, () => {
+    void refetchSessions();
+    if (sessionId) void refetchAttendances();
+  });
   const retryRoster = () => Promise.all([studentsError ? refetchStudents() : null, attendancesError ? refetchAttendances() : null]);
 
   const { rows, setStatus, setNote, markAllPresent, reset, changes, hasChanges } =
@@ -111,10 +138,12 @@ export default function ClassAttendancePage() {
   // Q4-T07: buổi sau hôm nay luôn chưa điểm danh được dù thiếu giờ bắt đầu. Backend cũng chặn (422 ERR_SESSION_NOT_STARTED).
   const access = sessionAttendanceAccess(selectedSession);
   const viewOnly = access.reason === "view-only";
-  const notStarted = access.reason === "not-started" || groups.upcoming.some((s) => s.id === sessionId);
+  const cancelled = access.reason === "cancelled";
+  // Buổi huỷ không bao giờ "chưa tới giờ": đã có câu "Buổi học này đã bị huỷ" riêng ở dưới.
+  const notStarted = access.reason === "not-started" || (!cancelled && groups.upcoming.some((s) => s.id === sessionId));
   // Chưa tải được danh sách học viên/điểm danh thì cũng khoá lưu: bảng không có dữ liệu thật để sửa. Lỗi điểm danh LÚC CÒN
   // bản cũ cũng khoá (attendancesStale): đọc được, không ghi được tới khi tải lại thành công.
-  const readOnly = archived || viewOnly || notStarted || rosterLoadFailed || attendancesStale;
+  const readOnly = archived || viewOnly || cancelled || notStarted || rosterLoadFailed || attendancesStale;
 
   async function handleSave() {
     if (readOnly) return;
@@ -279,9 +308,7 @@ export default function ClassAttendancePage() {
               Đang tải…
             </div>
           ) : rosterLoadFailed ? (
-            <QueryState isError error={studentsError ? studentsErrorValue : attendancesErrorValue} onRetry={retryRoster}>
-              {null}
-            </QueryState>
+            <RosterLoadError error={studentsError ? studentsErrorValue : attendancesErrorValue} onRetry={retryRoster} />
           ) : (
             <>
               {/* Dưới md bảng 720px cắt nút trạng thái (Q3-21): dùng thẻ xếp dọc. */}

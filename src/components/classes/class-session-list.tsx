@@ -7,6 +7,7 @@ import { QueryState } from "@/components/common/query-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useRunAtNextSessionStart } from "@/hooks/use-run-at-next-session-start";
 import { useAllClassSessions, useCancelSession } from "@/hooks/queries/use-sessions";
 import { pageContainingToday } from "@/lib/class-session-paging";
 import { toTimeOfDay } from "@/lib/class-schedule-validation";
@@ -72,6 +73,8 @@ export function ClassSessionList({
   // Q5-T02: buổi đang chờ xác nhận huỷ (null = đóng hộp thoại).
   const [cancelling, setCancelling] = useState<ClassSession | null>(null);
   const allSessions = useMemo(() => query.data?.sessions ?? [], [query.data]);
+  // Tới giờ bắt đầu buổi sắp tới gần nhất thì lấy lại danh sách: huy hiệu "Đã lên lịch" tự đổi, không phải tải lại trang.
+  useRunAtNextSessionStart(allSessions, () => void query.refetch());
   const total = allSessions.length;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // Ghi nhớ lớp đã nhảy tới hôm nay: đổi `classId` mà không remount thì nhảy lại cho lớp mới.

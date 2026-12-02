@@ -138,7 +138,7 @@ export function hasVnSessionEnded(
 }
 
 /** Mốc (epoch ms) của `date` + `time` theo giờ VN; null khi thiếu hoặc sai định dạng. */
-function vnSessionInstant(date: string | null | undefined, time: string | null | undefined): number | null {
+export function vnSessionInstant(date: string | null | undefined, time: string | null | undefined): number | null {
   const day = date ? SESSION_DAY_PATTERN.exec(date)?.[1] : undefined;
   const hhmm = time ? SESSION_TIME_PATTERN.exec(time)?.[1] : undefined;
   if (!day || !hhmm) return null;
