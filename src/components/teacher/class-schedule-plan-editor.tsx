@@ -12,6 +12,7 @@ import { vnToday } from "@/lib/class-session-paging";
 import { getErrorMessage } from "@/lib/error-messages";
 import {
   lessonOptions,
+  patchRow,
   planEndDate,
   planStartDate,
   rowsFromProposal,
@@ -90,12 +91,14 @@ export function ClassSchedulePlanEditor({
   };
 
   return (
-    <fieldset className="space-y-3 rounded-lg border border-border p-3">
+    <fieldset className="min-w-0 space-y-3 rounded-lg border border-border p-3">
       <legend className="px-1 text-sm font-medium">Lịch học (không bắt buộc)</legend>
       <div className="space-y-1.5">
         <Label htmlFor={`${fieldId}-start`}>Ngày bắt đầu</Label>
-        <Input id={`${fieldId}-start`} type="date" min={today} value={startDate} className="w-44"
-          onChange={(e) => { setStartDate(e.target.value); resetProposal(); }} />
+        <div className="w-44">
+          <Input id={`${fieldId}-start`} type="date" min={today} value={startDate}
+            onChange={(e) => { setStartDate(e.target.value); resetProposal(); }} />
+        </div>
         {startDate < today && <p role="alert" className="text-xs text-destructive">Ngày bắt đầu không được trước hôm nay</p>}
       </div>
       <div className="space-y-2">
@@ -103,15 +106,23 @@ export function ClassSchedulePlanEditor({
         {slots.map((slot, i) => (
           <div key={i} className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <select aria-label={`Thứ của khung ${i + 1}`} value={slot.day_of_week} className={`${SELECT_CLASS_NAME} w-32`}
-                onChange={(e) => updateSlot(i, { day_of_week: Number(e.target.value) })}>
-                {WEEKDAY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-              <Input type="time" aria-label={`Giờ bắt đầu khung ${i + 1}`} value={slot.start_time} className="w-28"
-                onChange={(e) => updateSlot(i, { start_time: e.target.value })} />
+              {/* SELECT_CLASS_NAME có w-full: bọc trong khung rộng cố định để cả khung giờ nằm trên một dòng. */}
+              <div className="w-32 shrink-0">
+                <select aria-label={`Thứ của khung ${i + 1}`} value={slot.day_of_week} className={SELECT_CLASS_NAME}
+                  onChange={(e) => updateSlot(i, { day_of_week: Number(e.target.value) })}>
+                  {WEEKDAY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </div>
+              {/* Input tự bọc trong div w-full: bọc thêm khung rộng cố định để không xuống dòng. */}
+              <div className="w-28 shrink-0">
+                <Input type="time" aria-label={`Giờ bắt đầu khung ${i + 1}`} value={slot.start_time}
+                  onChange={(e) => updateSlot(i, { start_time: e.target.value })} />
+              </div>
               <span aria-hidden="true">–</span>
-              <Input type="time" aria-label={`Giờ kết thúc khung ${i + 1}`} value={slot.end_time} className="w-28"
-                onChange={(e) => updateSlot(i, { end_time: e.target.value })} />
+              <div className="w-28 shrink-0">
+                <Input type="time" aria-label={`Giờ kết thúc khung ${i + 1}`} value={slot.end_time}
+                  onChange={(e) => updateSlot(i, { end_time: e.target.value })} />
+              </div>
               <Button type="button" size="icon" variant="ghost" aria-label={`Xoá khung ${i + 1}`} disabled={slots.length === 1}
                 onClick={() => { setSlots((prev) => prev.filter((_, j) => j !== i)); resetProposal(); }}>
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -139,7 +150,7 @@ export function ClassSchedulePlanEditor({
             {" "}· từ {formatVnDateOnly(planStartDate(rows))} đến <strong>{formatVnDateOnly(planEndDate(rows))}</strong>. Sửa ngày, giờ hoặc bài từng buổi nếu cần.
           </p>
           <ClassSchedulePlanTable rows={rows} errors={rowErrors} lessons={lessons} today={today}
-            onChange={(index, patch) => setRows((prev) => prev.map((r, i) => (i === index ? { ...r, ...patch } : r)))} />
+            onChange={(index, patch) => setRows((prev) => prev.map((r, i) => (i === index ? patchRow(r, patch) : r)))} />
         </div>
       )}
     </fieldset>

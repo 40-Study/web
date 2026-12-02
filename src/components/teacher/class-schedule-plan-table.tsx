@@ -36,22 +36,29 @@ export function ClassSchedulePlanTable({
             <tr key={row.key} className="align-top">
               <td className="px-2 py-1.5 font-medium">{i + 1}</td>
               <td className="px-2 py-1.5">
-                <Input
-                  type="date"
-                  aria-label={`Ngày buổi ${i + 1}`}
-                  min={today}
-                  value={row.date}
-                  onChange={(e) => onChange(i, { date: e.target.value })}
-                  className="h-8 w-36"
-                />
+                {/* Input tự bọc trong div w-full: độ rộng đặt ở khung bọc ngoài. */}
+                <div className="w-36">
+                  <Input
+                    type="date"
+                    aria-label={`Ngày buổi ${i + 1}`}
+                    min={today}
+                    value={row.date}
+                    onChange={(e) => onChange(i, { date: e.target.value })}
+                    className="h-8"
+                  />
+                </div>
               </td>
               <td className="px-2 py-1.5">
                 <div className="flex items-center gap-1">
-                  <Input type="time" aria-label={`Giờ bắt đầu buổi ${i + 1}`} value={row.start_time}
-                    onChange={(e) => onChange(i, { start_time: e.target.value })} className="h-8 w-24" />
+                  <div className="w-24 shrink-0">
+                    <Input type="time" aria-label={`Giờ bắt đầu buổi ${i + 1}`} value={row.start_time}
+                      onChange={(e) => onChange(i, { start_time: e.target.value })} className="h-8" />
+                  </div>
                   <span aria-hidden="true">–</span>
-                  <Input type="time" aria-label={`Giờ kết thúc buổi ${i + 1}`} value={row.end_time}
-                    onChange={(e) => onChange(i, { end_time: e.target.value })} className="h-8 w-24" />
+                  <div className="w-24 shrink-0">
+                    <Input type="time" aria-label={`Giờ kết thúc buổi ${i + 1}`} value={row.end_time}
+                      onChange={(e) => onChange(i, { end_time: e.target.value })} className="h-8" />
+                  </div>
                 </div>
                 {errors[i] && (
                   <p role="alert" className="mt-1 flex items-center gap-1 text-xs text-destructive">

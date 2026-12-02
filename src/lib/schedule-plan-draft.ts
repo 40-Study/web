@@ -12,6 +12,8 @@ export interface PlanRow {
   start_time: string;
   end_time: string;
   lesson_id: string;
+  /** Backend báo buổi đề xuất trùng giờ buổi dạy khác của giảng viên; sửa ngày/giờ thì bỏ cờ (backend kiểm lại khi xác nhận). */
+  conflict?: boolean;
 }
 
 /** Lỗi của từng khung lịch tuần (theo vị trí), null khi hợp lệ. */
@@ -33,6 +35,7 @@ export function rowsFromProposal(p: ScheduleProposal): PlanRow[] {
     start_time: s.start_time.slice(0, 5),
     end_time: s.end_time.slice(0, 5),
     lesson_id: s.lesson_id ?? "",
+    conflict: s.conflict,
   }));
 }
 
@@ -59,11 +62,18 @@ export function validateRows(rows: PlanRow[], startDate: string, today: string):
     if (startDate && row.date < startDate) return "Trước ngày bắt đầu";
     if (!row.start_time || !row.end_time) return "Chọn giờ";
     if (row.end_time <= row.start_time) return "Giờ kết thúc phải sau giờ bắt đầu";
+    if (row.conflict) return "Trùng giờ một buổi bạn đang dạy, hãy đổi ngày hoặc giờ";
     const clash = rows.some(
       (other, j) => j !== i && other.date === row.date && other.start_time < row.end_time && row.start_time < other.end_time,
     );
     return clash ? "Trùng giờ với buổi khác" : null;
   });
+}
+
+/** Sửa một buổi; đổi ngày hoặc giờ thì bỏ cờ trùng lịch của bản đề xuất. */
+export function patchRow(row: PlanRow, patch: Partial<PlanRow>): PlanRow {
+  const moved = patch.date !== undefined || patch.start_time !== undefined || patch.end_time !== undefined;
+  return { ...row, ...patch, conflict: moved ? false : row.conflict };
 }
 
 /** Ngày buổi sớm nhất ("" khi chưa có buổi). */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   lessonOptions,
+  patchRow,
   planEndDate,
   planStartDate,
   rowsFromProposal,
@@ -52,6 +53,15 @@ describe("schedule plan draft", () => {
   it("flags past, pre-start and overlapping sessions", () => {
     const rows = [row("2026-12-01", "08:00", "09:00"), row("2026-12-05", "08:00", "09:00"), row("2026-12-08", "08:00", "09:00"), row("2026-12-08", "08:30", "10:00"), row("2026-12-09", "08:00", "10:00")];
     expect(validateRows(rows, "2026-12-07", "2026-12-03")).toEqual(["Ngày đã qua", "Trước ngày bắt đầu", "Trùng giờ với buổi khác", "Trùng giờ với buổi khác", null]);
+  });
+
+  it("blocks a proposed session that clashes with the teacher's timetable until its time changes", () => {
+    const clashing: PlanRow = { ...row("2026-12-07", "18:00", "20:00"), conflict: true };
+    expect(validateRows([clashing], "2026-12-07", "2026-12-03")).toEqual(["Trùng giờ một buổi bạn đang dạy, hãy đổi ngày hoặc giờ"]);
+    expect(patchRow(clashing, { lesson_id: "a" }).conflict).toBe(true);
+    const moved = patchRow(clashing, { start_time: "19:00" });
+    expect(moved.conflict).toBe(false);
+    expect(validateRows([moved], "2026-12-07", "2026-12-03")).toEqual([null]);
   });
 
   it("computes the date range from edited rows and drops empty lessons from the request", () => {
