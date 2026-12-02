@@ -7,7 +7,7 @@ const makeup = { id: "m", class_id: "c", date: "2026-12-24T00:00:00Z", start_tim
 describe("describeCancelResult", () => {
   it("describes shifted lessons and the make-up session", () => {
     expect(describeCancelResult({ cancelled_session_id: "x", shifted_sessions: 2, makeup_session: makeup })).toBe(
-      "Bài học của 2 buổi sau đã dồn lên. Đã thêm buổi bù 24/12/2026 18:00 (Bài 4).",
+      "Bài học đã lùi sang buổi kế tiếp (2 buổi đổi bài). Đã thêm buổi bù 24/12/2026 18:00 (Bài 4).",
     );
   });
 

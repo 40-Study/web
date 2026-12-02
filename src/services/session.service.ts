@@ -19,6 +19,10 @@ export interface ClassSchedule {
   room?: string;
   effective_from?: string;
   effective_until?: string;
+  /** Backend trả; false = lịch đã tắt. */
+  is_active?: boolean;
+  /** Lịch tuần của "Xác nhận lịch": các buổi đã sinh sẵn. */
+  materialized?: boolean;
   created_at?: string;
   /** Q5-T14 (C5): chỉ có ở phản hồi tạo/sửa; trùng giờ với lớp khác của giảng viên. Backend cũ không trả. */
   warnings?: ScheduleOverlapWarning[];
@@ -80,6 +84,8 @@ export interface ClassSession {
   lesson_id?: string;
   lesson_title?: string;
   section_id?: string;
+  /** Buổi bù cho buổi đã huỷ có id này. */
+  makeup_for_session_id?: string;
 }
 
 /** Kết quả huỷ buổi (DELETE): số buổi sau đã dồn bài và buổi bù thêm ở cuối lịch. Backend cũ không trả. */

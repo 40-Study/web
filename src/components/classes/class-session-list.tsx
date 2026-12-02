@@ -202,7 +202,7 @@ export function ClassSessionList({
         title="Huỷ buổi học?"
         description={
           cancelling
-            ? `Buổi học ${formatVnDateOnly(cancelling.date)} · ${toTimeOfDay(cancelling.start_time)}–${toTimeOfDay(cancelling.end_time)} sẽ chuyển sang "Đã huỷ" và lịch nhắc học của buổi cũng ngừng. Học viên sẽ không điểm danh được buổi này.${cancelling.lesson_title ? ` Bài "${cancelling.lesson_title}" và bài của các buổi sau sẽ dồn lên một buổi, kèm một buổi bù ở cuối lịch; giảng viên và học viên được thông báo.` : ""}`
+            ? `Buổi học ${formatVnDateOnly(cancelling.date)} · ${toTimeOfDay(cancelling.start_time)}–${toTimeOfDay(cancelling.end_time)} sẽ chuyển sang "Đã huỷ" và lịch nhắc học của buổi cũng ngừng. Học viên sẽ không điểm danh được buổi này.${cancelling.lesson_title ? ` Bài "${cancelling.lesson_title}" sẽ lùi sang buổi kế tiếp, bài của các buổi sau cũng lùi theo, và một buổi bù được thêm ở cuối lịch. Giảng viên, học viên và phụ huynh được thông báo. Buổi đã huỷ không mở lại được.` : ""}`
             : undefined
         }
         confirmLabel="Huỷ buổi học"

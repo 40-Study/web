@@ -4,7 +4,14 @@
  * khung cùng thứ không giao nhau, buổi không trước hôm nay / ngày bắt đầu, hai buổi cùng ngày không trùng giờ.
  */
 
+import { ApiError } from "@/lib/errors";
 import type { ConfirmSchedulePlanRequest, ProposedLesson, ScheduleProposal, WeeklySlot } from "@/services/schedule-plan.service";
+
+/** Trạng thái bản lịch báo lên form: chưa có đề xuất, còn dòng lỗi (không được tạo lớp), hoặc sẵn sàng xác nhận. */
+export type PlanDraftState =
+  | { status: "none" }
+  | { status: "invalid"; errorCount: number }
+  | { status: "ready"; request: ConfirmSchedulePlanRequest };
 
 export interface PlanRow {
   key: string;
@@ -56,6 +63,7 @@ export function lessonOptions(p: ScheduleProposal): ProposedLesson[] {
 
 /** Lỗi của từng buổi (theo vị trí), null khi hợp lệ. `today` và `startDate` dạng YYYY-MM-DD. */
 export function validateRows(rows: PlanRow[], startDate: string, today: string): (string | null)[] {
+  const dup = duplicateLessonErrors(rows);
   return rows.map((row, i) => {
     if (!row.date) return "Chọn ngày";
     if (row.date < today) return "Ngày đã qua";
@@ -66,7 +74,7 @@ export function validateRows(rows: PlanRow[], startDate: string, today: string):
     const clash = rows.some(
       (other, j) => j !== i && other.date === row.date && other.start_time < row.end_time && row.start_time < other.end_time,
     );
-    return clash ? "Trùng giờ với buổi khác" : null;
+    return clash ? "Trùng giờ với buổi khác" : dup[i];
   });
 }
 
@@ -97,4 +105,31 @@ export function toConfirmRequest(startDate: string, slots: WeeklySlot[], rows: P
       lesson_id: r.lesson_id || undefined,
     })),
   };
+}
+
+/** Thêm một buổi sau buổi muộn nhất: cùng giờ, một tuần sau, chưa gắn bài. */
+export function appendRow(rows: PlanRow[], key: string, fallbackDate: string): PlanRow {
+  const last = rows.reduce<PlanRow | undefined>((m, r) => (!m || r.date > m.date ? r : m), undefined);
+  if (!last || !last.date) return { key, date: fallbackDate, start_time: "18:00", end_time: "20:00", lesson_id: "" };
+  const d = new Date(`${last.date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 7);
+  return { key, date: d.toISOString().slice(0, 10), start_time: last.start_time, end_time: last.end_time, lesson_id: "" };
+}
+
+/** Bài gắn cho hơn một buổi: lỗi ở các dòng lặp lại (dòng đầu giữ nguyên). */
+export function duplicateLessonErrors(rows: PlanRow[]): (string | null)[] {
+  const seen = new Set<string>();
+  return rows.map((r) => {
+    if (!r.lesson_id) return null;
+    if (seen.has(r.lesson_id)) return "Bài này đã gắn cho một buổi khác";
+    seen.add(r.lesson_id);
+    return null;
+  });
+}
+
+/** Vị trí buổi bị backend từ chối khi xác nhận (body lỗi có `index`), nếu có. */
+export function planErrorRow(error: unknown): number | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  const index = error.responseBody?.index;
+  return typeof index === "number" && Number.isInteger(index) && index >= 0 ? index : undefined;
 }

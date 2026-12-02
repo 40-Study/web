@@ -10,6 +10,6 @@ export function describeCancelResult(res: SessionCancelResult | null | undefined
   const makeup = res?.makeup_session;
   if (!makeup) return undefined;
   const when = `${formatVnDateOnly(makeup.date.slice(0, 10))} ${toTimeOfDay(makeup.start_time)}`;
-  const shifted = res.shifted_sessions > 0 ? `Bài học của ${res.shifted_sessions} buổi sau đã dồn lên. ` : "";
+  const shifted = res.shifted_sessions > 0 ? `Bài học đã lùi sang buổi kế tiếp (${res.shifted_sessions} buổi đổi bài). ` : "";
   return `${shifted}Đã thêm buổi bù ${when}${makeup.lesson_title ? ` (${makeup.lesson_title})` : ""}.`;
 }
