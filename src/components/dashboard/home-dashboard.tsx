@@ -10,8 +10,10 @@ import {
   Award,
   BookOpen,
   Bot,
+  CalendarCheck,
   CalendarDays,
   Check,
+  ClipboardList,
   ChevronRight,
   Flame,
   GraduationCap,
@@ -33,11 +35,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { useAuthStore } from "@/stores/auth.store";
 import { useEnrolledCourses, useFeaturedCourses } from "@/hooks/use-courses";
-import { useMySchedules } from "@/hooks/queries/use-class-schedule";
+import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
 import { usePublicProfile } from "@/hooks/queries/use-user-stats";
 import { formatLessonProgress } from "@/lib/lesson-progress-label";
 import { cn } from "@/lib/utils";
-import { buildTodaySchedule } from "./today-schedule";
+import { todayClassItems, upcomingClassItems, upcomingRange } from "@/lib/student-today-items";
+import { relativeDayLabel, timeRangeLabel } from "@/lib/teacher-class-date-label";
+import { toVnWallClock } from "@/lib/teacher-schedule-events";
+import { StudentTodayWidget } from "./student-today-widget";
+import { StudentDueAssignmentsList } from "./student-due-assignments-widget";
 import { StreakCard } from "./streak-card";
 import { XPProgressCard } from "./xp-progress-card";
 import { compareByRecentAccess, pickContinueCourse } from "@/lib/continue-course";
@@ -46,6 +52,7 @@ import {
   DEFAULT_HOME_LAYOUT,
   HOME_WIDGETS,
   readHomeLayout,
+  serializeHomeLayout,
   type HomeWidgetId,
 } from "./home-widget-layout";
 import { formatVnDate } from "@/lib/vn-datetime";
@@ -53,6 +60,8 @@ import { staleQueries } from "@/components/common/stale-queries";
 import { RetryButton } from "@/components/common/retry-button";
 
 const ICONS: Record<HomeWidgetId, LucideIcon> = {
+  today: CalendarCheck,
+  "due-assignments": ClipboardList,
   continue: BookOpen,
   activity: Activity,
   overview: GraduationCap,
@@ -179,7 +188,10 @@ function EmptyWidget({
 export function HomeDashboard() {
   const user = useAuthStore((state) => state.user);
   const enrolled = useEnrolledCourses();
-  const schedule = useMySchedules();
+  // Giờ tường VN (cùng hệ giờ với lịch); một request thời khoá biểu hôm nay → +7 ngày cho chip, "Hôm nay" và "Buổi sắp tới".
+  const [vnNow] = useState(() => toVnWallClock(new Date()));
+  const timetableRange = useMemo(() => upcomingRange(vnNow), [vnNow]);
+  const schedule = useMyTimetableEntries(timetableRange);
   const featured = useFeaturedCourses();
   const profile = usePublicProfile(user?.id ? String(user.id) : "");
   const [layout, setLayout] = useState<HomeWidgetId[]>([...DEFAULT_HOME_LAYOUT]);
@@ -205,7 +217,8 @@ export function HomeDashboard() {
   const recommendations = (featured.data || [])
     .filter((course) => !courses.some((enrollment) => String(enrollment.id) === String(course.id)))
     .slice(0, 3);
-  const today = buildTodaySchedule(schedule.data || []);
+  const todayClasses = todayClassItems(schedule.data?.entries ?? [], schedule.data?.cancelled ?? [], vnNow);
+  const upcoming = upcomingClassItems(schedule.data?.entries ?? [], schedule.data?.cancelled ?? [], vnNow).slice(0, 4);
   const stats = profile.data?.stats;
   const activity = Array.from({ length: 7 }, (_, index) => {
     const date = new Date();
@@ -224,7 +237,7 @@ export function HomeDashboard() {
   };
   function saveLayout() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(draft));
+      localStorage.setItem(storageKey, serializeHomeLayout(draft));
       setLayout([...draft]);
       setCustomizing(false);
       toast.success("Đã lưu bố cục trang chủ");
@@ -447,6 +460,19 @@ export function HomeDashboard() {
             )}
           </Widget>
         );
+      case "today":
+        // Khối "Hôm nay" tự dựng thẻ (TodaySessions) nên không bọc trong `Widget`.
+        return (
+          <div key={id} className={cn("min-w-0", HOME_WIDGETS.find((w) => w.id === id)?.width)}>
+            <StudentTodayWidget showEmpty />
+          </div>
+        );
+      case "due-assignments":
+        return (
+          <Widget key={id} id={id} href="/my-assignments" action="Tất cả bài tập">
+            <StudentDueAssignmentsList />
+          </Widget>
+        );
       case "schedule":
         return (
           <Widget key={id} id={id} href="/schedule" action="Mở lịch">
@@ -456,29 +482,18 @@ export function HomeDashboard() {
               hasData={schedule.data !== undefined}
               retry={() => schedule.refetch()}
             >
-              {today.length ? (
+              {upcoming.length ? (
                 <ul className="divide-y divide-border">
-                  {today.map((item) => (
+                  {upcoming.map((item) => (
                     <li key={item.id}>
-                      <Link
-                        href="/schedule"
-                        className="flex items-start gap-4 rounded-lg py-3 hover:bg-muted/50"
-                      >
-                        <div className="w-14 shrink-0 text-sm font-semibold tabular-nums">
-                          {item.start}
-                          <p className="text-xs font-normal text-muted-foreground">{item.end}</p>
+                      <Link href="/schedule" className="flex items-start gap-4 rounded-lg py-3 hover:bg-muted/50">
+                        <div className="w-20 shrink-0 text-sm font-semibold tabular-nums">
+                          {relativeDayLabel(item.start, vnNow)}
+                          <p className="text-xs font-normal text-muted-foreground">{timeRangeLabel(item.start, item.end)}</p>
                         </div>
-                        <span className="mt-1 h-9 w-0.5 shrink-0 rounded-pill bg-primary/40" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium">{item.title}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {item.room || "Buổi học"} ·{" "}
-                            {item.status === "done"
-                              ? "Đã xong"
-                              : item.status === "ongoing"
-                                ? "Đang diễn ra"
-                                : "Sắp diễn ra"}
-                          </p>
+                          <p className="line-clamp-2 text-sm font-medium">{item.title}</p>
+                          {item.detail && <p className="mt-1 truncate text-xs text-muted-foreground">{item.detail}</p>}
                         </div>
                       </Link>
                     </li>
@@ -486,7 +501,7 @@ export function HomeDashboard() {
                 </ul>
               ) : (
                 <EmptyWidget href="/schedule" label="Xem lịch học">
-                  Hôm nay bạn không có lịch học. Dành chút thời gian ôn lại kiến thức nhé.
+                  7 ngày tới bạn chưa có buổi học nào.
                 </EmptyWidget>
               )}
             </QueryContent>
@@ -633,7 +648,7 @@ export function HomeDashboard() {
           <CalendarDays className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
           {schedule.isLoading || (schedule.isError && schedule.data === undefined)
             ? "Lịch học hôm nay"
-            : `${today.length} buổi học hôm nay`}
+            : `${todayClasses.length} buổi học hôm nay`}
         </span>
         <span className="inline-flex items-center gap-2 rounded-pill border border-border bg-card px-3 py-1.5 text-xs">
           <Flame className="h-3.5 w-3.5 text-streak dark:text-streak-light" aria-hidden="true" />

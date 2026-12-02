@@ -16,6 +16,8 @@ import { liveSessionToEvent, timetableEntriesToEvents, visibleDateRange, toVnWal
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { liveRecordingsHref } from "@/lib/live-recordings-link";
 import { staleQueries } from "@/components/common/stale-queries";
+import { PageHeader } from "@/components/common/page-header";
+import { StudentTodayWidget, STUDENT_LIVE_PARAMS } from "@/components/dashboard/student-today-widget";
 
 const EVENT_COLORS = [
   { name: "Toán", bg: "bg-blue-100 dark:bg-blue-500/15", border: "border-blue-300 dark:border-blue-500/30", text: "text-blue-800 dark:text-blue-300", dot: "bg-blue-500" },
@@ -317,7 +319,7 @@ export default function SchedulePage() {
   const [detail, setDetail] = useState<ScheduleEvent | null>(null);
   const [fullDialog, setFullDialog] = useState<{ open: boolean; date: Date; hour: number; editingNote?: PersonalNote | null }>({ open: false, date: today, hour: 9 });
   const { data: timetable, isLoading, isError, refetch: refetchTimetable } = useMyTimetableEntries(range);
-  const { data: sessions, isError: liveError, refetch: refetchLive } = useLiveSessions({ page_size: 100 });
+  const { data: sessions, isError: liveError, refetch: refetchLive } = useLiveSessions(STUDENT_LIVE_PARAMS);
   // Q9-STU-02: chỉ báo lỗi khi nguồn lỗi chưa có dữ liệu cache; "Thử lại" gọi lại đúng nguồn đang lỗi.
   const timetableFailed = isError && timetable === undefined;
   const liveFailed = liveError && sessions === undefined;
@@ -337,15 +339,20 @@ export default function SchedulePage() {
     const personal: ScheduleEvent[] = notes.map(note => ({ id: note.id, title: note.title, startTime: new Date(`${note.dateStr}T${String(note.startH).padStart(2,"0")}:${String(note.startM).padStart(2,"0")}:00`).toISOString(), endTime: new Date(`${note.dateStr}T${String(note.endH).padStart(2,"0")}:${String(note.endM).padStart(2,"0")}:00`).toISOString(), type: "hybrid", status: "upcoming", location: note.location, description: note.description }));
     return [...classEvents, ...liveEvents, ...personal];
   }, [timetable, range, sessions, notes]);
-  return <div>
+  // Lề trang như các trang học viên khác (trước đây lịch dính sát mép sidebar/màn hình).
+  return <div className="mx-auto w-full max-w-[1600px] space-y-4 px-3 py-4 sm:px-4 lg:px-6">
+    <PageHeader title="Lịch học" description="Buổi học của lớp, buổi live và ghi chú cá nhân của bạn." />
+    {/* Khối "Hôm nay" (check-in, vào live, bài đến hạn) không phụ thuộc tuần đang xem; trống thì ẩn. */}
+    <StudentTodayWidget />
     {isLoading && <p role="status" className="mb-2 text-xs text-muted-foreground">Đang tải lịch học…</p>}
     {(timetableFailed || liveFailed) && <p role="alert" className="mb-2 flex flex-wrap items-center gap-2 text-sm text-red-600">Chưa tải được đầy đủ lịch học. <RetryButton asLink onRetry={retryLoad} className="font-medium underline disabled:opacity-60" /></p>}
     {stale.isStale && <StaleDataNotice resourceLabel="lịch học" onRetry={stale.retry} />}
     {/* QA-A-15: học viên chỉ tạo được ghi chú cá nhân, không tạo buổi học như giáo viên. */}
-    <WeekCalendarGrid events={events} selectable selectionHelp="Bấm hoặc kéo trên lịch để thêm ghi chú cá nhân." onRangeChange={handleRange}
+    {/* Như lịch giảng dạy: buổi trùng giờ gộp "+N", mobile mở sẵn dạng danh sách theo ngày. */}
+    <WeekCalendarGrid events={events} heading="Thời khoá biểu" headingLevel="h2" eventMaxStack={2} agendaView selectable selectionHelp="Bấm hoặc kéo trên lịch để thêm ghi chú cá nhân." onRangeChange={handleRange}
       onSelectMore={start => setFullDialog({ open: true, date: start, hour: start.getHours(), editingNote: null })}
       onEventClick={event => { const note = notes.find(item => item.id === event.id); if (note) setFullDialog({ open: true, date: new Date(`${note.dateStr}T00:00:00`), hour: note.startH, editingNote: note }); else setDetail(event); }}
-      headerActions={<Button size="sm" className="rounded-lg gap-1.5" onClick={() => setFullDialog({ open: true, date: today, hour: today.getHours(), editingNote: null })}><Plus className="h-4 w-4" />Ghi chú</Button>}
+      headerActions={<Button size="sm" variant="outline" className="rounded-lg gap-1.5" onClick={() => setFullDialog({ open: true, date: today, hour: today.getHours(), editingNote: null })}><Plus className="h-4 w-4" />Ghi chú</Button>}
     />
     <FullEventDialog open={fullDialog.open} onOpenChange={open => setFullDialog(current => ({ ...current, open }))} date={fullDialog.date} hour={fullDialog.hour} editingNote={fullDialog.editingNote} onSave={note => setNotes(current => [...current.filter(item => item.id !== note.id), note])} onDelete={id => setNotes(current => current.filter(item => item.id !== id))} />
     <ScheduleEventDetailDialog event={detail} open={!!detail} onOpenChange={open => { if (!open) setDetail(null); }} />

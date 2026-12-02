@@ -23,6 +23,8 @@ vi.mock("@/components/schedule/week-calendar-grid", () => ({
   },
 }));
 vi.mock("@/components/schedule/schedule-event-detail-dialog", () => ({ default: () => null }));
+// Khối "Hôm nay" tự tải bài tập/điểm danh và có test riêng (student-today-widget.test.tsx).
+vi.mock("@/components/dashboard/student-today-widget", () => ({ StudentTodayWidget: () => null, STUDENT_LIVE_PARAMS: { page_size: 100 } }));
 
 import SchedulePage from "./page";
 

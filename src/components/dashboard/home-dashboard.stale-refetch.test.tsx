@@ -19,17 +19,21 @@ vi.mock("@/hooks/use-courses", () => ({
   useEnrolledCourses: () => enrolled,
   useFeaturedCourses: () => featured,
 }));
-vi.mock("@/hooks/queries/use-class-schedule", () => ({ useMySchedules: () => schedule }));
+vi.mock("@/hooks/queries/use-class-schedule", () => ({ useMyTimetableEntries: () => schedule }));
+// Hai widget tự tải dữ liệu riêng (bài tập, buổi live, điểm danh) và có thông báo lỗi riêng: ngoài phạm vi 4 query của trang.
+vi.mock("./student-today-widget", () => ({ StudentTodayWidget: () => null }));
+vi.mock("./student-due-assignments-widget", () => ({ StudentDueAssignmentsList: () => null }));
 vi.mock("@/hooks/queries/use-user-stats", () => ({ usePublicProfile: () => profile }));
 
 import { HomeDashboard } from "./home-dashboard";
 
+const EMPTY_TIMETABLE = { entries: [], cancelled: [] };
 const PROFILE = { stats: { total_points: 100, level: 2, level_progress: 30, current_streak: 3, longest_streak: 5 }, activity: [] };
 
 beforeEach(() => {
   localStorage.clear();
   enrolled = q([]);
-  schedule = q([]);
+  schedule = q(EMPTY_TIMETABLE);
   featured = q([]);
   profile = q(PROFILE);
 });
@@ -43,7 +47,7 @@ describe("HomeDashboard — Q10 #148", () => {
 
   it("M3: cả bốn query lỗi mà còn cache: MỘT thông báo + MỘT nút 'Thử lại', không hộp lỗi trong widget", () => {
     enrolled = q([], true);
-    schedule = q([], true);
+    schedule = q(EMPTY_TIMETABLE, true);
     featured = q([], true);
     profile = q(PROFILE, true);
     render(<HomeDashboard />);
@@ -57,7 +61,7 @@ describe("HomeDashboard — Q10 #148", () => {
   });
 
   it("chỉ một query lỗi mà còn cache: thông báo, retry chỉ query đó", () => {
-    schedule = q([], true);
+    schedule = q(EMPTY_TIMETABLE, true);
     render(<HomeDashboard />);
     expect(screen.getAllByText(/Không làm mới được/)).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
