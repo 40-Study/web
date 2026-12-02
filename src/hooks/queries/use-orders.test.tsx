@@ -69,6 +69,19 @@ describe("useCreateOrder — lỗi 409", () => {
     vi.unstubAllGlobals();
   });
 
+  it("ERR_ORDER_IN_PROGRESS do phụ huynh đặt (created_by_parent): câu 'nhờ phụ huynh huỷ' kèm 'Xem đơn hàng'", async () => {
+    vi.mocked(orderService.createOrder).mockRejectedValue(
+      new ApiError(409, "ERR_ORDER_IN_PROGRESS", "x", undefined, { code: "ERR_ORDER_IN_PROGRESS", created_by_parent: true })
+    );
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useCreateOrder(), { wrapper });
+    act(() => result.current.mutate({ source: "buy_now", course_ids: ["c1"], idempotency_key: "k" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    const [message, options] = vi.mocked(toast.error).mock.calls[0] as [string, { action?: { label: string } }];
+    expect(message).toBe("Đơn này do phụ huynh tạo, nhờ phụ huynh huỷ nếu muốn tự mua.");
+    expect(options?.action?.label).toBe("Xem đơn hàng");
+  });
+
   // Review #76 vòng 3 (chặn đơn trùng khi đơn cũ đang đối chiếu): checkout/page.tsx và nút "Mua ngay"
   // ở course-detail-sidebar.tsx đều gọi mutateAsync KHÔNG kèm onError riêng, toast đến từ hook.
   it("mutateAsync (cách checkout và Mua ngay gọi): vẫn toast đúng 1 lần kèm 'Xem đơn hàng'", async () => {
@@ -224,6 +237,15 @@ describe("useCancelOrder — 409 do đối chiếu", () => {
     expect(toast.error).not.toHaveBeenCalled();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: orderKeys.mine() });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: orderKeys.detail("o1") });
+  });
+
+  it("403 ERR_ORDER_CREATED_BY_PARENT: con huỷ đơn phụ huynh đặt -> câu 'nhờ phụ huynh huỷ'", async () => {
+    vi.mocked(orderService.cancelOrder).mockRejectedValue(new ApiError(403, "ERR_ORDER_CREATED_BY_PARENT", "x"));
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useCancelOrder(), { wrapper });
+    act(() => result.current.mutate("o1"));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(toast.error).mock.calls[0]).toEqual(["Đơn này do phụ huynh tạo, nhờ phụ huynh huỷ nếu muốn tự mua."]);
   });
 });
 

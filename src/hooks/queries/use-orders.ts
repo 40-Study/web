@@ -21,6 +21,18 @@ function orderErrorMessage(error: unknown, fallback: string): string {
 export const ORDER_IN_PROGRESS_CODE = "ERR_ORDER_IN_PROGRESS";
 
 /**
+ * Đơn đang mở do PHỤ HUYNH đặt cho học viên: học viên không tự huỷ (403 ERR_ORDER_CREATED_BY_PARENT) và không tạo được
+ * đơn khác cho khoá đó (409 ERR_ORDER_IN_PROGRESS kèm `created_by_parent: true`). Học viên vẫn thanh toán được đơn đó.
+ */
+export const PARENT_CREATED_ORDER_MESSAGE = "Đơn này do phụ huynh tạo, nhờ phụ huynh huỷ nếu muốn tự mua.";
+
+export function isParentCreatedOrderError(error: unknown): error is ApiError {
+  if (!(error instanceof ApiError)) return false;
+  if (error.code === "ERR_ORDER_CREATED_BY_PARENT") return true;
+  return error.code === ORDER_IN_PROGRESS_CODE && error.responseBody?.created_by_parent === true;
+}
+
+/**
  * 409 ERR_ORDER_EXPIRED: đơn đã quá hạn giữ, backend từ chối mở phiên thanh toán và chuyển đơn
  * sang "expired" (review backend #76 MAJOR 2). Hộp thanh toán hiện màn "hết hạn" + "Tạo đơn mới".
  */
@@ -93,6 +105,7 @@ export const CANCEL_VERIFYING_MESSAGE =
   "Ngân hàng đang có giao dịch liên quan đến đơn này (đang trong thời gian ân hạn hoặc số tiền chưa khớp) nên chưa thể huỷ lúc này. Vui lòng thử lại sau ít phút; nếu đã chuyển khoản, đừng chuyển lại.";
 
 export function cancelOrderErrorMessage(error: unknown, fallback: string): string {
+  if (isParentCreatedOrderError(error)) return PARENT_CREATED_ORDER_MESSAGE;
   if (isOrderAlreadyPaidError(error)) return CANCEL_ALREADY_PAID_MESSAGE;
   if (isPaymentProviderUnavailableError(error)) return CANCEL_PROVIDER_UNAVAILABLE_MESSAGE;
   if (isPaymentVerifyingError(error)) return CANCEL_VERIFYING_MESSAGE;
@@ -242,6 +255,13 @@ export function useCreateOrder() {
       // dẫn thẳng sang "Đơn hàng của tôi" thay vì để user bấm lại "Mua ngay" vô ích.
       // Review #76 vòng 4: đơn trước cùng khoá đã cấp mã và đang đối chiếu (kể cả vừa huỷ) → 409
       // ERR_PAYMENT_VERIFYING, cũng dẫn về "Đơn hàng của tôi" để kiểm tra thanh toán.
+      // Đơn đang mở do phụ huynh đặt cho mình: nói rõ ai huỷ được, vẫn dẫn sang "Đơn hàng của tôi" để thanh toán đơn đó.
+      if (isParentCreatedOrderError(error)) {
+        toast.error(PARENT_CREATED_ORDER_MESSAGE, {
+          action: { label: "Xem đơn hàng", onClick: () => window.location.assign("/orders") },
+        });
+        return;
+      }
       if (
         error instanceof ApiError &&
         error.status === 409 &&
