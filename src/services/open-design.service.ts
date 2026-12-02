@@ -2,6 +2,7 @@ import { api } from "@/lib/api-client";
 import { ApiError } from "@/lib/errors";
 import { aiGenerateServerErrorMessage } from "@/lib/open-design/ai-unavailable-copy";
 import {
+  INVALID_ARTIFACT_COPY,
   artifactSchema,
   saveTargetSchema,
   type SaveTarget,
@@ -91,9 +92,11 @@ export const openDesignService = {
       }>("/open-design/generate", input, { signal, timeout: 260000 });
       const data = response.data.data;
       const target = saveTargetSchema.safeParse(data.save_target);
+      const artifact = artifactSchema.safeParse(data.artifact);
+      if (!artifact.success) throw new Error(INVALID_ARTIFACT_COPY);
       return {
         message: data.message,
-        artifact: artifactSchema.parse(data.artifact),
+        artifact: artifact.data,
         thinking: data.thinking ?? "",
         steps: Array.isArray(data.steps) ? (data.steps as unknown[]) : [],
         saveTarget: target.success ? (target.data as SaveTarget) : undefined,
