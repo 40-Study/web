@@ -128,6 +128,8 @@ export interface SessionAttendance {
    * trang không dựng cột "Lớp" khi không dòng nào có.
    */
   class_name?: string;
+  /** Lớp của buổi (backend mới); vắng ở backend cũ thì nơi dùng khớp theo `class_name`. */
+  class_id?: string;
   session_title?: string;
   /**
    * Giờ BẮT ĐẦU theo lịch của buổi học, RFC3339 (QA7 S7-01, C15). Cột "Thời gian" của /my-attendance hiện mốc này;

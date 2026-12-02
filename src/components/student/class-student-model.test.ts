@@ -110,9 +110,17 @@ describe("classActiveLives / classAttendances", () => {
     expect(out.map((x) => x.id)).toEqual(["now", "early", "late"]);
   });
 
-  it("điểm danh khớp theo tên lớp (bỏ khoảng trắng), bản ghi không có tên lớp không gán", () => {
-    const a = (id: string, class_name?: string) => ({ id, class_name, session_id: id, student_id: "u", status: "present" }) as SessionAttendance;
-    expect(classAttendances([a("1", " Lớp A "), a("2", "Lớp B"), a("3")], "Lớp A").map((x) => x.id)).toEqual(["1"]);
+  const att = (id: string, class_name?: string, class_id?: string) =>
+    ({ id, class_name, class_id, session_id: id, student_id: "u", status: "present" }) as SessionAttendance;
+
+  it("backend cũ (không có class_id): khớp theo tên lớp (bỏ khoảng trắng), bản ghi không có tên lớp không gán", () => {
+    expect(classAttendances([att("1", " Lớp A "), att("2", "Lớp B"), att("3")], { classId: "A", className: "Lớp A" }).map((x) => x.id)).toEqual(["1"]);
+  });
+
+  it("hai lớp trùng tên: có class_id thì chỉ lấy bản ghi của đúng lớp", () => {
+    const list = [att("mine", "Lớp ReactJS K12", "A"), att("other", "Lớp ReactJS K12", "Z"), att("legacy", "Lớp ReactJS K12")];
+    expect(classAttendances(list, { classId: "A", className: "Lớp ReactJS K12" }).map((x) => x.id)).toEqual(["mine", "legacy"]);
+    expect(classAttendances(list, { classId: "Z", className: "Lớp ReactJS K12" }).map((x) => x.id)).toEqual(["other", "legacy"]);
   });
 });
 

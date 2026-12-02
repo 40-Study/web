@@ -43,8 +43,12 @@ vi.mock("@/hooks/queries/use-my-assignment-list", () => ({
   useMyAssignmentList: () =>
     ok([A("a1", "Bài hooks"), A("a2", "Bài đã nộp", { my_submission: { id: "s", status: "graded", score: 9, max_score: 10 } }), A("a3", "Bài lớp khác", { class_id: "K9" })]),
 }));
+const liveParams = vi.hoisted(() => ({ calls: [] as unknown[] }));
 vi.mock("@/hooks/queries/use-live-sessions", () => ({
-  useLiveSessions: () => ok({ sessions: [{ id: "l1", title: "Ôn tập live", status: "live", class_id: "K2", created_at: "" }] }),
+  useLiveSessions: (params: unknown) => {
+    liveParams.calls.push(params);
+    return ok({ sessions: [{ id: "l1", title: "Ôn tập live", status: "live", class_id: "K2", created_at: "" }] });
+  },
 }));
 vi.mock("@/hooks/queries/use-sessions", () => ({
   useAllMyAttendances: () =>
@@ -52,6 +56,9 @@ vi.mock("@/hooks/queries/use-sessions", () => ({
       { id: "r1", session_id: "s0", class_name: "Lớp ReactJS K12", student_id: "u", status: "present" },
       { id: "r2", session_id: "s00", class_name: "Lớp ReactJS K12", student_id: "u", status: "absent" },
       { id: "r3", session_id: "s9", class_name: "Lớp khác", student_id: "u", status: "present" },
+      // Lớp khác trùng tên: có class_id nên không lẫn vào lớp K2.
+      { id: "r4", session_id: "s8", class_name: "Lớp ReactJS K12", class_id: "K7", student_id: "u", status: "absent" },
+      { id: "r5", session_id: "s7", class_name: "Lớp ReactJS K12", class_id: "K2", student_id: "u", status: "present" },
     ]),
 }));
 vi.mock("@/components/meet/class-live-recordings", () => ({
@@ -78,7 +85,7 @@ describe("/my-classes/[classId]", () => {
     expect(screen.getByText("Cô Lan")).toBeTruthy();
     expect(screen.getByText("Hôm nay, 19:00–21:00")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Bài cần làm\s*1/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Chuyên cần\s*50% có mặt/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Chuyên cần\s*67% có mặt/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Buổi live\s*1 đang diễn ra/ })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Tổng quan" }).getAttribute("aria-selected")).toBe("true");
   });
@@ -116,13 +123,16 @@ describe("/my-classes/[classId]", () => {
     renderWithProviders(<MyClassDetailPage />);
     expect((await screen.findByRole("link", { name: "Vào lớp live" })).getAttribute("href")).toBe("/rooms/l1");
     expect(screen.getByText("Bản ghi của K2")).toBeTruthy();
+    // Backend lọc theo lớp, không tải mọi lớp rồi lọc ở web.
+    expect(liveParams.calls.at(-1)).toEqual({ class_id: "K2", page_size: 50 });
   });
 
   it("?tab=attendance: chỉ bản ghi của lớp này", async () => {
     nav.search = "tab=attendance";
     renderWithProviders(<MyClassDetailPage />);
     const list = await screen.findByTestId("my-attendance-cards");
-    expect(list.querySelectorAll("li")).toHaveLength(2);
+    // r1, r2 (backend cũ, khớp tên) + r5 (đúng class_id); r4 cùng tên nhưng lớp K7 bị loại.
+    expect(list.querySelectorAll("li")).toHaveLength(3);
   });
 
   it("id lớp không thuộc học viên: 'Không tìm thấy', link về danh sách", async () => {

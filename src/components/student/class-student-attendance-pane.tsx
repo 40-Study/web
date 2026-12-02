@@ -9,11 +9,11 @@ import { classAttendances } from "./class-student-model";
 
 /**
  * Chuyên cần của MỘT lớp: số liệu + danh sách buổi đã điểm danh, lấy từ toàn bộ lịch sử `/me/attendances` (chung cache
- * với trang Chuyên cần) và khớp theo tên lớp (API chỉ trả `class_name`).
+ * với trang Chuyên cần), khớp theo `class_id` (backend cũ: theo tên lớp).
  */
-export function ClassStudentAttendancePane({ className }: { className: string }) {
+export function ClassStudentAttendancePane({ classId, className }: { classId: string; className: string }) {
   const query = useAllMyAttendances();
-  const records = classAttendances(query.data ?? [], className);
+  const records = classAttendances(query.data ?? [], { classId, className });
 
   return (
     <div className="space-y-5">
