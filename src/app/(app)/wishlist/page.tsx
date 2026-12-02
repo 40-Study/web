@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BookOpen, Heart } from "lucide-react";
 import { QueryState } from "@/components/common/query-state";
 import { CartItemPrice } from "@/components/cart/cart-item-price";
+import { CourseDeliveryModeBadge } from "@/components/course/course-delivery-mode-badge";
 import { Button } from "@/components/ui/button";
 import { useToggleWishlist, useWishlist } from "@/hooks/queries/use-wishlist";
 import { getCartItemPrices } from "@/lib/cart-pricing";
@@ -41,7 +42,10 @@ function WishlistRow({ item }: { item: WishlistItem }) {
           {course.title}
         </Link>
         {course.instructor_name && <p className="text-sm text-muted-foreground">{course.instructor_name}</p>}
-        {meta && <p className="text-xs text-muted-foreground">{meta}</p>}
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <CourseDeliveryModeBadge mode={course.delivery_mode} size="sm" />
+          {meta && <p className="text-xs text-muted-foreground">{meta}</p>}
+        </div>
         <p className="mt-1 font-semibold">{isFree ? "Miễn phí" : <CartItemPrice item={item} />}</p>
       </div>
       <Button

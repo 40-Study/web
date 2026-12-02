@@ -290,6 +290,9 @@ export function useEnrolledCourses() {
       const raw = await courseService.getEnrolledCourses();
       return raw.map((c): EnrolledCourse => ({
         ...mapApiCourse(c),
+        // GET /enrollments của backend cũ không có hình thức học: để trống thay vì đoán "Tự học" (thẻ không hiện nhãn,
+        // "Khoá học của tôi" giữ nhãn lớp như cũ).
+        deliveryMode: c.delivery_mode ? normalizeDeliveryMode(c.delivery_mode) : undefined,
         progress: c.progress_percentage ? parseFloat(c.progress_percentage) : 0,
         completedLessons: c.completed_lessons ?? 0,
         totalLessons: c.total_lessons ?? 0,

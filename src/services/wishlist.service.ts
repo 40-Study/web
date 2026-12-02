@@ -18,6 +18,8 @@ export interface WishlistCourse {
   /** Giá bán khi đang giảm giá (null = không giảm). Giá phải trả suy bằng `getCartItemPrices`. */
   discount_price?: number | string | null;
   level?: string;
+  /** Hình thức học (`self_paced` | `cohort`), cùng trường của giỏ hàng; vắng = tự học. */
+  delivery_mode?: string;
   instructor_name?: string;
   total_duration_mins?: number;
   total_lessons?: number;
