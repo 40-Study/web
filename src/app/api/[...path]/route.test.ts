@@ -121,6 +121,27 @@ describe("same-origin API proxy", () => {
     expect(JSON.stringify(body)).not.toContain("internal-backend");
   });
 
+  it("forwards a successful 204 without manufacturing a response body", async () => {
+    requestMock.mockResolvedValue({
+      data: new ArrayBuffer(0),
+      status: 204,
+      statusText: "No Content",
+      headers: { "x-backend": "fortex" },
+    });
+
+    const response = await proxyRequest(
+      new NextRequest("http://localhost/api/study-assist/observe", {
+        method: "POST",
+        body: '{"seconds":30}',
+      }),
+      ["study-assist", "observe"]
+    );
+
+    expect(response.status).toBe(204);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("x-backend")).toBe("fortex");
+  });
+
   describe("timeout tới backend", () => {
     async function timeoutFor(method: string, path: string): Promise<unknown> {
       requestMock.mockResolvedValue({ data: bytes("{}"), status: 200, statusText: "OK", headers: {} });
