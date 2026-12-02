@@ -88,4 +88,51 @@ describe("DeleteExternalRecordingAction", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Xoá bản ghi" }));
     expect((await within(dialog).findByRole("alert")).textContent).toBe("Bản ghi đang được lưu về hệ thống, chờ xong rồi xoá.");
   });
+
+  it("409 rồi danh sách tải lại thấy đang lưu về: hộp vẫn mở với câu lỗi, đóng rồi thì không tự mở lại khi xoá được trở lại", async () => {
+    svc.deleteExternal.mockRejectedValue(
+      new ApiError(409, "RECORDING_IMPORT_PENDING", "RECORDING_IMPORT_PENDING", undefined, {
+        message: "Bản ghi đang được lưu về hệ thống, chờ xong rồi xoá.",
+      })
+    );
+    const { rerender } = renderWithProviders(<DeleteExternalRecordingAction sessionId="s1" rec={ext()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Xoá bản ghi bắt đầu/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Xoá bản ghi" }));
+    await within(dialog).findByRole("alert");
+    // Danh sách tải lại: dòng đang lưu về.
+    rerender(<DeleteExternalRecordingAction sessionId="s1" rec={ext({ import_status: "pending" })} />);
+    expect(screen.getByRole("dialog").textContent).toContain("Bản ghi đang được lưu về hệ thống, chờ xong rồi xoá.");
+    expect(screen.queryByRole("button", { name: /Xoá bản ghi bắt đầu/ })).toBeNull();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Giữ lại" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Lưu xong, dòng xoá được trở lại: chỉ hiện lại nút, hộp không tự mở.
+    rerender(<DeleteExternalRecordingAction sessionId="s1" rec={ext({ source: "hosted", import_status: "done" })} />);
+    expect(screen.getByRole("button", { name: /Xoá bản ghi bắt đầu/ })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("xoá xong: bỏ dòng khỏi cache ngay và chuyển focus sang dòng kế bên", async () => {
+    svc.deleteExternal.mockResolvedValue({ recording_id: "r1" });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    queryClient.setQueryData(["livestream-recordings", "s1"], [ext(), ext({ id: "r2" })]);
+    vi.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
+    renderWithProviders(
+      <ul data-recording-list tabIndex={-1}>
+        <li>
+          <DeleteExternalRecordingAction sessionId="s1" rec={ext()} />
+        </li>
+        <li>
+          <button type="button">Dòng kế</button>
+        </li>
+      </ul>,
+      { queryClient }
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Xoá bản ghi bắt đầu/ }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Xoá bản ghi" }));
+    await waitFor(() =>
+      expect(queryClient.getQueryData<LivestreamRecording[]>(["livestream-recordings", "s1"])?.map((r) => r.id)).toEqual(["r2"])
+    );
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Dòng kế"));
+  });
 });

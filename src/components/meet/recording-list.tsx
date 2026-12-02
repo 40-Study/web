@@ -149,7 +149,8 @@ export function RecordingList({
   return (
     <div className={className}>
     {query.isError && <StaleDataNotice resourceLabel="danh sách bản ghi" onRetry={() => query.refetch()} className="mb-3" />}
-    <ul className="space-y-3" aria-label="Bản ghi buổi học">
+    {/* tabIndex -1: nơi nhận focus khi bản ghi đang thao tác biến mất (vd. vừa xoá) để focus không rơi về <body>. */}
+    <ul className="space-y-3 focus:outline-none" aria-label="Bản ghi buổi học" tabIndex={-1} data-recording-list>
       {recordings.map((rec, index) => {
         const duration = formatRecordingDuration(rec.duration_seconds);
         const external = recordingSource(rec) === "external";
