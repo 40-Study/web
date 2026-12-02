@@ -281,7 +281,7 @@ export function AccountSettings({
       <Dialog open={passwordDialogOpen} onOpenChange={handlePasswordDialogChange}>
         <DialogContent className="rounded-2xl">
           <DialogHeader><DialogTitle>Đổi mật khẩu</DialogTitle></DialogHeader>
-          <form onSubmit={passwordForm.handleSubmit(handlePasswordSubmit)} className="space-y-4">
+          <form method="post" onSubmit={passwordForm.handleSubmit(handlePasswordSubmit)} className="space-y-4">
             <Input label="Mật khẩu hiện tại" type="password" autoComplete="current-password" {...passwordForm.register("currentPassword")} error={passwordForm.formState.errors.currentPassword?.message} />
             <Input label="Mật khẩu mới" type="password" autoComplete="new-password" {...passwordForm.register("newPassword")} error={passwordForm.formState.errors.newPassword?.message} />
             <PasswordChecklist password={passwordForm.watch("newPassword")} />
@@ -302,7 +302,7 @@ export function AccountSettings({
           {hasTeacherRole(myRolesData?.roles ?? roles ?? []) && (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">{ACCOUNT_DELETE_TEACHER_WARNING}</p>
           )}
-          <form onSubmit={deleteForm.handleSubmit(handleDeleteSubmit)} className="space-y-4 mt-2">
+          <form method="post" onSubmit={deleteForm.handleSubmit(handleDeleteSubmit)} className="space-y-4 mt-2">
             <Input label="Mật khẩu xác nhận" type="password" autoComplete="current-password" placeholder="Nhập mật khẩu để xác nhận" {...deleteForm.register("password")} error={deleteForm.formState.errors.password?.message} />
             <div className="flex justify-end gap-3">
               <Button type="button" variant="outline" className="rounded-xl" onClick={() => handleDeleteDialogChange(false)}>Huỷ</Button>

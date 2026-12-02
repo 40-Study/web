@@ -85,7 +85,7 @@ export default function ResetPasswordPage() {
         className="mb-6"
       />
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form method="post" onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Input
           type="password"
           name="new-password"
