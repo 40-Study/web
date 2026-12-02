@@ -117,6 +117,13 @@ interface WeekCalendarGridProps {
    * trang đã có h1 riêng (tên con ở trang phụ huynh) truyền "h2" để mỗi trang chỉ có một h1 (Q6-PG-08).
    */
   headingLevel?: "h1" | "h2";
+  /** Chữ của tiêu đề ở thanh công cụ. Mặc định "Lịch học"; trang giảng viên truyền "Lịch giảng dạy" cho khớp menu. */
+  heading?: string;
+  /**
+   * Số buổi trùng giờ tối đa xếp cạnh nhau ở chế độ Tuần/Ngày; phần còn lại gộp thành "+N" (FullCalendar
+   * `eventMaxStack`). Vắng = hành vi cũ (xếp hết). Lịch giảng dạy bật vì 6-7 lớp cùng giờ bị ép thành sọc không đọc được.
+   */
+  eventMaxStack?: number;
 }
 
 const DEFAULT_SELECTION_HELP = "Bấm hoặc kéo trên lịch để chọn giờ cho buổi học mới.";
@@ -195,6 +202,8 @@ export default function WeekCalendarGrid({
   selectionHelp = DEFAULT_SELECTION_HELP,
   railLabel = "Lịch của tôi",
   headingLevel = "h1",
+  heading = "Lịch học",
+  eventMaxStack,
 }: WeekCalendarGridProps) {
   const Heading = headingLevel;
   const calendarRef = useRef<FullCalendar>(null);
@@ -369,7 +378,7 @@ export default function WeekCalendarGrid({
   return (
     <div className="school-calendar">
       <div className="calendar-toolbar">
-        <div className="calendar-heading"><CalendarDays className="h-5 w-5 text-blue-600" /><Heading>Lịch học</Heading></div>
+        <div className="calendar-heading"><CalendarDays className="h-5 w-5 text-blue-600" /><Heading>{heading}</Heading></div>
         <button className="calendar-today" onClick={() => navigate(toVnWallClock(new Date()))}>Hôm nay</button>
         <div className="flex items-center">
           <button className="calendar-icon" aria-label="Khoảng trước" onClick={() => calendarRef.current?.getApi().prev()}><ChevronLeft className="h-4 w-4" /></button>
@@ -411,6 +420,7 @@ export default function WeekCalendarGrid({
           headerToolbar={false}
           dayHeaderContent={arg => arg.view.type === "dayGridMonth" ? arg.text : <div className="calendar-day-heading"><span>{format(arg.date, "EEE", { locale: vi })}</span><strong>{arg.date.getDate()}</strong></div>}
           dayMaxEvents={3}
+          eventMaxStack={eventMaxStack}
           locale="vi"
           firstDay={1}
           slotMinTime="00:00:00"

@@ -1,0 +1,58 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { format } from "date-fns";
+import type { ScheduleEvent } from "@/components/schedule/week-calendar-grid";
+import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
+import { toVnWallClock } from "@/lib/teacher-schedule-events";
+import { buildClassOccurrences, lookaheadRange, type ClassOccurrence } from "@/lib/teacher-class-occurrences";
+import type { TimetableSourceFilter } from "@/types/class-schedule";
+
+export interface TeacherScheduleToday {
+  /** Giờ VN dạng "giờ tường" (cùng hệ giờ với lịch). */
+  now: Date;
+  classToday: ClassOccurrence[];
+  liveToday: ScheduleEvent[];
+  /** Buổi gần nhất sau hôm nay (lớp hoặc live), cho câu "Hôm nay bạn không có buổi dạy nào". */
+  next?: { title: string; start: Date };
+  /** Thời khoá biểu 14 ngày đang tải lần đầu / tải lỗi: không được kết luận "hôm nay không có buổi". */
+  isLoading: boolean;
+  isError: boolean;
+  refetch: () => void;
+}
+
+/**
+ * Dữ liệu khối "Hôm nay" của lịch giảng dạy, KHÔNG phụ thuộc tuần đang xem trên lịch (lật sang tuần khác thì khối vẫn
+ * đúng): thời khoá biểu 14 ngày tới (cùng bộ lọc nguồn với lịch) + buổi live của giảng viên đã tải sẵn.
+ */
+export function useTeacherScheduleToday(liveEvents: ScheduleEvent[], source?: TimetableSourceFilter): TeacherScheduleToday {
+  const [now] = useState(() => toVnWallClock(new Date()));
+  const range = useMemo(() => lookaheadRange(now), [now]);
+  const { data, isPending, isError, refetch } = useMyTimetableEntries(range, source);
+
+  const derived = useMemo(() => {
+    const todayKey = format(now, "yyyy-MM-dd");
+    const occurrences = [...buildClassOccurrences(data?.entries ?? [], data?.cancelled ?? [], range).values()]
+      .flat()
+      .sort((a, b) => a.start.getTime() - b.start.getTime());
+    const dayOf = (d: Date) => format(d, "yyyy-MM-dd");
+    const classToday = occurrences.filter((o) => dayOf(o.start) === todayKey);
+    const liveToday = liveEvents
+      .filter((e) => dayOf(new Date(e.startTime)) === todayKey)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+    const laterClass = occurrences.find((o) => dayOf(o.start) > todayKey);
+    const laterLive = liveEvents
+      .filter((e) => e.status !== "completed" && dayOf(new Date(e.startTime)) > todayKey)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime))[0];
+    const candidates = [
+      laterClass && { title: laterClass.className || "Lịch học của lớp", start: laterClass.start },
+      laterLive && { title: laterLive.title, start: new Date(laterLive.startTime) },
+    ].filter((c): c is { title: string; start: Date } => !!c);
+    const next = candidates.sort((a, b) => a.start.getTime() - b.start.getTime())[0];
+
+    return { now, classToday, liveToday, next };
+  }, [data, liveEvents, range, now]);
+
+  return { ...derived, isLoading: isPending, isError: isError && !data, refetch: () => void refetch() };
+}

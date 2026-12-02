@@ -4,6 +4,11 @@ import { useCallback, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { CalendarCheck, Clock, Plus } from "lucide-react";
 import { LiveSessionLaunch } from "@/components/teacher/live-session-launch";
+import { TeacherPageHeader } from "@/components/teacher/teacher-page-header";
+import { TeacherScheduleOverview } from "@/components/schedule/teacher-schedule-overview";
+import { formatToday, getGreeting } from "@/components/dashboard/greeting";
+import { useTeacherAbsenceRequests } from "@/hooks/queries/use-absence-requests";
+import { useTeacherScheduleToday } from "@/hooks/queries/use-teacher-schedule-today";
 import { TeacherScheduleSourceFilter } from "@/components/teacher/teacher-schedule-source-filter";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
@@ -73,6 +78,9 @@ export default function TeacherSchedulePage() {
     [timetableEntries, range]
   );
   const events = useMemo(() => [...liveEvents, ...classEvents], [liveEvents, classEvents]);
+  // Khối "Hôm nay" + đơn vắng chờ duyệt ở màn đầu (chỉ đọc total).
+  const today = useTeacherScheduleToday(liveEvents, source);
+  const { data: pendingAbsences } = useTeacherAbsenceRequests({ status: "pending", page_size: 1 });
 
   // QA-B-13: chỉ tính buổi nằm trong khoảng lịch đang xem, nhãn nói rõ phạm vi.
   const visibleSummary = useMemo(() => summarizeVisibleTeaching(events, range), [events, range]);
@@ -83,13 +91,13 @@ export default function TeacherSchedulePage() {
     () => [
       {
         key: "teaching-hours",
-        label: "GIỜ DẠY TRONG KHOẢNG ĐANG XEM",
+        label: "Giờ dạy trong khoảng đang xem",
         value: `${visibleSummary.hours.toLocaleString("vi-VN")} giờ`,
         icon: <Clock className="h-5 w-5 text-primary-500" />,
       },
       {
         key: "sessions",
-        label: "SỐ BUỔI TRONG KHOẢNG ĐANG XEM",
+        label: "Số buổi trong khoảng đang xem",
         value: `${visibleSummary.sessions} buổi`,
         icon: <CalendarCheck className="h-5 w-5 text-green-500" />,
       },
@@ -155,12 +163,41 @@ export default function TeacherSchedulePage() {
     [deleteLiveSession]
   );
 
+  const openNewSession = () => {
+    setEditingEvent(null);
+    const next = new Date();
+    next.setHours(next.getHours() + 1, 0, 0, 0);
+    if (next.getHours() >= 23) { next.setDate(next.getDate() + 1); next.setHours(9, 0, 0, 0); }
+    setDefaultDate(next);
+    setDefaultHour(next.getHours());
+    setDefaultEndTime(undefined);
+    setDialogOpen(true);
+  };
+
   return (
-    <div>
+    <div className="space-y-6">
+      <TeacherPageHeader
+        className="mb-0"
+        title={`${getGreeting(today.now)}, ${user?.name || "bạn"}`}
+        description={formatToday(today.now)}
+        actions={
+          <Button onClick={openNewSession} className="min-h-[44px] gap-1 sm:min-h-0">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Thêm buổi học lẻ / buổi bù
+          </Button>
+        }
+      />
+      <TeacherScheduleOverview today={today} stats={stats} pendingAbsences={pendingAbsences?.total} onOpenLive={handleEventClick} calendarAnchor="#lich-giang-day" />
       {isLoading && <p className="mb-3 text-sm text-muted-foreground">Đang tải lịch dạy...</p>}
       {(isError || timetableError) && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">Chưa tải được đầy đủ lịch. <button className="underline" onClick={() => { if (isError) void refetch(); if (timetableError) void refetchTimetable(); }}>Thử lại</button></p>}
+      {/* Neo cho "+ N buổi nữa" ở khối Hôm nay; scroll-mt chừa chỗ cho thanh trên cùng. */}
+      <div id="lich-giang-day" className="scroll-mt-20">
       <WeekCalendarGrid
         events={events}
+        heading="Lịch giảng dạy"
+        // Trang đã có h1 (lời chào) nên tiêu đề lịch là h2.
+        headingLevel="h2"
+        eventMaxStack={2}
         selectable
         editable
         onSelectMore={(start, end) => {
@@ -182,32 +219,9 @@ export default function TeacherSchedulePage() {
             <ScheduleEventTooltip event={event} editable onEdit={handleEventClick} />
           )
         }
-        headerActions={
-          // 390px: bộ lọc + nút không vừa một hàng, trước đây nút "Thêm buổi học" bị cắt ở mép phải. Mobile cho cả cụm
-          // chiếm một hàng riêng và xuống dòng; từ sm giữ một hàng như cũ.
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
-          <TeacherScheduleSourceFilter value={source} onChange={setSource} />
-          <Button
-            onClick={() => {
-              setEditingEvent(null);
-              const next = new Date();
-              next.setHours(next.getHours() + 1, 0, 0, 0);
-              if (next.getHours() >= 23) { next.setDate(next.getDate() + 1); next.setHours(9, 0, 0, 0); }
-              setDefaultDate(next);
-              setDefaultHour(next.getHours());
-              setDefaultEndTime(undefined);
-              setDialogOpen(true);
-            }}
-            size="sm"
-            className="gap-1 rounded-full"
-          >
-            <Plus className="w-4 h-4" />
-            Thêm buổi học lẻ / buổi bù
-          </Button>
-          </div>
-        }
-        stats={stats}
+        headerActions={<TeacherScheduleSourceFilter value={source} onChange={setSource} />}
       />
+      </div>
 
       <ScheduleEventDetailDialog
         event={detail}
