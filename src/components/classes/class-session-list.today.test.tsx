@@ -1,7 +1,7 @@
 /** Q8-T06: danh sách buổi học của lớp nhiều buổi mở ở trang chứa hôm nay, không phải "Trang 1/6". */
 
 import { screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api-client", async () => {
   const { mockApi } = await import("@/test/mock-api");
@@ -52,5 +52,62 @@ describe("ClassSessionList mở đúng trang hôm nay (Q8-T06)", () => {
     rerender(ui("c2"));
     expect(await screen.findByText("Trang 1 / 6")).toBeTruthy();
     expect(screen.getByText("c2 buổi 11")).toBeTruthy();
+  });
+});
+
+// Buổi hôm nay (giờ VN) phải nổi bật trong danh sách: nền khác + nhãn "Hôm nay". Đồng hồ ghim ở 10:00 giờ VN
+// (chỉ giả Date, không giả timer) nên kết quả không đổi theo giờ chạy test.
+describe("ClassSessionList đánh dấu buổi hôm nay", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T03:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const serve = (dates: Record<string, string>) => {
+    resetMockApi();
+    const rows = Object.entries(dates).map(([topic, date]) => ({
+      id: topic, class_id: "c1", date, start_time: "19:00", end_time: "21:00", status: "scheduled", topic,
+    }));
+    mockApi.get.mockResolvedValue(envelope({ data: rows, total: rows.length, page: 1, page_size: 50 }));
+  };
+  const renderList = () =>
+    renderWithProviders(<ClassSessionList classId="c1" canWrite={false} hasSchedules onGenerate={() => {}} onAdd={() => {}} />);
+
+  it("chỉ dòng của hôm nay (02/12 giờ VN) có nhãn 'Hôm nay' và nền nổi bật; ngày khác thì không", async () => {
+    serve({ "Buổi hôm qua": "2026-12-01", "Buổi hôm nay": "2026-12-02", "Buổi ngày mai": "2026-12-03" });
+    renderList();
+
+    const today = (await screen.findByText("Buổi hôm nay")).closest("li")!;
+    expect(today.hasAttribute("data-today")).toBe(true);
+    expect(today.textContent).toContain("Hôm nay");
+    expect(today.className).toContain("bg-primary-50");
+    expect(screen.getAllByText("Hôm nay")).toHaveLength(1);
+    for (const other of ["Buổi hôm qua", "Buổi ngày mai"]) {
+      const li = screen.getByText(other).closest("li")!;
+      expect(li.hasAttribute("data-today")).toBe(false);
+      expect(li.textContent).not.toContain("Hôm nay");
+    }
+  });
+
+  it("tính hôm nay theo giờ VN: 23:30 giờ VN (16:30 UTC) vẫn là ngày 02/12, 00:30 giờ VN hôm sau là 03/12", async () => {
+    serve({ "Buổi 02/12": "2026-12-02", "Buổi 03/12": "2026-12-03" });
+    vi.setSystemTime(new Date("2026-12-02T16:30:00Z"));
+    const first = renderList();
+    expect((await screen.findByText("Buổi 02/12")).closest("li")!.textContent).toContain("Hôm nay");
+    expect(screen.getByText("Buổi 03/12").closest("li")!.textContent).not.toContain("Hôm nay");
+    first.unmount();
+
+    vi.setSystemTime(new Date("2026-12-02T17:30:00Z"));
+    renderList();
+    expect((await screen.findByText("Buổi 03/12")).closest("li")!.textContent).toContain("Hôm nay");
+    expect(screen.getByText("Buổi 02/12").closest("li")!.textContent).not.toContain("Hôm nay");
+  });
+
+  it("lịch không có buổi hôm nay: không có nhãn 'Hôm nay'", async () => {
+    serve({ "Buổi xa": "2026-12-20" });
+    renderList();
+    await screen.findByText("Buổi xa");
+    expect(screen.queryByText("Hôm nay")).toBeNull();
   });
 });

@@ -9,7 +9,7 @@ import { ClassSessionList } from "@/components/classes/class-session-list";
 import { useClassSchedules } from "@/hooks/queries/use-sessions";
 import type { ClassSchedule } from "@/services/session.service";
 
-/** Tab "Lịch học" của lớp: lịch lặp hằng tuần, sinh buổi học theo khoảng ngày, buổi học lẻ và danh sách buổi học. */
+/** Tab "Lịch học" của lớp: lịch lặp hằng tuần, tạo buổi từ lịch tuần theo khoảng ngày, buổi học lẻ và danh sách buổi học. */
 export function ClassScheduleSection({ classId, canWrite }: { classId: string; canWrite: boolean }) {
   // undefined = đóng; null = form tạo mới; ClassSchedule = đang sửa lịch đó.
   const [editing, setEditing] = useState<ClassSchedule | null | undefined>(undefined);

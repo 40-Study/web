@@ -183,7 +183,9 @@ export default function ClassAttendancePage() {
         <Link href={`/teacher/classes/${classId}`} className="mb-2 inline-block text-sm text-muted-foreground hover:text-foreground">
           ← Quản lý lớp
         </Link>
-        <h1 className="text-2xl font-semibold text-foreground">Điểm danh</h1>
+        <h1 className="text-2xl font-semibold text-foreground">
+          {classInfo?.name ? `Điểm danh · ${classInfo.name}` : "Điểm danh"}
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Chọn buổi học rồi đánh dấu trạng thái cho từng học viên.{" "}
           {/* Backend #164: đơn xin phép vắng của phụ huynh cho lớp này (duyệt thì ghi "Có phép"). */}

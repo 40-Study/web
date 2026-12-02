@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRunAtNextSessionStart } from "@/hooks/use-run-at-next-session-start";
 import { useAllClassSessions, useCancelSession } from "@/hooks/queries/use-sessions";
-import { pageContainingToday } from "@/lib/class-session-paging";
+import { pageContainingToday, vnToday } from "@/lib/class-session-paging";
 import { toTimeOfDay } from "@/lib/class-schedule-validation";
 import { formatVnDateOnly, hasVnSessionEnded, hasVnSessionStarted, isVnSessionUpcoming } from "@/lib/vn-datetime";
 import type { ClassSession, SessionStatus } from "@/services/session.service";
@@ -52,7 +52,7 @@ export function attendanceProgressMeta(s: ClassSession) {
   return null;
 }
 
-/** Các buổi học cụ thể của lớp (theo ngày tăng dần, 20 buổi/trang) kèm nút sinh buổi và thêm buổi lẻ khi `canWrite`. */
+/** Các buổi học cụ thể của lớp (theo ngày tăng dần, 20 buổi/trang) kèm nút tạo buổi từ lịch tuần và thêm buổi lẻ khi `canWrite`. */
 export function ClassSessionList({
   classId,
   canWrite,
@@ -84,6 +84,7 @@ export function ClassSessionList({
     jumpedForClass.current = classId;
     setPage(pageContainingToday(allSessions, PAGE_SIZE));
   }, [allSessions, classId]);
+  const today = vnToday(new Date());
   const currentPage = Math.min(page, pageCount);
   const sessions = allSessions.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
@@ -100,7 +101,7 @@ export function ClassSessionList({
               disabled={!hasSchedules}
               title={hasSchedules ? undefined : "Thêm lịch học hằng tuần trước"}
             >
-              <Wand2 className="mr-1 h-4 w-4" aria-hidden="true" /> Sinh buổi học
+              <Wand2 className="mr-1 h-4 w-4" aria-hidden="true" /> Tạo buổi từ lịch tuần
             </Button>
             <Button size="sm" variant="outline" onClick={onAdd}>
               <CalendarPlus className="mr-1 h-4 w-4" aria-hidden="true" /> Thêm buổi học lẻ
@@ -117,17 +118,24 @@ export function ClassSessionList({
           onRetry={() => query.refetch()}
           isEmpty={sessions.length === 0}
           emptyTitle="Chưa có buổi học nào"
-          emptyDescription="Sinh buổi học từ lịch hằng tuần hoặc thêm một buổi học lẻ để bắt đầu điểm danh."
+          emptyDescription="Tạo buổi từ lịch tuần hoặc thêm một buổi học lẻ để bắt đầu điểm danh."
         >
           <ul className="divide-y divide-border">
             {sessions.map((s) => {
               const meta = sessionDisplayMeta(s);
               const progress = attendanceProgressMeta(s);
+              // Buổi hôm nay (giờ VN) có nền khác và nhãn "Hôm nay" để tìm ra ngay trong danh sách dài.
+              const isToday = s.date.slice(0, 10) === today;
               return (
-                <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <li
+                  key={s.id}
+                  data-today={isToday || undefined}
+                  className={`flex flex-wrap items-center justify-between gap-2 py-2 text-sm ${isToday ? "-mx-2 rounded-md bg-primary-50 px-2 dark:bg-primary-950" : ""}`}
+                >
                   <div className="min-w-0">
-                    <p className="font-medium">
-                      {formatVnDateOnly(s.date)} · {toTimeOfDay(s.start_time)}–{toTimeOfDay(s.end_time)}
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                      <span>{formatVnDateOnly(s.date)} · {toTimeOfDay(s.start_time)}–{toTimeOfDay(s.end_time)}</span>
+                      {isToday && <Badge variant="default" className="whitespace-nowrap border border-primary-200 dark:border-primary-800">Hôm nay</Badge>}
                     </p>
                     {s.topic && <p className="truncate text-xs text-muted-foreground">{s.topic}</p>}
                   </div>
