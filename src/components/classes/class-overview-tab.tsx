@@ -86,6 +86,7 @@ export function ClassOverviewTab({
   attendanceHref,
   absenceRequestsHref,
   pendingAbsences,
+  readOnly = false,
   onOpenTab,
 }: {
   query: { isLoading: boolean; isError: boolean; error: unknown; data?: unknown; refetch: () => unknown };
@@ -94,13 +95,15 @@ export function ClassOverviewTab({
   attendanceHref?: string;
   absenceRequestsHref?: string;
   pendingAbsences: number;
+  /** Lớp lưu trữ chỉ đọc: link điểm danh thành "Xem điểm danh". */
+  readOnly?: boolean;
   onOpenTab: (tab: "schedule") => void;
 }) {
   const todos: { key: string; count: number; label: string; href?: string; cta: string }[] = [];
   if (pendingAbsences > 0 && absenceRequestsHref)
     todos.push({ key: "absence", count: pendingAbsences, label: "Đơn xin vắng chờ duyệt", href: absenceRequestsHref, cta: "Xem" });
   if (summary.unmarked > 0)
-    todos.push({ key: "unmarked", count: summary.unmarked, label: "Buổi đã qua chưa điểm danh đủ", href: attendanceHref, cta: "Điểm danh" });
+    todos.push({ key: "unmarked", count: summary.unmarked, label: "Buổi đã qua chưa điểm danh đủ", href: attendanceHref, cta: readOnly ? "Xem điểm danh" : "Điểm danh" });
 
   return (
     <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">

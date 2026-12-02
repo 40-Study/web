@@ -85,6 +85,17 @@ export function ClassSessionList({
     setPage(pageContainingToday(allSessions, PAGE_SIZE));
   }, [allSessions, classId]);
   const today = vnToday(new Date());
+  // Mở tab ở trang chứa hôm nay (xem effect nhảy trang) rồi cuộn tới dòng hôm nay đúng một lần mỗi lớp; chỉ cuộn khi
+  // dòng đang ngoài màn hình, và không cuộn lại khi người dùng tự chuyển trang.
+  const todayRowRef = useRef<HTMLLIElement | null>(null);
+  const scrolledForClass = useRef<string | null>(null);
+  useEffect(() => {
+    const row = todayRowRef.current;
+    if (!row || scrolledForClass.current === classId) return;
+    scrolledForClass.current = classId;
+    const rect = row.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight) row.scrollIntoView?.({ block: "center" });
+  });
   const currentPage = Math.min(page, pageCount);
   const sessions = allSessions.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
@@ -129,14 +140,16 @@ export function ClassSessionList({
               return (
                 <li
                   key={s.id}
+                  ref={isToday ? todayRowRef : undefined}
                   data-today={isToday || undefined}
                   className={`flex flex-wrap items-center justify-between gap-2 py-2 text-sm ${isToday ? "-mx-2 rounded-md bg-primary-50 px-2 dark:bg-primary-950" : ""}`}
                 >
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                    {/* div, không phải p: Badge là div, đặt trong p thì HTML sai và React báo lỗi hydration. */}
+                    <div className="flex flex-wrap items-center gap-2 font-medium">
                       <span>{formatVnDateOnly(s.date)} · {toTimeOfDay(s.start_time)}–{toTimeOfDay(s.end_time)}</span>
                       {isToday && <Badge variant="default" className="whitespace-nowrap border border-primary-200 dark:border-primary-800">Hôm nay</Badge>}
-                    </p>
+                    </div>
                     {s.topic && <p className="truncate text-xs text-muted-foreground">{s.topic}</p>}
                   </div>
                   <div className="flex items-center gap-2">

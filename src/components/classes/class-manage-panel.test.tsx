@@ -335,14 +335,14 @@ describe("ClassManagePanel: bố cục tab + header", () => {
   });
 
   it("nút chính theo trạng thái: nháp -> Kích hoạt lớp, lưu trữ -> Mở lại lớp; cả hai chỉ có link phụ 'Xem điểm danh'", async () => {
-    serve({ status: "draft", can_manage: true });
+    serveSessions({ status: "draft", can_manage: true }, [session("t2", 2)]);
     const first = renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
     expect(await screen.findByRole("button", { name: /Kích hoạt lớp/ })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^Điểm danh/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Xem điểm danh" }).getAttribute("href")).toBe("/teacher/classes/c1/attendance");
     first.unmount();
 
-    serve({ status: "archived", can_manage: true });
+    serveSessions({ status: "archived", can_manage: true }, [session("t2", 2)]);
     const second = renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
     expect(await screen.findByRole("button", { name: "Mở lại lớp" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^Điểm danh/ })).toBeNull();
@@ -350,13 +350,13 @@ describe("ClassManagePanel: bố cục tab + header", () => {
     second.unmount();
 
     // Giảng viên chỉ được xem lớp lưu trữ (không can_manage) vẫn vào được điểm danh chỉ xem.
-    serve({ status: "archived" });
+    serveSessions({ status: "archived" }, [session("t2", 2)]);
     renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
     expect(await screen.findByRole("link", { name: "Xem điểm danh" })).toBeTruthy();
   });
 
   it("lớp đang hoạt động: 'Điểm danh' là nút chính, không có 'Xem điểm danh'; khu tổ chức (không attendanceHref) không có cả hai", async () => {
-    serve({ status: "active", can_manage: true });
+    serveSessions({ status: "active", can_manage: true }, [session("t2", 2)]);
     const first = renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
     expect(await screen.findByRole("link", { name: "Điểm danh" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Xem điểm danh" })).toBeNull();
@@ -399,6 +399,53 @@ describe("ClassManagePanel: bố cục tab + header", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Ghi danh học viên" }));
     expect(await screen.findByText(/bấm Ghi danh để thêm học viên vào lớp/)).toBeTruthy();
+  });
+
+  it("lớp lưu trữ: việc 'buổi đã qua chưa điểm danh' dẫn tới 'Xem điểm danh' (chỉ đọc); lớp đang hoạt động vẫn là 'Điểm danh'", async () => {
+    const unmarked = session("qua", -1, { student_count: 1, attendance_complete: false });
+    serveSessions({ status: "archived", can_manage: true }, [unmarked]);
+    const first = renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
+    await screen.findByText("Buổi đã qua chưa điểm danh đủ");
+    expect(screen.queryByRole("link", { name: /^Điểm danh/ })).toBeNull();
+    // Link ở đầu trang và link trong "Cần làm" đều là "Xem điểm danh".
+    expect(screen.getAllByRole("link", { name: "Xem điểm danh" })).toHaveLength(2);
+    first.unmount();
+
+    serveSessions({ status: "active", can_manage: true }, [unmarked]);
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
+    await screen.findByText("Buổi đã qua chưa điểm danh đủ");
+    expect(screen.getAllByRole("link", { name: "Điểm danh" })).toHaveLength(2);
+    expect(screen.queryByRole("link", { name: "Xem điểm danh" })).toBeNull();
+  });
+
+  it("lớp chưa có buổi nào (kể cả đã kết thúc): không có nút/link điểm danh; có buổi thì có", async () => {
+    serve({ status: "active", can_manage: true, is_ended: true });
+    const first = renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
+    expect(await screen.findByRole("button", { name: "Tạo lịch học" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /điểm danh/i })).toBeNull();
+    first.unmount();
+
+    serve({ status: "archived", can_manage: true });
+    const second = renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
+    expect(await screen.findByRole("button", { name: "Mở lại lớp" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /điểm danh/i })).toBeNull();
+    second.unmount();
+
+    serveSessions({ status: "active", can_manage: true, is_ended: true }, [session("qua", -1)]);
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
+    expect(await screen.findByRole("link", { name: "Điểm danh" })).toBeTruthy();
+  });
+
+  it("headingLevel: mặc định tên lớp là h1; khu tổ chức truyền h2 để trang chỉ có một h1", async () => {
+    serve({ status: "active", can_manage: true });
+    const first = renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+    expect(await screen.findByRole("heading", { level: 1, name: /Lớp A/ })).toBeTruthy();
+    first.unmount();
+
+    serve({ status: "active", can_manage: true });
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} headingLevel="h2" />);
+    expect(await screen.findByRole("heading", { level: 2, name: /Lớp A/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
 
   it("tab điều khiển từ ngoài: `tab` quyết định tab đang mở, đổi tab gọi onTabChange", async () => {

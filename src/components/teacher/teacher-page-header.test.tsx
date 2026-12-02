@@ -23,6 +23,12 @@ describe("TeacherPageHeader", () => {
     expect(actions.className).toContain("sm:[&>*]:flex-none");
   });
 
+  it("headingLevel='h2': trang nằm trong khung đã có h1 thì tiêu đề là h2, không thêm h1", () => {
+    render(<TeacherPageHeader title="Lớp A" headingLevel="h2" />);
+    expect(screen.getByRole("heading", { level: 2, name: "Lớp A" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+
   it("không truyền mô tả, nút, backHref: chỉ còn tiêu đề", () => {
     const { container } = render(<TeacherPageHeader title="Đơn xin phép vắng" />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Đơn xin phép vắng");

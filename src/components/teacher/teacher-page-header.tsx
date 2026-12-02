@@ -13,6 +13,8 @@ interface TeacherPageHeaderProps {
   /** Có thì hiện link quay lại phía trên tiêu đề. */
   backHref?: string;
   backLabel?: string;
+  /** Cấp thẻ tiêu đề; trang nằm trong khung đã có h1 (vd. khu tổ chức) truyền "h2" để trang chỉ có một h1. */
+  headingLevel?: "h1" | "h2";
   className?: string;
 }
 
@@ -21,7 +23,7 @@ interface TeacherPageHeaderProps {
  * nên nút chính khi có khi không, chỗ đặt mỗi trang một kiểu. Mobile: nút xuống hàng dưới tiêu đề và giãn đều bề ngang
  * (một nút thì full-width) cho dễ chạm.
  */
-export function TeacherPageHeader({ title, description, actions, backHref, backLabel = "Quay lại", className }: TeacherPageHeaderProps) {
+export function TeacherPageHeader({ title, description, actions, backHref, backLabel = "Quay lại", headingLevel: Heading = "h1", className }: TeacherPageHeaderProps) {
   return (
     <header className={cn("mb-6", className)}>
       {backHref && (
@@ -34,7 +36,7 @@ export function TeacherPageHeader({ title, description, actions, backHref, backL
       )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-foreground">{title}</h1>
+          <Heading className="text-2xl font-bold text-foreground">{title}</Heading>
           {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
         </div>
         {actions && (
