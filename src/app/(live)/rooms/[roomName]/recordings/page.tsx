@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { RecordingList } from "@/components/meet/recording-list";
 import { AddExternalRecordingForm } from "@/components/meet/external-recording-teacher-tools";
 import { ImportExternalRecordingAction } from "@/components/meet/external-recording-import-action";
+import { DeleteExternalRecordingAction } from "@/components/meet/external-recording-delete-action";
 import { mapOrgRoleToSystemRole } from "@/lib/role-resolution";
 import { useAuthStore } from "@/stores/auth.store";
 import { BackToClassesLink } from "../back-to-classes-link";
@@ -40,7 +41,16 @@ export default function SessionRecordingsPage() {
         <RecordingList
           query={recordings}
           className="mt-6"
-          renderActions={canManage ? (rec) => <ImportExternalRecordingAction sessionId={sessionId} rec={rec} /> : undefined}
+          renderActions={
+            canManage
+              ? (rec) => (
+                  <>
+                    <ImportExternalRecordingAction sessionId={sessionId} rec={rec} />
+                    <DeleteExternalRecordingAction sessionId={sessionId} rec={rec} />
+                  </>
+                )
+              : undefined
+          }
         />
         <BackToClassesLink />
       </div>

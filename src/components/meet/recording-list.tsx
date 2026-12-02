@@ -109,13 +109,16 @@ export function RecordingList({
     }
     setFailedIds((prev) => new Set(prev).add(id));
   };
-  const retryVideo = (id: string) => {
+  // Lấy URL mới XONG rồi mới bỏ trạng thái lỗi: bỏ trước thì video gắn lại URL cũ đã hết hạn, lỗi ngay và người xem
+  // phải bấm lần hai.
+  const retryVideo = async (id: string) => {
+    const result = await refreshSrc(id);
     setFailedIds((prev) => {
       const next = new Set(prev);
       next.delete(id);
       return next;
     });
-    return refreshSrc(id);
+    return result;
   };
 
   if (query.isLoading) {
@@ -146,7 +149,8 @@ export function RecordingList({
   return (
     <div className={className}>
     {query.isError && <StaleDataNotice resourceLabel="danh sách bản ghi" onRetry={() => query.refetch()} className="mb-3" />}
-    <ul className="space-y-3" aria-label="Bản ghi buổi học">
+    {/* tabIndex -1: nơi nhận focus khi bản ghi đang thao tác biến mất (vd. vừa xoá) để focus không rơi về <body>. */}
+    <ul className="space-y-3 focus:outline-none" aria-label="Bản ghi buổi học" tabIndex={-1} data-recording-list>
       {recordings.map((rec, index) => {
         const duration = formatRecordingDuration(rec.duration_seconds);
         const external = recordingSource(rec) === "external";

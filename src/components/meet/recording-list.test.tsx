@@ -147,16 +147,36 @@ describe("RecordingList: giữ video khi danh sách được làm mới", () => 
     await waitFor(() => expect(document.querySelector("video")?.getAttribute("src")).toBe("https://minio.local/a.mp4?sig=2"));
   });
 
-  it("đường phát lạ (không https, không phải file local) không được gắn vào video", () => {
+  it("link ngoài phải https; file hệ thống nhận http/https mọi host (MinIO LAN, staging); scheme lạ bị chặn", () => {
     render(
       <RecordingList
         query={query([
           { ...rec("x", "2026-10-09T01:55:00Z", 312), source: "external", playback_url: "http://cdn.example.com/a.mp4" } as LivestreamRecording,
           { ...rec("y", "2026-10-09T02:55:00Z", 312), playback_url: "javascript:alert(1)" },
+          { ...rec("z", "2026-10-09T03:55:00Z", 312), playback_url: "data:video/mp4;base64,AAAA" },
+          { ...rec("lan", "2026-10-09T04:55:00Z", 312), playback_url: "http://192.168.1.20:9000/videos/a.mp4?X-Amz-Signature=1" },
         ])}
       />
     );
-    expect(screen.queryByRole("button", { name: /Xem lại/ })).toBeNull();
-    expect(screen.getAllByText(/Chưa lấy được đường dẫn xem lại/)).toHaveLength(2);
+    expect(screen.getAllByText(/Chưa lấy được đường dẫn xem lại/)).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: /Xem lại/ })).toHaveLength(1);
+  });
+
+  it("Thử lại sau lỗi: chờ có URL mới rồi mới gắn lại video (không gắn lại URL cũ đã hết hạn)", async () => {
+    const first = rec("a", "2026-10-09T01:55:00Z", 312);
+    let resolve: (v: unknown) => void = () => {};
+    const q = { ...query([first]), refetch: vi.fn(() => Promise.resolve({ data: [first] } as never)) };
+    render(<RecordingList query={q} />);
+    fireEvent.click(screen.getByRole("button", { name: "Xem lại bản ghi" }));
+    fireEvent.error(document.querySelector("video") as HTMLVideoElement); // tự thử lại 1 lần
+    await waitFor(() => expect(q.refetch).toHaveBeenCalledTimes(1));
+    fireEvent.error(document.querySelector("video") as HTMLVideoElement); // lỗi lần 2 -> báo lỗi
+    expect(document.querySelector("video")).toBeNull();
+    q.refetch.mockImplementation(() => new Promise((r) => { resolve = r; }) as never);
+    fireEvent.click(screen.getByRole("button", { name: /Thử lại/ }));
+    // Đang tải URL mới: video chưa được gắn lại.
+    expect(document.querySelector("video")).toBeNull();
+    resolve({ data: [{ ...first, playback_url: "https://minio.local/a.mp4?sig=new" }] });
+    await waitFor(() => expect(document.querySelector("video")?.getAttribute("src")).toBe("https://minio.local/a.mp4?sig=new"));
   });
 });

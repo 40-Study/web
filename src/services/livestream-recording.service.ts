@@ -65,6 +65,16 @@ export function recordingSource(rec: Pick<LivestreamRecording, "source">): Recor
 }
 
 /**
+ * Bản ghi xoá được bằng DELETE: bản thêm từ link ngoài, kể cả đã lưu về hệ thống (backend xét `source_url`). GET không trả
+ * `source_url`, nhưng chỉ bản có link ngoài mới lưu về được, nên `import_status: done` cũng là bản thêm từ link. Bản ghi
+ * hình trong phòng (Egress) có `source: hosted` + `import_status: none` nên không xoá được. Đang lưu thì backend từ chối.
+ */
+export function isDeletableExternalRecording(rec: Pick<LivestreamRecording, "source" | "import_status">): boolean {
+  if (rec.import_status === "pending") return false;
+  return recordingSource(rec) === "external" || rec.import_status === "done";
+}
+
+/**
  * Body thêm bản ghi từ link ngoài: `url` https của host được phép; `duration_seconds` 0..86400; `part` 1..100 (bỏ trống
  * để xếp theo thời gian).
  */
@@ -112,5 +122,14 @@ export const livestreamRecordingService = {
   importExternal: (sessionId: string, recordingId: string) =>
     api
       .post<Envelope<RecordingImportResult>>(`/livestream/${sessionId}/recordings/${recordingId}/import`)
+      .then((r) => r.data.data),
+
+  /**
+   * DELETE /livestream/:id/recordings/:recId — xoá một bản ghi thêm từ link (kể cả đã lưu về; tệp đã lưu cũng bị xoá).
+   * 409 RECORDING_IMPORT_PENDING (đang lưu), 409 RECORDING_NOT_EXTERNAL (bản ghi hình trong phòng), 409 lớp đã lưu trữ, 404.
+   */
+  deleteExternal: (sessionId: string, recordingId: string) =>
+    api
+      .delete<Envelope<{ recording_id: string }>>(`/livestream/${sessionId}/recordings/${recordingId}`)
       .then((r) => r.data.data),
 };
