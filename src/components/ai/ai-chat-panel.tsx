@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { replyAnnouncement } from "./reply-announcement";
 import { ArrowUp, MessageSquare, Sparkles, Square, SquarePen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
 import { AiChatMessage } from "./ai-chat-message";
 import { AiStatusBanner } from "./ai-status-banner";
+import { replyAnnouncement } from "./reply-announcement";
 import { MESSAGE_MAX_LENGTH, useAiChat } from "./use-ai-chat";
 
 const SUGGESTIONS = [
