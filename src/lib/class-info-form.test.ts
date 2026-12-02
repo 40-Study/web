@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildClassInfoUpdate, classInfoInitialValues, validateClassInfo } from "./class-info-form";
+import { buildClassInfoUpdate, CANNOT_CLEAR_CAPACITY, CANNOT_CLEAR_DATE, classInfoInitialValues, validateClassInfo } from "./class-info-form";
 
 const initial = classInfoInitialValues({
   name: "Lớp K1",
@@ -36,5 +36,24 @@ describe("class-info-form", () => {
     );
     expect(validateClassInfo({ ...initial, endDate: "2026-11-30" }, 0).endDate).toBeTruthy();
     expect(validateClassInfo(initial, 12)).toEqual({});
+  });
+
+  it("ô sĩ số/ngày đã có giá trị mà bị xoá trắng: lỗi của ô (backend không xoá được); ô vốn trống thì để trống được", () => {
+    const cleared = { ...initial, maxStudents: "", startDate: "", endDate: "" };
+    expect(validateClassInfo(cleared, 0, initial)).toEqual({
+      maxStudents: CANNOT_CLEAR_CAPACITY,
+      startDate: CANNOT_CLEAR_DATE,
+      endDate: CANNOT_CLEAR_DATE,
+    });
+    const empty = { ...initial, maxStudents: "", startDate: "", endDate: "" };
+    expect(validateClassInfo(empty, 0, empty)).toEqual({});
+    // Mô tả xoá được: không phải lỗi, gửi chuỗi rỗng.
+    expect(validateClassInfo({ ...initial, description: "" }, 0, initial)).toEqual({});
+    expect(buildClassInfoUpdate(initial, { ...initial, description: "" })).toEqual({ description: "" });
+  });
+
+  it("sĩ số so theo số: '30.0' hay ' 30' so với '30' là không đổi", () => {
+    expect(buildClassInfoUpdate(initial, { ...initial, maxStudents: "30.0" })).toEqual({});
+    expect(buildClassInfoUpdate(initial, { ...initial, maxStudents: " 30" })).toEqual({});
   });
 });

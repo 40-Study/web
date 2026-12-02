@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { classKeys } from "@/hooks/queries/use-classes";
 import { classManageKeys } from "@/hooks/queries/use-class-manage";
+import { classScheduleKeys } from "@/hooks/queries/use-class-schedule";
+import { sessionKeys } from "@/hooks/queries/use-sessions";
+import { openClassKeys } from "@/hooks/queries/open-class-keys";
 import { getErrorMessage } from "@/lib/error-messages";
 import {
   buildClassInfoUpdate,
@@ -33,19 +36,25 @@ interface ClassInfoEditDialogProps {
  */
 export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDialogProps) {
   const qc = useQueryClient();
-  const initial = useMemo(() => classInfoInitialValues(cls), [cls]);
+  // Lớp mới nhất cho lần mở kế tiếp. Nơi gọi có thể dựng object `cls` mới ở mỗi lần render (panel quản lý lớp đọc ~8 query);
+  // nếu reset theo `cls` thì mỗi lần refetch sẽ xoá chữ người dùng đang gõ.
+  const clsRef = useRef(cls);
+  clsRef.current = cls;
+  const [initial, setInitial] = useState<ClassInfoValues>(() => classInfoInitialValues(cls));
   const [values, setValues] = useState<ClassInfoValues>(initial);
   const [errors, setErrors] = useState<ClassInfoErrors>({});
   const [serverError, setServerError] = useState("");
   const studentCount = cls.student_count ?? 0;
 
-  // Mở lại hộp: bắt đầu từ thông tin hiện tại của lớp, bỏ lỗi cũ.
+  // CHỈ khi hộp vừa mở (đóng -> mở): chụp thông tin hiện tại của lớp làm giá trị ban đầu, bỏ lỗi cũ.
   useEffect(() => {
     if (!open) return;
-    setValues(initial);
+    const snapshot = classInfoInitialValues(clsRef.current);
+    setInitial(snapshot);
+    setValues(snapshot);
     setErrors({});
     setServerError("");
-  }, [open, initial]);
+  }, [open]);
 
   const save = useMutation({
     mutationFn: () => classService.updateByClassId(cls.id, buildClassInfoUpdate(initial, values)),
@@ -53,6 +62,10 @@ export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDi
       // Chi tiết lớp (trang quản lý) + mọi danh sách lớp (thẻ lớp, trang khoá) hiện tên/sĩ số/ngày.
       qc.invalidateQueries({ queryKey: classManageKeys.all });
       qc.invalidateQueries({ queryKey: classKeys.all });
+      // Tên lớp còn hiện ở lịch dạy / thời khoá biểu và (học viên) danh sách lớp đang mở của khoá.
+      qc.invalidateQueries({ queryKey: classScheduleKeys.all });
+      qc.invalidateQueries({ queryKey: sessionKeys.all });
+      qc.invalidateQueries({ queryKey: openClassKeys.all });
       toast.success("Đã cập nhật thông tin lớp");
       onOpenChange(false);
     },
@@ -70,7 +83,7 @@ export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDi
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setServerError("");
-    const found = validateClassInfo(values, studentCount);
+    const found = validateClassInfo(values, studentCount, initial);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     if (Object.keys(buildClassInfoUpdate(initial, values)).length === 0) {
@@ -128,7 +141,15 @@ export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDi
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="class-info-start">Ngày bắt đầu</Label>
-              <Input id="class-info-start" type="date" value={values.startDate} onChange={set("startDate")} />
+              <Input
+                id="class-info-start"
+                type="date"
+                value={values.startDate}
+                onChange={set("startDate")}
+                aria-invalid={!!errors.startDate}
+                aria-describedby={describedBy("startDate")}
+              />
+              {fieldError("startDate")}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="class-info-end">Ngày kết thúc</Label>

@@ -76,4 +76,32 @@ describe("ClassInfoEditDialog", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
+
+  it("nơi gọi dựng lại object `cls` (cùng giá trị) khi hộp đang mở: chữ đang gõ không bị xoá", () => {
+    const { rerender } = renderWithQuery(<ClassInfoEditDialog cls={{ ...cls }} open onOpenChange={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Tên lớp *"), { target: { value: "Đang gõ dở" } });
+    rerender(<ClassInfoEditDialog cls={{ ...cls }} open onOpenChange={vi.fn()} />);
+    expect((screen.getByLabelText("Tên lớp *") as HTMLInputElement).value).toBe("Đang gõ dở");
+  });
+
+  it("đóng rồi mở lại: lấy thông tin mới nhất của lớp, bỏ chữ cũ", () => {
+    const { rerender } = renderWithQuery(<ClassInfoEditDialog cls={cls} open onOpenChange={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Tên lớp *"), { target: { value: "Bỏ dở" } });
+    rerender(<ClassInfoEditDialog cls={{ ...cls, name: "Lớp K1 mới" }} open={false} onOpenChange={vi.fn()} />);
+    rerender(<ClassInfoEditDialog cls={{ ...cls, name: "Lớp K1 mới" }} open onOpenChange={vi.fn()} />);
+    expect((screen.getByLabelText("Tên lớp *") as HTMLInputElement).value).toBe("Lớp K1 mới");
+  });
+
+  it("xoá trắng ngày/sĩ số đã đặt: báo lỗi dưới ô, không gọi API, không đóng hộp", () => {
+    const update = vi.spyOn(classService, "updateByClassId");
+    update.mockClear();
+    const { onOpenChange } = setup();
+    fireEvent.change(screen.getByLabelText("Ngày bắt đầu"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Sĩ số tối đa"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    expect(screen.getByText("Không xoá được ngày đã đặt, hãy chọn ngày khác.")).toBeTruthy();
+    expect(screen.getByText("Không xoá được sĩ số đã đặt, hãy chọn giá trị khác.")).toBeTruthy();
+    expect(update).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
 });

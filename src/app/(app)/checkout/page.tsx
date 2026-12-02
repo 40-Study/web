@@ -171,7 +171,8 @@ export default function CheckoutPage() {
    */
   const describeClassConflict = async (failure: ApiError) => {
     void refetch();
-    const withClass = items.filter((item) => item.class_id);
+    // Chỉ dòng khoá học theo lớp mới có lớp: dòng tự học còn lớp cũ không được nêu tên.
+    const withClass = items.filter((item) => item.class_id && isCohortCourse(item.course?.delivery_mode));
     const rejectedName = conflictClassName(failure, withClass);
     if (rejectedName) return classConflictMessage([rejectedName], failure);
     const fresh: Record<string, OpenClass[] | null | undefined> = {};

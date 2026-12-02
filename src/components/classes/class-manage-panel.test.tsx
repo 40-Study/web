@@ -132,6 +132,20 @@ describe("ClassManagePanel", () => {
     expect(screen.queryByRole("button", { name: /Xoá lớp|Xoá vĩnh viễn/ })).toBeNull();
   });
 
+  it("'Sửa thông tin lớp' nằm trong menu ⋯; lưu chỉ gửi trường đã đổi qua PUT /classes/:id", async () => {
+    serve({ status: "active", can_manage: true, can_assign_teachers: true });
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+    await screen.findByText("Lớp A");
+    expect(screen.queryByRole("button", { name: "Sửa thông tin lớp" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Thao tác khác" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Sửa thông tin lớp" }));
+    const name = await screen.findByLabelText("Tên lớp *");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Lớp B");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(mockApi.put).toHaveBeenCalledWith(`/classes/${CLASS_ID}`, { name: "Lớp B" }));
+  });
+
   it("lớp đã lưu trữ: không còn nút 'Lưu trữ lớp'", async () => {
     serve({ status: "archived", can_manage: true, can_assign_teachers: true });
     renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
