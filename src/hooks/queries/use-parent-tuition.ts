@@ -10,6 +10,7 @@ import {
   parentTuitionErrorMessage,
   parentTuitionService,
   type ChildOrdersParams,
+  type CreateChildOrderBody,
   type ParentPaymentStatus,
 } from "@/services/parent-tuition.service";
 import { ApiError } from "@/lib/errors";
@@ -84,6 +85,32 @@ export function useParentCreatePaymentIntent(childId: string) {
   return useMutation({
     mutationFn: ({ orderId, idempotencyKey }: { orderId: string; idempotencyKey: string }) =>
       parentTuitionService.createPaymentIntent(childId, orderId, idempotencyKey),
+  });
+}
+
+/** Mua ngay cho con. Thành công: làm mới danh sách đơn của con (tab Học phí). */
+export function useParentCreateChildOrder(childId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ body, idempotencyKey }: { body: CreateChildOrderBody; idempotencyKey: string }) =>
+      parentTuitionService.createChildOrder(childId, body, idempotencyKey),
+    onSuccess: () => invalidateOrder(qc, childId),
+  });
+}
+
+/** Phụ huynh huỷ đơn mình đã mua cho con. Thành công hay lỗi trạng thái: làm mới đơn. */
+export function useParentCancelChildOrder(childId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (orderId: string) => parentTuitionService.cancelChildOrder(childId, orderId),
+    onSuccess: () => {
+      invalidateOrder(qc, childId);
+      toast.success("Đã huỷ đơn.");
+    },
+    onError: (error) => {
+      invalidateOrder(qc, childId);
+      toast.error(parentTuitionErrorMessage(error, "Chưa huỷ được đơn, vui lòng thử lại."));
+    },
   });
 }
 

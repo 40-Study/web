@@ -8,7 +8,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/stores/auth.store";
-import { createWrapper } from "@/test-utils/query-wrapper";
+import { createTestQueryClient, createWrapper } from "@/test-utils/query-wrapper";
+import { classScheduleKeys } from "./queries/use-class-schedule";
+import { liveSessionKeys } from "./queries/use-live-sessions";
 import { useNotificationSocket } from "./use-notification-socket";
 
 class FakeWebSocket {
@@ -76,3 +78,38 @@ describe("useNotificationSocket — đăng xuất", () => {
     expect(FakeWebSocket.instances.length).toBeGreaterThan(1);
   });
 });
+
+describe("useNotificationSocket — thông báo phòng live", () => {
+  beforeEach(() => {
+    FakeWebSocket.instances = [];
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+    vi.stubEnv("NEXT_PUBLIC_WS_URL", "ws://test.local/api/ws");
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    useAuthStore.getState().setSessionStatus("authenticated");
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    useAuthStore.getState().reset();
+  });
+
+  it("thông báo reference_type=livestream làm mới danh sách buổi live và thời khoá biểu (hiện 'Vào phòng'); loại khác thì không", () => {
+    const client = createTestQueryClient();
+    const spy = vi.spyOn(client, "invalidateQueries");
+    renderHook(() => useNotificationSocket(), { wrapper: createWrapper(client) });
+    act(() => FakeWebSocket.instances[0].open());
+    const send = (payload: Record<string, unknown>) =>
+      act(() => FakeWebSocket.instances[0].onmessage?.({ data: JSON.stringify({ event: "notification", payload }) }));
+
+    send({ title: "Giỏ hàng", content: "x", notification_type: "payment_success", reference_type: "order", reference_id: "o1" });
+    const keys = () => spy.mock.calls.map((c) => JSON.stringify((c[0] as { queryKey: unknown }).queryKey));
+    expect(keys()).not.toContain(JSON.stringify(liveSessionKeys.all));
+    expect(keys()).not.toContain(JSON.stringify(classScheduleKeys.all));
+
+    send({ title: "Phòng học đã mở", content: "x", notification_type: "room_opened", reference_type: "livestream", reference_id: "room-1" });
+    expect(keys()).toContain(JSON.stringify(liveSessionKeys.all));
+    expect(keys()).toContain(JSON.stringify(classScheduleKeys.all));
+  });
+});
+

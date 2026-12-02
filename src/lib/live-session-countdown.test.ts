@@ -59,10 +59,10 @@ describe("weekdayDayMonth", () => {
 });
 
 describe("canJoinNow", () => {
-  it("live: luôn; scheduled: từ 10 phút trước giờ bắt đầu và cả khi quá giờ; còn xa hơn: không", () => {
+  it("live: luôn; scheduled: từ 15 phút trước giờ bắt đầu và cả khi quá giờ; còn xa hơn: không", () => {
     expect(canJoinNow({ status: "live", scheduled_at: "2026-12-05T10:00:00+07:00" }, NOW)).toBe(true);
-    expect(canJoinNow(scheduled("2026-12-02T10:10:00+07:00"), NOW)).toBe(true); // đúng 10 phút
-    expect(canJoinNow(scheduled("2026-12-02T10:11:00+07:00"), NOW)).toBe(false);
+    expect(canJoinNow(scheduled("2026-12-02T10:15:00+07:00"), NOW)).toBe(true); // đúng 15 phút
+    expect(canJoinNow(scheduled("2026-12-02T10:16:00+07:00"), NOW)).toBe(false);
     expect(canJoinNow(scheduled("2026-12-02T08:00:00+07:00"), NOW)).toBe(true); // quá giờ chưa mở
     expect(canJoinNow({ status: "scheduled" }, NOW)).toBe(false);
   });

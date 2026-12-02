@@ -15,14 +15,14 @@ import { Button } from "@/components/ui/button";
 import { VoucherInput } from "@/components/checkout/voucher-input";
 import { CheckoutModal } from "@/components/checkout/checkout-modal";
 import { OrderPaymentDialog } from "@/components/checkout/order-payment-dialog";
-import { ParentPurchaseNotice } from "./parent-purchase-notice";
+import { ParentBuyForChildPanel } from "./parent-buy-for-child-panel";
 import { CourseIntakePanel } from "./course-intake-panel";
 import { CourseIntakeMobileBar } from "./course-intake-mobile-bar";
 import { ClassPickReason, CLASS_LIST_PENDING_TEXT, CLASS_PICK_REASON_ID } from "./class-picker/class-pick-reason";
 import { focusClassPicker } from "./class-picker/focus-class-picker";
 import { CLASS_PICKER_SECTION_ID } from "./class-picker/course-class-section";
 import { classConflictReason, conflictClassName, isClassConflictError } from "@/lib/class-selection";
-import { isNoOpenClassError, NO_OPEN_CLASS_MESSAGE } from "@/lib/course-delivery-mode";
+import { isNoOpenClassError, normalizeDeliveryMode, NO_OPEN_CLASS_MESSAGE } from "@/lib/course-delivery-mode";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
 import { normalizeRole } from "@/lib/routes";
@@ -79,6 +79,7 @@ export function CourseDetailSidebar({
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   // Q6-PG-01: phụ huynh không học và không có giỏ/"Khoá học của tôi"/khu học, nên đăng ký hay mua khoá cho
   // chính mình chỉ đẻ ra thứ không trang nào của họ mở được (backend cũng từ chối: ERR_PARENT_CANNOT_PURCHASE).
+  // Thay vào đó phụ huynh "Mua cho con" (ParentBuyForChildPanel): đơn thuộc về con.
   const isParent = useAuthStore((s) => normalizeRole(s.activeRole) === "PARENT");
   // UX-A-02: lúc còn kiểm phiên chưa biết là khách hay học viên. Trước đây bấm "Thêm vào giỏ" lúc này
   // bị nuốt im lặng (hoặc đẩy người đã đăng nhập sang /login), nên các nút mua tạm khoá kèm spinner.
@@ -431,7 +432,9 @@ export function CourseDetailSidebar({
             {/* CTA buttons */}
             <div className="space-y-2.5">
               {isParent ? (
-                <ParentPurchaseNotice />
+                <ParentBuyForChildPanel
+                  course={{ id: courseId, title: course.title, price: course.price, deliveryMode: normalizeDeliveryMode(course.deliveryMode) }}
+                />
               ) : isEnrolled ? (
                 /* State 4: Already enrolled */
                 <div className="space-y-2">

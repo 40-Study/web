@@ -1,6 +1,6 @@
 /**
  * Q6-PG-01: phụ huynh không đăng ký / thêm giỏ / mua khoá cho mình (cart, "Khoá học của tôi" và khu học đều
- * dành cho học viên). Nút bị ẩn thay bằng một dòng giải thích; học viên và khách vẫn thấy đủ nút.
+ * dành cho học viên). Các nút đó bị ẩn, thay bằng "Mua cho con" (đơn thuộc về con); học viên và khách vẫn thấy đủ nút.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -67,10 +67,10 @@ beforeEach(() => {
 afterEach(() => useAuthStore.getState().clearServerSession());
 
 describe("CourseDetailSidebar — vai Phụ huynh (Q6-PG-01)", () => {
-  it("khoá trả phí: không có Thêm vào giỏ / Mua ngay / thanh mua / mã giảm giá / xem thử, có dòng giải thích", () => {
+  it("khoá trả phí: không có Thêm vào giỏ / Mua ngay / thanh mua / mã giảm giá / xem thử, có Mua cho con", () => {
     signIn("PARENT");
     renderSidebar(paid);
-    expect(screen.getByTestId("parent-cannot-purchase")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mua cho con" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Thêm vào giỏ/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Mua ngay" })).toBeNull();
     expect(screen.queryByTestId("mobile-buy-bar")).toBeNull();
@@ -78,10 +78,10 @@ describe("CourseDetailSidebar — vai Phụ huynh (Q6-PG-01)", () => {
     expect(screen.queryByRole("button", { name: "Xem thử miễn phí" })).toBeNull();
   });
 
-  it("khoá miễn phí: không có nút Đăng ký miễn phí", () => {
+  it("khoá miễn phí: không có nút Đăng ký miễn phí, có Mua cho con", () => {
     signIn("PARENT");
     renderSidebar(free);
-    expect(screen.getByTestId("parent-cannot-purchase")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mua cho con" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Đăng ký miễn phí" })).toBeNull();
   });
 
@@ -102,28 +102,32 @@ describe("CourseDetailSidebar — vai Phụ huynh (Q6-PG-01)", () => {
   it("học viên vẫn thấy đủ nút mua", () => {
     signIn("STUDENT");
     renderSidebar(paid);
-    expect(screen.queryByTestId("parent-cannot-purchase")).toBeNull();
+    expect(screen.queryByTestId("parent-buy-for-child")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Thêm vào giỏ/ }));
     expect(screen.getByRole("button", { name: "Mua ngay" })).toBeTruthy();
   });
 });
 
-describe("CourseDetailSidebar — lời nhắn cho Phụ huynh (review M2)", () => {
-  it("chỉ có vai Phụ huynh: dùng tài khoản của con, không có nút chuyển vai", () => {
+describe("CourseDetailSidebar — Phụ huynh mua cho con", () => {
+  it("chỉ có vai Phụ huynh: nói rõ khoá ghi danh vào tài khoản con, không có nút chuyển vai", () => {
     signIn("PARENT", [PARENT_ROLE]);
     renderSidebar(paid);
-    const note = screen.getByTestId("parent-cannot-purchase");
-    expect(note.textContent).toContain("Tài khoản Phụ huynh không thể đăng ký hoặc mua khoá học.");
-    expect(note.textContent).toContain("Hãy dùng tài khoản học viên của con để đăng ký.");
+    const panel = screen.getByTestId("parent-buy-for-child");
+    expect(panel.textContent).toContain("Khoá học được ghi danh vào tài khoản của con.");
     expect(screen.queryByRole("button", { name: "Chuyển vai trò" })).toBeNull();
   });
 
-  it("có cả vai Học viên: bảo chuyển sang vai Học viên và nút chuyển đúng vai đó", () => {
+  it("bấm Mua cho con mở hộp mua (chọn con)", async () => {
+    signIn("PARENT", [PARENT_ROLE]);
+    renderSidebar(paid);
+    fireEvent.click(screen.getByRole("button", { name: "Mua cho con" }));
+    expect(await screen.findByRole("dialog", { name: "Mua cho con" })).toBeTruthy();
+  });
+
+  it("có cả vai Học viên: vẫn có Mua cho con, và nút chuyển đúng vai Học viên để tự học", () => {
     signIn("PARENT", [PARENT_ROLE, STUDENT_ROLE]);
     renderSidebar(paid);
-    const note = screen.getByTestId("parent-cannot-purchase");
-    expect(note.textContent).toContain("Hãy chuyển sang vai Học viên để đăng ký.");
-    expect(note.textContent).not.toContain("của con");
+    expect(screen.getByRole("button", { name: "Mua cho con" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Chuyển vai trò" }));
     expect(switchMutate).toHaveBeenCalledWith({ role_id: "r-s", role_type: "system", organization_id: undefined });
   });
@@ -131,7 +135,6 @@ describe("CourseDetailSidebar — lời nhắn cho Phụ huynh (review M2)", () 
   it("vai tuỳ biến của tổ chức không tính là vai Học viên chuyển được", () => {
     signIn("PARENT", [PARENT_ROLE, ORG_STUDENT_ROLE]);
     renderSidebar(paid);
-    expect(screen.getByTestId("parent-cannot-purchase").textContent).toContain("của con");
     expect(screen.queryByRole("button", { name: "Chuyển vai trò" })).toBeNull();
   });
 });

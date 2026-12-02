@@ -441,7 +441,7 @@ export default function ChildDetailPage() {
             ))}
 
           {/* Quyền thanh toán (`can_make_payments`) backend kiểm, 403 ERR_CHILD_PERMISSION_DENIED -> tab tự báo rõ. */}
-          {activeTab === "tuition" && <ChildTuitionTab childId={dataChildId} />}
+          {activeTab === "tuition" && <ChildTuitionTab childId={dataChildId} childName={displayName} />}
           {activeTab === "absence" && <ChildAbsenceTab childId={dataChildId} />}
           {activeTab === "recordings" && <ChildRecordingsTab childId={dataChildId} />}
 

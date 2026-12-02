@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Loader2, ShoppingCart } from "lucide-react";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { formatCurrency } from "@/lib/utils";
 import { formatVnDateTime } from "@/lib/vn-datetime";
@@ -19,10 +20,10 @@ import { ORDER_STATUS_FILTERS, paymentStateBadge, paymentStateLabel } from "./ch
 const PAGE_SIZE = 10;
 
 /**
- * Tab "Học phí" (Discord #8): đơn con đã tạo, lọc trạng thái, mở chi tiết để thanh toán hộ / tải biên lai. Phụ huynh không
- * tự mua khoá: không có nút tạo đơn ở đây (backend vẫn chặn 403 ERR_PARENT_CANNOT_PURCHASE ở /orders).
+ * Tab "Học phí" (Discord #8): đơn của con (con tự tạo hoặc phụ huynh mua cho con), lọc trạng thái, mở chi tiết để thanh
+ * toán hộ / tải biên lai. "Mua khoá học cho con" dẫn tới danh mục khoá học: trang khoá có nút "Mua cho con".
  */
-export function ChildTuitionTab({ childId }: { childId: string }) {
+export function ChildTuitionTab({ childId, childName }: { childId: string; childName?: string }) {
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<ParentChildOrder | null>(null);
@@ -45,9 +46,19 @@ export function ChildTuitionTab({ childId }: { childId: string }) {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground dark:text-gray-300">
-        Đơn khoá học do con tạo. Bạn có thể thanh toán hộ đơn đang chờ và tải biên lai khi đơn đã hoàn tất.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground dark:text-gray-300">
+          Đơn khoá học của con: con tự tạo hoặc bạn mua cho con. Bạn có thể thanh toán hộ đơn đang chờ và tải biên lai khi
+          đơn đã hoàn tất.
+        </p>
+        <Link
+          href="/courses"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700"
+        >
+          <ShoppingCart className="h-4 w-4" aria-hidden />
+          Mua khoá học cho con
+        </Link>
+      </div>
       <label className="flex items-center gap-2 text-sm text-foreground/85 dark:text-gray-300">
         Trạng thái
         <select
@@ -94,6 +105,11 @@ export function ChildTuitionTab({ childId }: { childId: string }) {
                   <p className="text-sm text-muted-foreground dark:text-gray-400">
                     {o.order_number} · {formatVnDateTime(o.created_at)} · {ORDER_STATUS_LABEL[o.status] ?? o.status}
                   </p>
+                  {o.purchased_by_parent && (
+                    <p className="text-xs font-medium text-primary-700 dark:text-primary-300">
+                      Phụ huynh mua cho {childName || "con"}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <div className="text-right">

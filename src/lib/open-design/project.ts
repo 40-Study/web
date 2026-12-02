@@ -81,6 +81,10 @@ const versionSchema = z.object({
   prompt: z.string().max(6000),
   createdAt: z.string(),
 });
+/** Giới hạn ký tự của một tin nhắn lưu trong projectSchema; câu trả lời dài hơn phải được cắt trước khi lưu. */
+export const MESSAGE_TEXT_MAX = 12000;
+/** Câu báo khi kết quả AI không khớp schema học liệu; thay cho thông báo Zod tiếng Anh. */
+export const INVALID_ARTIFACT_COPY = "Kết quả AI không đúng định dạng học liệu. Hãy thử tạo lại.";
 export const projectSchema = z.object({
   skillID: z.string().optional(),
   documents: z
@@ -92,7 +96,7 @@ export const projectSchema = z.object({
       z.object({
         id: z.string(),
         role: z.enum(["user", "assistant"]),
-        text: z.string().max(12000),
+        text: z.string().max(MESSAGE_TEXT_MAX),
         files: z.array(z.string()).max(3).default([]),
         skills: z.array(z.string()).max(3).default([]),
         steps: z.array(thinkingStepSchema).max(60).optional(),
@@ -123,6 +127,81 @@ export const selectedProjectStorageKey = (userID: string) =>
 export function loadProjects(userID: string): DesignProject[] {
   const stored = localStorage.getItem(projectStorageKey(userID));
   return stored ? projectsSchema.parse(JSON.parse(stored)) : [];
+}
+/** Khoá riêng giữ bản gốc không đọc được; lần ghi đầu sau khi đọc lỗi không được xoá nó. */
+export const projectBackupStorageKey = (userID: string) => `${projectStorageKey(userID)}:unreadable-backup`;
+/**
+ * Sao chép nguyên văn dữ liệu đang lưu sang khoá backup trước khi bất kỳ lần ghi nào ghi đè khoá chính.
+ * Backup đã có đúng giá trị này thì giữ nguyên. Nếu đã có backup khác (lỗi trước đó), giá trị mới được ghi vào
+ * khoá riêng để không xoá bản gốc cũ. Trả true chỉ khi giá trị hiện tại đã nằm trong storage sau lệnh này.
+ */
+export function backupUnreadableProjects(userID: string): boolean {
+  try {
+    const raw = localStorage.getItem(projectStorageKey(userID));
+    if (raw === null) return false;
+    const keys = unreadableBackupKeys(userID);
+    // Quét mọi khoá backup: tải lại trang nhiều lần với cùng một giá trị không được tạo thêm khoá.
+    if (keys.some((key) => localStorage.getItem(key) === raw)) return true;
+    const base = projectBackupStorageKey(userID);
+    const key = keys.includes(base) ? `${base}:${crypto.randomUUID()}` : base;
+    localStorage.setItem(key, raw);
+    return localStorage.getItem(key) === raw;
+  } catch {
+    return false;
+  }
+}
+/** Mọi khoá backup của người dùng: khoá gốc và các khoá `…:unreadable-backup:<id>`. Storage bị chặn thì trả []. */
+export function unreadableBackupKeys(userID: string): string[] {
+  try {
+    const base = projectBackupStorageKey(userID);
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && (key === base || key.startsWith(`${base}:`))) keys.push(key);
+    }
+    return keys;
+  } catch {
+    return [];
+  }
+}
+/**
+ * Nguyên văn các bản lưu không đọc được, kèm tên khoá, để tải về. Giữ nguyên chuỗi gốc (không parse lại) vì chính
+ * dữ liệu hỏng là thứ cần khôi phục. `includeMain` thêm khoá chính khi đang không đọc được.
+ */
+export function readUnreadableBackups(userID: string, includeMain = false): { key: string; raw: string }[] {
+  const keys = unreadableBackupKeys(userID);
+  if (includeMain) keys.unshift(projectStorageKey(userID));
+  const entries: { key: string; raw: string }[] = [];
+  for (const key of keys) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) entries.push({ key, raw });
+    } catch {
+      /* storage bị chặn: bỏ qua khoá này */
+    }
+  }
+  return entries;
+}
+/** Xoá mọi bản backup của người dùng. Khoá chính và dữ liệu của người khác không đổi. Storage bị chặn thì không làm gì. */
+export function clearUnreadableBackups(userID: string): void {
+  try {
+    for (const key of unreadableBackupKeys(userID)) localStorage.removeItem(key);
+  } catch {
+    /* storage bị chặn */
+  }
+}
+/**
+ * Ghép lời nhắn AI với dòng tóm tắt cuối (không cắt dòng tóm tắt). Phần lời nhắn bị cắt khi cần, có dấu "…",
+ * và không cắt giữa một cặp surrogate (emoji).
+ */
+export function fitReply(message: string, summary: string): string {
+  const separator = "\n\n";
+  const room = MESSAGE_TEXT_MAX - separator.length - summary.length;
+  if (message.length <= room) return `${message}${separator}${summary}`;
+  let cut = Math.max(0, room - 1);
+  const code = message.charCodeAt(cut - 1);
+  if (cut > 0 && code >= 0xd800 && code <= 0xdbff) cut -= 1;
+  return `${message.slice(0, cut)}…${separator}${summary}`;
 }
 export function saveProjects(userID: string, projects: DesignProject[]): void {
   localStorage.setItem(projectStorageKey(userID), JSON.stringify(projectsSchema.parse(projects)));

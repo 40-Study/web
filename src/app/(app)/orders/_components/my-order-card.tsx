@@ -78,6 +78,9 @@ export function MyOrderCard({
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Mã đơn</p>
           <p className="break-all font-medium text-foreground">{order.order_number}</p>
+          {order.purchased_by_parent && (
+            <p className="mt-0.5 text-xs font-medium text-primary-700 dark:text-primary-300">Phụ huynh mua cho bạn</p>
+          )}
         </div>
         <Badge variant={variant}>{statusLabel}</Badge>
       </div>
@@ -112,9 +115,12 @@ export function MyOrderCard({
 
       {open && (
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={() => onCancel(order)}>
-            Huỷ đơn
-          </Button>
+          {/* Đơn phụ huynh tạo cho mình: chỉ phụ huynh huỷ được (backend 403 ERR_ORDER_CREATED_BY_PARENT), vẫn trả được. */}
+          {!order.purchased_by_parent && (
+            <Button variant="outline" onClick={() => onCancel(order)}>
+              Huỷ đơn
+            </Button>
+          )}
           <Button onClick={() => onPay(order)}>Tiếp tục thanh toán</Button>
         </div>
       )}

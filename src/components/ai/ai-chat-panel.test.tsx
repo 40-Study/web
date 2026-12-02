@@ -164,4 +164,28 @@ describe("AiChatPanel", () => {
     const stored = JSON.parse(localStorage.getItem(chatStorageKey("u1"))!);
     expect(stored.messages[1].thinkingSteps).toHaveLength(2);
   });
+
+  it("danh sách hội thoại không dùng aria-live; thông báo chỉ xuất hiện khi trả lời xong", async () => {
+    let finish!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    stream.mockImplementation(async (_input: unknown, onChunk: (s: string) => void) => {
+      onChunk("Đang trả lời");
+      await gate;
+      return { outcome: "completed" };
+    });
+    renderPanel();
+    sendText("Xin chào");
+    const list = await screen.findByRole("list", { name: "Cuộc trò chuyện" });
+    expect(list.hasAttribute("aria-live")).toBe(false);
+    await waitFor(() => expect(list.getAttribute("aria-busy")).toBe("true"));
+    const status = document.querySelector<HTMLElement>("[role=\"status\"].sr-only")!;
+    expect(status).not.toBeNull();
+    expect(status.textContent).toBe("");
+
+    act(() => finish());
+    await waitFor(() => expect(status.textContent).toBe("Trợ lý AI đã trả lời."));
+    expect(list.getAttribute("aria-busy")).toBe("false");
+  });
 });

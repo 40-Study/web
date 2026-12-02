@@ -28,6 +28,9 @@ export function getNotificationHref(n: NotificationTarget, role?: string | null)
     if (n.reference_type === "student_schedule") return resolveRoleAwareHref("/schedule", role);
     if (n.reference_type === "livestream") return n.reference_id ? `/rooms/${n.reference_id}` : null;
   }
+  // Thông báo về một phòng live bất kể loại (nhắc học, "phòng đã mở"...): mở thẳng /rooms/:id; trang phòng tự nói
+  // buổi chưa bắt đầu / đã kết thúc.
+  if (n.reference_type === "livestream" && n.reference_id) return `/rooms/${n.reference_id}`;
   // Admin duyệt/từ chối khoá (contract-be1 ADM-N1): notification_type "course_update" nhưng đích nằm ở
   // reference_type. /courses/<id> công khai không tồn tại với khoá chưa xuất bản/bị từ chối.
   if (n.reference_type === "course_review") {

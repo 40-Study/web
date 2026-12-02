@@ -177,3 +177,23 @@ describe("upcomingClassItems", () => {
     expect(upcomingRange(vnNow)).toEqual({ from: "2026-12-02", to: "2026-12-09" });
   });
 });
+
+describe("phòng live của buổi lớp", () => {
+  it("buổi lớp hôm nay mang phòng khi backend trả livestream_session_id; không trả thì room vắng", () => {
+    const withRoom = todayClassItems(
+      [entry({ session_id: "s1", date: "2026-12-02", livestream_session_id: "room-1", livestream_status: "live" })],
+      [],
+      vnNow,
+    );
+    expect(withRoom[0].room).toEqual({ sessionId: "room-1", status: "live" });
+    const without = todayClassItems([entry({ session_id: "s1", date: "2026-12-02" })], [], vnNow);
+    expect(without[0].room).toBeUndefined();
+  });
+
+  it("buổi live trùng phòng đã gắn vào buổi lớp bị bỏ khỏi danh sách live (không hiện hai dòng cho một buổi)", () => {
+    const sessions = [live({ id: "room-1", scheduled_at: "2026-12-02T12:00:00Z" }), live({ id: "other", scheduled_at: "2026-12-02T15:00:00Z" })];
+    expect(todayLiveItems(sessions, vnNow).map((i) => i.id)).toEqual(["live-room-1", "live-other"]);
+    expect(todayLiveItems(sessions, vnNow, new Set(["room-1"])).map((i) => i.id)).toEqual(["live-other"]);
+  });
+});
+

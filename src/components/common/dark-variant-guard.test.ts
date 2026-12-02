@@ -11,7 +11,10 @@ import { describe, expect, it } from "vitest";
 const COMPONENTS = join(__dirname, "..");
 // `only`: file còn nợ dark mode cũ ngoài phạm vi review; chỉ quét chuỗi class của khối mới thêm.
 const FILES: [string, RegExp?][] = [
-  ["course/parent-purchase-notice.tsx"],
+  ["course/parent-buy-for-child-panel.tsx"],
+  ["parent/parent-buy-for-child-dialog.tsx"],
+  ["parent/child-class-pick-field.tsx"],
+  ["parent/child-order-pay-launcher.tsx"],
   ["settings/account-settings.tsx", /text-amber-800/],
   ["player/player-tabs.tsx", /bg-gradient-to-l/],
   ["parent/child-attendance-tab.tsx"],

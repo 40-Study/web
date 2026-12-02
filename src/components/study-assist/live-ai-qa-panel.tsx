@@ -30,6 +30,7 @@ import {
   type StoredChat,
 } from "@/components/ai/chat-storage";
 import { finalizeThinkingSteps, mergeThinkingStep } from "@/components/ai/chat-thinking";
+import { replyAnnouncement } from "@/components/ai/reply-announcement";
 
 const LIVE_QUESTION_MAX = 2000;
 
@@ -368,12 +369,15 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
             </div>
           </div>
         ) : (
-          <ol aria-label="Hỏi đáp theo bài giảng" aria-live="polite" className="space-y-5">
+          <ol aria-label="Hỏi đáp theo bài giảng" aria-busy={isSending} className="space-y-5">
             {chat.messages.map((m) => (
               <AiChatMessage key={m.id} message={m} canRetry={!isSending} onRetry={retry} />
             ))}
           </ol>
         )}
+        <p role="status" className="sr-only">
+          {replyAnnouncement(chat.messages, isSending)}
+        </p>
         <div ref={endRef} />
       </div>
 
