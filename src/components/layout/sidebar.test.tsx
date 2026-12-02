@@ -10,13 +10,20 @@
  * thay vì matcher `toBeInTheDocument()`.
  */
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Sidebar } from "./sidebar";
 import { useAuthStore } from "@/stores/auth.store";
 
 // Badge lời mời đọc /friends/summary qua React Query; sidebar test không dựng QueryClientProvider.
 const summary = vi.hoisted(() => ({ incoming: 0, enabledCalls: [] as unknown[] }));
+// Badge "Bài tập" và chấm live đọc API qua React Query; test này không dựng QueryClientProvider.
+const navBadges = vi.hoisted(() => ({ due: 0, live: false, enabledCalls: [] as boolean[] }));
+vi.mock("@/hooks/queries/use-student-nav-badges", () => ({
+  useDueAssignmentCount: (enabled: boolean) => (navBadges.enabledCalls.push(enabled), enabled ? navBadges.due : 0),
+  useHasLiveSessionNow: (enabled: boolean) => enabled && navBadges.live,
+}));
+
 vi.mock("@/hooks/queries/use-friends", () => ({
   useFriendSummary: (enabled?: boolean) => (summary.enabledCalls.push(enabled), { data: { friends_count: 0, incoming_requests: summary.incoming, outgoing_requests: 0 } }),
 }));
@@ -29,6 +36,7 @@ describe("Sidebar — menu data-driven theo role", () => {
   beforeEach(() => {
     summary.incoming = 0;
     summary.enabledCalls.length = 0;
+    navBadges.enabledCalls.length = 0;
   });
   afterEach(() => {
     useAuthStore.setState({ isAuthenticated: false, activeRole: null });
@@ -197,5 +205,38 @@ describe("Sidebar — menu data-driven theo role", () => {
     expect(screen.queryByText("Gia đình")).toBeNull();
     expect(screen.queryByText("Con của tôi")).toBeNull();
     expect(screen.queryByText("Tin nhắn")).toBeNull();
+  });
+
+  it("học sinh: menu chia 3 nhóm Học tập / Giao lưu / Khác; Bài tập nằm trong Học tập kèm số bài cần làm", () => {
+    setRole("STUDENT", true);
+    navBadges.due = 4;
+    render(<Sidebar />);
+    const groups = screen.getAllByRole("group");
+    expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual(["Học tập", "Giao lưu", "Khác"]);
+    const hrefs = (i: number) => within(groups[i]).getAllByRole("link").map((l) => l.getAttribute("href"));
+    expect(hrefs(0)).toEqual(["/home", "/my-courses", "/my-assignments", "/schedule", "/livestream", "/my-grades", "/my-attendance", "/certificates"]);
+    expect(hrefs(1)).toEqual(["/contests", "/messages", "/groups", "/friends", "/leaderboard"]);
+    expect(hrefs(2)).toEqual(["/courses", "/ai-chat", "/coins", "/achievements", "/settings/family"]);
+    const assignments = within(groups[0]).getByRole("link", { name: /Bài tập/ });
+    expect(within(assignments).getByRole("status", { name: "4 bài tập cần làm" })).toBeTruthy();
+    navBadges.due = 0;
+  });
+
+  it("badge Bài tập chỉ hỏi API khi vai thật là học viên", () => {
+    setRole("PARENT", true);
+    render(<Sidebar />);
+    expect(navBadges.enabledCalls.every((enabled) => !enabled)).toBe(true);
+  });
+
+  // Phụ huynh và khách giữ nguyên danh sách phẳng cũ (không tiêu đề nhóm, cùng thứ tự).
+  it.each([
+    ["PARENT", true, ["/home", "/courses", "/contests", "/messages", "/settings/family"]],
+    [null, false, ["/", "/courses", "/contests"]],
+  ] as const)("%s: danh sách phẳng không đổi", (role, authed, expected) => {
+    setRole(role, authed);
+    render(<Sidebar />);
+    expect(screen.queryAllByRole("group")).toHaveLength(0);
+    const nav = screen.getByRole("navigation", { name: "Điều hướng chính" });
+    expect(within(nav).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(expected);
   });
 });

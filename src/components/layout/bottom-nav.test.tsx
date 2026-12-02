@@ -16,6 +16,7 @@ import { BottomNav } from "./bottom-nav";
 import { useAuthStore } from "@/stores/auth.store";
 import { isRouteAllowedForRole, type NavRole } from "@/lib/routes";
 import { TEACHER_MENU_ITEMS } from "./teacher-menu";
+import { buildStudentMenuItems } from "./student-menu";
 
 // Hộp "Khác" của giảng viên dựng RoleSwitchList (đọc vai trò + đổi vai) — test này không dựng QueryClientProvider.
 vi.mock("@/hooks/queries/use-auth", () => ({
@@ -24,6 +25,13 @@ vi.mock("@/hooks/queries/use-auth", () => ({
 }));
 
 // Badge lời mời đọc /friends/summary qua React Query; test này không dựng QueryClientProvider.
+// Badge "Bài tập" và chấm live đọc API qua React Query; test này không dựng QueryClientProvider.
+const navBadges = vi.hoisted(() => ({ due: 0, live: false, enabledCalls: [] as boolean[] }));
+vi.mock("@/hooks/queries/use-student-nav-badges", () => ({
+  useDueAssignmentCount: (enabled: boolean) => (navBadges.enabledCalls.push(enabled), enabled ? navBadges.due : 0),
+  useHasLiveSessionNow: (enabled: boolean) => enabled && navBadges.live,
+}));
+
 vi.mock("@/hooks/queries/use-friends", () => ({
   useFriendSummary: () => ({ data: { friends_count: 0, incoming_requests: 2, outgoing_requests: 0 } }),
 }));
@@ -50,27 +58,33 @@ describe("BottomNav — bộ tab guest", () => {
     expect(screen.queryByText("Xếp hạng")).toBeNull();
   });
 
+  // Bạn bè và Xếp hạng chuyển vào hộp "Khác" (bottom-nav học viên 5 tab); badge lời mời đi theo mục.
   it("student: Trang chủ trỏ /home (không phải /), có Bạn bè -> /friends kèm badge lời mời", () => {
     useAuthStore.setState({ activeRole: "STUDENT" });
     render(<BottomNav role="student" />);
 
     const home = screen.getByRole("link", { name: /Trang chủ/i });
     expect(home.getAttribute("href")).toBe("/home");
-    expect(screen.getByText("Xếp hạng")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Bạn bè/ }).getAttribute("href")).toBe("/friends");
-    expect(screen.getByRole("status", { name: "2 lời mời kết bạn mới" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Khác/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Xếp hạng")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: /Bạn bè/ }).getAttribute("href")).toBe("/friends");
+    expect(within(dialog).getByRole("status", { name: "2 lời mời kết bạn mới" })).toBeTruthy();
+    useAuthStore.setState({ activeRole: null });
   });
 
-  // A-08: tab Live dẫn tới danh sách buổi livestream; chỉ có ở bộ tab học viên.
-  it("student: có tab Live -> /livestream; các vai khác không có", () => {
+  // A-08: đường vào danh sách buổi livestream (nay trong hộp "Khác"); chỉ có ở bộ tab học viên.
+  it("student: có Livestream -> /livestream; các vai khác không có", () => {
     useAuthStore.setState({ activeRole: "STUDENT" });
     const { unmount } = render(<BottomNav role="student" />);
-    expect(screen.getByRole("link", { name: /Live/ }).getAttribute("href")).toBe("/livestream");
+    fireEvent.click(screen.getByRole("button", { name: /Khác/ }));
+    expect(within(screen.getByRole("dialog")).getByRole("link", { name: /Livestream/ }).getAttribute("href")).toBe("/livestream");
     unmount();
 
     for (const role of ["parent", "teacher", "guest", "admin"] as const) {
       const r = render(<BottomNav role={role} />);
       expect(screen.queryByText("Live")).toBeNull();
+      expect(screen.queryByText("Livestream")).toBeNull();
       r.unmount();
     }
     useAuthStore.setState({ activeRole: null });
@@ -87,8 +101,11 @@ describe("BottomNav — bộ tab guest", () => {
   it("tab student nhưng vai thật là TEACHER: ẩn Bạn bè (không phụ thuộc prop role)", () => {
     useAuthStore.setState({ activeRole: "TEACHER" });
     render(<BottomNav role="student" />);
-    expect(screen.queryByText("Bạn bè")).toBeNull();
-    expect(screen.getByText("Xếp hạng")).toBeTruthy();
+    expect(screen.getByText("Trang chủ")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Khác/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).queryByText("Bạn bè")).toBeNull();
+    expect(within(dialog).getByText("Khám phá")).toBeTruthy();
     useAuthStore.setState({ activeRole: null });
   });
 
@@ -171,7 +188,7 @@ describe("BottomNav — bộ tab teacher ở khung hẹp", () => {
 // "Trang chủ" 11px rộng 53px (tràn tab), "Khoá học"/"Xếp hạng" cách nhau 0.9px nên chữ dính nhau. Inset hẹp hơn
 // ở màn hình nhỏ + nhãn 10px để có khoảng thở; từ `sm` trở lên trả về kích thước cũ.
 describe("BottomNav — nhãn không dính nhau ở 390px", () => {
-  it("student (7 tab): nav dùng inset hẹp ở mobile và nhãn 10px (11px từ sm)", () => {
+  it("student: nav dùng inset hẹp ở mobile và nhãn 10px (11px từ sm)", () => {
     useAuthStore.setState({ activeRole: "STUDENT" });
     const { container } = render(<BottomNav role="student" />);
 
@@ -222,8 +239,8 @@ describe("BottomNav — giảng viên với tới MỌI trang của sidebar (Q3-
     useAuthStore.setState({ activeRole: null });
   });
 
-  it("chỉ giảng viên có tab 'Khác'", () => {
-    for (const role of ["student", "parent", "guest", "admin"] as const) {
+  it("chỉ giảng viên và học viên có tab 'Khác'", () => {
+    for (const role of ["parent", "guest", "admin"] as const) {
       const { unmount } = render(<BottomNav role={role} />);
       expect(screen.queryByRole("button", { name: /Khác/ })).toBeNull();
       unmount();
@@ -261,5 +278,89 @@ describe("BottomNav — landmark có tên (Q8-PG-10)", () => {
     useAuthStore.setState({ isAuthenticated: false, activeRole: null });
     render(<BottomNav />);
     expect(screen.getByRole("navigation", { name: "Điều hướng nhanh" })).toBeTruthy();
+  });
+});
+
+describe("BottomNav — học viên 5 tab + 'Khác'", () => {
+  const STUDENT = () => useAuthStore.setState({ isAuthenticated: true, activeRole: "STUDENT", user: { id: "u1" } as never });
+  const reset = () => {
+    useAuthStore.setState({ isAuthenticated: false, activeRole: null, user: null });
+    vi.mocked(usePathname).mockReturnValue("/");
+    navBadges.due = 0;
+    navBadges.live = false;
+  };
+
+  it("đúng 4 tab Trang chủ, Học tập, Bài tập, Lịch theo thứ tự, rồi nút Khác", () => {
+    STUDENT();
+    render(<BottomNav role="student" />);
+    const nav = screen.getByRole("navigation", { name: "Điều hướng nhanh" });
+    expect(within(nav).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Trang chủ", "/home"],
+      ["Học tập", "/my-courses"],
+      ["Bài tập", "/my-assignments"],
+      ["Lịch", "/schedule"],
+    ]);
+    expect(within(nav).getByRole("button", { name: /Khác/ })).toBeTruthy();
+    reset();
+  });
+
+  it("hộp Khác có Live, Điểm, Chuyên cần, Chứng chỉ, Khám phá, Xếp hạng, Bạn bè, Cá nhân; không lặp tab", () => {
+    STUDENT();
+    render(<BottomNav role="student" />);
+    fireEvent.click(screen.getByRole("button", { name: /Khác/ }));
+    const sheet = screen.getByRole("navigation", { name: "Trang học tập khác" });
+    const hrefs = within(sheet).getAllByRole("link").map((l) => l.getAttribute("href"));
+    for (const href of ["/livestream", "/my-grades", "/my-attendance", "/certificates", "/courses", "/leaderboard", "/friends", "/profile/u1"]) {
+      expect(hrefs, href).toContain(href);
+    }
+    for (const tab of ["/home", "/my-courses", "/my-assignments", "/schedule"]) expect(hrefs).not.toContain(tab);
+    reset();
+  });
+
+  // Từ 390 vào được mọi trang học tập trong <= 2 chạm: mọi mục sidebar học viên nằm ở tab hoặc trong hộp Khác.
+  it("mọi mục sidebar học viên với tới được từ tab hoặc hộp Khác", () => {
+    STUDENT();
+    render(<BottomNav role="student" />);
+    const tabs = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
+    fireEvent.click(screen.getByRole("button", { name: /Khác/ }));
+    const sheet = within(screen.getByRole("dialog")).getAllByRole("link").map((l) => l.getAttribute("href"));
+    const reachable = new Set([...tabs, ...sheet]);
+    for (const item of buildStudentMenuItems("/home", "Gia đình")) {
+      if (!item.roles.includes("STUDENT")) continue;
+      expect(reachable.has(item.href), `thiếu ${item.href}`).toBe(true);
+    }
+    reset();
+  });
+
+  it("tab Bài tập có số bài cần làm; tab Lịch có chấm khi đang có buổi live", () => {
+    STUDENT();
+    navBadges.due = 3;
+    navBadges.live = true;
+    render(<BottomNav role="student" />);
+    const assignments = screen.getByRole("link", { name: /Bài tập/ });
+    expect(within(assignments).getByRole("status", { name: "3 bài tập cần làm" }).textContent).toBe("3");
+    expect(within(screen.getByRole("link", { name: /Lịch/ })).getByRole("status", { name: "Có buổi học đang live" })).toBeTruthy();
+    reset();
+  });
+
+  it("không có bài cần làm, không có live: không badge", () => {
+    STUDENT();
+    render(<BottomNav role="student" />);
+    expect(screen.queryByRole("status", { name: /bài tập cần làm/ })).toBeNull();
+    expect(screen.queryByRole("status", { name: /đang live/ })).toBeNull();
+    reset();
+  });
+
+  it("Học tập sáng ở trang con của khoá; Khác sáng khi đang ở trang nằm trong hộp", () => {
+    STUDENT();
+    vi.mocked(usePathname).mockReturnValue("/my-courses/abc");
+    const { unmount } = render(<BottomNav role="student" />);
+    expect(screen.getByRole("link", { name: /Học tập/ }).className).toContain("text-primary-600");
+    expect(screen.getByRole("button", { name: /Khác/ }).className).not.toContain("text-primary-600");
+    unmount();
+    vi.mocked(usePathname).mockReturnValue("/my-grades");
+    render(<BottomNav role="student" />);
+    expect(screen.getByRole("button", { name: /Khác/ }).className).toContain("text-primary-600");
+    reset();
   });
 });
