@@ -21,6 +21,11 @@ export interface JoinAttempt {
    * lỗi khác (401 chưa đăng nhập, phiên chưa live) không có mã này.
    */
   forbiddenCode?: string;
+  /**
+   * Mã lỗi 409 của API tham gia (`SESSION_FULL` phòng đầy, `SESSION_NOT_LIVE`, `SESSION_ENDED`, `SESSION_CANCELLED`) để
+   * màn "chưa vào được" nói đúng lý do (phòng đầy khác hẳn chưa bắt đầu). Chỉ có khi backend trả 409 kèm `code`.
+   */
+  conflictCode?: string;
 }
 
 /**
@@ -41,6 +46,11 @@ export async function joinLivestream(sessionId: string): Promise<JoinAttempt> {
   } catch (err) {
     if (err instanceof HttpError && err.status === 403) {
       return { result: null, forbiddenCode: err.body?.message };
+    }
+    if (err instanceof HttpError && err.status === 409) {
+      // `HttpError.body` là JSON gốc: lỗi nghiệp vụ đã biết có thêm `code` ngoài `message`.
+      const code = (err.body as { code?: unknown } | undefined)?.code;
+      return { result: null, conflictCode: typeof code === "string" ? code : undefined };
     }
     return { result: null };
   }

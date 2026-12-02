@@ -145,7 +145,8 @@ export interface LiveParticipant {
 }
 
 export interface LiveSessionListParams {
-  status?: LiveSessionStatus;
+  /** Một trạng thái, hoặc nhiều trạng thái cách nhau bằng dấu phẩy ("live,scheduled"): backend tách rồi lọc theo trạng thái hiển thị. */
+  status?: LiveSessionStatus | `${LiveSessionStatus},${string}`;
   host_id?: string;
   /** Chỉ buổi của một lớp (backend thu hẹp trong phạm vi quyền của người gọi). */
   class_id?: string;
