@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/error-messages";
 import { aiService, isAiUnavailable } from "@/services/ai.service";
 import { StreamNotSupportedError, streamChat } from "./chat-stream-client";
+import { finalizeThinkingSteps, mergeThinkingStep } from "./chat-thinking";
 import {
   chatStorageKey,
   newSessionId,
@@ -60,6 +61,7 @@ export function useAiChat(userId: string) {
     async (text: string, sessionId: string, replyId: string) => {
       const abort = new AbortController();
       controller.current = abort;
+      const startedAt = Date.now();
       setIsSending(true);
       let received = false;
       try {
@@ -69,15 +71,29 @@ export function useAiChat(userId: string) {
             received = true;
             patchMessage(replyId, (m) => ({ content: m.content + piece }));
           },
-          abort.signal
+          abort.signal,
+          (thinking) => {
+            patchMessage(replyId, (m) => ({
+              thinkingStartedAt: m.thinkingStartedAt ?? startedAt,
+              thinkingSteps: mergeThinkingStep(m.thinkingSteps ?? [], thinking),
+            }));
+          }
         );
-        patchMessage(replyId, { status: result.outcome === "aborted" ? "stopped" : "done" });
+        const now = Date.now();
+        const aborted = result.outcome === "aborted";
+        patchMessage(replyId, (m) => ({
+          status: aborted ? "stopped" : "done",
+          thinkingDurationMs: m.thinkingSteps?.length ? Math.max(1, now - (m.thinkingStartedAt ?? startedAt)) : m.thinkingDurationMs,
+          ...(m.thinkingSteps?.length
+            ? { thinkingSteps: finalizeThinkingSteps(m.thinkingSteps, aborted ? "stopped" : "completed", now) }
+            : {}),
+        }));
         adoptSessionId(sessionId, result.sessionId);
       } catch (error) {
         if (error instanceof StreamNotSupportedError && !received) {
           await fallback(text, sessionId, replyId, abort.signal);
         } else {
-          markFailed(replyId, error);
+          markFailed(replyId, error, startedAt);
         }
       } finally {
         if (controller.current === abort) controller.current = null;
@@ -105,9 +121,19 @@ export function useAiChat(userId: string) {
     update((prev) => (prev.sessionId === sent ? { ...prev, sessionId: returned } : prev));
   }
 
-  function markFailed(replyId: string, error: unknown) {
-    if (isAiUnavailable(error)) patchMessage(replyId, { status: "unavailable" });
-    else patchMessage(replyId, { status: "error", error: getErrorMessage(error) });
+  function markFailed(replyId: string, error: unknown, startedAt?: number) {
+    const now = Date.now();
+    patchMessage(replyId, (m) => ({
+      ...(isAiUnavailable(error)
+        ? { status: "unavailable" as const }
+        : { status: "error" as const, error: getErrorMessage(error) }),
+      ...(m.thinkingSteps?.length
+        ? {
+            thinkingSteps: finalizeThinkingSteps(m.thinkingSteps, "failed", now),
+            thinkingDurationMs: Math.max(1, now - (m.thinkingStartedAt ?? startedAt ?? now)),
+          }
+        : {}),
+    }));
   }
 
   const send = useCallback(
@@ -116,12 +142,13 @@ export function useAiChat(userId: string) {
       if (!text || text.length > MESSAGE_MAX_LENGTH || controller.current) return false;
       const replyId = newId();
       const sessionId = chat.sessionId || newSessionId();
+      const now = Date.now();
       update((prev) => ({
         sessionId,
         messages: [
           ...prev.messages,
           { id: newId(), role: "user", content: text, status: "done" },
-          { id: replyId, role: "assistant", content: "", status: "streaming" },
+          { id: replyId, role: "assistant", content: "", status: "streaming", thinkingStartedAt: now, thinkingSteps: [] },
         ],
       }));
       void ask(text, sessionId, replyId);
@@ -137,7 +164,14 @@ export function useAiChat(userId: string) {
       const index = chat.messages.findIndex((m) => m.id === replyId);
       const question = chat.messages.slice(0, index).reverse().find((m) => m.role === "user");
       if (index < 0 || !question) return;
-      patchMessage(replyId, { content: "", status: "streaming", error: undefined });
+      patchMessage(replyId, {
+        content: "",
+        status: "streaming",
+        error: undefined,
+        thinkingSteps: [],
+        thinkingStartedAt: Date.now(),
+        thinkingDurationMs: undefined,
+      });
       void ask(question.content, chat.sessionId, replyId);
     },
     [ask, chat.messages, chat.sessionId, patchMessage]

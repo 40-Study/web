@@ -17,7 +17,7 @@ function feed(bytes: Uint8Array, cuts: number[]): ChatStreamEvent[] {
 }
 
 const text = (events: ChatStreamEvent[]) =>
-  events.map((e) => (e.kind === "chunk" ? e.chunk : `!${e.error}`)).join("");
+  events.map((e) => (e.kind === "chunk" ? e.chunk : e.kind === "error" ? `!${e.error}` : "")).join("");
 
 describe("SseParser — luồng /api/ai/chat/stream", () => {
   const stream =
@@ -71,5 +71,20 @@ describe("SseParser — luồng /api/ai/chat/stream", () => {
     expect(parser.push(enc.encode('data: {"chunk":"a"'))).toEqual([]);
     expect(parser.push(enc.encode(',"is_final":false}\n'))).toEqual([]);
     expect(parser.push(enc.encode("\n"))).toEqual([{ kind: "chunk", chunk: "a", isFinal: false }]);
+  });
+
+  it("parse event thinking từ AI harness giữ nguyên cấu trúc", () => {
+    const bytes = enc.encode(
+      'data: {"chunk":"","is_final":false,"thinking":{"id":"think-1","kind":"thinking","phase":"context","status":"running","title":"Chuẩn bị ngữ cảnh"}}\n\n' +
+        'data: {"chunk":"Xong","is_final":true,"session_id":"s9"}\n\n'
+    );
+    const events = feed(bytes, [30]);
+    expect(events).toEqual([
+      {
+        kind: "thinking",
+        thinking: { id: "think-1", kind: "thinking", phase: "context", status: "running", title: "Chuẩn bị ngữ cảnh" },
+      },
+      { kind: "chunk", chunk: "Xong", isFinal: true, sessionId: "s9" },
+    ]);
   });
 });

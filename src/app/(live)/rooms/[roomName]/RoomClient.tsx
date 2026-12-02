@@ -22,6 +22,8 @@ import { useAuthStore } from '@/stores/auth.store';
 import { resolveRoleAwareHref } from '@/lib/routes';
 import { mapOrgRoleToSystemRole } from '@/lib/role-resolution';
 import { formatVnDateTime } from "@/lib/vn-datetime";
+import { StudyTeacherPanel } from "@/components/study-assist/study-teacher-panel";
+import { LiveAiQaPanel } from "@/components/study-assist/live-ai-qa-panel";
 
 interface AssignmentNotification {
   assignment_id: string;
@@ -57,6 +59,7 @@ export default function RoomClient({
   // Chat/Whiteboard/Sandbox chuyển sang gần full màn hình trên mobile (H-07).
   const isMobile = useIsMobile();
   const [showChat, setShowChat] = useState(false);
+  const [showAiQa, setShowAiQa] = useState(false);
   const [showSandbox, setShowSandbox] = useState(false);
   const [showWhiteboard, setShowWhiteboard] = useState(false);
   const [showExercises, setShowExercises] = useState(false);
@@ -734,10 +737,28 @@ export default function RoomClient({
       id: 'chat',
       label: 'Chat',
       active: showChat,
-      onClick: () => setShowChat(!showChat),
+      onClick: () => {
+        setShowChat(!showChat);
+        if (!showChat) setShowAiQa(false);
+      },
       icon: (
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+      ),
+      show: true,
+    },
+    {
+      id: 'aiQa',
+      label: 'Hỏi AI',
+      active: showAiQa,
+      onClick: () => {
+        setShowAiQa(!showAiQa);
+        if (!showAiQa) setShowChat(false);
+      },
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/>
         </svg>
       ),
       show: true,
@@ -873,6 +894,16 @@ export default function RoomClient({
       )}
 
       {/* Main content */}
+      {hostId && isHost && (
+        <div className="absolute left-3 top-14 z-[90] max-h-[75vh] w-[calc(100%-5rem)] max-w-sm overflow-y-auto rounded-2xl shadow-xl">
+          <StudyTeacherPanel
+            key={sessionId}
+            scope={{ session_id: sessionId }}
+            live
+            participantNames={Object.fromEntries(participants.map((p) => [p.identity, p.name]))}
+          />
+        </div>
+      )}
       <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
             <div
               key={isOverlay ? 'pip' : 'full'}
@@ -968,6 +999,49 @@ export default function RoomClient({
               </div>
             )}
 
+            {/* Live AI Q&A panel (AIZ Light style) — hỏi đáp bám sát nội dung giáo viên đang giảng */}
+            {showAiQa && (
+              <div
+                style={
+                  isMobile
+                    ? {
+                        position: 'absolute',
+                        inset: '8px',
+                        bottom: '60px',
+                        width: 'auto',
+                        zIndex: 25,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        overflow: 'hidden',
+                        borderRadius: '16px',
+                        border: '1px solid rgba(226,232,240,0.9)',
+                        boxShadow: '0 16px 48px rgba(15,23,42,0.35)',
+                      }
+                    : {
+                        position: 'absolute',
+                        top: '8px',
+                        right: '56px',
+                        bottom: '60px',
+                        height: 'calc(100% - 68px)',
+                        width: '400px',
+                        zIndex: 25,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        overflow: 'hidden',
+                        borderRadius: '16px',
+                        border: '1px solid rgba(226,232,240,0.9)',
+                        boxShadow: '0 16px 48px rgba(15,23,42,0.35)',
+                      }
+                }
+              >
+                <LiveAiQaPanel
+                  key={sessionId}
+                  scope={{ session_id: sessionId }}
+                  onClose={() => setShowAiQa(false)}
+                />
+              </div>
+            )}
+
             {/* Whiteboard - full-screen trên mobile, chừa chỗ cho toolbar/chat trên desktop (H-07) */}
             {showWhiteboard && (
               <div
@@ -988,7 +1062,7 @@ export default function RoomClient({
                         position: 'absolute',
                         top: '8px',
                         left: '8px',
-                        right: showChat ? '404px' : '56px',
+                        right: showChat ? '404px' : showAiQa ? '464px' : '56px',
                         bottom: '60px',
                         zIndex: 15,
                         background: '#000',

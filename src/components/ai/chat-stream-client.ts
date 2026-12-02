@@ -10,6 +10,7 @@
 import { refreshSession } from "@/lib/api-client";
 import { ApiError, AuthError, NetworkError, RateLimitError } from "@/lib/errors";
 import { AiUnavailableError, type AiChatRequest } from "@/services/ai.service";
+import type { ChatThinkingEvent } from "./chat-thinking";
 import { SseParser } from "./sse-parser";
 
 /**
@@ -66,14 +67,16 @@ async function failure(res: Response): Promise<Error> {
 }
 
 /**
- * Stream câu trả lời; gọi `onChunk` với từng đoạn chữ. Trả "aborted" khi người dùng bấm dừng.
+ * Stream câu trả lời; gọi `onChunk` với từng đoạn chữ và `onThinking` (nếu có) cho các bước suy nghĩ realtime.
+ * Trả "aborted" khi người dùng bấm dừng.
  * Lỗi giữa chừng (`{"error":"ai_unavailable"}` hoặc đứt mạng) ném AiUnavailableError/NetworkError — phần chữ đã
  * nhận vẫn nằm ở nơi gọi.
  */
 export async function streamChat(
   input: AiChatRequest,
   onChunk: (text: string) => void,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onThinking?: (event: ChatThinkingEvent) => void
 ): Promise<StreamResult> {
   const send = async (): Promise<Response | null> => {
     try {
@@ -106,6 +109,10 @@ export async function streamChat(
     for (const event of events) {
       if (event.kind === "error") throw new AiUnavailableError();
       if (event.sessionId) sessionId = event.sessionId;
+      if (event.kind === "thinking") {
+        onThinking?.(event.thinking);
+        continue;
+      }
       if (event.chunk) onChunk(event.chunk);
       if (event.isFinal) return true;
     }
