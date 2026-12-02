@@ -3,6 +3,7 @@
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import type { Message } from "@/services/conversation.service";
+import { MessageAttachments } from "./message-attachments";
 
 /**
  * Tên người gửi hiển thị: họ tên, rơi về user_name, cuối cùng "Học viên". Cùng thứ tự với danh sách thành viên
@@ -13,8 +14,19 @@ export function senderDisplayName(message: Pick<Message, "sender_full_name" | "s
 }
 
 /** Bong bóng một tin nhắn (trích nguyên từ trang Tin nhắn để chat nhóm dùng chung). */
-export function MessageBubble({ message, isOwn }: { message: Message; isOwn: boolean }) {
+export function MessageBubble({
+  message,
+  isOwn,
+  onAttachmentExpired,
+}: {
+  message: Message;
+  isOwn: boolean;
+  /** Signed URL của tệp đính kèm đã hết hạn: tải lại tin để server ký URL mới. */
+  onAttachmentExpired?: () => void;
+}) {
   const senderName = senderDisplayName(message);
+  const attachments = message.attachments ?? [];
+  const hasText = !!message.content?.trim();
   return (
     <div className={cn("flex gap-2 mb-3", isOwn ? "flex-row-reverse" : "")}>
       {!isOwn && (
@@ -28,15 +40,18 @@ export function MessageBubble({ message, isOwn }: { message: Message; isOwn: boo
 
       <div className={cn("max-w-[70%] space-y-1", isOwn ? "items-end" : "")}>
         {!isOwn && <p className="text-xs text-muted-foreground">{senderName}</p>}
-        <div
-          className={cn(
-            "px-3 py-2 rounded-2xl text-sm break-words",
-            isOwn ? "bg-primary text-primary-foreground rounded-br-md" : "bg-muted rounded-bl-md"
-          )}
-        >
-          {message.content}
-          {message.is_edited && <span className="text-[10px] opacity-70 ml-1">(đã sửa)</span>}
-        </div>
+        {(hasText || attachments.length === 0) && (
+          <div
+            className={cn(
+              "px-3 py-2 rounded-2xl text-sm break-words",
+              isOwn ? "bg-primary text-primary-foreground rounded-br-md" : "bg-muted rounded-bl-md"
+            )}
+          >
+            {message.content}
+            {message.is_edited && <span className="text-[10px] opacity-70 ml-1">(đã sửa)</span>}
+          </div>
+        )}
+        <MessageAttachments attachments={attachments} isOwn={isOwn} onExpired={onAttachmentExpired} />
         <p className={cn("text-[10px] text-muted-foreground", isOwn && "text-right")}>
           {new Date(message.created_at).toLocaleTimeString("vi-VN", {
             hour: "2-digit",

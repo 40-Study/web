@@ -73,10 +73,29 @@ export interface MessageReaction {
 export interface MessageAttachment {
   id: string;
   file_name: string;
+  /** Presigned GET hạn 15 phút (`url_expires_at`); rỗng khi server chưa ký được (thử lại sau bằng cách tải lại tin). */
   file_url: string;
+  url_expires_at?: string;
   file_size?: number;
   mime_type?: string;
   thumbnail_url?: string;
+}
+
+/** Kết quả POST /attachments/upload: `upload_id` gửi kèm tin trong `attachments` (tối đa 10, hết hạn sau 24 giờ). */
+export interface MessageUpload {
+  upload_id: string;
+  file_name: string;
+  mime_type: string;
+  file_size: number;
+  created_at: string;
+}
+
+export interface SendMessageData {
+  content?: string;
+  type?: string;
+  reply_to_id?: string;
+  /** `upload_id` của các tệp đã tải lên; có tệp thì `content` có thể bỏ trống. */
+  attachments?: string[];
 }
 
 export interface UnreadCount {
@@ -128,8 +147,26 @@ export const conversationService = {
 
   // Gửi / sửa / xoá đi qua businessRequest để giữ `code` của 403 ERR_CONVERSATION_BLOCKED (DM bị chặn):
   // interceptor chung đổi mọi 403 thành ForbiddenError và làm rơi mất mã này.
-  sendMessage: (convId: string, data: { content?: string; type?: string; reply_to_id?: string }) =>
+  sendMessage: (convId: string, data: SendMessageData) =>
     businessRequest<Message>({ method: "POST", url: `/conversations/${convId}/messages`, data }),
+
+  // Tải tệp đính kèm trước khi gửi tin. Qua businessRequest để giữ `code` của 429 (ATTACHMENT_RATE_LIMITED /
+  // ATTACHMENT_QUOTA_EXCEEDED kèm `reason`) mà chat-attachment.ts đổi thành câu tiếng Việt.
+  uploadAttachment: (file: File, onProgress?: (percent: number) => void) => {
+    const form = new FormData();
+    form.append("file", file);
+    return businessRequest<MessageUpload>({
+      method: "POST",
+      url: "/attachments/upload",
+      data: form,
+      // Tệp 4 MB qua mạng chậm vượt timeout mặc định 15s của client.
+      timeout: 60_000,
+      headers: { "Content-Type": "multipart/form-data" },
+      onUploadProgress: (e) => {
+        if (onProgress && e.total) onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100)));
+      },
+    });
+  },
 
   editMessage: (convId: string, messageId: string, content: string) =>
     businessRequest<Message>({ method: "PUT", url: `/conversations/${convId}/messages/${messageId}`, data: { content } }),

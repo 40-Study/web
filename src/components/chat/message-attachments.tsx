@@ -1,0 +1,89 @@
+"use client";
+
+import { Download, FileText } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { formatFileSize, isSignedUrlExpired } from "@/lib/chat-attachment";
+import type { MessageAttachment } from "@/services/conversation.service";
+
+/**
+ * Tệp đính kèm trong một tin: ảnh hiện thu nhỏ, tệp khác là chip có tên + dung lượng; bấm để mở/tải qua signed URL
+ * (hạn 15 phút). URL đã hết hạn thì không mở link chết mà gọi `onExpired` để tải lại tin (server ký URL mới).
+ */
+export function MessageAttachments({
+  attachments,
+  isOwn,
+  onExpired,
+}: {
+  attachments: MessageAttachment[];
+  isOwn: boolean;
+  onExpired?: () => void;
+}) {
+  if (attachments.length === 0) return null;
+
+  const guard = (a: MessageAttachment) => (e: React.MouseEvent) => {
+    if (!isSignedUrlExpired(a.url_expires_at)) return;
+    e.preventDefault();
+    toast.info("Liên kết tải tệp đã hết hạn, đang làm mới. Bấm lại sau giây lát.");
+    onExpired?.();
+  };
+
+  return (
+    <div className={cn("flex flex-col gap-1.5", isOwn ? "items-end" : "items-start")}>
+      {attachments.map((a) => {
+        if (!a.file_url) {
+          return (
+            <button
+              key={a.id}
+              type="button"
+              onClick={onExpired}
+              className="rounded-lg border px-3 py-2 text-xs text-muted-foreground hover:bg-muted"
+            >
+              {a.file_name}: chưa lấy được liên kết tải, bấm để thử lại
+            </button>
+          );
+        }
+        const isImage = a.mime_type?.startsWith("image/");
+        if (isImage) {
+          return (
+            <a
+              key={a.id}
+              href={a.file_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={guard(a)}
+              aria-label={`Mở ảnh ${a.file_name}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- presigned URL MinIO, host tuỳ môi trường */}
+              <img
+                src={a.thumbnail_url || a.file_url}
+                alt={a.file_name}
+                loading="lazy"
+                className="max-h-48 max-w-full rounded-lg border object-cover"
+              />
+            </a>
+          );
+        }
+        return (
+          <a
+            key={a.id}
+            href={a.file_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            download={a.file_name}
+            onClick={guard(a)}
+            aria-label={`Tải ${a.file_name}`}
+            className="flex max-w-full items-center gap-2 rounded-lg border bg-background px-3 py-2 text-xs text-foreground hover:bg-muted"
+          >
+            <FileText className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block truncate font-medium">{a.file_name}</span>
+              {a.file_size ? <span className="text-muted-foreground">{formatFileSize(a.file_size)}</span> : null}
+            </span>
+            <Download className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </a>
+        );
+      })}
+    </div>
+  );
+}
