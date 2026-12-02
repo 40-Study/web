@@ -2,6 +2,12 @@ import { ApiError } from "@/lib/errors";
 import { assignmentService } from "@/services/assignment.service";
 import { livestreamClassroomService, type Assignment } from "@/services/livestream-classroom.service";
 
+/**
+ * Khoá cache của danh sách "Bài tập của tôi". Mọi nơi đọc danh sách này (trang /my-assignments, khối "Hôm nay" và
+ * widget "Bài tập cần làm" ở trang chủ) phải dùng CÙNG khoá để chỉ có một request và nộp bài xong làm mới cả hai.
+ */
+export const MY_ASSIGNMENTS_QUERY_KEY = ["my-assignments-aggregated"] as const;
+
 const PAGE_SIZE = 100;
 /** Chặn vòng lặp khi backend trả `total` sai: 100 trang x 100 bài là quá đủ cho một học viên. */
 const MAX_PAGES = 100;

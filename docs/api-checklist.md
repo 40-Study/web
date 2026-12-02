@@ -892,7 +892,7 @@
 | GET | `/class-schedules/my` | ⚠️ chưa xác minh | classScheduleService.getMySchedules |
 | GET | `/class-schedules/teacher` | ⚠️ chưa xác minh | classScheduleService.getTeacherSchedules |
 
-> **KHÔNG xoá ở Phase 0**: `useMySchedules` (từ `hooks/queries/use-class-schedule.ts`) đang được dùng thật ở `src/app/(app)/home/page.tsx:17` và `src/app/(app)/schedule/page.tsx:14`. Backend implement dưới path khác (`/classes/:classId/schedules` — `sessionService`). **Cần thống nhất một contract ở vòng sau** — đây là nợ kỹ thuật đã ghi nhận, không phải dead code.
+> `useMySchedules` (`hooks/queries/use-class-schedule.ts`, `GET /class-schedules/my`) không còn được trang học viên dùng: trang chủ (`components/dashboard/home-dashboard.tsx`, khối "Hôm nay" `student-today-widget.tsx`) và `/schedule` đọc thời khoá biểu qua `useMyTimetableEntries` (`GET /me/timetable`). Hook giữ lại tới khi thống nhất contract với backend (`/classes/:classId/schedules`, `sessionService`); nợ kỹ thuật đã ghi nhận. Danh sách bài tập học viên dùng chung khoá cache `MY_ASSIGNMENTS_QUERY_KEY` (`lib/fetch-my-assignments.ts`).
 
 ### B.6 Teacher Dashboard `/teacher/*` — 🗑️ DEAD CODE
 | Method | Endpoint | Status | Web Service |

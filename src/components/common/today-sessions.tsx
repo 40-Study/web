@@ -16,6 +16,8 @@ export interface TodaySessionItem {
   detail?: string;
   /** Nút hành động bên phải (Điểm danh, Vào phòng live). */
   action?: ReactNode;
+  /** Chữ ở cột giờ thay cho "19:00–21:00", cho mục chỉ có một mốc (vd. bài tập "Hạn 22:04"). Vắng = khoảng giờ. */
+  timeLabel?: string;
 }
 
 const WEEKDAY_FULL = ["Chủ nhật", "thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy"];
@@ -29,10 +31,12 @@ export interface TodaySessionsProps {
   footerLink?: { href: string; label: string };
   /** Có thì "+ N buổi nữa" là link (vd. neo tới lịch bên dưới) thay vì chữ thường. */
   moreHref?: string;
+  /** Danh từ đếm ở đầu khối và "+ N … nữa". Mặc định "buổi"; khối trộn buổi học và bài tập dùng "mục". */
+  unit?: string;
 }
 
 /** Khối "Hôm nay, thứ Tư 02/12": các buổi dạy trong ngày, sắp theo giờ. Không có buổi nào thì không render. */
-export function TodaySessions({ items, now, limit = 3, footerLink, moreHref }: TodaySessionsProps) {
+export function TodaySessions({ items, now, limit = 3, footerLink, moreHref, unit = "buổi" }: TodaySessionsProps) {
   // Id riêng mỗi khối: trang có thể có hai khối Hôm nay mà aria-labelledby không trỏ nhầm.
   const headingId = useId();
   if (items.length === 0) return null;
@@ -46,7 +50,7 @@ export function TodaySessions({ items, now, limit = 3, footerLink, moreHref }: T
           <CalendarCheck className="h-4 w-4 text-primary-600 dark:text-primary-400" aria-hidden="true" />
           Hôm nay, {WEEKDAY_FULL[now.getDay()]} {format(now, "dd/MM")}
         </h2>
-        <span className="text-sm text-muted-foreground">{items.length} buổi</span>
+        <span className="text-sm text-muted-foreground">{items.length} {unit}</span>
       </div>
       <ul className="divide-y">
         {shown.map((item) => {
@@ -56,7 +60,7 @@ export function TodaySessions({ items, now, limit = 3, footerLink, moreHref }: T
               {/* Mobile: giờ nằm trên tên lớp để tên có đủ bề ngang cạnh nút; từ sm giờ thành cột riêng bên trái. */}
               <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
                 <span className={past ? "block text-sm tabular-nums text-muted-foreground sm:w-24 sm:shrink-0" : "block text-sm font-medium tabular-nums text-foreground sm:w-24 sm:shrink-0"}>
-                  {timeRangeLabel(item.start, item.end)}
+                  {item.timeLabel ?? timeRangeLabel(item.start, item.end)}
                 </span>
                 <div className="min-w-0 sm:flex-1">
                   <p className="line-clamp-2 break-words text-sm font-medium text-foreground sm:line-clamp-1">{item.title}</p>
@@ -72,10 +76,10 @@ export function TodaySessions({ items, now, limit = 3, footerLink, moreHref }: T
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm">
           {rest > 0 && moreHref ? (
             <a href={moreHref} className="font-medium text-primary-600 hover:underline dark:text-primary-400">
-              + {rest} buổi nữa
+              + {rest} {unit} nữa
             </a>
           ) : rest > 0 ? (
-            <span className="text-muted-foreground">+ {rest} buổi nữa</span>
+            <span className="text-muted-foreground">+ {rest} {unit} nữa</span>
           ) : (
             <span />
           )}
