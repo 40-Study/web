@@ -58,7 +58,12 @@ export default function TeacherSchedulePage() {
   const { data: sessionsData, isLoading, isError, refetch } = useLiveSessions(
     user?.id ? { host_id: user.id, page_size: 100 } : undefined
   );
-  const { data: timetableEntries, isError: timetableError, refetch: refetchTimetable } = useMyTimetableEntries(range, source);
+  const {
+    data: timetableEntries,
+    isPending: timetablePending,
+    isError: timetableError,
+    refetch: refetchTimetable,
+  } = useMyTimetableEntries(range, source);
   const cancelSession = useCancelSession(cancelling?.cancelTarget?.classId ?? "");
   const createLiveSession = useCreateLiveSession();
   const updateLiveSession = useUpdateLiveSession();
@@ -198,6 +203,9 @@ export default function TeacherSchedulePage() {
         // Trang đã có h1 (lời chào) nên tiêu đề lịch là h2.
         headingLevel="h2"
         eventMaxStack={2}
+        // Mobile mở sẵn chế độ "Danh sách" (nhóm theo ngày) thay cho lưới giờ một cột.
+        agendaView
+        loading={isLoading || (timetablePending && !timetableError)}
         selectable
         editable
         onSelectMore={(start, end) => {

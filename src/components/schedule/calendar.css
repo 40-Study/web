@@ -56,3 +56,22 @@
 .school-calendar .fc-custom-wrap .fc-timegrid-more-link:hover { background: #1e40af; }
 .school-calendar .fc-custom-wrap .fc-timegrid-more-link:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
 .school-calendar .fc-custom-wrap .fc-timegrid-more-link-inner { padding: 0; }
+
+/* Dark mode: thẻ lịch từng giữ nền trắng chữ xám đậm trong trang tối. Dùng token của theme (globals.css) thay vì mã hex
+   để chữ phụ khớp muted-foreground đã kiểm tương phản; biến --fc-* đổi màu viền/nền của chính FullCalendar. */
+.dark .school-calendar {
+  color: hsl(var(--foreground)); background: hsl(var(--card)); border-color: hsl(var(--border));
+  --fc-border-color: hsl(var(--border)); --fc-page-bg-color: hsl(var(--card)); --fc-neutral-bg-color: hsl(var(--muted));
+  --fc-now-indicator-color: rgb(248 113 113);
+}
+.dark .calendar-toolbar, .dark .calendar-rail, .dark .calendar-reminder-note, .dark .school-calendar > .grid { border-color: hsl(var(--border)); }
+.dark .calendar-today, .dark .calendar-view { background: hsl(var(--card)); border-color: hsl(var(--border)); color: hsl(var(--foreground)); }
+.dark .calendar-today:hover, .dark .calendar-icon:hover, .dark .mini-calendar-days button:hover { background: hsl(var(--muted)); }
+.dark .mini-calendar-days > span, .dark .mini-calendar-days button[data-outside="true"], .dark .calendar-reminder-note,
+.dark .calendar-reminder-note span, .dark .calendar-rail-help, .dark .calendar-day-heading span,
+.dark .school-calendar .fc-custom-wrap .fc-timegrid-slot-label { color: hsl(var(--muted-foreground)); }
+.dark .calendar-day-heading strong { color: hsl(var(--foreground)); }
+.dark .fc-day-today .calendar-day-heading strong { color: rgb(255 255 255); }
+.dark .mini-calendar-days button[aria-pressed="true"] { color: rgb(147 197 253); background: rgb(30 58 138 / 0.5); }
+.dark .mini-calendar-days button[data-today="true"] { color: rgb(255 255 255); background: rgb(37 99 235); }
+.dark .school-calendar .fc-custom-wrap .fc-scrollgrid, .dark .school-calendar .fc-custom-wrap .fc-timegrid-slot { border-color: hsl(var(--border)); }
