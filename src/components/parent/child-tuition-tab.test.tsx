@@ -3,7 +3,7 @@
  * toán hộ" giữ CÙNG Idempotency-Key khi thử lại sau lỗi mạng và dùng key MỚI cho lần thanh toán mới.
  */
 import { act, fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 
@@ -13,6 +13,7 @@ vi.mock("@/lib/api-client", () => ({ api }));
 import { ChildTuitionTab } from "./child-tuition-tab";
 import { usePayOnBehalf } from "./use-pay-on-behalf";
 import { NetworkError } from "@/lib/errors";
+import { useAuthStore } from "@/stores/auth.store";
 import { createTestQueryClient, renderWithProviders } from "@/test/utils";
 
 const FUTURE = "2099-01-01T00:00:00Z";
@@ -130,6 +131,37 @@ describe("ChildTuitionTab", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Toán 9/ }));
     expect(await screen.findByRole("button", { name: /Tải biên lai PDF/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Thanh toán hộ" })).toBeNull();
+  });
+});
+
+describe("ChildTuitionTab — huỷ đơn phụ huynh đã mua", () => {
+  afterEach(() => useAuthStore.getState().clearServerSession());
+
+  it("đơn mình mua cho con: Huỷ đơn hai bước gọi POST .../cancel; đơn con tự tạo: không có nút", async () => {
+    useAuthStore.setState({ user: { id: "p1" } as never, isAuthenticated: true });
+    const mine = order({ status: "pending", purchased_by_parent: true, purchaser_id: "p1" });
+    route((c) => {
+      if (c.url.endsWith("/cancel")) return ok({ order_id: "o1", status: "cancelled" });
+      if (c.url.endsWith("/orders/o1")) return ok(mine);
+      return ok({ orders: [mine], total_count: 1, page: 1, limit: 10, total_pages: 1 });
+    });
+    renderWithProviders(<ChildTuitionTab childId="c1" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Toán 9/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Huỷ đơn" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận huỷ" }));
+    await waitFor(() =>
+      expect(api.request.mock.calls.some(([c]) => c.method === "POST" && c.url === "/parent/children/c1/orders/o1/cancel")).toBe(true)
+    );
+  });
+
+  it("đơn con tự tạo (hoặc phụ huynh khác đặt): không có nút Huỷ đơn", async () => {
+    useAuthStore.setState({ user: { id: "p1" } as never, isAuthenticated: true });
+    const other = order({ status: "pending", purchased_by_parent: true, purchaser_id: "p2" });
+    route((c) => (c.url.endsWith("/orders/o1") ? ok(other) : ok({ orders: [other], total_count: 1, page: 1, limit: 10, total_pages: 1 })));
+    renderWithProviders(<ChildTuitionTab childId="c1" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Toán 9/ }));
+    expect(await screen.findByRole("button", { name: "Thanh toán hộ" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Huỷ đơn" })).toBeNull();
   });
 });
 

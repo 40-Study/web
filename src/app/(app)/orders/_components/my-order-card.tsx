@@ -115,9 +115,12 @@ export function MyOrderCard({
 
       {open && (
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={() => onCancel(order)}>
-            Huỷ đơn
-          </Button>
+          {/* Đơn phụ huynh tạo cho mình: chỉ phụ huynh huỷ được (backend 403 ERR_ORDER_CREATED_BY_PARENT), vẫn trả được. */}
+          {!order.purchased_by_parent && (
+            <Button variant="outline" onClick={() => onCancel(order)}>
+              Huỷ đơn
+            </Button>
+          )}
           <Button onClick={() => onPay(order)}>Tiếp tục thanh toán</Button>
         </div>
       )}

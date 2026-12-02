@@ -93,6 +93,22 @@ export function useParentCreateChildOrder(childId: string) {
   });
 }
 
+/** Phụ huynh huỷ đơn mình đã mua cho con. Thành công hay lỗi trạng thái: làm mới đơn. */
+export function useParentCancelChildOrder(childId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (orderId: string) => parentTuitionService.cancelChildOrder(childId, orderId),
+    onSuccess: () => {
+      invalidateOrder(qc, childId);
+      toast.success("Đã huỷ đơn.");
+    },
+    onError: (error) => {
+      invalidateOrder(qc, childId);
+      toast.error(parentTuitionErrorMessage(error, "Chưa huỷ được đơn, vui lòng thử lại."));
+    },
+  });
+}
+
 function invalidateOrder(qc: ReturnType<typeof useQueryClient>, childId: string) {
   // Danh sách + chi tiết cùng tiền tố `orders(childId)`: payment_state của thẻ đơn đổi theo.
   void qc.invalidateQueries({ queryKey: parentTuitionKeys.orders(childId) });

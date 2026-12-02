@@ -14,6 +14,8 @@ import {
   type ParentChildOrder,
 } from "@/services/parent-tuition.service";
 import { useChildOrder } from "@/hooks/queries/use-parent-tuition";
+import { useAuthStore } from "@/stores/auth.store";
+import { ChildOrderCancelButton } from "./child-order-cancel-button";
 import { ChildOrderPaymentDialog } from "./child-order-payment-dialog";
 import { PAYMENT_STATE_HINT, paymentStateBadge, paymentStateLabel } from "./child-tuition-labels";
 import { usePayOnBehalf } from "./use-pay-on-behalf";
@@ -45,6 +47,9 @@ export function ChildOrderDetail({
 
   const intentStillValid = !!pay.intent && new Date(pay.intent.expired_at).getTime() > Date.now();
   const canPay = order.payment_state === "pending" && isOrderOpen(order);
+  // Chỉ phụ huynh đã đặt đơn cho con mới huỷ được (đơn con tự tạo thì không).
+  const myId = useAuthStore((s) => s.user?.id);
+  const canCancel = canPay && !!order.purchased_by_parent && !!myId && order.purchaser_id === myId;
 
   const handlePay = () => {
     // Đã có mã còn hạn trong lần thanh toán này: mở lại hộp, KHÔNG gửi yêu cầu mới.
@@ -152,6 +157,7 @@ export function ChildOrderDetail({
             {intentStillValid ? "Xem thông tin chuyển khoản" : "Thanh toán hộ"}
           </Button>
         )}
+        {canCancel && <ChildOrderCancelButton childId={childId} orderId={order.id} />}
         {order.status === "completed" && (
           <Button variant="outline" onClick={handleReceipt} disabled={downloading}>
             {downloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}

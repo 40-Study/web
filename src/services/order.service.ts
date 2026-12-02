@@ -130,8 +130,11 @@ export interface Order {
   refund_transaction_ref?: string | null;
   refunded_at?: string | null;
   buyer?: OrderBuyer | null;
-  /** Người đặt và trả đơn. Bằng chủ đơn khi tự mua; là phụ huynh khi phụ huynh mua cho con. */
-  buyer_id?: string;
+  /**
+   * Người đặt đơn. Bằng chủ đơn khi tự mua; là phụ huynh khi phụ huynh mua cho con. LƯU Ý: `buyer` (ở trên, tên cũ) là
+   * CHỦ ĐƠN = người học, không phải người đặt.
+   */
+  purchaser_id?: string;
   /** Người được ghi danh (luôn là chủ đơn). */
   beneficiary_user_id?: string;
   /** Đơn do phụ huynh mua cho con (buyer_id khác chủ đơn). */

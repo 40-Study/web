@@ -77,6 +77,10 @@ export const parentTuitionService = {
       data: body,
     }),
 
+  /** Phụ huynh huỷ đơn chính mình đã mua cho con (con không huỷ được đơn đó; đơn con tự tạo thì phụ huynh không huỷ). */
+  cancelChildOrder: (childId: string, orderId: string) =>
+    businessRequest<{ order_id: string; status: string }>({ method: "POST", url: `${base(childId)}/${orderId}/cancel`, data: {} }),
+
   getChildOrder: (childId: string, orderId: string) =>
     businessRequest<ParentChildOrder>({ method: "GET", url: `${base(childId)}/${orderId}` }),
 
@@ -153,6 +157,8 @@ const TUITION_ERROR_MESSAGES: Record<string, string> = {
   ERR_VOUCHER_NOT_APPLICABLE: "Mã giảm giá không áp dụng được cho đơn này.",
   VOUCHER_FIRST_ORDER_ONLY: "Mã giảm giá này chỉ áp dụng cho đơn hàng đầu tiên của con.",
   ERR_ORDER_IN_PROGRESS: "Đơn trước đó vẫn đang được tạo. Vui lòng chờ giây lát rồi thử lại.",
+  ERR_NOT_ORDER_PURCHASER: "Bạn chỉ huỷ được đơn do chính bạn mua cho con.",
+  ERR_ORDER_NOT_CANCELLABLE: "Đơn này không còn huỷ được.",
 };
 
 /** Mã mà câu của backend cụ thể hơn câu chung (nêu lớp trùng giờ, chỉ chỗ trả đơn đang mở). */

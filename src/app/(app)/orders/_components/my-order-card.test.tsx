@@ -161,4 +161,10 @@ describe("MyOrderCard — đơn đã hoàn tiền", () => {
     renderCard(makeOrder({ status: "completed", expires_at: null }));
     expect(screen.queryByText("Phụ huynh mua cho bạn")).toBeNull();
   });
+
+  it("đơn phụ huynh tạo còn chờ trả: con trả được nhưng không có nút Huỷ đơn", () => {
+    renderCard(makeOrder({ status: "pending", expires_at: future(), purchased_by_parent: true }));
+    expect(screen.getByRole("button", { name: "Tiếp tục thanh toán" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Huỷ đơn" })).toBeNull();
+  });
 });
