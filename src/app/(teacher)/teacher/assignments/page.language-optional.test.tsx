@@ -16,7 +16,7 @@ vi.mock("@/hooks/queries/use-courses", () => ({
   useMyCourses: () => ({ data: [{ id: "c1", title: "Khoá 1", status: "published", isPublished: true }], isLoading: false }),
 }));
 vi.mock("@/hooks/queries/use-livestream-v2", () => ({
-  useTeacherLivestreamsForCourse: () => ({ data: [{ id: "s1", title: "Buổi 1", status: "scheduled" }], isLoading: false }),
+  useTeacherLivestreamsForCourse: () => ({ data: [{ id: "s1", title: "Buổi 1", status: "scheduled", class_id: "class-1" }], isLoading: false }),
 }));
 vi.mock("@/hooks/queries/use-assignments", () => ({
   useAssignmentsBySession: () => ({ data: undefined, isLoading: false, isError: false }),
@@ -87,6 +87,16 @@ describe("/teacher/assignments — ngôn ngữ chỉ bắt buộc với bài l�
     fireEvent.click(createButton());
     expect(createMutate).toHaveBeenCalledTimes(1);
     expect(createMutate.mock.calls[0][0].dto).toMatchObject({ type: "homework", language: [] });
+  });
+
+  it("gửi lớp của buổi học để bài nộp có thể mở đúng sổ điểm", () => {
+    fillSession();
+    fireEvent.click(createButton());
+
+    expect(createMutate.mock.calls[0][0].dto).toMatchObject({
+      session_id: "s1",
+      class_id: "class-1",
+    });
   });
 
   it("đổi về bài lập trình: ngôn ngữ bắt buộc trở lại", () => {
