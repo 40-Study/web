@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/errors";
 import { liveGameErrorMessage } from "@/lib/live-game-errors";
 import {
   currentRecording,
+  trackPendingSince,
   deriveRecordingUiState,
   RECORDING_ACTIVE_POLL_MS,
   RECORDING_VIEWER_POLL_MS,
@@ -35,17 +36,15 @@ export function useLivestreamRecordings(
   options: { stoppingId?: string | null; activePollMs?: number; enabled?: boolean } = {}
 ) {
   const { stoppingId = null, activePollMs = RECORDING_VIEWER_POLL_MS, enabled = true } = options;
-  // Mốc bắt đầu thấy bản đang lưu về (pending) liên tục, để thôi poll dày sau một lúc.
-  const pendingSince = useRef<number | null>(null);
+  // Mốc bắt đầu thấy từng bản đang lưu về (pending), để thôi poll dày cho bản đã chờ lâu.
+  const pendingSince = useRef(new Map<string, number>());
   return useQuery({
     queryKey: recordingKeys.list(sessionId),
     queryFn: () => livestreamRecordingService.list(sessionId),
     enabled: !!sessionId && enabled,
     refetchInterval: (query) => {
       const data = query.state.data;
-      if (data?.some((r) => r.import_status === "pending")) pendingSince.current ??= Date.now();
-      else pendingSince.current = null;
-      return recordingPollInterval(data, stoppingId, activePollMs, pendingSince.current);
+      return recordingPollInterval(data, stoppingId, activePollMs, trackPendingSince(data, pendingSince.current));
     },
   });
 }

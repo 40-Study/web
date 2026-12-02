@@ -64,24 +64,37 @@ export const RECORDING_VIEWER_POLL_MS = 30_000;
 export const RECORDING_IDLE_REFRESH_MS = 50 * 60 * 1000;
 
 /**
- * Lưu link ngoài về hệ thống chỉ poll dày trong 10 phút liền: job chết thì backend mới chuyển `pending` sang `failed`
- * (khá lâu sau), không nên poll 5 giây suốt thời gian đó.
+ * Một bản đang lưu link ngoài về hệ thống được poll dày trong 10 phút đầu, sau đó thưa lại 60 giây: lần lưu thật có thể
+ * kéo dài 15-120 phút (không nên 5 giây suốt thời gian đó), nhưng cũng không để tới nhịp nghỉ 50 phút mới thấy xong.
  */
 export const RECORDING_PENDING_FAST_POLL_LIMIT_MS = 10 * 60 * 1000;
+export const RECORDING_PENDING_SLOW_POLL_MS = 60_000;
+
+/** Ghi nhận mốc bắt đầu `pending` của TỪNG bản ghi (bản mới bắt đầu vẫn được poll dày dù bản khác đã chờ lâu). */
+export function trackPendingSince(
+  recordings: LivestreamRecording[] | undefined,
+  since: Map<string, number>,
+  nowMs: number = Date.now()
+): Map<string, number> {
+  const pendingIds = new Set((recordings ?? []).filter((r) => r.import_status === "pending").map((r) => r.id));
+  for (const id of since.keys()) if (!pendingIds.has(id)) since.delete(id);
+  for (const id of pendingIds) if (!since.has(id)) since.set(id, nowMs);
+  return since;
+}
 
 export function recordingPollInterval(
   recordings: LivestreamRecording[] | undefined,
   stoppingId: string | null,
   activePollMs: number = RECORDING_ACTIVE_POLL_MS,
-  /** Lúc bắt đầu thấy có bản `pending` liên tục (null = chưa thấy); quá giới hạn thì về nhịp thường. */
-  pendingSinceMs: number | null = null,
+  /** Mốc bắt đầu `pending` theo id bản ghi (trackPendingSince); bản không có mốc coi như vừa bắt đầu. */
+  pendingSinceById: ReadonlyMap<string, number> = new Map(),
   nowMs: number = Date.now()
 ): number {
-  const hasActive = recordings?.some((r) => r.status === "active") ?? false;
-  const hasPending = recordings?.some((r) => r.import_status === "pending") ?? false;
-  const pendingFresh =
-    hasPending && (pendingSinceMs === null || nowMs - pendingSinceMs < RECORDING_PENDING_FAST_POLL_LIMIT_MS);
-  return hasActive || stoppingId || pendingFresh ? activePollMs : RECORDING_IDLE_REFRESH_MS;
+  if (stoppingId || recordings?.some((r) => r.status === "active")) return activePollMs;
+  const pending = recordings?.filter((r) => r.import_status === "pending") ?? [];
+  if (pending.length === 0) return RECORDING_IDLE_REFRESH_MS;
+  const anyFresh = pending.some((r) => nowMs - (pendingSinceById.get(r.id) ?? nowMs) < RECORDING_PENDING_FAST_POLL_LIMIT_MS);
+  return anyFresh ? activePollMs : Math.max(activePollMs, RECORDING_PENDING_SLOW_POLL_MS);
 }
 
 /** Vai hệ thống backend cho ghi hình ngoài host: GV lớp / instructor khoá (TEACHER) và quản trị (SYSTEM_ADMIN). */

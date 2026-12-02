@@ -1,7 +1,7 @@
 /**
  * Chặn đường phát lạ trước khi gắn vào <video src> (phòng thủ thêm: backend đã lọc host lúc thêm link và tự ký URL file).
- * Link ngoài chỉ nhận https. File trên hệ thống nhận https, blob: và URL cùng origin; http chỉ nhận khi trỏ về máy local
- * (MinIO dev chạy http://localhost:9000), production luôn là https.
+ * Link ngoài (người dùng dán vào) chỉ nhận https. File trên hệ thống do chính backend ký nên nhận http hoặc https ở mọi host
+ * (MinIO trên IP LAN, staging http), cùng blob: và URL tương đối cùng origin; các scheme khác (javascript:, data:...) bị chặn.
  */
 export function isPlayableRecordingUrl(url: string | null | undefined, external: boolean): url is string {
   if (!url) return false;
@@ -11,9 +11,6 @@ export function isPlayableRecordingUrl(url: string | null | undefined, external:
   } catch {
     return false;
   }
-  if (parsed.protocol === "https:") return true;
-  if (external) return false;
-  if (parsed.protocol === "blob:") return true;
-  if (typeof window !== "undefined" && parsed.origin === window.location.origin) return true;
-  return parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+  if (external) return parsed.protocol === "https:";
+  return parsed.protocol === "https:" || parsed.protocol === "http:" || parsed.protocol === "blob:";
 }

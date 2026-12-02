@@ -109,13 +109,16 @@ export function RecordingList({
     }
     setFailedIds((prev) => new Set(prev).add(id));
   };
-  const retryVideo = (id: string) => {
+  // Lấy URL mới XONG rồi mới bỏ trạng thái lỗi: bỏ trước thì video gắn lại URL cũ đã hết hạn, lỗi ngay và người xem
+  // phải bấm lần hai.
+  const retryVideo = async (id: string) => {
+    const result = await refreshSrc(id);
     setFailedIds((prev) => {
       const next = new Set(prev);
       next.delete(id);
       return next;
     });
-    return refreshSrc(id);
+    return result;
   };
 
   if (query.isLoading) {
