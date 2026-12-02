@@ -2,10 +2,8 @@
 
 import { useParams } from "next/navigation";
 import { RecordingList } from "@/components/meet/recording-list";
-import {
-  AddExternalRecordingForm,
-  ImportExternalRecordingAction,
-} from "@/components/meet/external-recording-teacher-tools";
+import { AddExternalRecordingForm } from "@/components/meet/external-recording-teacher-tools";
+import { ImportExternalRecordingAction } from "@/components/meet/external-recording-import-action";
 import { mapOrgRoleToSystemRole } from "@/lib/role-resolution";
 import { useAuthStore } from "@/stores/auth.store";
 import { BackToClassesLink } from "../back-to-classes-link";

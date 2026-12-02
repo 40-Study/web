@@ -1,19 +1,15 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link2, Loader2 } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/errors";
 import { HAS_VIETNAMESE_DIACRITICS } from "@/lib/error-messages";
-import { liveGameErrorMessage } from "@/lib/live-game-errors";
+import { liveGameErrorCode, liveGameErrorMessage } from "@/lib/live-game-errors";
 import { recordingKeys } from "@/app/(live)/rooms/[roomName]/use-livestream-recording";
-import {
-  livestreamRecordingService,
-  recordingSource,
-  type LivestreamRecording,
-} from "@/services/livestream-recording.service";
+import { livestreamRecordingService } from "@/services/livestream-recording.service";
 
 /**
  * Câu lỗi của thao tác bản ghi ngoài. Lỗi 4xx của nhóm API này để mã ở `message` của ApiError (field `error`), còn lý do
@@ -26,11 +22,11 @@ export function externalRecordingErrorMessage(error: unknown, fallback: string):
   return liveGameErrorMessage(error, fallback, "Không tìm thấy buổi học hoặc bản ghi.");
 }
 
-/** Chỉ nhận link http(s); backend vẫn kiểm lại (host cho phép, định dạng) và trả 400 kèm lý do. */
-export function isHttpUrl(value: string): boolean {
+/** Chỉ nhận link https như backend; backend vẫn kiểm lại (host được phép, IP nội bộ) và trả 400 kèm lý do. */
+export function isHttpsUrl(value: string): boolean {
   try {
     const u = new URL(value.trim());
-    return u.protocol === "http:" || u.protocol === "https:";
+    return u.protocol === "https:";
   } catch {
     return false;
   }
@@ -46,7 +42,14 @@ export function AddExternalRecordingForm({ sessionId }: { sessionId: string }) {
   const [url, setUrl] = useState("");
   const [part, setPart] = useState("");
   const [minutes, setMinutes] = useState("");
-  const [localError, setLocalError] = useState<string | null>(null);
+  type Field = "url" | "part" | "minutes";
+  const [localError, setLocalError] = useState<{ field: Field; message: string } | null>(null);
+  /** Gõ lại thì bỏ thông báo cũ ("Đã thêm bản ghi." hoặc lỗi lần trước). */
+  const change = (setter: (v: string) => void) => (e: ChangeEvent<HTMLInputElement>) => {
+    setter(e.target.value);
+    setLocalError(null);
+    if (add.isSuccess || add.isError) add.reset();
+  };
   const add = useMutation({
     mutationFn: () =>
       livestreamRecordingService.addExternal(sessionId, {
@@ -65,19 +68,28 @@ export function AddExternalRecordingForm({ sessionId }: { sessionId: string }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (add.isPending) return;
-    if (!isHttpUrl(url)) return setLocalError("Nhập link bắt đầu bằng http:// hoặc https://.");
+    if (!isHttpsUrl(url)) return setLocalError({ field: "url", message: "Nhập link bắt đầu bằng https://." });
     // Cùng giới hạn với backend: phần 1..100, thời lượng 0..86400 giây (24 giờ).
     if (part.trim() && !(Number.isInteger(Number(part)) && Number(part) >= 1 && Number(part) <= 100)) {
-      return setLocalError("Số phần phải là số nguyên từ 1 đến 100.");
+      return setLocalError({ field: "part", message: "Số phần phải là số nguyên từ 1 đến 100." });
     }
     if (minutes.trim() && !(Number(minutes) >= 0 && Number(minutes) <= 1440)) {
-      return setLocalError("Thời lượng phải từ 0 đến 1440 phút.");
+      return setLocalError({ field: "minutes", message: "Thời lượng phải từ 0 đến 1440 phút." });
     }
     setLocalError(null);
     add.mutate();
   };
 
-  const error = localError ?? (add.isError ? externalRecordingErrorMessage(add.error, "Không thêm được bản ghi, thử lại sau.") : null);
+  const error =
+    localError?.message ?? (add.isError ? externalRecordingErrorMessage(add.error, "Không thêm được bản ghi, thử lại sau.") : null);
+  // Lỗi của backend về link (RECORDING_URL_INVALID) gắn vào ô link; lỗi khác chỉ mô tả chung cho cả form.
+  const urlRejected = add.error instanceof ApiError && liveGameErrorCode(add.error) === "RECORDING_URL_INVALID";
+  const invalidField: Field | null = localError?.field ?? (urlRejected ? "url" : null);
+  const errorId = `${ids}-error`;
+  const fieldA11y = (field: Field) => ({
+    "aria-invalid": invalidField === field || undefined,
+    "aria-describedby": error ? errorId : undefined,
+  });
   return (
     <form onSubmit={submit} className="rounded-lg border border-border bg-card p-3" aria-label="Thêm bản ghi từ link" noValidate>
       <p className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
@@ -92,8 +104,8 @@ export function AddExternalRecordingForm({ sessionId }: { sessionId: string }) {
             inputMode="url"
             placeholder="https://..."
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            aria-invalid={!!error || undefined}
+            onChange={change(setUrl)}
+            {...fieldA11y("url")}
             className="mt-1"
           />
         </label>
@@ -106,12 +118,13 @@ export function AddExternalRecordingForm({ sessionId }: { sessionId: string }) {
             max={100}
             step={1}
             value={part}
-            onChange={(e) => setPart(e.target.value)}
+            onChange={change(setPart)}
+            {...fieldA11y("part")}
             className="mt-1"
           />
         </label>
         <label htmlFor={`${ids}-minutes`} className="text-xs text-muted-foreground sm:w-32">
-          Thời lượng, phút (tuỳ chọn)
+          Thời lượng (phút, tuỳ chọn)
           <Input
             id={`${ids}-minutes`}
             type="number"
@@ -119,7 +132,8 @@ export function AddExternalRecordingForm({ sessionId }: { sessionId: string }) {
             max={1440}
             step="any"
             value={minutes}
-            onChange={(e) => setMinutes(e.target.value)}
+            onChange={change(setMinutes)}
+            {...fieldA11y("minutes")}
             className="mt-1"
           />
         </label>
@@ -128,7 +142,7 @@ export function AddExternalRecordingForm({ sessionId }: { sessionId: string }) {
         </Button>
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
+        <p id={errorId} role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
           {error}
         </p>
       )}
@@ -138,47 +152,5 @@ export function AddExternalRecordingForm({ sessionId }: { sessionId: string }) {
         </p>
       )}
     </form>
-  );
-}
-
-/**
- * GV lưu một bản ghi link ngoài về hệ thống (link ngoài có thể hết hạn). Việc lưu chạy nền: danh sách poll dày khi có
- * bản đang `pending` (recordingPollInterval) nên trạng thái tự chuyển sang xong/lỗi. Lưu xong thì backend trả
- * `source: "hosted"` (chip "Đã lưu trên hệ thống") nên ở đây không còn thao tác. Thất bại thì hiện lý do backend gửi
- * (`import_error`, chỉ có với người quản lý); không có thì câu chung.
- */
-export function ImportExternalRecordingAction({ sessionId, rec }: { sessionId: string; rec: LivestreamRecording }) {
-  const qc = useQueryClient();
-  const importRec = useMutation({
-    mutationFn: () => livestreamRecordingService.importExternal(sessionId, rec.id),
-    onSettled: () => void qc.invalidateQueries({ queryKey: recordingKeys.list(sessionId) }),
-  });
-  if (recordingSource(rec) !== "external") return null;
-  if (rec.import_status === "pending") {
-    return (
-      <p role="status" className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Đang lưu về hệ thống…
-      </p>
-    );
-  }
-  const failed = rec.import_status === "failed";
-  return (
-    <div className="mt-2 flex flex-wrap items-center gap-2">
-      {failed && (
-        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-          {rec.import_error?.trim()
-            ? `Lưu về thất bại: ${rec.import_error.trim()}`
-            : "Lưu về hệ thống thất bại (link có thể đã hết hạn hoặc quá lớn)."}
-        </p>
-      )}
-      <Button size="sm" variant="outline" isLoading={importRec.isPending} onClick={() => importRec.mutate()}>
-        {failed ? "Thử lưu lại" : "Lưu về hệ thống"}
-      </Button>
-      {importRec.isError && (
-        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-          {externalRecordingErrorMessage(importRec.error, "Không bắt đầu lưu được, thử lại sau.")}
-        </p>
-      )}
-    </div>
   );
 }

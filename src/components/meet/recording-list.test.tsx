@@ -95,7 +95,7 @@ describe("RecordingList: link ngoài và file trên hệ thống", () => {
     ({ ...rec("x", "2026-10-09T01:55:00Z", 312), source: "external", import_status: "none", playback_url: "https://cdn.example.com/a.mp4", ...over }) as LivestreamRecording;
 
   it("chip nguồn: 'Link ngoài' cho link chưa lưu về, 'Đã lưu trên hệ thống' cho file hệ thống hoặc link đã lưu về", () => {
-    render(<RecordingList query={query([ext(), { ...rec("h", "2026-10-09T02:00:00Z", 60) }, ext({ id: "d", import_status: "done", started_at: "2026-10-09T03:00:00Z" })])} />);
+    render(<RecordingList query={query([ext(), { ...rec("h", "2026-10-09T02:00:00Z", 60) }, ext({ id: "d", source: "hosted", import_status: "done", started_at: "2026-10-09T03:00:00Z" })])} />);
     const items = screen.getAllByTestId("recording-item");
     expect(items[0].textContent).toContain("Link ngoài");
     expect(items[1].textContent).toContain("Đã lưu trên hệ thống");
@@ -119,5 +119,44 @@ describe("RecordingList: link ngoài và file trên hệ thống", () => {
   it("renderActions hiện dưới từng bản ghi", () => {
     render(<RecordingList query={query([ext()])} renderActions={(r) => <span>action-{r.id}</span>} />);
     expect(screen.getByText("action-x")).toBeTruthy();
+  });
+});
+
+describe("RecordingList: giữ video khi danh sách được làm mới", () => {
+  it("poll trả playback_url mới (ký lại) cho bản đang phát: giữ nguyên thẻ video, src và vị trí đang xem", () => {
+    const first = rec("a", "2026-10-09T01:55:00Z", 312);
+    const { rerender } = render(<RecordingList query={query([first])} />);
+    fireEvent.click(screen.getByRole("button", { name: "Xem lại bản ghi" }));
+    const video = document.querySelector("video") as HTMLVideoElement;
+    expect(video.getAttribute("src")).toBe("https://minio.local/a.mp4");
+    video.currentTime = 120;
+    rerender(<RecordingList query={query([{ ...first, playback_url: "https://minio.local/a.mp4?X-Amz-Date=2" }])} />);
+    const after = document.querySelector("video") as HTMLVideoElement;
+    expect(after).toBe(video);
+    expect(after.getAttribute("src")).toBe("https://minio.local/a.mp4");
+    expect(after.currentTime).toBe(120);
+  });
+
+  it("video lỗi: tải lại danh sách rồi mới đổi sang URL mới", async () => {
+    const first = rec("a", "2026-10-09T01:55:00Z", 312);
+    const fresh = { ...first, playback_url: "https://minio.local/a.mp4?sig=2" };
+    const q = { ...query([first]), refetch: vi.fn(() => Promise.resolve({ data: [fresh] } as never)) };
+    render(<RecordingList query={q} />);
+    fireEvent.click(screen.getByRole("button", { name: "Xem lại bản ghi" }));
+    fireEvent.error(document.querySelector("video") as HTMLVideoElement);
+    await waitFor(() => expect(document.querySelector("video")?.getAttribute("src")).toBe("https://minio.local/a.mp4?sig=2"));
+  });
+
+  it("đường phát lạ (không https, không phải file local) không được gắn vào video", () => {
+    render(
+      <RecordingList
+        query={query([
+          { ...rec("x", "2026-10-09T01:55:00Z", 312), source: "external", playback_url: "http://cdn.example.com/a.mp4" } as LivestreamRecording,
+          { ...rec("y", "2026-10-09T02:55:00Z", 312), playback_url: "javascript:alert(1)" },
+        ])}
+      />
+    );
+    expect(screen.queryByRole("button", { name: /Xem lại/ })).toBeNull();
+    expect(screen.getAllByText(/Chưa lấy được đường dẫn xem lại/)).toHaveLength(2);
   });
 });

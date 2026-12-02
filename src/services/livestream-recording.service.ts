@@ -56,10 +56,12 @@ export interface RecordingImportResult {
   import_status: RecordingImportStatus;
 }
 
-/** Nguồn phát hiện tại: link ngoài đã lưu về xong thì phát từ file hệ thống. */
-export function recordingSource(rec: Pick<LivestreamRecording, "source" | "import_status">): RecordingSource {
-  if (rec.source === "external" && rec.import_status !== "done") return "external";
-  return "hosted";
+/**
+ * Nguồn phát hiện tại, tin theo backend (lưu về xong thì backend tự trả `hosted`; nếu ký URL file lỗi nó quay về link
+ * ngoài và trả `external`). Backend cũ không có trường này: coi như `hosted`.
+ */
+export function recordingSource(rec: Pick<LivestreamRecording, "source">): RecordingSource {
+  return rec.source ?? "hosted";
 }
 
 /**

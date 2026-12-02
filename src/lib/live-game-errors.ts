@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/errors";
 const LIVE_GAME_ERROR_MESSAGES: Record<string, string> = {
   RECORDING_ACTIVE: "Buổi học đang được ghi hình rồi.",
   RECORDING_UNAVAILABLE: "Chức năng ghi hình chưa được bật trên máy chủ. Liên hệ quản trị viên.",
-  RECORDING_URL_INVALID: "Link không hợp lệ: chỉ nhận link https từ nguồn được phép (playback.eeo.cn).",
+  RECORDING_URL_INVALID: "Link không hợp lệ: chỉ nhận link https từ nguồn được phép.",
   RECORDING_NO_SOURCE: "Bản ghi này không có link ngoài để lưu về.",
   LIVESTREAM_STATE_CONFLICT: "Chỉ ghi hình được khi buổi học đang diễn ra.",
   NOT_SESSION_HOST: "Chỉ giáo viên chủ trì buổi học mới bật/tắt ghi hình được.",

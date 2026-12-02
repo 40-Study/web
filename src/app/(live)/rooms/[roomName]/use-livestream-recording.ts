@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { livestreamRecordingService, type RecordingActionStatus } from "@/services/livestream-recording.service";
 import { ApiError } from "@/lib/errors";
@@ -35,11 +35,18 @@ export function useLivestreamRecordings(
   options: { stoppingId?: string | null; activePollMs?: number; enabled?: boolean } = {}
 ) {
   const { stoppingId = null, activePollMs = RECORDING_VIEWER_POLL_MS, enabled = true } = options;
+  // Mốc bắt đầu thấy bản đang lưu về (pending) liên tục, để thôi poll dày sau một lúc.
+  const pendingSince = useRef<number | null>(null);
   return useQuery({
     queryKey: recordingKeys.list(sessionId),
     queryFn: () => livestreamRecordingService.list(sessionId),
     enabled: !!sessionId && enabled,
-    refetchInterval: (query) => recordingPollInterval(query.state.data, stoppingId, activePollMs),
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (data?.some((r) => r.import_status === "pending")) pendingSince.current ??= Date.now();
+      else pendingSince.current = null;
+      return recordingPollInterval(data, stoppingId, activePollMs, pendingSince.current);
+    },
   });
 }
 

@@ -8,6 +8,7 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { liveGameErrorMessage } from "@/lib/live-game-errors";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { cn } from "@/lib/utils";
+import { isPlayableRecordingUrl } from "@/lib/recording-playback-url";
 import {
   recordingSource,
   type LivestreamRecording,
@@ -81,15 +82,29 @@ export function RecordingList({
   /** Thao tác thêm cho từng bản ghi (vd. GV "Lưu về hệ thống"), hiện dưới dòng thông tin. */
   renderActions?: (rec: LivestreamRecording) => ReactNode;
 }) {
-  const [playingId, setPlayingId] = useState<string | null>(null);
+  // Bản đang phát và URL CHỐT lúc bấm "Xem lại". Mỗi lần poll backend ký lại URL presigned (đổi X-Amz-Date): nếu video
+  // đi theo `rec.playback_url` thì mỗi lần poll nó tải lại và nhảy về 0:00. Chỉ thay src khi video lỗi hoặc bấm thử lại.
+  const [playing, setPlaying] = useState<{ id: string; src: string } | null>(null);
   const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(() => new Set());
   const autoRetried = useRef(new Set<string>());
+  const latestData = useRef(query.data);
+  latestData.current = query.data;
   const baseId = useId();
 
+  /** Tải lại danh sách rồi gắn URL mới (nếu có) cho bản đang phát. */
+  const refreshSrc = async (id: string) => {
+    const result = await query.refetch();
+    const fresh = (result?.data ?? latestData.current)?.find((r) => r.id === id);
+    const url = fresh?.playback_url;
+    if (fresh && isPlayableRecordingUrl(url, recordingSource(fresh) === "external")) {
+      setPlaying((p) => (p?.id === id ? { id, src: url } : p));
+    }
+    return result;
+  };
   const onVideoError = (id: string, external: boolean) => {
     if (!external && !autoRetried.current.has(id)) {
       autoRetried.current.add(id);
-      void query.refetch();
+      void refreshSrc(id);
       return;
     }
     setFailedIds((prev) => new Set(prev).add(id));
@@ -100,7 +115,7 @@ export function RecordingList({
       next.delete(id);
       return next;
     });
-    return query.refetch();
+    return refreshSrc(id);
   };
 
   if (query.isLoading) {
@@ -134,11 +149,12 @@ export function RecordingList({
     <ul className="space-y-3" aria-label="Bản ghi buổi học">
       {recordings.map((rec, index) => {
         const duration = formatRecordingDuration(rec.duration_seconds);
-        const canPlay = rec.status === "completed" && !!rec.playback_url;
+        const external = recordingSource(rec) === "external";
+        const canPlay = rec.status === "completed" && isPlayableRecordingUrl(rec.playback_url, external);
+        const isPlaying = playing?.id === rec.id;
         const partLabel = multiPart ? `phần ${index + 1}/${recordings.length}` : "bản ghi";
         const videoId = `${baseId}-video-${rec.id}`;
         const failed = failedIds.has(rec.id);
-        const external = recordingSource(rec) === "external";
         const chip = statusChip(rec);
         return (
           <li
@@ -161,34 +177,34 @@ export function RecordingList({
                 {canPlay && (
                   <button
                     type="button"
-                    onClick={() => setPlayingId((id) => (id === rec.id ? null : rec.id))}
-                    aria-label={`${playingId === rec.id ? "Ẩn video" : "Xem lại"} ${partLabel}`}
-                    aria-expanded={playingId === rec.id}
+                    onClick={() => setPlaying(isPlaying ? null : { id: rec.id, src: rec.playback_url as string })}
+                    aria-label={`${isPlaying ? "Ẩn video" : "Xem lại"} ${partLabel}`}
+                    aria-expanded={isPlaying}
                     aria-controls={videoId}
                     className="rounded-md bg-primary-600 px-3 py-1 text-xs font-medium text-white hover:bg-primary-700"
                   >
-                    {playingId === rec.id ? "Ẩn video" : "Xem lại"}
+                    {isPlaying ? "Ẩn video" : "Xem lại"}
                   </button>
                 )}
               </div>
             </div>
-            {rec.status === "completed" && !rec.playback_url && (
+            {rec.status === "completed" && !canPlay && (
               <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
                 Chưa lấy được đường dẫn xem lại. <RetryButton asLink onRetry={() => query.refetch()} className="underline" />
               </p>
             )}
-            {canPlay && playingId === rec.id && failed && (
+            {canPlay && isPlaying && failed && (
               <p id={videoId} role="alert" className="mt-3 text-xs text-red-600 dark:text-red-400">
                 {external ? EXTERNAL_LINK_DEAD : `Không phát được ${partLabel} này.`}{" "}
                 <RetryButton asLink onRetry={() => retryVideo(rec.id)} className="underline" />
               </p>
             )}
-            {canPlay && playingId === rec.id && !failed && (
+            {canPlay && isPlaying && !failed && (
               <video
                 id={videoId}
                 aria-label={`Video ${partLabel}, bắt đầu ${formatVnDateTime(rec.started_at)}`}
-                key={rec.playback_url}
-                src={rec.playback_url ?? undefined}
+                key={rec.id}
+                src={playing?.src}
                 controls
                 preload="metadata"
                 className="mt-3 w-full rounded-md bg-black"
