@@ -1,39 +1,88 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { BookOpen, ClipboardCheck, GraduationCap, Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ClipboardCheck, GraduationCap, Plus, SearchX } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
-import { ClassSourceBadge } from "@/components/classes/class-source-badge";
-import { useMyClasses } from "@/hooks/queries/use-classes";
-import { getClassDisplayBadge } from "@/lib/class-status";
+import { TeacherPageHeader } from "@/components/teacher/teacher-page-header";
+import { TeacherClassCard } from "@/components/classes/teacher-class-card";
+import { TeacherClassCreateDialog } from "@/components/classes/teacher-class-create-dialog";
+import { TeacherClassListFilters } from "@/components/classes/teacher-class-list-filters";
+import { TeacherTodaySessions } from "@/components/classes/teacher-today-sessions";
+import { useTeacherClassListData } from "@/hooks/queries/use-teacher-class-list-data";
+import {
+  CLASS_STATUS_TABS,
+  classStatusTab,
+  countClassesByTab,
+  filterClasses,
+  groupClassesByCourse,
+  parseStatusTab,
+  type ClassListFilters,
+} from "@/lib/teacher-class-grouping";
+import { cn } from "@/lib/utils";
+
+const GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
 
 /**
- * QA2 Q2-06: danh sách mọi lớp giảng viên phụ trách (`GET /classes/me`). Trước đây lớp chỉ vào được từ
- * chi tiết khoá học nên `/teacher/classes` là 404. Mỗi dòng dẫn tới trang quản lý và điểm danh của lớp.
+ * Danh sách lớp giảng viên phụ trách (`GET /classes/me`): khối "Hôm nay", tab trạng thái (mặc định "Đang dạy", lưu ở
+ * `?status=`), tìm/lọc phía client, lớp nhóm theo khoá học. Mỗi thẻ dẫn tới trang quản lý và điểm danh của lớp.
  */
 export default function TeacherClassesPage() {
-  const { data: classes = [], isLoading, isError, refetch, isRefetching } = useMyClasses();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const data = useTeacherClassListData();
+  const { classes, isLoading, isError, refetch, isRefetching, now } = data;
+  const [createOpen, setCreateOpen] = useState(false);
+  const [filters, setFilters] = useState<ClassListFilters>(() => ({
+    query: "",
+    tab: parseStatusTab(searchParams.get("status")),
+    courseId: "all",
+    source: "all",
+  }));
+
+  const updateFilters = (next: Partial<ClassListFilters>) => {
+    setFilters((prev) => ({ ...prev, ...next }));
+    if (next.tab) router.replace(`/teacher/classes?status=${next.tab}`, { scroll: false });
+  };
+  const clearFilters = () => setFilters((prev) => ({ ...prev, query: "", courseId: "all", source: "all" }));
+
+  const counts = countClassesByTab(classes);
+  const visible = filterClasses(classes, filters);
+  const groups = groupClassesByCourse(visible, {
+    courseTitles: data.courseTitles,
+    organizationName: data.organizationName,
+    nextStart: (id) => data.nextByClass.get(id)?.start.getTime(),
+  });
+  const narrowed = filters.query.trim() !== "" || filters.courseId !== "all" || filters.source !== "all";
+  const tabLabel = CLASS_STATUS_TABS.find((t) => t.value === filters.tab)?.label ?? "";
+  const summary = classes.length
+    ? [`${counts.teaching} lớp đang dạy`, counts.ended > 0 ? `${counts.ended} lớp đã kết thúc` : null].filter(Boolean).join(" · ")
+    : undefined;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Lớp học của tôi</h1>
-        <p className="text-sm text-muted-foreground">
-          Các lớp bạn đang phụ trách. Tạo lớp mới trong trang chi tiết của từng khoá học.
-        </p>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <TeacherPageHeader
+        className="mb-0"
+        title="Lớp học của tôi"
+        description={summary}
+        actions={
+          <Button type="button" onClick={() => setCreateOpen(true)} className="min-h-[44px] gap-1 sm:min-h-0">
+            <Plus className="h-4 w-4" aria-hidden="true" /> Tạo lớp
+          </Button>
+        }
+      />
+      <TeacherClassCreateDialog open={createOpen} onOpenChange={setCreateOpen} courses={data.myCourses} />
 
       {/* Q10-T-03: refetch nền lỗi nhưng danh sách cache còn → giữ danh sách + thông báo "Thử lại". */}
       {isError && classes.length > 0 && <StaleDataNotice onRetry={() => refetch()} />}
 
       {isLoading ? (
-        <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
+        <div className={GRID} aria-busy="true">
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-52 w-full rounded-xl" />)}
         </div>
       ) : isError && classes.length === 0 ? (
         <div role="alert" className="flex flex-col items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
@@ -54,41 +103,80 @@ export default function TeacherClassesPage() {
           }
         />
       ) : (
-        <ul className="space-y-3">
-          {classes.map((cls) => (
-            <li key={cls.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link href={`/teacher/classes/${cls.id}`} className="truncate font-semibold hover:text-primary-600 dark:hover:text-primary-400">
-                    {cls.name}
-                  </Link>
-                  <Badge variant={getClassDisplayBadge(cls).variant}>{getClassDisplayBadge(cls).label}</Badge>
-                  <ClassSourceBadge organizationId={cls.organization_id} />
-                </div>
-                <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                  {cls.student_count ?? 0} học viên · {cls.teacher_count ?? 0} giảng viên
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
+        <>
+          <TeacherTodaySessions
+            now={now}
+            footerLink={{ href: "/teacher/schedule", label: "Xem lịch giảng dạy" }}
+            items={data.today.map((o) => ({
+              id: o.id,
+              start: o.start,
+              end: o.end,
+              title: o.className,
+              detail: o.room,
+              action: (
                 <Link
-                  href={`/teacher/classes/${cls.id}/attendance`}
-                  className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-medium hover:border-primary-300 hover:text-primary-600 dark:hover:border-primary-500/30 dark:hover:text-primary-400"
+                  href={`/teacher/classes/${o.classId}/attendance`}
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-[44px] gap-1 sm:min-h-0")}
                 >
                   <ClipboardCheck className="h-4 w-4" aria-hidden="true" /> Điểm danh
                 </Link>
-                {cls.course_id && (
-                  <Link
-                    href={`/teacher/courses/${cls.course_id}`}
-                    className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-medium hover:border-primary-300 hover:text-primary-600 dark:hover:border-primary-500/30 dark:hover:text-primary-400"
-                  >
-                    <BookOpen className="h-4 w-4" aria-hidden="true" /> Xem khoá học
-                  </Link>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+              ),
+            }))}
+          />
+
+          <TeacherClassListFilters
+            value={filters}
+            onChange={updateFilters}
+            counts={counts}
+            courseOptions={data.courseOptions}
+            sourceOptions={data.sourceOptions}
+          />
+
+          {groups.length === 0 ? (
+            narrowed ? (
+              <EmptyState
+                icon={SearchX}
+                title="Không có lớp nào khớp"
+                description="Thử từ khoá khác hoặc bỏ bớt bộ lọc."
+                action={<Button variant="outline" onClick={clearFilters}>Xoá bộ lọc</Button>}
+              />
+            ) : (
+              <EmptyState icon={GraduationCap} title={`Không có lớp nào ở mục "${tabLabel}"`} />
+            )
+          ) : (
+            <div className="space-y-8">
+              {groups.map((group) => (
+                <section key={group.key} aria-label={group.title} className="space-y-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <h2 className="font-semibold text-foreground">
+                      {group.title} <span className="font-normal text-muted-foreground">· {group.classes.length} lớp</span>
+                    </h2>
+                    {group.courseId && (
+                      <Link href={`/teacher/courses/${group.courseId}`} className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400">
+                        Mở khoá học →
+                      </Link>
+                    )}
+                  </div>
+                  <ul className={GRID}>
+                    {group.classes.map((cls) => {
+                      const tab = classStatusTab(cls);
+                      return (
+                        <TeacherClassCard
+                          key={cls.id}
+                          cls={cls}
+                          now={now}
+                          next={data.nextByClass.get(cls.id)}
+                          weekly={data.weekly.get(cls.id)}
+                          showScheduleHint={tab === "teaching" || tab === "draft"}
+                        />
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
