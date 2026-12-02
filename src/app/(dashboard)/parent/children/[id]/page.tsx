@@ -264,9 +264,10 @@ export default function ChildDetailPage() {
 
       {/* Tabs */}
       <div className="bg-card rounded-xl shadow-sm border overflow-hidden dark:bg-gray-950 dark:border-gray-800">
-        {/* E6: 390px chỉ thấy 3/6 tab và không có dấu hiệu cuộn — mobile xếp lưới cho thấy đủ tab (10 tab: 4 cột,
-            3 hàng), từ sm trở lên giữ một hàng như cũ. */}
-        <div role="tablist" className="grid grid-cols-4 sm:flex border-b dark:border-gray-800 sm:overflow-x-auto">
+        {/* E6: 390px chỉ thấy 3/6 tab và không có dấu hiệu cuộn: mobile cho tab xuống dòng để thấy đủ, từ sm trở lên giữ
+            một hàng như cũ. Lưới 4 cột cố định từng làm nhãn dài ("Xin phép vắng", "Bản ghi buổi học") tràn ô và dính
+            vào nhau, nên mobile dùng flex-wrap: mỗi tab rộng theo nhãn của nó. */}
+        <div role="tablist" className="flex flex-wrap gap-1 p-2 sm:flex-nowrap sm:gap-0 sm:p-0 border-b dark:border-gray-800 sm:overflow-x-auto">
           {TABS.map((tab) => (
             <button
               key={tab.id}
@@ -274,7 +275,7 @@ export default function ChildDetailPage() {
               aria-selected={activeTab === tab.id}
               onClick={() => selectTab(tab.id)}
               className={cn(
-                "flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-4 py-3 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors",
+                "flex shrink-0 items-center justify-center sm:justify-start gap-1.5 sm:gap-2 rounded-md sm:rounded-none px-2.5 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors",
                 activeTab === tab.id
                   ? "text-primary-600 border-b-2 border-primary-600 bg-primary-50 dark:bg-primary-950/30 dark:text-primary-400"
                   : "text-muted-foreground hover:text-foreground hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900"

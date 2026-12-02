@@ -183,7 +183,9 @@ export default function TeacherSchedulePage() {
           )
         }
         headerActions={
-          <div className="flex items-center gap-2">
+          // 390px: bộ lọc + nút không vừa một hàng, trước đây nút "Thêm buổi học" bị cắt ở mép phải. Mobile cho cả cụm
+          // chiếm một hàng riêng và xuống dòng; từ sm giữ một hàng như cũ.
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
           <TeacherScheduleSourceFilter value={source} onChange={setSource} />
           <Button
             onClick={() => {
