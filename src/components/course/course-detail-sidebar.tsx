@@ -17,6 +17,7 @@ import { CheckoutModal } from "@/components/checkout/checkout-modal";
 import { OrderPaymentDialog } from "@/components/checkout/order-payment-dialog";
 import { ParentPurchaseNotice } from "./parent-purchase-notice";
 import { CourseIntakePanel } from "./course-intake-panel";
+import { CourseIntakeMobileBar } from "./course-intake-mobile-bar";
 import { ClassPickReason, CLASS_LIST_PENDING_TEXT, CLASS_PICK_REASON_ID } from "./class-picker/class-pick-reason";
 import { focusClassPicker } from "./class-picker/focus-class-picker";
 import { CLASS_PICKER_SECTION_ID } from "./class-picker/course-class-section";
@@ -372,6 +373,11 @@ export function CourseDetailSidebar({
             </Button>
           )}
         </div>
+      )}
+
+      {/* Khoá theo lớp chưa mở lớp: thanh mua bị ẩn nên thay bằng thanh "Nhận thông báo khai giảng" (cùng quy tắc ẩn khi thẻ giá đang hiện). */}
+      {!isParent && !isEnrolled && intakeOnly && !isPurchaseCardVisible && (
+        <CourseIntakeMobileBar courseId={courseId} courseSlug={course.slug} />
       )}
 
       <div className="sticky top-28 space-y-4">
