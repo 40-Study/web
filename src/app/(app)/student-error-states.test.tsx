@@ -12,7 +12,12 @@ vi.mock("@/lib/api-client", async () => {
   const { mockApi } = await import("@/test/mock-api");
   return { api: mockApi };
 });
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/",
+  // /my-assignments đọc tab từ ?tab=.
+  useSearchParams: () => new URLSearchParams(),
+}));
 // `user: null` mô phỏng chưa có user id (M2): trang /achievements không được gọi profile khi retry.
 const authState = vi.hoisted(() => ({ user: { id: "u1", name: "Học viên" } as { id: string; name: string } | null }));
 vi.mock("@/stores/auth.store", () => ({

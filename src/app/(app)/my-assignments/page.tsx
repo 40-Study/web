@@ -6,7 +6,7 @@
  * Tab theo `?tab=todo|submitted|upcoming|closed` để tải lại / chia sẻ link vẫn đúng tab.
  */
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -20,6 +20,7 @@ import { StudentAssignmentRow } from "@/components/student/student-assignment-ro
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Assignment } from "@/services/livestream-classroom.service";
@@ -55,7 +56,7 @@ const EMPTY_COPY: Record<AssignmentTab, { title: string; description: string }> 
   closed: { title: "Không có bài nào đã đóng", description: "Bài quá hạn nộp mà bạn chưa làm sẽ hiện ở đây." },
 };
 
-export default function MyAssignmentsPage() {
+function MyAssignmentsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -238,5 +239,14 @@ export default function MyAssignmentsPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function MyAssignmentsPage() {
+  // useSearchParams bắt buộc nằm trong Suspense để `next build` không báo thiếu boundary.
+  return (
+    <Suspense fallback={<Skeleton className="mx-auto mt-6 h-64 w-full max-w-4xl" />}>
+      <MyAssignmentsContent />
+    </Suspense>
   );
 }
