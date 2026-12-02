@@ -22,6 +22,7 @@ import {
   useParentPaymentStatus,
 } from "@/hooks/queries/use-parent-tuition";
 import { usePaymentStatusEvent } from "@/hooks/use-payment-status-event";
+import { markPaymentHandled } from "@/lib/payment-status-events";
 import type { PaymentIntent } from "@/services/order.service";
 import type { ParentPaymentStatus } from "@/services/parent-tuition.service";
 
@@ -78,9 +79,10 @@ export function ChildOrderPaymentDialog({
   useEffect(() => {
     if (isSuccess && !notified.current) {
       notified.current = true;
+      markPaymentHandled(orderId);
       invalidate();
     }
-  }, [isSuccess, invalidate]);
+  }, [isSuccess, invalidate, orderId]);
 
   const status: BankTransferDialogStatus = isSuccess
     ? "success"

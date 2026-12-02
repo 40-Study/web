@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   emitPaymentStatus,
+  PAYMENT_HANDLED_TTL_MS,
   isPaymentDialogOpen,
+  isPaymentShownInDialog,
   markPaymentDialogOpen,
+  markPaymentHandled,
   onPaymentStatus,
   parsePaymentStatusEvent,
 } from "./payment-status-events";
@@ -56,5 +59,23 @@ describe("sổ hộp thanh toán đang mở", () => {
     b();
     expect(isPaymentDialogOpen("o1")).toBe(false);
     expect(isPaymentDialogOpen(null)).toBe(false);
+  });
+});
+
+describe("khoản hộp vừa hiện thành công", () => {
+  it("coi như đã hiện trong PAYMENT_HANDLED_TTL_MS sau khi hộp đóng, hết hạn thì thôi", () => {
+    const t0 = 1_000_000;
+    expect(isPaymentShownInDialog("h1", t0)).toBe(false);
+    markPaymentHandled("h1", t0);
+    expect(isPaymentShownInDialog("h1", t0 + PAYMENT_HANDLED_TTL_MS)).toBe(true);
+    expect(isPaymentShownInDialog("h1", t0 + PAYMENT_HANDLED_TTL_MS + 1)).toBe(false);
+    expect(isPaymentShownInDialog("h2", t0)).toBe(false);
+  });
+
+  it("hộp đang mở cũng tính là đã hiện", () => {
+    const unmark = markPaymentDialogOpen("h3");
+    expect(isPaymentShownInDialog("h3")).toBe(true);
+    unmark();
+    expect(isPaymentShownInDialog("h3")).toBe(false);
   });
 });

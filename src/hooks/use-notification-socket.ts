@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/stores/auth.store";
 import { getWsUrl } from "@/lib/ws-url";
 import { getNotificationHref, isFriendNotification } from "@/lib/notification-route";
-import { isPaymentDialogOpen } from "@/lib/payment-status-events";
+import { isPaymentShownInDialog } from "@/lib/payment-status-events";
 import { normalizeRole } from "@/lib/routes";
 import { handlePaymentStatusMessage } from "./payment-status-socket-handler";
 import { friendKeys } from "./queries/use-friends";
@@ -47,9 +47,9 @@ export function useNotificationSocket() {
     (payload: NotificationPayload) => {
       // Thông báo bạn bè/nhóm có đích riêng (lib/notification-route); loại cũ dùng reference_type.
       const href = getNotificationHref(payload, normalizeRole(roleRef.current));
-      // Hộp thanh toán của chính khoản này đang mở và đã hiện màn thành công: không bật thêm toast trùng.
+      // Hộp thanh toán của chính khoản này đang mở hoặc vừa hiện màn thành công (rồi tự đóng): không bật thêm toast trùng.
       const shownInDialog =
-        payload.notification_type === "payment_success" && isPaymentDialogOpen(payload.reference_id);
+        payload.notification_type === "payment_success" && isPaymentShownInDialog(payload.reference_id);
       // Show toast notification with icon based on type
       if (!shownInDialog) toast(payload.title, {
         description: payload.content,

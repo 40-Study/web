@@ -67,3 +67,23 @@ export function markPaymentDialogOpen(referenceId: string): () => void {
 export function isPaymentDialogOpen(referenceId: string | null | undefined): boolean {
   return !!referenceId && openDialogs.has(referenceId);
 }
+
+/**
+ * Khoản mà hộp thanh toán vừa tự hiện thành công (và có thể đã tự đóng): thông báo in-app tới sau vài ms không bật thêm
+ * toast. Backend đẩy payment_status rồi mới tới notification, nên lúc notification tới hộp có thể đã đóng.
+ */
+export const PAYMENT_HANDLED_TTL_MS = 30_000;
+const handledAt = new Map<string, number>();
+
+export function markPaymentHandled(referenceId: string, now = Date.now()): void {
+  handledAt.set(referenceId, now);
+  for (const [id, at] of handledAt) if (now - at > PAYMENT_HANDLED_TTL_MS) handledAt.delete(id);
+}
+
+/** Hộp của khoản này đang mở, hoặc vừa hiện thành công trong PAYMENT_HANDLED_TTL_MS. */
+export function isPaymentShownInDialog(referenceId: string | null | undefined, now = Date.now()): boolean {
+  if (!referenceId) return false;
+  if (openDialogs.has(referenceId)) return true;
+  const at = handledAt.get(referenceId);
+  return at !== undefined && now - at <= PAYMENT_HANDLED_TTL_MS;
+}

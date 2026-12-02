@@ -38,6 +38,7 @@ import {
   usePaymentStatus,
 } from "@/hooks/queries/use-orders";
 import { usePaymentStatusEvent } from "@/hooks/use-payment-status-event";
+import { markPaymentHandled } from "@/lib/payment-status-events";
 import type { PaymentIntent, PaymentStatus } from "@/services/order.service";
 import {
   BankTransferDialog,
@@ -171,6 +172,7 @@ export function OrderPaymentDialog({
   useEffect(() => {
     if (open && isCompleted && orderId && notifiedOrder.current !== orderId) {
       notifiedOrder.current = orderId;
+      markPaymentHandled(orderId); // thông báo in-app tới sau khi hộp tự đóng: không bật toast trùng
       // Đã thanh toán = đã ghi danh (và có thể đã vào lớp): bỏ cache lớp (30 giây) để trang khoá / "Khoá học của tôi" không hiện "Chờ xếp lớp".
       invalidateAfterEnrollment(qc);
       onPaid();

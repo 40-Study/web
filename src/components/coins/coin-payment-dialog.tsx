@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { usePurchaseVerificationPolling } from "@/hooks/queries/use-coins";
 import { usePaymentStatusEvent } from "@/hooks/use-payment-status-event";
+import { markPaymentHandled } from "@/lib/payment-status-events";
 import type { CoinPurchase } from "@/services/coin.service";
 import {
   BankTransferDialog,
@@ -77,6 +78,13 @@ export function CoinPaymentDialog({ purchase, open, onOpenChange }: CoinPaymentD
     purchase?.id ?? "",
     open && pollingEnabled && bankConfigured && transferReported
   );
+
+  const purchaseId = purchase?.id;
+  const completedNow = completedBySocket || polled?.status === "COMPLETED";
+  useEffect(() => {
+    // Thông báo in-app tới sau khi hộp đã hiện thành công (hoặc đã đóng): không bật thêm toast trùng.
+    if (purchaseId && completedNow) markPaymentHandled(purchaseId);
+  }, [purchaseId, completedNow]);
 
   if (!purchase) return null;
 
