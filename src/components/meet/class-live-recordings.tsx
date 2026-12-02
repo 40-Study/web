@@ -5,12 +5,14 @@ import { useMemo } from "react";
 import { Video } from "lucide-react";
 import { RetryButton } from "@/components/common/retry-button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
-import { useLiveSessions } from "@/hooks/queries/use-live-sessions";
+import { Button } from "@/components/ui/button";
+import { liveSessionKeys } from "@/hooks/queries/use-live-sessions";
+import { usePagedLiveSessions } from "@/hooks/queries/use-paged-live-sessions";
+import { liveSessionService } from "@/services/live-session.service";
 import { liveRecordingsHref } from "@/lib/live-recordings-link";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 
-/** Backend giới hạn page_size của GET /livestream; 100 buổi đã kết thúc gần nhất là đủ cho một lớp. */
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 20;
 
 type SessionTimes = { started_at?: string; scheduled_at?: string; ended_at?: string; scheduled_end_at?: string };
 
@@ -39,21 +41,28 @@ export function sessionTimeLabel(s: SessionTimes): string {
 }
 
 /**
- * C3: các buổi live ĐÃ KẾT THÚC của một lớp, mỗi buổi có link xem lại bản ghi. GET /livestream không lọc theo lớp
- * (chỉ status/host_id/lesson_content_id) nên lọc `class_id` ở client trên danh sách người gọi được xem.
+ * C3: các buổi live ĐÃ KẾT THÚC của một lớp, mỗi buổi có link xem lại bản ghi. Lọc lớp ở backend (`class_id`) và tải theo
+ * trang ("Tải thêm buổi"): trước đây tải 100 buổi đã kết thúc của MỌI lớp rồi lọc ở web, GV nhiều lớp mất buổi cũ.
+ * Vẫn lọc lại `class_id` ở client phòng backend cũ bỏ qua tham số.
  */
 export function ClassLiveRecordings({ classId }: { classId: string }) {
-  const { data, isLoading, isError, refetch } = useLiveSessions({ status: "ended", page_size: PAGE_SIZE });
+  const { data, sessions: loaded, total, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    usePagedLiveSessions(
+      [...liveSessionKeys.lists(), "class", classId, "ended"],
+      (page, pageSize) => liveSessionService.list({ status: "ended", class_id: classId, page, page_size: pageSize }),
+      PAGE_SIZE,
+      !!classId
+    );
   const sessions = useMemo(
     () =>
-      (data?.sessions ?? [])
+      loaded
         .filter((s) => s.class_id === classId)
         .sort((a, b) => {
           const ka = sortKey(a);
           const kb = sortKey(b);
           return ka === kb ? 0 : kb > ka ? 1 : -1;
         }),
-    [data, classId]
+    [loaded, classId]
   );
 
   if (isLoading) return null;
@@ -91,6 +100,18 @@ export function ClassLiveRecordings({ classId }: { classId: string }) {
           </li>
         ))}
       </ul>
+      {(hasNextPage || total > PAGE_SIZE) && (
+        <div className="mt-3 flex flex-col items-center gap-2 text-xs text-muted-foreground">
+          <p data-testid="class-recordings-loaded-count">
+            Đang hiện {sessions.length}/{Math.max(total, sessions.length)} buổi
+          </p>
+          {hasNextPage && (
+            <Button variant="outline" size="sm" onClick={() => void fetchNextPage()} isLoading={isFetchingNextPage}>
+              Tải thêm buổi
+            </Button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

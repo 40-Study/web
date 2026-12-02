@@ -9,7 +9,7 @@ import { mapOrgRoleToSystemRole } from "@/lib/role-resolution";
 import { useAuthStore } from "@/stores/auth.store";
 import { BackToClassesLink } from "../back-to-classes-link";
 import { canManageLiveRecording, RECORDING_ACTIVE_POLL_MS } from "../recording-state";
-import { useLivestreamRecordings } from "../use-livestream-recording";
+import { useLivestreamRecordings, useRecordingsCanManage } from "../use-livestream-recording";
 import { recordingPlaybackNote } from "@/components/meet/recording-playback-note";
 
 /**
@@ -23,7 +23,10 @@ export default function SessionRecordingsPage() {
   const sessionId = String(params.roomName ?? "");
   const activeRole = useAuthStore((s) => s.activeRole);
   const roles = useAuthStore((s) => s.roles);
-  const canManage = canManageLiveRecording(false, mapOrgRoleToSystemRole(activeRole, roles) ?? activeRole);
+  // Backend trả `can_manage` theo đúng phiên này (GV lớp khác không thấy công cụ); backend cũ thì xét theo vai trò.
+  const backendCanManage = useRecordingsCanManage(sessionId);
+  const canManage =
+    backendCanManage ?? canManageLiveRecording(false, mapOrgRoleToSystemRole(activeRole, roles) ?? activeRole);
   // GV đang chờ lưu link về hệ thống thì poll dày để thấy lúc xong.
   const recordings = useLivestreamRecordings(sessionId, canManage ? { activePollMs: RECORDING_ACTIVE_POLL_MS } : {});
   const playbackNote = recordingPlaybackNote(recordings.data);

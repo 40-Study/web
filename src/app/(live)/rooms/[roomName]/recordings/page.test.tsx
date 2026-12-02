@@ -1,10 +1,10 @@
 /**
  * Trang xem lại bản ghi: GV/quản trị có form thêm bản ghi từ link và nút lưu link ngoài về hệ thống; học viên chỉ xem.
  */
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const svc = vi.hoisted(() => ({ list: vi.fn(), addExternal: vi.fn(), importExternal: vi.fn() }));
+const svc = vi.hoisted(() => ({ listWithMeta: vi.fn(), addExternal: vi.fn(), importExternal: vi.fn(), deleteExternal: vi.fn() }));
 vi.mock("@/services/livestream-recording.service", async (orig) => ({
   ...(await orig<typeof import("@/services/livestream-recording.service")>()),
   livestreamRecordingService: svc,
@@ -22,8 +22,9 @@ const externalRec = {
 };
 
 beforeEach(() => {
-  svc.list.mockReset();
-  svc.list.mockResolvedValue([externalRec]);
+  svc.listWithMeta.mockReset();
+  // Backend cũ: không có can_manage, trang xét theo vai trò.
+  svc.listWithMeta.mockResolvedValue({ recordings: [externalRec] });
 });
 afterEach(() => useAuthStore.setState({ activeRole: null }));
 
@@ -42,5 +43,24 @@ describe("SessionRecordingsPage", () => {
     expect(await screen.findByText("Link ngoài")).toBeTruthy();
     expect(screen.queryByRole("form", { name: "Thêm bản ghi từ link" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Lưu về hệ thống" })).toBeNull();
+  });
+
+  it("backend trả can_manage=false (GV của lớp khác): không có công cụ dù vai là giảng viên", async () => {
+    useAuthStore.setState({ activeRole: "TEACHER" });
+    svc.listWithMeta.mockResolvedValue({ recordings: [externalRec], canManage: false });
+    renderWithProviders(<SessionRecordingsPage />);
+    expect(await screen.findByText("Link ngoài")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Thêm bản ghi từ link" })).toBeNull());
+    expect(screen.queryByRole("button", { name: "Lưu về hệ thống" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Xoá bản ghi/ })).toBeNull();
+  });
+
+  it("backend trả can_manage=true: có công cụ (kể cả khi vai đang dùng không phải giảng viên, vd. host)", async () => {
+    useAuthStore.setState({ activeRole: "STUDENT" });
+    svc.listWithMeta.mockResolvedValue({ recordings: [externalRec], canManage: true });
+    renderWithProviders(<SessionRecordingsPage />);
+    expect(await screen.findByRole("button", { name: "Lưu về hệ thống" })).toBeTruthy();
+    expect(screen.getByRole("form", { name: "Thêm bản ghi từ link" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Xoá bản ghi/ })).toBeTruthy();
   });
 });
