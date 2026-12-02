@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, ChevronDown } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,14 +11,13 @@ import { RetryButton } from "@/components/common/retry-button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries, type StaleCheckableQuery } from "@/components/common/stale-queries";
 import { TodaySessions, type TodaySessionItem } from "@/components/common/today-sessions";
-import { SessionCheckIn } from "@/components/attendance/session-check-in";
+import { SessionCheckInByWindow } from "@/components/attendance/session-check-in-by-window";
 import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
 import { useLiveSessions } from "@/hooks/queries/use-live-sessions";
 import { useMyAssignmentList } from "@/hooks/queries/use-my-assignment-list";
 import { useMyAttendances } from "@/hooks/queries/use-sessions";
 import { useVnNow } from "@/hooks/use-vn-now";
 import { liveRecordingsHref } from "@/lib/live-recordings-link";
-import { checkInWindow } from "@/lib/student-check-in-window";
 import {
   STUDENT_LIVE_PARAMS,
   buildStudentTodayItems,
@@ -45,6 +44,18 @@ interface StudentTodayWidgetProps {
    * (cùng khoá cache) và đã có thông báo của mình: mỗi query lỗi chỉ được có MỘT nút "Thử lại" trên trang (Q10 #148 M3).
    */
   reportSources?: readonly StudentTodaySource[];
+  /**
+   * Dưới sm thu khối thành một dòng tóm tắt bấm để mở (trang Lịch học: khối đầy đủ đẩy lịch xuống dưới màn hình đầu,
+   * còn danh sách lịch đã có phần hôm nay). Từ sm luôn mở.
+   */
+  collapsibleOnMobile?: boolean;
+}
+
+/** "2 buổi · 1 bài": tóm tắt khối khi thu gọn. Buổi live tính là buổi. */
+export function todaySummary(items: { kind: string }[]): string {
+  const sessions = items.filter((i) => i.kind !== "assignment").length;
+  const assignments = items.length - sessions;
+  return [sessions && `${sessions} buổi`, assignments && `${assignments} bài đến hạn`].filter(Boolean).join(" · ");
 }
 
 /**
@@ -52,7 +63,9 @@ interface StudentTodayWidgetProps {
  * có "Vào lớp live" khi đang diễn ra, bài tập hạn hôm nay hoặc quá hạn còn nộp muộn có "Làm bài". "Bây giờ" tính lại
  * mỗi phút và khi tab hiện lại (`useVnNow`).
  */
-export function StudentTodayWidget({ showEmpty = false, reportSources = [] }: StudentTodayWidgetProps) {
+export function StudentTodayWidget({ showEmpty = false, reportSources = [], collapsibleOnMobile = false }: StudentTodayWidgetProps) {
+  const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
   const { vnNow, realNow } = useVnNow();
   // Khoảng là chuỗi ngày nên khoá cache chỉ đổi khi sang ngày mới. Cùng khoảng với "Buổi sắp tới" ở trang chủ.
   const range = useMemo(() => upcomingRange(vnNow), [vnNow]);
@@ -143,6 +156,21 @@ export function StudentTodayWidget({ showEmpty = false, reportSources = [] }: St
   return (
     <div className="space-y-2">
       {notices}
+      {collapsibleOnMobile && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          onClick={() => setExpanded((v) => !v)}
+          className="flex min-h-[44px] w-full items-center gap-2 rounded-xl border bg-card px-4 py-2 text-left text-sm shadow-xs sm:hidden"
+        >
+          <CalendarCheck className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
+          <span className="font-semibold text-foreground">Hôm nay</span>
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">{todaySummary(items)}</span>
+          <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-180")} aria-hidden="true" />
+        </button>
+      )}
+      <div id={panelId} className={collapsibleOnMobile && !expanded ? "hidden sm:block" : undefined}>
       <TodaySessions
         items={rows}
         now={vnNow}
@@ -150,6 +178,7 @@ export function StudentTodayWidget({ showEmpty = false, reportSources = [] }: St
         unit="mục"
         footerLink={showEmpty ? { href: "/schedule", label: "Xem lịch học" } : undefined}
       />
+      </div>
     </div>
   );
 }
@@ -200,30 +229,25 @@ function toRow(
     };
   }
   const att = item.sessionId ? attendanceBySession.get(item.sessionId) : undefined;
-  const state = item.sessionId
-    ? checkInWindow(
-        { start: item.start, end: item.end, sessionStatus: item.sessionStatus, checkedInAt: att?.check_in_time, checkedOutAt: att?.check_out_time },
-        now,
-      )
-    : null;
   return {
     id: item.id,
     start: item.start,
     end: item.end,
     title: item.title,
     detail: item.detail,
-    action:
-      state && item.sessionId && (state.kind === "open" || state.kind === "checked-in") ? (
-        // Nút của SessionCheckIn nằm trong div bọc: kéo vùng chạm 44px xuống các nút con.
-        <SessionCheckIn
-          sessionId={item.sessionId}
-          checkedInAt={att?.check_in_time}
-          className="[&_button]:min-h-[44px] sm:[&_button]:min-h-0"
-        />
-      ) : state?.kind === "not-yet" ? (
-        <span className="text-xs text-muted-foreground">Check-in từ {format(state.opensAt, "HH:mm")}</span>
-      ) : state?.kind === "done" ? (
-        <span className="text-xs text-muted-foreground">Đã điểm danh</span>
-      ) : undefined,
+    // Cùng cửa sổ check-in và cùng câu chữ với trang Chuyên cần. Nút của SessionCheckIn nằm trong div bọc: kéo vùng chạm
+    // 44px xuống các nút con.
+    action: item.sessionId ? (
+      <SessionCheckInByWindow
+        sessionId={item.sessionId}
+        start={item.start}
+        end={item.end}
+        sessionStatus={item.sessionStatus}
+        checkedInAt={att?.check_in_time}
+        checkedOutAt={att?.check_out_time}
+        now={now}
+        className="[&_button]:min-h-[44px] sm:[&_button]:min-h-0"
+      />
+    ) : undefined,
   };
 }

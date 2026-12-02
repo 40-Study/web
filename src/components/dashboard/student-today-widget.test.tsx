@@ -37,7 +37,7 @@ describe("StudentTodayWidget", () => {
     vi.setSystemTime(new Date("2026-12-02T08:00:00Z")); // 15:00 VN
     render(<StudentTodayWidget showEmpty />);
     expect(screen.getByText(/Lớp ReactJS K12/)).toBeTruthy();
-    expect(screen.getByText("Check-in từ 18:30")).toBeTruthy();
+    expect(screen.getByText("Mở check-in lúc 18:30")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Check-in" })).toBeNull();
   });
 
@@ -46,6 +46,12 @@ describe("StudentTodayWidget", () => {
     render(<StudentTodayWidget showEmpty />);
     const button = screen.getByRole("button", { name: "Check-in" });
     expect(button.parentElement?.className).toContain("[&_button]:min-h-[44px]");
+  });
+
+  it("qua giờ kết thúc, chưa check-in: nút 'Check-in (muộn)' (cùng cửa sổ với trang Chuyên cần)", () => {
+    vi.setSystemTime(new Date("2026-12-02T14:30:00Z")); // 21:30 VN
+    render(<StudentTodayWidget showEmpty />);
+    expect(screen.getByRole("button", { name: "Check-in (muộn)" })).toBeTruthy();
   });
 
   it("đã check-in: nút Check-out", () => {

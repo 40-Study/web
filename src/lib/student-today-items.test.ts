@@ -100,6 +100,12 @@ describe("todayLiveItems", () => {
     expect(items.map((i) => i.id)).toEqual(["live-l1"]);
     expect(items[0].start).toEqual(new Date(2026, 11, 2, 22, 0));
   });
+
+  it("dòng live ghi tên lớp (như dòng buổi học), kèm phòng nếu có; backend cũ không có tên lớp thì bỏ", () => {
+    expect(todayLiveItems([live({ class_name: "QA-DM Lớp K1" })], vnNow)[0].detail).toBe("QA-DM Lớp K1");
+    expect(todayLiveItems([live({ class_name: "QA-DM Lớp K1", location: "P.201" })], vnNow)[0].detail).toBe("QA-DM Lớp K1 · P.201");
+    expect(todayLiveItems([live({})], vnNow)[0].detail).toBeUndefined();
+  });
 });
 
 describe("dueAssignments / todayAssignmentItems", () => {

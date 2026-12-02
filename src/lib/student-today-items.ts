@@ -104,7 +104,8 @@ export function todayLiveItems(sessions: LiveSession[], now: Date): Extract<Stud
       start: new Date(ev.startTime),
       end: new Date(ev.endTime),
       title: s.title,
-      detail: s.location || undefined,
+      // Tên lớp như dòng buổi học cùng khối (tiêu đề live như "test" không cho biết của lớp nào), kèm phòng nếu có.
+      detail: [s.class_name?.trim(), s.location?.trim()].filter(Boolean).join(" · ") || undefined,
       liveStatus: s.status,
     }));
 }
