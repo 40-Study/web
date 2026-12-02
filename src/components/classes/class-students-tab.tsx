@@ -16,13 +16,17 @@ export function ClassStudentsTab({
   query,
   students,
   canWrite,
+  canEnroll,
   showMessageButton,
   onEnroll,
   onRemove,
 }: {
   query: UseQueryResult<unknown>;
   students: ClassStudentRow[];
+  /** Gỡ học viên. */
   canWrite: boolean;
+  /** Ghi danh thêm: `canWrite` và lớp chưa kết thúc. */
+  canEnroll: boolean;
   showMessageButton: boolean;
   onEnroll: () => void;
   onRemove: (student: ClassStudentRow) => void;
@@ -45,7 +49,7 @@ export function ClassStudentsTab({
               className="pl-9"
             />
           </div>
-          {canWrite && (
+          {canEnroll && (
             <Button onClick={onEnroll}>
               <UserPlus className="mr-1 h-4 w-4" aria-hidden="true" />
               Ghi danh học viên

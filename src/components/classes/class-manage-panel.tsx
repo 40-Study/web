@@ -100,6 +100,8 @@ export function ClassManagePanel({
   // Lớp lưu trữ chỉ đọc: backend từ chối mọi thao tác ghi (409 CLASS_ARCHIVED), nên các nút ghi ẩn hẳn.
   const canManage = cls?.can_manage === true;
   const canWrite = canManage && !archived;
+  // Lớp đã qua ngày kết thúc (backend báo `is_ended`) không ghi danh thêm học viên; các thao tác khác giữ nguyên.
+  const canEnroll = canWrite && cls?.is_ended !== true;
   const canAssignTeachers = cls?.can_assign_teachers === true && !archived;
   const teachers = teachersQuery.data ?? [];
   const students = studentsQuery.data?.items ?? [];
@@ -156,11 +158,13 @@ export function ClassManagePanel({
                 )
               }
               actions={
+                !attendanceHref && !canManage ? undefined : (
                 <ClassHeaderActions
                   status={cls.status}
                   archived={archived}
                   canManage={canManage}
                   canWrite={canWrite}
+                  canEnroll={canEnroll}
                   attendanceHref={attendanceHref}
                   hasTodaySession={!!sessions.todaySession}
                   activating={actions.update.isPending}
@@ -170,6 +174,7 @@ export function ClassManagePanel({
                   onEnroll={() => setEnrolling(true)}
                   onArchive={() => setConfirmingArchive(true)}
                 />
+                )
               }
             />
             {cls.description && <p className="mb-4 text-sm text-muted-foreground">{cls.description}</p>}
@@ -221,6 +226,7 @@ export function ClassManagePanel({
                 query={studentsQuery}
                 students={students}
                 canWrite={canWrite}
+                canEnroll={canEnroll}
                 showMessageButton={showMessageButton}
                 onEnroll={() => setEnrolling(true)}
                 onRemove={(s) => setPending({ kind: "student", id: s.student_id, name: s.name })}
@@ -246,11 +252,12 @@ export function ClassManagePanel({
         </div>
       )}
 
-      {canWrite && (
+      {canEnroll && (
         <ClassPersonPickerDialog
           open={enrolling}
           onOpenChange={setEnrolling}
           title="Ghi danh học viên"
+          description="Tìm theo tên rồi bấm Ghi danh để thêm học viên vào lớp."
           queryKey={["class-manage", "student-candidates", classId]}
           search={(keyword) => classService.searchEnrollableStudents(classId, keyword)}
           onPick={(id) => actions.enrollStudent.mutate(id)}
@@ -270,6 +277,7 @@ export function ClassManagePanel({
           open={assigning}
           onOpenChange={setAssigning}
           title="Gán giảng viên"
+          description="Tìm theo tên rồi bấm Gán để thêm giảng viên vào lớp."
           queryKey={["class-manage", "teacher-candidates", classId]}
           search={(keyword) => classService.searchAssignableTeachers(classId, keyword)}
           onPick={(id) => actions.assignTeacher.mutate(id)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Archive, ArchiveRestore, ClipboardCheck, Loader2, MoreHorizontal, PlayCircle, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 /**
  * Nút ở đầu trang lớp: MỘT nút chính theo trạng thái (nháp: Kích hoạt lớp · đang hoạt động: Điểm danh · lưu trữ:
- * Mở lại lớp), nút phụ "Ghi danh học viên" và menu "⋯" chứa thao tác hiếm "Lưu trữ lớp" (có hộp xác nhận ở panel).
+ * Mở lại lớp), nút phụ "Ghi danh học viên" (ẩn khi lớp đã kết thúc) và menu "⋯" chứa thao tác hiếm "Lưu trữ lớp" (có
+ * hộp xác nhận ở panel). Lớp nháp/lưu trữ vẫn có link "Xem điểm danh" (trang điểm danh có chế độ chỉ xem).
  * Quyền do backend quyết: nút ghi chỉ hiện khi `canManage`/`canWrite` (chưa lưu trữ) đúng.
  */
 export function ClassHeaderActions({
@@ -16,6 +17,7 @@ export function ClassHeaderActions({
   archived,
   canManage,
   canWrite,
+  canEnroll,
   attendanceHref,
   hasTodaySession,
   activating,
@@ -29,6 +31,8 @@ export function ClassHeaderActions({
   archived: boolean;
   canManage: boolean;
   canWrite: boolean;
+  /** Được ghi danh thêm học viên: `canWrite` và lớp chưa qua ngày kết thúc. */
+  canEnroll: boolean;
   /** Chỉ trang giảng viên truyền: khu tổ chức không có điểm danh. */
   attendanceHref?: string;
   hasTodaySession: boolean;
@@ -40,6 +44,7 @@ export function ClassHeaderActions({
   onArchive: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const spinner = (busy: boolean, Icon: typeof PlayCircle) =>
     busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" /> : <Icon className="mr-1 h-4 w-4" aria-hidden="true" />;
 
@@ -69,9 +74,21 @@ export function ClassHeaderActions({
     );
   }
 
+  // Lớp nháp/lưu trữ không có nút Điểm danh chính nhưng vẫn xem được điểm danh đã có.
+  const viewAttendance =
+    attendanceHref && (status === "draft" || archived) ? (
+      <Button asChild variant="outline">
+        <Link href={attendanceHref}>
+          <ClipboardCheck className="mr-1 h-4 w-4" aria-hidden="true" />
+          Xem điểm danh
+        </Link>
+      </Button>
+    ) : null;
+
   return (
     <>
-      {canWrite && (
+      {viewAttendance}
+      {canEnroll && (
         <Button variant={primary ? "outline" : "default"} onClick={onEnroll}>
           <UserPlus className="mr-1 h-4 w-4" aria-hidden="true" />
           Ghi danh học viên
@@ -81,7 +98,7 @@ export function ClassHeaderActions({
       {canWrite && (
         <Popover open={menuOpen} onOpenChange={setMenuOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" size="icon" aria-label="Thao tác khác" aria-haspopup="menu">
+            <Button ref={menuButtonRef} variant="outline" size="icon" aria-label="Thao tác khác" aria-haspopup="menu">
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             </Button>
           </PopoverTrigger>
@@ -90,6 +107,9 @@ export function ClassHeaderActions({
               type="button"
               role="menuitem"
               onClick={() => {
+                // Đưa focus về nút ⋯ trước khi mở hộp xác nhận: mục menu sắp bị gỡ khỏi DOM nên Dialog không có
+                // chỗ để trả focus; nhờ vậy đóng hộp xác nhận (Huỷ/Esc/xong) focus quay về nút ⋯.
+                menuButtonRef.current?.focus();
                 setMenuOpen(false);
                 onArchive();
               }}
