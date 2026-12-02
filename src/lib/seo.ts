@@ -72,6 +72,7 @@ export const DISALLOWED_PATH_PREFIXES = [
   "/my-courses",
   "/my-assignments",
   "/my-attendance",
+  "/my-classes",
   "/my-grades",
   "/my-vouchers",
   "/wishlist",
