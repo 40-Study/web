@@ -101,6 +101,13 @@ describe("/teacher/classes — bố cục mới", () => {
     expect(within(today).getByRole("link", { name: "Xem lịch giảng dạy" }).getAttribute("href")).toBe("/teacher/schedule");
     first.unmount();
 
+    // Mục timetable thiếu class_name: dòng Hôm nay lấy tên lớp từ /classes/me, không để trống.
+    routeApi([{ ...ENTRIES[1], class_name: "" }]);
+    const second = renderWithProviders(<TeacherClassesPage />);
+    const noName = await screen.findByRole("region", { name: /^Hôm nay/ });
+    expect(within(noName).getByText("NextJS K3")).toBeTruthy();
+    second.unmount();
+
     routeApi([]);
     renderWithProviders(<TeacherClassesPage />);
     await screen.findByText("ReactJS K12");

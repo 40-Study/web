@@ -53,7 +53,11 @@ export function useTeacherClassListData() {
       organizationName: (id: string) => classSourceLabel(id, orgNames),
       weekly,
       nextByClass,
-      today: occurrencesOn(occurrences, now),
+      // `/me/timetable` có mục thiếu `class_name`: lấy tên từ danh sách lớp thay vì để dòng trống.
+      today: occurrencesOn(occurrences, now).map((o) => ({
+        ...o,
+        className: o.className || classes.find((c) => c.id === o.classId)?.name || "Buổi học của lớp",
+      })),
       courseOptions,
       sourceOptions,
     };
