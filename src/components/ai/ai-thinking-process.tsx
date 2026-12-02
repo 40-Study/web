@@ -85,7 +85,7 @@ function SummaryStatusIcon({
   if (waiting) {
     return <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />;
   }
-  return <Check className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />;
+  return <Check className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />;
 }
 
 function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean }) {
@@ -111,7 +111,7 @@ function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean
         {!isLast && (
           <span
             aria-hidden="true"
-            className="absolute top-5 bottom-0 left-1/2 w-px -translate-x-1/2 bg-gray-200"
+            className="absolute top-5 bottom-0 left-1/2 w-px -translate-x-1/2 bg-border"
           />
         )}
         <span
@@ -121,7 +121,7 @@ function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean
             isRunning && "border-blue-200 bg-blue-50 text-blue-600",
             isFailed && "border-red-200 bg-red-50 text-red-600",
             isWaiting && "border-amber-200 bg-amber-50 text-amber-600",
-            !isRunning && !isFailed && !isWaiting && "border-gray-200 bg-gray-50 text-slate-500"
+            !isRunning && !isWaiting && !isFailed && "border-border bg-muted/50 text-muted-foreground"
           )}
         >
           {isRunning ? (
@@ -139,7 +139,7 @@ function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean
         <div className="flex flex-wrap items-center gap-1.5 text-xs leading-5">
           <span
             className={cn(
-              isRunning ? "font-medium text-gray-800" : "font-normal text-gray-700",
+              isRunning ? "font-medium text-foreground" : "font-normal text-foreground",
               isFailed && "font-medium text-red-700"
             )}
           >
@@ -154,7 +154,7 @@ function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean
           )}
 
           {step.kind === "tool" && step.tool && (
-            <code className="rounded border border-gray-200 bg-gray-50 px-1.5 py-0 font-mono text-[10px] text-slate-600">
+            <code className="rounded border border-border bg-muted/50 px-1.5 py-0 font-mono text-[10px] text-muted-foreground">
               {step.tool}
             </code>
           )}
@@ -174,7 +174,7 @@ function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean
         </div>
 
         {step.detail && (
-          <p className="mt-0.5 break-words text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-0.5 break-words text-[11px] leading-relaxed text-muted-foreground">
             {step.detail}
           </p>
         )}
@@ -196,7 +196,7 @@ function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean
                   ) : (
                     <Circle className="mt-0.5 h-3 w-3 shrink-0 text-slate-300" aria-hidden="true" />
                   )}
-                  <span className={cn(done ? "text-slate-400 line-through" : "text-gray-700")}>
+                  <span className={cn(done ? "text-slate-400 line-through" : "text-foreground")}>
                     {todo.content}
                   </span>
                 </li>
@@ -286,14 +286,14 @@ export function AiThinkingProcess({
         aria-expanded={isExpanded}
         aria-controls={panelId}
         onClick={() => setManualExpanded(!isExpanded)}
-        className="group inline-flex min-h-[24px] max-w-full items-center gap-1.5 rounded-md py-0.5 text-left text-xs text-slate-500 transition-colors hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="group inline-flex min-h-[24px] max-w-full items-center gap-1.5 rounded-md py-0.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
       >
         <SummaryStatusIcon running={running} failed={failed} stopped={stopped} waiting={waiting} />
 
         <span
           className={cn(
             "truncate font-normal",
-            running ? "animate-pulse font-medium text-slate-600" : "text-slate-500 group-hover:text-slate-700"
+            running ? "animate-pulse font-medium text-muted-foreground" : "text-muted-foreground group-hover:text-foreground"
           )}
         >
           {heading}
@@ -317,10 +317,10 @@ export function AiThinkingProcess({
       {isExpanded && (
         <div
           id={panelId}
-          className="mt-2 rounded-xl border border-gray-200/80 bg-white px-3.5 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+          className="mt-2 rounded-xl border border-gray-200/80 bg-card px-3.5 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
         >
           {steps.length === 0 ? (
-            <div className="grid grid-cols-[20px_minmax(0,1fr)] items-center gap-x-2.5 text-xs text-slate-500">
+            <div className="grid grid-cols-[20px_minmax(0,1fr)] items-center gap-x-2.5 text-xs text-muted-foreground">
               <span className="flex h-5 w-5 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-blue-600">
                 <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
               </span>

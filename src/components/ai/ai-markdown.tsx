@@ -89,12 +89,12 @@ export function renderInline(text: string): ReactNode[] {
       token.startsWith("`") ? (
         <code
           key={n++}
-          className="rounded-md border border-gray-200/80 bg-gray-100/90 px-1.5 py-0.5 font-mono text-[0.85em] text-gray-800"
+          className="rounded-md border border-gray-200/80 bg-gray-100/90 px-1.5 py-0.5 font-mono text-[0.85em] text-foreground"
         >
           {token.slice(1, -1)}
         </code>
       ) : (
-        <strong key={n++} className="font-semibold text-gray-900">
+        <strong key={n++} className="font-semibold text-foreground">
           {token.slice(2, -2)}
         </strong>
       )
@@ -107,22 +107,22 @@ export function renderInline(text: string): ReactNode[] {
 
 export function AiMarkdown({ text }: { text: string }) {
   return (
-    <div className="space-y-3 break-words text-[15px] leading-[1.7] text-gray-800">
+    <div className="space-y-3 break-words text-[15px] leading-[1.7] text-foreground">
       {parseBlocks(text).map((block, i) => {
         if (block.kind === "code")
           return (
             <div
               key={i}
-              className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+              className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
             >
               {block.lang && (
-                <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/80 px-3.5 py-1.5 text-[11px] font-medium text-gray-500">
+                <div className="flex items-center justify-between border-b border-border bg-gray-50/80 px-3.5 py-1.5 text-[11px] font-medium text-muted-foreground">
                   <span className="font-mono lowercase">{block.lang}</span>
                 </div>
               )}
               <pre
                 data-lang={block.lang || undefined}
-                className="overflow-x-auto bg-white p-3.5 font-mono text-[13px] leading-6 text-gray-800"
+                className="overflow-x-auto bg-card p-3.5 font-mono text-[13px] leading-6 text-foreground"
               >
                 <code>{block.text}</code>
               </pre>
@@ -131,7 +131,7 @@ export function AiMarkdown({ text }: { text: string }) {
         if (block.kind === "hr") return <hr key={i} className="my-2 border-gray-200/90" />;
         if (block.kind === "heading")
           return (
-            <p key={i} className="pt-1 text-[15px] font-semibold text-gray-900">
+            <p key={i} className="pt-1 text-[15px] font-semibold text-foreground">
               {renderInline(block.text)}
             </p>
           );

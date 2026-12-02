@@ -46,10 +46,10 @@ function ChatComposer({ draft, setDraft, tooLong, isSending, onSubmit, onStop }:
     >
       <div
         className={cn(
-          "relative rounded-2xl border bg-white p-3 shadow-sm transition-all duration-150",
+          "relative rounded-2xl border bg-card p-3 shadow-sm transition-all duration-150",
           tooLong
             ? "border-red-300 ring-1 ring-red-200"
-            : "border-gray-200 focus-within:border-gray-300 focus-within:shadow-md"
+            : "border-border focus-within:border-gray-300 focus-within:shadow-md"
         )}
       >
         <textarea
@@ -65,12 +65,12 @@ function ChatComposer({ draft, setDraft, tooLong, isSending, onSubmit, onStop }:
               onSubmit();
             }
           }}
-          className="max-h-44 w-full resize-none border-0 bg-transparent px-1 py-0.5 text-[15px] leading-relaxed text-gray-800 outline-none placeholder:text-gray-400"
+          className="max-h-44 w-full resize-none border-0 bg-transparent px-1 py-0.5 text-[15px] leading-relaxed text-foreground outline-none placeholder:text-gray-400"
         />
 
         <div className="mt-2 flex items-center justify-between gap-2 pt-1">
           <div className="flex min-w-0 items-center gap-2 text-xs text-gray-400">
-            <span className="inline-flex items-center gap-1 rounded-full border border-gray-200/80 bg-gray-50 px-2.5 py-0.5 text-[11px] font-medium text-gray-600">
+            <span className="inline-flex items-center gap-1 rounded-full border border-gray-200/80 bg-muted/50 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
               <Sparkles className="h-3 w-3 text-blue-600" aria-hidden="true" />
               Trợ lý học tập AI
             </span>
@@ -97,7 +97,7 @@ function ChatComposer({ draft, setDraft, tooLong, isSending, onSubmit, onStop }:
                 "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
                 canSend
                   ? "bg-blue-600 text-white shadow-xs hover:bg-blue-700"
-                  : "cursor-not-allowed bg-gray-100 text-gray-400"
+                  : "cursor-not-allowed bg-muted text-gray-400"
               )}
             >
               <ArrowUp className="h-4 w-4" aria-hidden="true" />
@@ -117,7 +117,7 @@ function ChatComposer({ draft, setDraft, tooLong, isSending, onSubmit, onStop }:
 
 /**
  * Màn hình chat với trợ lý AI theo phong cách sáng tối giản của AIZ:
- * nền sáng `bg-gray-50`, cột hội thoại căn giữa không khung nặng, khung nhập thẻ trắng nổi,
+ * nền sáng `bg-muted/50`, cột hội thoại căn giữa không khung nặng, khung nhập thẻ trắng nổi,
  * tiến trình suy nghĩ realtime thu gọn được phía trên mỗi câu trả lời.
  */
 export function AiChatPanel() {
@@ -140,15 +140,15 @@ export function AiChatPanel() {
   return (
     <section
       aria-label="Trợ lý AI"
-      className="flex h-[calc(100dvh-8.5rem)] min-h-0 flex-col bg-gray-50 text-gray-800 lg:h-[calc(100dvh-4rem)]"
+      className="flex h-[calc(100dvh-8.5rem)] min-h-0 flex-col bg-muted/50 text-foreground lg:h-[calc(100dvh-4rem)]"
     >
       {/* Thanh tiêu đề tối giản kiểu ChatHeader của AIZ */}
       <header className="flex shrink-0 items-center justify-between border-b border-gray-200/70 bg-gray-50/90 px-4 py-2.5 backdrop-blur-sm sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-blue-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-blue-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
-          <h1 className="truncate text-sm font-semibold text-gray-900">Trợ lý AI</h1>
+          <h1 className="truncate text-sm font-semibold text-foreground">Trợ lý AI</h1>
           <AiStatusBanner />
         </div>
 
@@ -156,9 +156,9 @@ export function AiChatPanel() {
           type="button"
           onClick={reset}
           disabled={isEmpty}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45"
         >
-          <SquarePen className="h-3.5 w-3.5 text-gray-500" aria-hidden="true" />
+          <SquarePen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
           Cuộc trò chuyện mới
         </button>
       </header>
@@ -167,13 +167,13 @@ export function AiChatPanel() {
         /* Trạng thái trống căn giữa giống EmptyChatState.vue của AIZ */
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8">
           <div className="flex w-full max-w-2xl flex-col items-center">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-gray-200 bg-white text-blue-600 shadow-xs">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-card text-blue-600 shadow-xs">
               <MessageSquare className="h-5 w-5" aria-hidden="true" />
             </div>
-            <h2 className="text-center text-xl font-semibold tracking-tight text-gray-900 sm:text-2xl">
+            <h2 className="text-center text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
               Tôi có thể giúp gì cho bạn hôm nay?
             </h2>
-            <p className="mt-1.5 mb-6 text-center text-sm text-gray-500">
+            <p className="mt-1.5 mb-6 text-center text-sm text-muted-foreground">
               Hỏi về bài học, gỡ lỗi lập trình hoặc lập kế hoạch ôn tập hiệu quả.
             </p>
 
@@ -192,7 +192,7 @@ export function AiChatPanel() {
                   key={s}
                   type="button"
                   onClick={() => submit(s)}
-                  className="rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-xs text-gray-600 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-gray-300 hover:bg-gray-100/80 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-xs text-muted-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-gray-300 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   {s}
                 </button>
