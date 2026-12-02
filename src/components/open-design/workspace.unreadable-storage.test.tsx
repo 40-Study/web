@@ -49,6 +49,7 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
     });
   });
   afterEach(() => {
+    vi.restoreAllMocks();
     storageSpy?.mockRestore();
     storageSpy = undefined;
     useAuthStore.setState({
@@ -197,5 +198,32 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
     fireEvent.click((await screen.findAllByRole("button", { name: /Tạo mới/ }))[0]);
     await waitFor(() => expect(localStorage.getItem(projectStorageKey(USER))).not.toBe(CORRUPT));
     expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
+  }, 20_000);
+
+  it("khi dữ liệu chính không đọc được và chưa có bản sao lưu: vẫn hiện banner và nút tải về", async () => {
+    const createObjectURL = vi.fn(() => "blob:qa");
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    const realSetItem = Storage.prototype.setItem;
+    storageSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string
+    ) {
+      if (key.startsWith(projectBackupStorageKey(USER))) {
+        throw new DOMException("quota", "QuotaExceededError");
+      }
+      realSetItem.call(this, key, value);
+    });
+    try {
+      renderWithQuery(<OpenDesignWorkspace />);
+      expect(await screen.findByText(NOT_BACKED_UP)).toBeTruthy();
+      expect(screen.queryByText("Bản lưu hiện không đọc được và chưa có bản sao lưu.")).not.toBeNull();
+      expect(screen.queryByRole("button", { name: "Xoá bản sao lưu" })).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Tải bản sao lưu" }));
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(URL, "createObjectURL");
+    }
   }, 20_000);
 });
