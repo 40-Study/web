@@ -132,18 +132,35 @@ export function loadProjects(userID: string): DesignProject[] {
 export const projectBackupStorageKey = (userID: string) => `${projectStorageKey(userID)}:unreadable-backup`;
 /**
  * Sao chép nguyên văn dữ liệu đang lưu sang khoá backup trước khi bất kỳ lần ghi nào ghi đè khoá chính.
- * Không ghi đè backup đã có (giữ bản lỗi đầu tiên). Trả true khi backup tồn tại sau lệnh này.
+ * Backup đã có đúng giá trị này thì giữ nguyên. Nếu đã có backup khác (lỗi trước đó), giá trị mới được ghi vào
+ * khoá riêng để không xoá bản gốc cũ. Trả true chỉ khi giá trị hiện tại đã nằm trong storage sau lệnh này.
  */
 export function backupUnreadableProjects(userID: string): boolean {
   try {
     const raw = localStorage.getItem(projectStorageKey(userID));
     if (raw === null) return false;
-    const key = projectBackupStorageKey(userID);
-    if (localStorage.getItem(key) === null) localStorage.setItem(key, raw);
-    return true;
+    const base = projectBackupStorageKey(userID);
+    const existing = localStorage.getItem(base);
+    if (existing === raw) return true;
+    const key = existing === null ? base : `${base}:${crypto.randomUUID()}`;
+    localStorage.setItem(key, raw);
+    return localStorage.getItem(key) === raw;
   } catch {
     return false;
   }
+}
+/**
+ * Ghép lời nhắn AI với dòng tóm tắt cuối (không cắt dòng tóm tắt). Phần lời nhắn bị cắt khi cần, có dấu "…",
+ * và không cắt giữa một cặp surrogate (emoji).
+ */
+export function fitReply(message: string, summary: string): string {
+  const separator = "\n\n";
+  const room = MESSAGE_TEXT_MAX - separator.length - summary.length;
+  if (message.length <= room) return `${message}${separator}${summary}`;
+  let cut = Math.max(0, room - 1);
+  const code = message.charCodeAt(cut - 1);
+  if (cut > 0 && code >= 0xd800 && code <= 0xdbff) cut -= 1;
+  return `${message.slice(0, cut)}…${separator}${summary}`;
 }
 export function saveProjects(userID: string, projects: DesignProject[]): void {
   localStorage.setItem(projectStorageKey(userID), JSON.stringify(projectsSchema.parse(projects)));

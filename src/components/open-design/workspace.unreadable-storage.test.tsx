@@ -1,11 +1,15 @@
 /**
- * Bản lưu cũ không đọc được: workspace phải sao lưu nguyên văn trước lần ghi đầu tiên, và cảnh báo phải đúng với
- * điều đã xảy ra (bản gốc còn trong khoá backup). Render workspace thật, chỉ mock dịch vụ mạng.
+ * Bản lưu cũ không đọc được: workspace phải sao lưu nguyên văn trước lần ghi đầu tiên, cảnh báo phải đúng với
+ * điều đã xảy ra, và khi không sao lưu được thì không ghi đè bản gốc. Render workspace thật, chỉ mock dịch vụ mạng.
  */
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, afterAll, describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/test-utils/query-wrapper";
-import { MESSAGE_TEXT_MAX, projectBackupStorageKey, projectStorageKey } from "@/lib/open-design/project";
+import {
+  MESSAGE_TEXT_MAX,
+  projectBackupStorageKey,
+  projectStorageKey,
+} from "@/lib/open-design/project";
 import { openDesignService } from "@/services/open-design.service";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -20,9 +24,18 @@ import { OpenDesignWorkspace } from "./workspace";
 
 const USER = "u-teacher";
 const CORRUPT = '[{"bad":1}]';
-const UNREADABLE = /Không đọc được bản lưu cũ/;
+const BACKED_UP = /Bản gốc đã được sao lưu/;
+const NOT_BACKED_UP = /chưa sao lưu được/;
+const SLIDE_SUMMARY = "Đã tạo 1 slide. Bạn có thể trình chiếu, chỉnh sửa, tải PowerPoint hoặc lưu vào bài giảng.";
 
 describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
+  // jsdom không có scrollIntoView; chỉ là hiệu ứng cuộn, không ảnh hưởng dữ liệu được kiểm tra. Gỡ sau bộ test.
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+  afterAll(() => {
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem(projectStorageKey(USER), CORRUPT);
@@ -34,33 +47,54 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
       user: { id: USER, name: "GV", email: "gv@x.vn" } as never,
     });
   });
-  afterEach(() =>
+  afterEach(() => {
     useAuthStore.setState({
       isAuthenticated: false,
       activeRole: null,
       user: null,
       sessionStatus: "checking",
-    })
-  );
+    });
+  });
 
   it("sao lưu bản gốc, cảnh báo đúng, và lần lưu đầu không xoá bản gốc", async () => {
     renderWithQuery(<OpenDesignWorkspace />);
-    expect(await screen.findByText(/Bản gốc đã được sao lưu/)).toBeTruthy();
+    expect(await screen.findByText(BACKED_UP)).toBeTruthy();
     expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
 
     fireEvent.click((await screen.findAllByRole("button", { name: /Tạo mới/ }))[0]);
 
-    await waitFor(() =>
-      expect(localStorage.getItem(projectStorageKey(USER))).not.toBe(CORRUPT)
-    );
+    await waitFor(() => expect(localStorage.getItem(projectStorageKey(USER))).not.toBe(CORRUPT));
     expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
-    expect(screen.queryByText(UNREADABLE)).not.toBeNull();
+    expect(screen.queryByText(BACKED_UP)).not.toBeNull();
   }, 20_000);
 
-  it("cắt câu trả lời AI dài theo giới hạn lưu, không làm hỏng bản lưu", async () => {
+  it("khi không sao lưu được thì không ghi đè khoá chính và cảnh báo nói rõ điều đó", async () => {
+    const realSetItem = Storage.prototype.setItem;
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string
+    ) {
+      if (key.startsWith(projectBackupStorageKey(USER))) {
+        throw new DOMException("quota", "QuotaExceededError");
+      }
+      realSetItem.call(this, key, value);
+    });
+
+    renderWithQuery(<OpenDesignWorkspace />);
+    expect(await screen.findByText(NOT_BACKED_UP)).toBeTruthy();
+    expect(localStorage.getItem(projectBackupStorageKey(USER))).toBeNull();
+
+    fireEvent.click((await screen.findAllByRole("button", { name: /Tạo mới/ }))[0]);
+
+    await waitFor(() => expect(screen.queryByText(NOT_BACKED_UP)).not.toBeNull());
+    expect(localStorage.getItem(projectStorageKey(USER))).toBe(CORRUPT);
+    expect(localStorage.getItem(projectBackupStorageKey(USER))).toBeNull();
+    setItemSpy.mockRestore();
+  }, 20_000);
+
+  it("cắt phần lời nhắn AI dài, giữ nguyên dòng tóm tắt cuối", async () => {
     localStorage.removeItem(projectStorageKey(USER));
-    // jsdom không có scrollIntoView; thanh cuộn chỉ là hiệu ứng hiển thị, không ảnh hưởng dữ liệu đang kiểm tra.
-    Element.prototype.scrollIntoView = vi.fn();
     vi.mocked(openDesignService.generate).mockResolvedValueOnce({
       message: "x".repeat(MESSAGE_TEXT_MAX + 500),
       artifact: {
@@ -81,7 +115,8 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
     await waitFor(() => {
       const stored = JSON.parse(localStorage.getItem(projectStorageKey(USER)) ?? "[]");
       const reply = stored[0]?.messages?.find((m: { role: string }) => m.role === "assistant");
-      expect(reply?.text.length).toBe(MESSAGE_TEXT_MAX);
+      expect(reply?.text.length).toBeLessThanOrEqual(MESSAGE_TEXT_MAX);
+      expect(reply?.text.endsWith(`…\n\n${SLIDE_SUMMARY}`)).toBe(true);
     });
     expect(screen.queryByText(/Chưa lưu được trên trình duyệt/)).toBeNull();
   }, 20_000);
