@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/safe-image";
 import { Badge } from "@/components/ui/badge";
+import { CourseDeliveryModeBadge } from "@/components/course/course-delivery-mode-badge";
 import type { EnrolledCourse } from "@/types/course";
 import { formatProgressPercent } from "@/lib/format-progress-percent";
 import type { EnrolledClassLabel } from "@/lib/class-selection";
@@ -46,6 +47,7 @@ export function EnrolledCourseCard({ course, classLabel, priority = false }: Enr
 
         {/* Content */}
         <div className="p-4">
+          {course.deliveryMode && <CourseDeliveryModeBadge mode={course.deliveryMode} size="sm" className="mb-2" />}
           <h3 className="font-semibold text-foreground line-clamp-2 group-hover:text-primary-600 transition-colors mb-2 dark:group-hover:text-primary-400">
             {course.title}
           </h3>

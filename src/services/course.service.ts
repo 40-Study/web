@@ -218,6 +218,9 @@ export const courseService = {
       // nếu không mapApiCourse dựng instructor.id = "" và "Tin nhắn mới" lọc mất mọi khoá (E1/N12).
       instructor_id?: string;
       instructor?: ApiInstructor;
+      /** Hình thức học của khoá; backend cũ chưa gửi (khi đó web không đoán). */
+      course_delivery_mode?: string;
+      delivery_mode?: string;
     };
 
     const pageSize = 100;
@@ -247,6 +250,7 @@ export const courseService = {
       watched_seconds: e.watched_seconds,
       instructor_id: e.instructor_id,
       instructor: e.instructor,
+      delivery_mode: e.course_delivery_mode ?? e.delivery_mode,
       // Defaults for required ApiCourse fields
       price: "0",
       level: "beginner",

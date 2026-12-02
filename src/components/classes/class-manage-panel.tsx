@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClassManageConfirmDialogs, type PendingRemoval } from "@/components/classes/class-manage-confirm-dialogs";
 import { ClassScheduleSection } from "@/components/classes/class-schedule-section";
+import { ClassInfoEditDialog } from "@/components/classes/class-info-edit-dialog";
 import { ClassHeaderActions } from "@/components/classes/class-header-actions";
 import { ClassOverviewTab, ClassStatStrip, summarizeSessions } from "@/components/classes/class-overview-tab";
 import { ClassPersonPickerDialog } from "@/components/classes/class-person-picker-dialog";
@@ -91,6 +92,7 @@ export function ClassManagePanel({
   const [confirmingArchive, setConfirmingArchive] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [assigning, setAssigning] = useState(false);
+  const [editingInfo, setEditingInfo] = useState(false);
   const [localTab, setLocalTab] = useState<ClassPanelTab>(initialTab);
   const tab = controlledTab ?? localTab;
   const changeTab = (next: ClassPanelTab) => {
@@ -182,6 +184,7 @@ export function ClassManagePanel({
                   onReopen={() => actions.reopen.mutate()}
                   onEnroll={() => setEnrolling(true)}
                   onArchive={() => setConfirmingArchive(true)}
+                  onEditInfo={() => setEditingInfo(true)}
                 />
                 )
               }
@@ -296,6 +299,14 @@ export function ClassManagePanel({
           addLabel="Gán"
           emptyText="Không có giảng viên phù hợp."
           excludeIds={teachers.map((t) => t.teacher_id)}
+        />
+      )}
+
+      {canWrite && (
+        <ClassInfoEditDialog
+          cls={{ ...cls, student_count: studentsQuery.data ? studentTotal : cls.student_count }}
+          open={editingInfo}
+          onOpenChange={setEditingInfo}
         />
       )}
 

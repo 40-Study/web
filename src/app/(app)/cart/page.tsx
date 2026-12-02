@@ -22,6 +22,7 @@ import { readCartVoucher, saveCartVoucher } from "@/lib/cart-voucher-storage";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { CartItemClassPicker } from "@/components/cart/cart-item-class-picker";
 import { useOpenClassesByCourse, useSetCartItemClass } from "@/hooks/queries/use-class-selection";
+import { isCohortCourse } from "@/lib/course-delivery-mode";
 import { classPickStatus, isClassPickBlocking } from "@/lib/class-selection";
 
 function formatPrice(price: number | string | null | undefined): string {
@@ -50,7 +51,10 @@ export default function CartPage() {
 
   const items = cartData?.items ?? [];
   // Lớp đang mở của từng khoá trong giỏ: dòng nào còn lớp chọn được mà chưa chọn thì chặn thanh toán.
-  const { byCourse: openClasses, isLoading: classesLoading } = useOpenClassesByCourse(items.map((item) => item.course_id));
+  const { byCourse: openClasses, isLoading: classesLoading } = useOpenClassesByCourse(
+    // Chỉ khoá học theo lớp mới có lớp để chọn; khoá tự học không hỏi danh sách lớp.
+    items.filter((item) => isCohortCourse(item.course?.delivery_mode)).map((item) => item.course_id)
+  );
   const setCartClass = useSetCartItemClass();
   // Number() phòng thủ: backend đã đổi decimal sang JSON number, nhưng vẫn cast
   // để chịu được trường hợp API cũ trả chuỗi.

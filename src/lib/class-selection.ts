@@ -100,9 +100,11 @@ export type ClassPickStatus = "unknown" | "not-required" | "needs-pick" | "inval
 export function classPickStatus(
   pickedId: string | null | undefined,
   classes: OpenClass[] | null | undefined,
-  /** Hình thức học của khoá (`delivery_mode`); vắng = `self_paced` (hành vi cũ). */
+  /** Hình thức học của khoá (`delivery_mode`); vắng = `self_paced` (không có lớp). */
   deliveryMode?: unknown
 ): ClassPickStatus {
+  // Khoá tự học không có lớp: không bao giờ bắt chọn lớp, kể cả khi API còn trả lớp hay dòng giỏ còn giữ lớp cũ.
+  if (normalizeDeliveryMode(deliveryMode) !== "cohort") return "not-required";
   if (classes === undefined) return "unknown";
   if (classes === null) return "not-required";
   if (pickedId) {
@@ -140,7 +142,12 @@ export function unavailablePickedClassNames(
   byCourse: Record<string, OpenClass[] | null | undefined>
 ): string[] {
   return items
-    .filter((item) => item.class_id && classPickStatus(item.class_id, byCourse[item.course_id]) === "invalid")
+    // Dòng đã chọn lớp chỉ có ở khoá học theo lớp.
+    .filter((item) => {
+      if (!item.class_id) return false;
+      const status = classPickStatus(item.class_id, byCourse[item.course_id], "cohort");
+      return status === "invalid" || status === "no-open-class";
+    })
     .map((item) => item.class_name || "đã chọn");
 }
 

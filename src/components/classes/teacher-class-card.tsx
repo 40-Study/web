@@ -3,8 +3,9 @@ import { AlertTriangle, CalendarClock, CalendarDays, ClipboardCheck, Users } fro
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { ClassSourceBadge } from "@/components/classes/class-source-badge";
+import { ClassInfoEditButton } from "@/components/classes/class-info-edit-button";
 import type { Class } from "@/services/class.service";
-import { getClassDisplayBadge } from "@/lib/class-status";
+import { getClassDisplayBadge, isClassArchived } from "@/lib/class-status";
 import type { ClassOccurrence } from "@/lib/teacher-class-occurrences";
 import { relativeDayLabel, timeRangeLabel } from "@/lib/teacher-class-date-label";
 import { cn } from "@/lib/utils";
@@ -87,6 +88,11 @@ export function TeacherClassCard({ cls, next, weekly, showScheduleHint, schedule
         <Link href={`${manageHref}/attendance`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-[44px] flex-1 gap-1 sm:min-h-0 sm:flex-none")}>
           <ClipboardCheck className="h-4 w-4" aria-hidden="true" /> Điểm danh
         </Link>
+        {/* Lớp cá nhân (không thuộc tổ chức) trong danh sách "lớp của tôi" là lớp giảng viên tự quản; lớp tổ chức sửa ở trang lớp
+            (nút chỉ hiện khi backend báo can_manage). Lớp lưu trữ chỉ đọc. */}
+        {!cls.organization_id && !isClassArchived(cls.status) && (
+          <ClassInfoEditButton cls={cls} className="min-h-[44px] flex-1 sm:min-h-0 sm:flex-none" />
+        )}
       </div>
     </li>
   );

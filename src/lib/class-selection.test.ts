@@ -66,54 +66,49 @@ describe("nhãn lịch học", () => {
   });
 });
 
-describe("classPickStatus", () => {
+describe("classPickStatus (khoá học theo lớp)", () => {
+  const C = "cohort";
   it("chưa có danh sách (đang tải/lỗi) -> unknown, không khẳng định gì", () => {
-    expect(classPickStatus(null, undefined)).toBe("unknown");
+    expect(classPickStatus(null, undefined, C)).toBe("unknown");
   });
 
   it("backend không có endpoint (null) -> không bắt chọn dù có id cũ", () => {
-    expect(classPickStatus(null, null)).toBe("not-required");
+    expect(classPickStatus("k1", null, C)).toBe("not-required");
   });
 
   it("có lớp còn chỗ mà chưa chọn -> needs-pick (chặn)", () => {
-    const status = classPickStatus(null, [openClass()]);
+    const status = classPickStatus(null, [openClass()], C);
     expect(status).toBe("needs-pick");
     expect(isClassPickBlocking(status)).toBe(true);
   });
 
-  it("mọi lớp đã đầy hoặc không có lớp -> không bắt chọn", () => {
-    expect(classPickStatus(null, [openClass({ is_full: true })])).toBe("not-required");
-    expect(classPickStatus(null, [])).toBe("not-required");
+  it("đã chọn lớp còn chỗ -> ok; lớp đầy nhưng đã là thành viên -> vẫn ok", () => {
+    expect(classPickStatus("k1", [openClass()], C)).toBe("ok");
+    expect(classPickStatus("k1", [openClass({ is_full: true, is_member: true })], C)).toBe("ok");
   });
 
-  it("đã chọn lớp còn chỗ -> ok", () => {
-    expect(classPickStatus("k1", [openClass()])).toBe("ok");
-  });
-
-  it("đã chọn nhưng lớp hết chỗ, hoặc biến mất khỏi danh sách mở -> invalid (chặn)", () => {
-    expect(classPickStatus("k1", [openClass({ is_full: true })])).toBe("invalid");
-    expect(classPickStatus("k1", [openClass({ id: "k2" })])).toBe("invalid");
+  it("đã chọn lớp hết chỗ/biến mất mà còn lớp khác -> invalid (chặn)", () => {
+    expect(classPickStatus("k1", [openClass({ is_full: true }), openClass({ id: "k2" })], C)).toBe("invalid");
+    expect(classPickStatus("k1", [openClass({ id: "k2" })], C)).toBe("invalid");
     expect(isClassPickBlocking("invalid")).toBe(true);
   });
 
-  it("lớp đầy nhưng người gọi đã là thành viên -> vẫn ok", () => {
-    expect(classPickStatus("k1", [openClass({ is_full: true, is_member: true })])).toBe("ok");
-  });
-
-  it("khoá theo lớp không còn lớp chọn được -> no-open-class (chặn), kể cả khi đã chọn lớp nay hết chỗ", () => {
-    expect(classPickStatus(null, [], "cohort")).toBe("no-open-class");
-    expect(classPickStatus(null, [openClass({ is_full: true })], "cohort")).toBe("no-open-class");
-    expect(classPickStatus("k1", [openClass({ is_full: true })], "cohort")).toBe("no-open-class");
+  it("không còn lớp chọn được -> no-open-class (chặn), kể cả khi đã chọn lớp nay hết chỗ", () => {
+    expect(classPickStatus(null, [], C)).toBe("no-open-class");
+    expect(classPickStatus(null, [openClass({ is_full: true })], C)).toBe("no-open-class");
+    expect(classPickStatus("k1", [openClass({ is_full: true })], C)).toBe("no-open-class");
     expect(isClassPickBlocking("no-open-class")).toBe(true);
   });
+});
 
-  it("khoá theo lớp còn lớp / khoá tự học / thiếu delivery_mode: giữ luật cũ", () => {
-    expect(classPickStatus(null, [openClass()], "cohort")).toBe("needs-pick");
-    expect(classPickStatus("k1", [openClass()], "cohort")).toBe("ok");
-    expect(classPickStatus("k1", [openClass({ is_full: true, is_member: true })], "cohort")).toBe("ok");
-    expect(classPickStatus(null, [], "self_paced")).toBe("not-required");
-    expect(classPickStatus(null, [], undefined)).toBe("not-required");
-    expect(classPickStatus(null, null, "cohort")).toBe("not-required");
+describe("classPickStatus (khoá tự học không có lớp)", () => {
+  it("self_paced hoặc thiếu delivery_mode: không bao giờ bắt chọn, kể cả khi API trả lớp hay dòng giỏ còn lớp cũ", () => {
+    for (const mode of ["self_paced", undefined, "lạ"]) {
+      expect(classPickStatus(null, [openClass()], mode)).toBe("not-required");
+      expect(classPickStatus("k1", [openClass({ is_full: true })], mode)).toBe("not-required");
+      expect(classPickStatus(null, [], mode)).toBe("not-required");
+      expect(classPickStatus(null, undefined, mode)).toBe("not-required");
+    }
   });
 });
 

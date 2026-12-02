@@ -24,8 +24,9 @@ import { CourseClassSection } from "./course-class-section";
 import { useCourseClassPick } from "./use-course-class-pick";
 
 /** Dựng section + lộ kết quả hook để kiểm `classId`/`required`. */
-function Harness({ isEnrolled = false, mode }: { isEnrolled?: boolean; mode?: DeliveryMode }) {
-  const pick = useCourseClassPick("c1", isEnrolled, mode);
+/** Mặc định khoá học theo lớp (chỉ khoá này có lớp); `legacy` = không truyền hình thức học (backend cũ). */
+function Harness({ isEnrolled = false, mode = "cohort", legacy = false }: { isEnrolled?: boolean; mode?: DeliveryMode; legacy?: boolean }) {
+  const pick = useCourseClassPick("c1", isEnrolled, legacy ? undefined : mode);
   return (
     <>
       <span data-testid="pick">{JSON.stringify({ classId: pick.classId, required: pick.required, visible: pick.visible, pending: pick.pending, loadFailed: pick.loadFailed, intakeOnly: pick.intakeOnly })}</span>
@@ -86,13 +87,6 @@ describe("CourseClassSection — chưa ghi danh", () => {
     expect(pickState().classId).toBeNull();
   });
 
-  it("mọi lớp đã đủ chỗ: không bắt chọn, có câu báo giáo viên sẽ xếp lớp", () => {
-    state.data = [makeOpenClass({ is_full: true, seats_left: 0 })];
-    render(<Harness />);
-    expect(pickState().required).toBe(false);
-    expect(screen.getByText(/Giáo viên sẽ xếp lớp cho bạn sau khi đăng ký/)).toBeTruthy();
-  });
-
   it("khoá tự học chưa có lớp nào: không bắt chọn và ẨN hẳn mục (không còn ghi chú 'giáo viên sẽ xếp lớp')", () => {
     state.data = [];
     render(<Harness mode="self_paced" />);
@@ -101,16 +95,15 @@ describe("CourseClassSection — chưa ghi danh", () => {
     expect(screen.queryByText(/Giáo viên sẽ xếp lớp/)).toBeNull();
   });
 
-  it("không truyền hình thức học (backend cũ) = tự học: chưa có lớp thì ẩn mục", () => {
-    state.data = [];
-    render(<Harness />);
+  it("không truyền hình thức học (backend cũ) = tự học: ẩn mục, kể cả khi API trả lớp", () => {
+    render(<Harness legacy />);
     expect(pickState()).toMatchObject({ visible: false, intakeOnly: false });
   });
 
-  it("khoá tự học còn lớp mở: mục lớp hiện như cũ", () => {
+  it("khoá tự học mà API vẫn trả lớp mở: không có lớp, ẩn mục, không bắt chọn, không chờ tải", () => {
     render(<Harness mode="self_paced" />);
-    expect(pickState()).toMatchObject({ visible: true, required: true, intakeOnly: false });
-    expect(screen.getAllByRole("radio").length).toBe(3);
+    expect(pickState()).toMatchObject({ visible: false, required: false, pending: false, loadFailed: false, intakeOnly: false, classId: null });
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
   });
 
   it("khoá học theo lớp chưa có lớp nào: `intakeOnly`, mục lớp ghi 'Khoá học chưa mở lớp.'", () => {
