@@ -19,6 +19,9 @@ import { livestreamRecordingService } from "@/services/livestream-recording.serv
 export function externalRecordingErrorMessage(error: unknown, fallback: string): string {
   const bodyMessage = error instanceof ApiError ? error.responseBody?.message : undefined;
   if (typeof bodyMessage === "string" && HAS_VIETNAMESE_DIACRITICS.test(bodyMessage)) return bodyMessage;
+  // 429 nghiệp vụ (RECORDING_IMPORT_BUSY) đi qua RateLimitError: câu tiếng Việt của backend nằm ở message, không ở body.
+  // 5xx bỏ qua vì message đã bị thay bằng câu chung (để bảng mã dịch RECORDING_UNAVAILABLE).
+  if (error instanceof ApiError && error.status < 500 && HAS_VIETNAMESE_DIACRITICS.test(error.message)) return error.message;
   return liveGameErrorMessage(error, fallback, "Không tìm thấy buổi học hoặc bản ghi.");
 }
 

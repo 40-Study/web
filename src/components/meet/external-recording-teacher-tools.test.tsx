@@ -4,7 +4,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
-import { ApiError } from "@/lib/errors";
+import { ApiError, RateLimitError } from "@/lib/errors";
 import type { LivestreamRecording } from "@/services/livestream-recording.service";
 
 const svc = vi.hoisted(() => ({ addExternal: vi.fn(), importExternal: vi.fn(), list: vi.fn() }));
@@ -100,6 +100,27 @@ describe("AddExternalRecordingForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Thêm bản ghi" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Link phải thuộc nền tảng được phép (playback.eeo.cn).");
     expect(screen.getByLabelText("Link bản ghi").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("429 RECORDING_IMPORT_BUSY (RateLimitError): giữ câu tiếng Việt của backend; không có câu thì dịch theo mã", () => {
+    const busy = new RateLimitError(undefined, {
+      code: "RECORDING_IMPORT_BUSY",
+      message: "Hệ thống đang lưu bản ghi khác, thử lại sau ít phút.",
+    });
+    expect(externalRecordingErrorMessage(busy, "x")).toBe("Hệ thống đang lưu bản ghi khác, thử lại sau ít phút.");
+    expect(externalRecordingErrorMessage(new ApiError(409, "RECORDING_LIMIT_REACHED", "RECORDING_LIMIT_REACHED"), "x")).toBe(
+      "Buổi học đã đủ số bản ghi từ link cho phép."
+    );
+    expect(
+      externalRecordingErrorMessage(
+        new ApiError(409, "CLASS_ARCHIVED", "CLASS_ARCHIVED", undefined, { message: "Lớp đã lưu trữ, không thêm bản ghi được." }),
+        "x"
+      )
+    ).toBe("Lớp đã lưu trữ, không thêm bản ghi được.");
+    // 503: message là câu chung của api-client, vẫn dịch theo mã.
+    expect(externalRecordingErrorMessage(new ApiError(503, "RECORDING_UNAVAILABLE", "Máy chủ đang gặp sự cố."), "x")).toBe(
+      "Chức năng ghi hình chưa được bật trên máy chủ. Liên hệ quản trị viên."
+    );
   });
 
   it("không có câu tiếng Việt trong body: dịch theo mã", () => {
