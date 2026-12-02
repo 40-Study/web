@@ -37,7 +37,7 @@ import {
   isClassPickBlocking,
   unavailablePickedClassNames,
 } from "@/lib/class-selection";
-import { isNoOpenClassError, noOpenClassCourseId, NO_OPEN_CLASS_MESSAGE } from "@/lib/course-delivery-mode";
+import { isCohortCourse, isNoOpenClassError, noOpenClassCourseId, NO_OPEN_CLASS_MESSAGE } from "@/lib/course-delivery-mode";
 import type { OpenClass } from "@/services/open-class.service";
 
 function formatPrice(price: number | string | null | undefined): string {
@@ -83,7 +83,10 @@ export default function CheckoutPage() {
   }, [cartData?.items, selectedItemsParam, orderedItems]);
 
   // Lớp đang mở của từng khoá: khoá còn lớp chọn được mà dòng giỏ chưa chọn (hoặc lớp đã hết chỗ) thì chặn đặt đơn.
-  const { byCourse: openClasses, isLoading: classesLoading } = useOpenClassesByCourse(items.map((item) => item.course_id));
+  const { byCourse: openClasses, isLoading: classesLoading } = useOpenClassesByCourse(
+    // Chỉ khoá học theo lớp mới có lớp để chọn; khoá tự học không hỏi danh sách lớp.
+    items.filter((item) => isCohortCourse(item.course?.delivery_mode)).map((item) => item.course_id)
+  );
   const classStatusOf = (item: CartItem) =>
     classPickStatus(item.class_id, openClasses[item.course_id]?.classes, item.course?.delivery_mode);
   // Đơn đã tạo thì lớp đã chốt theo đơn, không chặn "Tiếp tục thanh toán" vì số chỗ đổi sau đó.
@@ -120,7 +123,7 @@ export default function CheckoutPage() {
       const courseIds = items.map((item) => item.course_id);
       // Đổi lớp là đổi nội dung đơn: phải ra idempotency_key mới, nếu không backend trả lại đơn cũ với lớp cũ.
       const classSelections = items
-        .filter((item) => item.class_id)
+        .filter((item) => item.class_id && isCohortCourse(item.course?.delivery_mode))
         .map((item) => ({ course_id: item.course_id, class_id: item.class_id as string }));
       const fingerprint = JSON.stringify([
         courseIds.slice().sort(),

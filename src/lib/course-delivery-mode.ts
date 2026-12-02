@@ -14,6 +14,9 @@ export function normalizeDeliveryMode(value: unknown): DeliveryMode {
   return value === "cohort" ? "cohort" : DEFAULT_DELIVERY_MODE;
 }
 
+/** Chỉ khoá học theo lớp mới có lớp (khoá tự học không có lớp); vắng/lạ = tự học. */
+export const isCohortCourse = (value: unknown) => normalizeDeliveryMode(value) === "cohort";
+
 export const DELIVERY_MODE_LABELS: Record<DeliveryMode, string> = {
   self_paced: "Tự học",
   cohort: "Học theo lớp",
@@ -44,6 +47,9 @@ export const NO_OPEN_CLASS_MESSAGE = "Khoá học chưa mở lớp, hãy đăng 
 export const HAS_OPEN_CLASS_MESSAGE = "Khoá học vừa mở lớp, bạn có thể chọn lớp và đăng ký ngay.";
 export const NOT_COHORT_MESSAGE = "Khoá học này là khoá tự học, không cần đăng ký nhận thông báo khai giảng.";
 export const ALREADY_ENROLLED_MESSAGE = "Bạn đã đăng ký khoá học này";
+/** 422 COURSE_NOT_COHORT khi tạo lớp: khoá tự học không có lớp. */
+export const CLASS_NEEDS_COHORT_MESSAGE =
+  "Khoá học này là khoá tự học nên không mở lớp. Đổi Hình thức học sang \"Học theo lớp\" rồi tạo lớp.";
 
 const hasCode = (error: unknown, code: string): error is ApiError => error instanceof ApiError && error.code === code;
 
