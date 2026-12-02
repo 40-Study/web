@@ -1,6 +1,13 @@
 "use client";
 import { CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { TeachingArtifact, TeachingSlide } from "@/lib/open-design/project";
 const input = "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm";
 export function ArtifactEditor({
@@ -61,6 +68,42 @@ export function ArtifactEditor({
                   Xoá slide
                 </Button>
               </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={artifact.slides.length >= 20}
+                  onClick={() => {
+                    const slides = [...artifact.slides];
+                    slides.splice(slideIndex + 1, 0, { ...slide, bullets: [...slide.bullets] });
+                    onChange({ ...artifact, slides });
+                    onSlideIndexChange(slideIndex + 1);
+                  }}
+                >
+                  Nhân đôi slide
+                </Button>
+                {([-1, 1] as const).map((direction) => (
+                  <Button
+                    key={direction}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={
+                      slideIndex + direction < 0 || slideIndex + direction >= artifact.slides.length
+                    }
+                    onClick={() => {
+                      const target = slideIndex + direction;
+                      const slides = [...artifact.slides];
+                      [slides[slideIndex], slides[target]] = [slides[target], slides[slideIndex]];
+                      onChange({ ...artifact, slides });
+                      onSlideIndexChange(target);
+                    }}
+                  >
+                    {direction === -1 ? "Chuyển slide lên" : "Chuyển slide xuống"}
+                  </Button>
+                ))}
+              </div>
               <label className="block text-sm">
                 Tiêu đề slide
                 <input
@@ -82,22 +125,27 @@ export function ArtifactEditor({
                   rows={2}
                 />
               </label>
-              <label className="block text-sm">
-                Bố cục
-                <select
-                  aria-label="Bố cục slide"
-                  value={slide.layout}
-                  onChange={(e) =>
-                    updateSlide({ layout: e.target.value as TeachingSlide["layout"] })
-                  }
-                  className={`${input} mt-2`}
-                >
-                  <option value="cover">Trang bìa</option>
-                  <option value="content">Nội dung</option>
-                  <option value="split">Hai cột</option>
-                  <option value="summary">Tổng kết</option>
-                </select>
-              </label>
+              <div className="block text-sm">
+                <span className="block">Bố cục</span>
+                <div className="mt-2">
+                  <Select
+                    value={slide.layout}
+                    onValueChange={(value) =>
+                      updateSlide({ layout: value as TeachingSlide["layout"] })
+                    }
+                  >
+                    <SelectTrigger aria-label="Bố cục slide" className="bg-background">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cover">Trang bìa</SelectItem>
+                      <SelectItem value="content">Nội dung</SelectItem>
+                      <SelectItem value="split">Hai cột</SelectItem>
+                      <SelectItem value="summary">Tổng kết</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
               <div>
                 <p className="mb-2 text-sm">Ý chính (tối đa 6)</p>
                 {slide.bullets.map((b, i) => (
@@ -136,6 +184,17 @@ export function ArtifactEditor({
                   Thêm ý chính
                 </Button>
               </div>
+              <label className="block text-sm">
+                Ghi nhớ (khối nhấn trên slide)
+                <input
+                  aria-label="Ghi nhớ"
+                  maxLength={300}
+                  value={slide.highlight ?? ""}
+                  placeholder="Ý cốt lõi, công thức hoặc ví dụ đắt giá (tuỳ chọn)"
+                  onChange={(e) => updateSlide({ highlight: e.target.value || undefined })}
+                  className={`${input} mt-2`}
+                />
+              </label>
               <label className="block text-sm">
                 Ghi chú giảng viên
                 <textarea
@@ -261,6 +320,51 @@ export function ArtifactEditor({
                   </div>
                 ))}
               </fieldset>
+              <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+                <label className="block text-sm">
+                  Độ khó
+                  <select
+                    aria-label={`Độ khó câu ${index + 1}`}
+                    value={q.difficulty ?? ""}
+                    onChange={(e) =>
+                      onChange({
+                        ...artifact,
+                        questions: artifact.questions.map((item, i) =>
+                          i === index
+                            ? {
+                                ...item,
+                                difficulty: (e.target.value || undefined) as typeof item.difficulty,
+                              }
+                            : item
+                        ),
+                      })
+                    }
+                    className={`${input} mt-2`}
+                  >
+                    <option value="">Chưa đặt</option>
+                    <option value="easy">Dễ</option>
+                    <option value="medium">Trung bình</option>
+                    <option value="hard">Khó</option>
+                  </select>
+                </label>
+                <label className="block text-sm">
+                  Chủ đề
+                  <input
+                    aria-label={`Chủ đề câu ${index + 1}`}
+                    maxLength={80}
+                    value={q.topic ?? ""}
+                    onChange={(e) =>
+                      onChange({
+                        ...artifact,
+                        questions: artifact.questions.map((item, i) =>
+                          i === index ? { ...item, topic: e.target.value || undefined } : item
+                        ),
+                      })
+                    }
+                    className={`${input} mt-2`}
+                  />
+                </label>
+              </div>
               <label className="block text-sm">
                 Giải thích đáp án
                 <textarea

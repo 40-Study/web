@@ -3,6 +3,8 @@ import { ApiError } from "@/lib/errors";
 import { aiGenerateServerErrorMessage } from "@/lib/open-design/ai-unavailable-copy";
 import {
   artifactSchema,
+  saveTargetSchema,
+  type SaveTarget,
   type OutputKind,
   type SourceDocument,
   type TeachingArtifact,
@@ -20,6 +22,46 @@ export interface DesignInput {
   count: number;
   documents: Pick<SourceDocument, "name" | "text">[];
   current?: TeachingArtifact;
+  lesson_id?: string;
+}
+/** Sự kiện timeline thô từ backend (HTTP steps hoặc socket ai_studio.thinking). */
+export interface ThinkingEvent {
+  run_id: string;
+  event_id: string;
+  sequence: number;
+  phase: string;
+  event_type: string;
+  status: "running" | "completed" | "failed";
+  title?: string;
+  detail?: string;
+  tool?: string;
+  input?: Record<string, unknown>;
+  output?: string;
+  delta?: string;
+  latency_ms?: number;
+  data?: unknown;
+  timestamp: string;
+}
+export interface TeachingOutline {
+  id: string;
+  title: string;
+  status: string;
+  sections:
+    | {
+        id: string;
+        title: string;
+        lessons: { id: string; title: string; content_types: string[] | null }[] | null;
+      }[]
+    | null;
+}
+export interface SaveResult {
+  kind: OutputKind;
+  lesson_id: string;
+  lesson_title: string;
+  course_id: string;
+  course_title: string;
+  content_id: string;
+  quiz_id?: string;
 }
 export const openDesignService = {
   status: (signal?: AbortSignal) =>
@@ -36,14 +78,25 @@ export const openDesignService = {
   },
   generate: async (input: DesignInput, signal: AbortSignal) => {
     try {
-      const response = await api.post<{ data: { message: string; artifact: unknown } }>(
-        "/open-design/generate",
-        input,
-        { signal, timeout: 100000 }
-      );
+      const response = await api.post<{
+        data: {
+          message: string;
+          artifact: unknown;
+          thinking?: string;
+          steps?: ThinkingEvent[];
+          save_target?: unknown;
+          duration_ms?: number;
+        };
+      }>("/open-design/generate", input, { signal, timeout: 260000 });
+      const data = response.data.data;
+      const target = saveTargetSchema.safeParse(data.save_target);
       return {
-        message: response.data.data.message,
-        artifact: artifactSchema.parse(response.data.data.artifact),
+        message: data.message,
+        artifact: artifactSchema.parse(data.artifact),
+        thinking: data.thinking ?? "",
+        steps: data.steps ?? [],
+        saveTarget: target.success ? (target.data as SaveTarget) : undefined,
+        durationMs: data.duration_ms ?? 0,
       };
     } catch (error) {
       if (error instanceof ApiError && error.status >= 500) {
@@ -52,6 +105,16 @@ export const openDesignService = {
       throw error;
     }
   },
+  context: (signal?: AbortSignal) =>
+    api
+      .get<{ data: TeachingOutline[] }>("/open-design/context", { signal })
+      .then((r) => r.data.data ?? []),
+  save: (lessonID: string, artifact: TeachingArtifact) =>
+    api
+      .post<{
+        data: SaveResult;
+      }>("/open-design/save", { lesson_id: lessonID, artifact }, { timeout: 30000 })
+      .then((r) => r.data.data),
   cancel: (requestID: string) =>
     api
       .post<{ data: { cancelled: boolean } }>("/open-design/cancel", { request_id: requestID })

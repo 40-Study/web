@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   ArrowUp,
   ChevronDown,
@@ -32,6 +32,7 @@ export function StudioComposer({
   error,
   compact = false,
   isAdmin = false,
+  contextSlot,
 }: {
   prompt: string;
   onPrompt: (s: string) => void;
@@ -51,6 +52,8 @@ export function StudioComposer({
   compact?: boolean;
   /** Chỉ quản trị hệ thống thấy chỉ dẫn cấu hình; mặc định giảng viên (xem ai-unavailable-copy). */
   isAdmin?: boolean;
+  /** Chip bối cảnh (bài giảng đang gắn) hiện trên đầu ô nhập. */
+  contextSlot?: ReactNode;
 }) {
   const file = useRef<HTMLInputElement>(null);
   const [menu, setMenu] = useState(false);
@@ -68,6 +71,7 @@ export function StudioComposer({
         if (!locked) onUpload(Array.from(e.dataTransfer.files));
       }}
     >
+      {contextSlot}
       {documents.length > 0 && (
         <div className="od-composer-files">
           {documents.map((doc) => (
@@ -197,7 +201,7 @@ export function StudioComposer({
         </label>
         <span className="od-model">
           <span className={configured ? "bg-green-500" : "bg-amber-500"} />
-          Viettel AI
+          DeepSeek V4
         </span>
         {busy ? (
           <button

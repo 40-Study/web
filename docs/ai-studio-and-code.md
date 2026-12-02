@@ -1,5 +1,19 @@
 # AI Studio, quiz bài học và Judge0
 
+## Kiểm tra luồng thủ công — 02/12/2026
+
+Theo yêu cầu mới nhất, tạm dừng kiểm thử AI/provider. Bộ E2E mới dùng bản nháp mẫu trong localStorage cho editor, đăng nhập thật và LiveKit/backend thật cho classroom; không gọi tạo nội dung AI.
+
+- Slide: áp dụng cơ chế sửa plain text/Enter/Escape từ `open-design/apps/web/src/edit-mode/bridge.ts` vào `SlideText`, cùng dữ liệu React dùng cho preview, phiên bản và export. Sửa trực tiếp tiêu đề, mô tả, từng ý chính và ghi nhớ; ghi chú/bố cục sửa trong form. Giữ danh sách trang ở chế độ sửa, thêm nhân đôi và chuyển trang lên/xuống, giữ chỉ số trang hợp lệ khi thêm/xoá. Đây là editor slide có schema, chưa nhập toàn bộ trình chỉnh HTML/CSS tự do của OpenDesign.
+- Hội thoại: lưu ID hội thoại đang mở theo từng tài khoản, khôi phục đúng hội thoại khi reload, fallback về bản đầu nếu ID không còn tồn tại.
+- Trắc nghiệm: kiểm tra thêm/sửa/xoá câu, đổi phương án/đáp án/giải thích, chặn nộp thiếu, chấm 2/2, làm lại, xuất JSON và reload đúng hội thoại đã sửa.
+- Room: bổ sung CSS/theme của LiveKit; sửa cấu hình Docker để RTC listener và published port trùng nhau, đồng thời truyền `--node-ip` thực sự tới LiveKit. Máy này dùng HTTP 17880, RTC TCP 17881 và UDP 17882; trước đó ICE vẫn quảng bá port 7881/7882 và địa chỉ trong Docker, nên người tham gia chỉ ở JOINED, không kết nối media/data.
+- Xác minh thật: ba browser context riêng (teacher.live, student1, student2), cả ba hiện 3 người, chat nhận realtime, giơ tay đến giáo viên. Chuyển học sinh sang phòng khác: số người cập nhật và tin nhắn phòng cũ không lọt sang. Học sinh kết thúc buổi/ghi bảng đang khoá đều bị 403. Không có pageerror trong lượt đạt cuối.
+- Kiểm tra đạt: 97 test frontend liên quan; 3 E2E Chromium; Go test service/handler với pattern `Test(Livestream|Whiteboard|Chat)`; TypeScript, lint các file editor đổi và Docker Compose config. PPTX kiểm tra có 3 slide, chứa đúng tiêu đề và ý chính đã sửa; JSON có 2 câu và đáp án đã đổi.
+- E2E: `e2e/ai-studio-manual.spec.ts` bật bằng `E2E_STUDIO_MANUAL=1`; `e2e/live-classroom-multi-session.spec.ts` nhận `E2E_ROOM_ONE`/`E2E_ROOM_TWO` và tài khoản demo. `E2E_BROWSER_CHANNEL=chrome` dùng Chrome đã cài khi chưa có Chromium của Playwright. Storage state, nếu truyền, cần còn hợp lệ.
+- Chứng cứ: `test-artifacts/studio-manual-2026-12-02/verification.json`, ảnh editor/quiz/room và PPTX/JSON xuất ra. Camera/mic thiết bị thật, chia sẻ màn hình và ghi hình chưa nằm trong lượt kiểm tra này.
+- Đã tạo 3 session demo: `2f80bb06-e283-48b7-aa05-57930d0c402a` và `e9d7224f-b9a6-4f61-abe9-ab264ffa3f7e` đang live; `3d1d7faf-35c2-4653-a5c4-b58982c08836` chưa bắt đầu. Giữ lại để kiểm tra thủ công, không thay đổi các session demo cũ.
+
 ## Các màn đã triển khai
 
 - `/teacher/ai`: trang chat độc lập theo bố cục Open Design, lịch sử hội thoại, đính kèm tài liệu, chọn/tạo/import SKILL.md, preview/chỉnh slide hoặc câu hỏi ở cạnh chat. Mobile chuyển giữa Hội thoại và Kết quả.

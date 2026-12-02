@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
+  BookOpen,
   ChevronRight,
   FileText,
   ListChecks,
@@ -14,6 +16,7 @@ import {
   Sparkles,
   Trash2,
   Wand2,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -27,11 +30,16 @@ import {
   loadProjects,
   newProject,
   saveProjects,
+  selectedProjectStorageKey,
   type DesignProject,
   type OutputKind,
+  type SaveTarget,
   type SourceDocument,
   type TeachingArtifact,
+  type ThinkingStep,
 } from "@/lib/open-design/project";
+import { applyThinkingEvent, finalizeThinking } from "@/lib/open-design/thinking";
+import { useAiStudioSocket } from "@/hooks/use-ai-studio-socket";
 import {
   BUILTIN_SKILLS,
   loadCustomSkills,
@@ -44,6 +52,8 @@ import { StudioComposer } from "./studio-composer";
 import { SkillsDialog } from "./skills-dialog";
 import { StudioChatMessage } from "./chat-message";
 import { ArtifactPane } from "./artifact-pane";
+import { ThinkingTimeline } from "./thinking-timeline";
+import { LessonPickerDialog, type PickedLesson } from "./lesson-picker";
 import "./studio.css";
 
 type Run = { id: string; controller: AbortController; cancelled: boolean };
@@ -86,6 +96,16 @@ export function OpenDesignWorkspace() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileView, setMobileView] = useState<"chat" | "result">("chat");
   const messageEnd = useRef<HTMLDivElement>(null);
+  const [liveSteps, setLiveSteps] = useState<ThinkingStep[]>([]);
+  const liveStepsRef = useRef<ThinkingStep[]>([]);
+  const [runStartedAt, setRunStartedAt] = useState<number | undefined>();
+  const [picker, setPicker] = useState<"context" | "save" | null>(null);
+  const [saving, setSaving] = useState(false);
+  useAiStudioSocket((event) => {
+    if (!runRef.current || runRef.current.id !== event.run_id) return;
+    liveStepsRef.current = applyThinkingEvent(liveStepsRef.current, event);
+    setLiveSteps(liveStepsRef.current);
+  });
   const project = loadedFor === userID ? (projects.find((p) => p.id === selectedID) ?? null) : null;
   const kind = project?.kind ?? "slides";
   const theme = project?.theme ?? "blue";
@@ -119,13 +139,20 @@ export function OpenDesignWorkspace() {
     if (!initial.length) initial = [newProject()];
     projectsRef.current = initial;
     setProjects(initial);
-    setSelectedID(initial[0].id);
-    setDraft(activeArtifact(initial[0]));
+    let selected = initial[0];
+    try {
+      const selectedID = localStorage.getItem(selectedProjectStorageKey(userID));
+      selected = initial.find((project) => project.id === selectedID) ?? selected;
+    } catch {
+      /* The drafts remain usable if browser storage is unavailable. */
+    }
+    setSelectedID(selected.id);
+    setDraft(activeArtifact(selected));
     setLoadedFor(userID);
-    setSelectedSkillID(initial[0].skillID ?? initial[0].kind);
-    setCount(initial[0].kind === "quiz" ? 5 : 8);
+    setSelectedSkillID(selected.skillID ?? selected.kind);
+    setCount(selected.kind === "quiz" ? 5 : 8);
     setDirty(false);
-    setDocs(initial[0].documents);
+    setDocs(selected.documents);
     setBusy(false);
     try {
       setCustomSkills(loadCustomSkills(userID));
@@ -149,6 +176,15 @@ export function OpenDesignWorkspace() {
       }
     };
   }, [userID]);
+
+  useEffect(() => {
+    if (!userID || loadedFor !== userID || !selectedID) return;
+    try {
+      localStorage.setItem(selectedProjectStorageKey(userID), selectedID);
+    } catch {
+      setStorageWarning("Chưa lưu được hội thoại đang mở trên trình duyệt.");
+    }
+  }, [userID, loadedFor, selectedID]);
 
   function persist(next: DesignProject[]) {
     if (!userID) return;
@@ -176,6 +212,8 @@ export function OpenDesignWorkspace() {
     setSelectedSkillID(next.skillID ?? next.kind);
     setSidebarOpen(false);
     setMobileView("chat");
+    liveStepsRef.current = [];
+    setLiveSteps([]);
   }
   function create(kind: OutputKind) {
     if (locked) return;
@@ -221,7 +259,12 @@ export function OpenDesignWorkspace() {
       setError("Không xoá được skill trên trình duyệt.");
     }
   }
-  function saveVersion(artifact: TeachingArtifact, label: string, reply?: string) {
+  function saveVersion(
+    artifact: TeachingArtifact,
+    label: string,
+    reply?: string,
+    extra?: { steps?: ThinkingStep[]; durationMs?: number; saveTarget?: SaveTarget }
+  ) {
     if (!project) return;
     const parsed = artifactSchema.parse(artifact);
     const version = {
@@ -242,6 +285,7 @@ export function OpenDesignWorkspace() {
               text: reply,
               files: [],
               skills: [],
+              ...extra,
             },
           ].slice(-80)
         : current.messages,
@@ -308,7 +352,7 @@ export function OpenDesignWorkspace() {
           projectsRef.current.map((p) => (p.id === selectedID ? { ...p, documents: next } : p))
         );
       }
-      setNotice("Đã đọc tài liệu. Nội dung sẽ được gửi tới Viettel AI khi bạn bấm tạo.");
+      setNotice("Đã đọc tài liệu. Nội dung sẽ được gửi tới DeepSeek V4 khi bạn bấm tạo.");
     } catch (failure) {
       if (!controller.signal.aborted)
         setError(failure instanceof Error ? failure.message : "Không đọc được tài liệu.");
@@ -340,6 +384,9 @@ export function OpenDesignWorkspace() {
       return;
     }
     setCount(requestedCount);
+    liveStepsRef.current = [];
+    setLiveSteps([]);
+    setRunStartedAt(Date.now());
     const run: Run = {
       id: crypto.randomUUID(),
       controller: new AbortController(),
@@ -393,6 +440,7 @@ export function OpenDesignWorkspace() {
           count: requestedCount,
           documents: docs.map(({ name, text }) => ({ name, text })),
           ...(draft ? { current: draft } : {}),
+          ...(currentProject.lesson ? { lesson_id: currentProject.lesson.id } : {}),
         },
         run.controller.signal
       );
@@ -400,7 +448,12 @@ export function OpenDesignWorkspace() {
       saveVersion(
         result.artifact,
         submitted,
-        `${result.message}\n\n${result.artifact.kind === "slides" ? `Đã tạo ${result.artifact.slides.length} slide. Bạn có thể trình chiếu, chỉnh sửa hoặc tải PowerPoint.` : `Đã tạo ${result.artifact.questions.length} câu hỏi, kèm đáp án đúng và giải thích. Mở Preview để làm thử hoặc Chỉnh sửa để đổi đáp án.`}`
+        `${result.message}\n\n${result.artifact.kind === "slides" ? `Đã tạo ${result.artifact.slides.length} slide. Bạn có thể trình chiếu, chỉnh sửa, tải PowerPoint hoặc lưu vào bài giảng.` : `Đã tạo ${result.artifact.questions.length} câu hỏi, kèm đáp án đúng và giải thích. Mở Preview để làm thử, Chỉnh sửa để đổi đáp án, hoặc lưu thẳng vào bài giảng.`}`,
+        {
+          steps: finalizeThinking(liveStepsRef.current, result.steps, result.thinking),
+          durationMs: result.durationMs,
+          saveTarget: result.saveTarget,
+        }
       );
       setMobileView("result");
       setPrompt("");
@@ -483,6 +536,87 @@ export function OpenDesignWorkspace() {
   useEffect(() => {
     messageEnd.current?.scrollIntoView({ block: "end" });
   }, [project?.messages.length, busy]);
+  function setLessonContext(lesson: PickedLesson | null) {
+    if (!project) return;
+    const current = projectsRef.current.find((p) => p.id === project.id) ?? project;
+    persist(
+      projectsRef.current.map((p) =>
+        p.id === project.id
+          ? {
+              ...current,
+              lesson: lesson
+                ? { id: lesson.id, title: lesson.title, course_title: lesson.course_title }
+                : null,
+            }
+          : p
+      )
+    );
+    setPicker(null);
+  }
+  async function saveToLesson(lessonID: string) {
+    if (!project || !draft || saving) return;
+    if (!validDraft) {
+      setError("Bản nháp chưa hợp lệ. Hãy hoàn thiện chỉnh sửa trước khi lưu vào bài giảng.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const result = await openDesignService.save(lessonID, draft);
+      const current = projectsRef.current.find((p) => p.id === project.id) ?? project;
+      const lastAssistant = current.messages.map((m) => m.role).lastIndexOf("assistant");
+      persist(
+        projectsRef.current.map((p) =>
+          p.id === project.id
+            ? {
+                ...current,
+                messages: current.messages.map((m, i) =>
+                  i === lastAssistant
+                    ? {
+                        ...m,
+                        saved: {
+                          lesson_id: result.lesson_id,
+                          lesson_title: result.lesson_title,
+                          course_id: result.course_id,
+                          course_title: result.course_title,
+                          kind: result.kind,
+                          saved_at: new Date().toISOString(),
+                        },
+                      }
+                    : m
+                ),
+              }
+            : p
+        )
+      );
+      setPicker(null);
+      toast.success("Đã lưu vào bài giảng", {
+        description: `${result.course_title} › ${result.lesson_title}`,
+        action: {
+          label: "Mở khoá học",
+          onClick: () => window.open(`/teacher/courses/${result.course_id}/edit`, "_self"),
+        },
+      });
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : "Không lưu được vào bài giảng.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  const lastAssistantIndex = project
+    ? project.messages.map((m) => m.role).lastIndexOf("assistant")
+    : -1;
+  const latestTarget: SaveTarget | undefined =
+    (lastAssistantIndex >= 0 ? project?.messages[lastAssistantIndex].saveTarget : undefined) ??
+    (project?.lesson
+      ? {
+          lesson_id: project.lesson.id,
+          lesson_title: project.lesson.title,
+          course_id: "",
+          course_title: project.lesson.course_title,
+          section_title: "",
+          reason: "Bài giảng đang gắn làm bối cảnh",
+        }
+      : undefined);
   function htmlDownload() {
     if (draft)
       downloadFile(
@@ -517,6 +651,38 @@ export function OpenDesignWorkspace() {
       error={error}
       compact={hasChat}
       isAdmin={isAdmin}
+      contextSlot={
+        <div className="od-context-row">
+          {project?.lesson ? (
+            <span
+              className="od-context-chip"
+              title={`${project.lesson.course_title} › ${project.lesson.title}`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span className="truncate">{project.lesson.title}</span>
+              <small className="truncate">{project.lesson.course_title}</small>
+              <button
+                type="button"
+                aria-label="Bỏ gắn bài giảng"
+                disabled={locked}
+                onClick={() => setLessonContext(null)}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="od-context-add"
+              disabled={locked || !project}
+              onClick={() => setPicker("context")}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              Gắn bài giảng để AI đọc
+            </button>
+          )}
+        </div>
+      }
     />
   );
   return (
@@ -627,7 +793,7 @@ export function OpenDesignWorkspace() {
                 status.data?.configured ? "bg-green-500" : "bg-amber-500"
               )}
             />
-            {status.data?.configured ? "Viettel AI" : "Chưa cấu hình AI"}
+            {status.data?.configured ? "DeepSeek V4" : "Chưa cấu hình AI"}
           </span>
           {hasChat && (
             <div className="od-mobile-tabs">
@@ -817,28 +983,42 @@ export function OpenDesignWorkspace() {
                       setMobileView("result");
                       setTab("preview");
                     }}
+                    save={
+                      index === lastAssistantIndex
+                        ? {
+                            fallbackTarget: latestTarget?.course_id ? latestTarget : undefined,
+                            saving,
+                            disabled: locked || !validDraft,
+                            onSave: (target) => void saveToLesson(target.lesson_id),
+                            onChoose: () => setPicker("save"),
+                          }
+                        : undefined
+                    }
                   />
                 ))}
                 {busy && (
-                  <div role="status" className="od-run-card">
-                    <div>
-                      <span className="od-running-orb" />
-                      <strong>
-                        Đang tạo{" "}
-                        {selectedSkill.output === "slides" ? "bài giảng" : "bài trắc nghiệm"}
-                      </strong>
-                      <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin" />
+                  <article
+                    role="status"
+                    aria-live="polite"
+                    className="od-message od-message--assistant"
+                  >
+                    <div className="od-message-label">
+                      <span className="od-assistant-avatar">
+                        <Sparkles className="h-3 w-3" />
+                      </span>
+                      ForteX AI
+                      <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-normal text-muted-foreground">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        {selectedSkill.output === "slides"
+                          ? "Đang soạn bài giảng"
+                          : "Đang soạn trắc nghiệm"}{" "}
+                        · {count} {selectedSkill.output === "slides" ? "slide" : "câu"}
+                        {docs.length ? ` · ${docs.length} tài liệu` : ""}
+                        {project?.lesson ? ` · ${project.lesson.title}` : ""}
+                      </span>
                     </div>
-                    <p>
-                      Đang chờ AI tạo nội dung từ yêu cầu
-                      {docs.length ? ` và ${docs.length} tài liệu` : ""} của bạn.
-                    </p>
-                    <span>
-                      <Sparkles className="h-3 w-3" />
-                      {selectedSkill.name} · {count}{" "}
-                      {selectedSkill.output === "slides" ? "slide" : "câu hỏi"}
-                    </span>
-                  </div>
+                    <ThinkingTimeline steps={liveSteps} running startedAt={runStartedAt} />
+                  </article>
                 )}
                 {notice && !busy && (
                   <p role="status" className="text-[10px] leading-relaxed text-muted-foreground">
@@ -878,6 +1058,8 @@ export function OpenDesignWorkspace() {
                     projectsRef.current.map((p) => (p.id === project.id ? { ...p, theme } : p))
                   )
                 }
+                onSaveToLesson={() => setPicker("save")}
+                saving={saving}
                 onPowerPoint={() => void downloadPptx()}
                 onHTML={htmlDownload}
                 onJSON={() =>
@@ -901,6 +1083,26 @@ export function OpenDesignWorkspace() {
           </div>
         )}
       </section>
+      <LessonPickerDialog
+        open={picker !== null}
+        onOpenChange={(open) => !open && setPicker(null)}
+        title={picker === "save" ? "Lưu vào bài giảng" : "Gắn bài giảng làm bối cảnh"}
+        description={
+          picker === "save"
+            ? draft?.kind === "quiz"
+              ? "Bản nháp sẽ được lưu thành quiz (có đáp án, giải thích) trong bài giảng bạn chọn. Học viên chỉ thấy khi khoá học được xuất bản."
+              : "Bộ slide sẽ được lưu thành bài đọc trong bài giảng bạn chọn. Bạn vẫn có thể chỉnh sửa trong trang khoá học."
+            : "AI sẽ đọc nội dung bài giảng này (bài đọc, quiz đã có) để soạn slide/trắc nghiệm bám sát, và đề xuất lưu vào đó."
+        }
+        confirmLabel={picker === "save" ? "Lưu vào bài này" : "Gắn bài giảng"}
+        initialLessonId={
+          picker === "save" ? latestTarget?.lesson_id : (project?.lesson?.id ?? undefined)
+        }
+        busy={saving}
+        onConfirm={(lesson) =>
+          picker === "save" ? void saveToLesson(lesson.id) : setLessonContext(lesson)
+        }
+      />
       <SkillsDialog
         open={skillsOpen}
         onOpenChange={setSkillsOpen}

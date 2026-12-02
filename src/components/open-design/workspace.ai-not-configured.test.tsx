@@ -29,11 +29,20 @@ function renderAs(role: string) {
 
 describe("OpenDesignWorkspace: AI chưa cấu hình (Q6-T09)", () => {
   beforeEach(() => localStorage.clear());
-  afterEach(() => useAuthStore.setState({ isAuthenticated: false, activeRole: null, user: null, sessionStatus: "checking" }));
+  afterEach(() =>
+    useAuthStore.setState({
+      isAuthenticated: false,
+      activeRole: null,
+      user: null,
+      sessionStatus: "checking",
+    })
+  );
 
   it("giảng viên: câu liên hệ quản trị viên, không có chỉ dẫn env/API key ở bất kỳ chỗ nào", async () => {
     renderAs("TEACHER");
-    expect(await screen.findByText("Tính năng AI chưa được bật, vui lòng liên hệ quản trị viên.")).toBeTruthy();
+    expect(
+      await screen.findByText("Tính năng AI chưa được bật, vui lòng liên hệ quản trị viên.")
+    ).toBeTruthy();
     expect(await screen.findByText(/Sau khi quản trị viên bật AI/)).toBeTruthy();
     expect(screen.queryByText(ENV_HINT)).toBeNull();
     expect(screen.queryByText(/Cần hoàn tất cấu hình/)).toBeNull();
