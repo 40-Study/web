@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -25,20 +25,27 @@ export function ClassCreateForm({
   /** Có thì hiện nút "Huỷ" (khi đã có lớp khác để quay về danh sách). */
   onCancel?: () => void;
 }) {
+  const fieldId = useId();
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [maxStudents, setMaxStudents] = useState("");
   const [organizationId, setOrganizationId] = useState("");
   const [creating, setCreating] = useState(false);
 
+  const capacityText = maxStudents.trim();
+  const validCapacity = capacityText === "" || (
+    /^\d+$/.test(capacityText) && Number.isSafeInteger(Number(capacityText)) && Number(capacityText) > 0
+  );
+  const capacityError = validCapacity ? null : "Nhập số nguyên lớn hơn 0 hoặc để trống nếu không giới hạn.";
+
   const handleCreate = async () => {
-    if (!name.trim()) return;
+    if (!name.trim() || creating || !validCapacity) return;
     setCreating(true);
     try {
       const created = await classService.create(courseId, {
         name: name.trim(),
         description: desc.trim() || undefined,
-        max_students: maxStudents ? parseInt(maxStudents) : undefined,
+        max_students: capacityText ? Number(capacityText) : undefined,
         organization_id: organizationId || undefined,
       });
       toast.success("Đã tạo lớp học");
@@ -57,16 +64,19 @@ export function ClassCreateForm({
   return (
     <div className="space-y-3">
       <div className="space-y-1.5">
-        <Label>Tên lớp *</Label>
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Lớp A - K67" />
+        <Label htmlFor={`${fieldId}-name`}>Tên lớp *</Label>
+        <Input id={`${fieldId}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Lớp A - K67" />
       </div>
       <div className="space-y-1.5">
-        <Label>Mô tả</Label>
-        <Textarea rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Mô tả về lớp học..." />
+        <Label htmlFor={`${fieldId}-description`}>Mô tả</Label>
+        <Textarea id={`${fieldId}-description`} rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Mô tả về lớp học..." />
       </div>
       <div className="space-y-1.5">
-        <Label>Số học viên tối đa</Label>
-        <Input type="number" value={maxStudents} onChange={(e) => setMaxStudents(e.target.value)} placeholder="30" className="w-32" />
+        <Label htmlFor={`${fieldId}-capacity`}>Số học viên tối đa</Label>
+        <Input id={`${fieldId}-capacity`} type="text" inputMode="numeric" autoComplete="off"
+          value={maxStudents} onChange={(e) => setMaxStudents(e.target.value)} placeholder="30" className="w-32"
+          aria-invalid={!validCapacity} aria-describedby={capacityError ? `${fieldId}-capacity-error` : undefined} />
+        {capacityError && <p id={`${fieldId}-capacity-error`} role="alert" className="text-sm text-red-600">{capacityError}</p>}
       </div>
       <ClassOrganizationField value={organizationId} onChange={setOrganizationId} />
       {/* Q4-T20: ClassSourceBadge là <div>; <div> trong <p> làm React báo lỗi hydration. */}
@@ -77,7 +87,7 @@ export function ClassCreateForm({
         {onCancel && (
           <Button variant="outline" onClick={onCancel}>Huỷ</Button>
         )}
-        <Button onClick={handleCreate} disabled={!name.trim() || creating} className="flex-1">
+        <Button onClick={handleCreate} disabled={!name.trim() || creating || !validCapacity} className="flex-1">
           {creating && <Loader2 className="w-4 h-4 animate-spin mr-1" />}
           Tạo lớp
         </Button>
