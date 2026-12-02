@@ -144,7 +144,8 @@ export function AddExternalRecordingForm({ sessionId }: { sessionId: string }) {
 /**
  * GV lưu một bản ghi link ngoài về hệ thống (link ngoài có thể hết hạn). Việc lưu chạy nền: danh sách poll dày khi có
  * bản đang `pending` (recordingPollInterval) nên trạng thái tự chuyển sang xong/lỗi. Lưu xong thì backend trả
- * `source: "hosted"` (chip "Đã lưu trên hệ thống") nên ở đây không còn thao tác. Lý do thất bại chỉ có ở log backend.
+ * `source: "hosted"` (chip "Đã lưu trên hệ thống") nên ở đây không còn thao tác. Thất bại thì hiện lý do backend gửi
+ * (`import_error`, chỉ có với người quản lý); không có thì câu chung.
  */
 export function ImportExternalRecordingAction({ sessionId, rec }: { sessionId: string; rec: LivestreamRecording }) {
   const qc = useQueryClient();
@@ -165,7 +166,9 @@ export function ImportExternalRecordingAction({ sessionId, rec }: { sessionId: s
     <div className="mt-2 flex flex-wrap items-center gap-2">
       {failed && (
         <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-          Lưu về hệ thống thất bại (link có thể đã hết hạn hoặc quá lớn).
+          {rec.import_error?.trim()
+            ? `Lưu về thất bại: ${rec.import_error.trim()}`
+            : "Lưu về hệ thống thất bại (link có thể đã hết hạn hoặc quá lớn)."}
         </p>
       )}
       <Button size="sm" variant="outline" isLoading={importRec.isPending} onClick={() => importRec.mutate()}>

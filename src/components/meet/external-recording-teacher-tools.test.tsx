@@ -126,6 +126,8 @@ describe("ImportExternalRecordingAction", () => {
       <ImportExternalRecordingAction sessionId="s1" rec={ext({ import_status: "failed" })} />
     );
     expect(screen.getByRole("alert").textContent).toBe("Lưu về hệ thống thất bại (link có thể đã hết hạn hoặc quá lớn).");
+    rerender(<ImportExternalRecordingAction sessionId="s1" rec={ext({ import_status: "failed", import_error: "Link gốc trả HTTP 403." })} />);
+    expect(screen.getByRole("alert").textContent).toBe("Lưu về thất bại: Link gốc trả HTTP 403.");
     expect(screen.getByRole("button", { name: "Thử lưu lại" })).toBeTruthy();
     rerender(<ImportExternalRecordingAction sessionId="s1" rec={ext({ source: "hosted" })} />);
     expect(container.textContent).toBe("");

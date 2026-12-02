@@ -39,8 +39,13 @@ export interface LivestreamRecording {
    * chính là link đó, phát thẳng). Backend cũ chưa trả: coi như `hosted`. Đọc qua `recordingSource`.
    */
   source?: RecordingSource;
-  /** Backend cũ chưa trả: coi như `none`. Lý do thất bại chỉ nằm ở log backend, không trả về. */
+  /** Backend cũ chưa trả: coi như `none`. */
   import_status?: RecordingImportStatus;
+  /**
+   * Lý do lưu về thất bại, câu tiếng Việt ngắn đã lọc ở backend. Chỉ trả cho người quản lý phiên (host, GV lớp,
+   * instructor, admin) và khi `import_status` = `failed`; người xem thường không có.
+   */
+  import_error?: string | null;
   /** Số phần GV nhập khi thêm từ link; null khi không nhập (xếp theo giờ bắt đầu). */
   part?: number | null;
 }
