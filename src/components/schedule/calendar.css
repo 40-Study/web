@@ -49,3 +49,10 @@
   .calendar-day-heading strong { font-size: 18px; width: 27px; height: 27px; }
   .calendar-day-heading span { font-size: 9px; }
 }
+
+/* "+N" của buổi trùng giờ (eventMaxStack, lịch giảng dạy): mặc định là dải xám ~16px khó bấm, chữ mờ. Ít nhất 24x24px
+   (WCAG 2.5.8) và nền/chữ đủ tương phản. */
+.school-calendar .fc-custom-wrap .fc-timegrid-more-link { min-width: 24px; min-height: 24px; padding: 2px 4px; display: flex; align-items: flex-start; justify-content: center; background: #1d4ed8; color: #fff; font-size: 11px; font-weight: 600; border-radius: 6px; box-shadow: none; }
+.school-calendar .fc-custom-wrap .fc-timegrid-more-link:hover { background: #1e40af; }
+.school-calendar .fc-custom-wrap .fc-timegrid-more-link:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.school-calendar .fc-custom-wrap .fc-timegrid-more-link-inner { padding: 0; }

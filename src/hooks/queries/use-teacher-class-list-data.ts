@@ -62,7 +62,7 @@ export function useTeacherClassListData() {
       // `class_name` thì lấy tên từ danh sách lớp thay vì để dòng trống.
       today: occurrencesOn(occurrences, now).map((o) => {
         const own = classes.find((c) => c.id === o.classId);
-        return { ...o, ownClass: !!own, className: o.className || own?.name || "Buổi học của lớp" };
+        return { ...o, ownClass: !!own, className: o.className || own?.name || "Lịch học của lớp" };
       }),
       courseOptions,
       sourceOptions,

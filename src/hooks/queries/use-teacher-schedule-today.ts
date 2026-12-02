@@ -15,6 +15,10 @@ export interface TeacherScheduleToday {
   liveToday: ScheduleEvent[];
   /** Buổi gần nhất sau hôm nay (lớp hoặc live), cho câu "Hôm nay bạn không có buổi dạy nào". */
   next?: { title: string; start: Date };
+  /** Thời khoá biểu 14 ngày đang tải lần đầu / tải lỗi: không được kết luận "hôm nay không có buổi". */
+  isLoading: boolean;
+  isError: boolean;
+  refetch: () => void;
 }
 
 /**
@@ -24,9 +28,9 @@ export interface TeacherScheduleToday {
 export function useTeacherScheduleToday(liveEvents: ScheduleEvent[], source?: TimetableSourceFilter): TeacherScheduleToday {
   const [now] = useState(() => toVnWallClock(new Date()));
   const range = useMemo(() => lookaheadRange(now), [now]);
-  const { data } = useMyTimetableEntries(range, source);
+  const { data, isPending, isError, refetch } = useMyTimetableEntries(range, source);
 
-  return useMemo(() => {
+  const derived = useMemo(() => {
     const todayKey = format(now, "yyyy-MM-dd");
     const occurrences = [...buildClassOccurrences(data?.entries ?? [], data?.cancelled ?? [], range).values()]
       .flat()
@@ -42,11 +46,13 @@ export function useTeacherScheduleToday(liveEvents: ScheduleEvent[], source?: Ti
       .filter((e) => e.status !== "completed" && dayOf(new Date(e.startTime)) > todayKey)
       .sort((a, b) => a.startTime.localeCompare(b.startTime))[0];
     const candidates = [
-      laterClass && { title: laterClass.className || "Buổi học của lớp", start: laterClass.start },
+      laterClass && { title: laterClass.className || "Lịch học của lớp", start: laterClass.start },
       laterLive && { title: laterLive.title, start: new Date(laterLive.startTime) },
     ].filter((c): c is { title: string; start: Date } => !!c);
     const next = candidates.sort((a, b) => a.start.getTime() - b.start.getTime())[0];
 
     return { now, classToday, liveToday, next };
   }, [data, liveEvents, range, now]);
+
+  return { ...derived, isLoading: isPending, isError: isError && !data, refetch: () => void refetch() };
 }

@@ -2,7 +2,7 @@
  * Màn đầu lịch giảng dạy: lời chào (h1), khối "Hôm nay" (buổi lớp có Điểm danh, buổi live có nút phòng), thẻ số +
  * đơn vắng chờ duyệt NẰM TRÊN lịch, tiêu đề lịch "Lịch giảng dạy" (h2).
  */
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { addDays, format } from "date-fns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,11 +11,14 @@ vi.mock("@/lib/api-client", async () => {
   return { api: mockApi };
 });
 
-const timetable = vi.hoisted(() => ({ entries: [] as unknown[] }));
+const timetable = vi.hoisted(() => ({ entries: [] as unknown[], state: "ok" as "ok" | "loading" | "error", refetch: vi.fn() }));
 const live = vi.hoisted(() => ({ sessions: [] as unknown[] }));
 vi.mock("@/hooks/queries/use-class-schedule", async (orig) => ({
   ...(await orig<typeof import("@/hooks/queries/use-class-schedule")>()),
-  useMyTimetableEntries: () => ({ data: { entries: timetable.entries, cancelled: [] }, isError: false, refetch: vi.fn() }),
+  useMyTimetableEntries: () =>
+    timetable.state === "ok"
+      ? { data: { entries: timetable.entries, cancelled: [] }, isPending: false, isError: false, refetch: timetable.refetch }
+      : { data: undefined, isPending: timetable.state === "loading", isError: timetable.state === "error", refetch: timetable.refetch },
 }));
 vi.mock("@/hooks/queries/use-live-sessions", async (orig) => ({
   ...(await orig<typeof import("@/hooks/queries/use-live-sessions")>()),
@@ -30,8 +33,10 @@ import TeacherSchedulePage from "./page";
 import { envelope, mockApi, resetMockApi } from "@/test/mock-api";
 import { renderWithProviders } from "@/test/utils";
 import { useAuthStore } from "@/stores/auth.store";
+import { toVnWallClock } from "@/lib/teacher-schedule-events";
 
-const now = new Date();
+// Cùng hệ giờ với hook (giờ VN dạng "giờ tường"): runner ở múi khác (CI chạy UTC) vẫn ra đúng ngày VN.
+const now = toVnWallClock(new Date());
 const todayKey = format(now, "yyyy-MM-dd");
 const classSession = (date: string, name: string) => ({
   session_id: `ss-${name}`,
@@ -51,6 +56,8 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   useAuthStore.setState({ user: { id: "t-1", name: "Nguyễn Văn A" } as never });
   timetable.entries = [];
+  timetable.state = "ok";
+  timetable.refetch.mockReset();
   live.sessions = [];
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -96,5 +103,31 @@ describe("/teacher/schedule — màn đầu", () => {
     expect(await screen.findByText("Hôm nay bạn không có buổi dạy nào.")).toBeTruthy();
     expect(screen.getByText(/^Buổi tới: [^·]+ 00:00 · Flutter K5$/)).toBeTruthy();
     expect(screen.queryByRole("region", { name: /^Hôm nay/ })).toBeNull();
+  });
+
+  it("lịch hôm nay đang tải: skeleton, không vội nói 'không có buổi dạy'", () => {
+    timetable.state = "loading";
+    renderWithProviders(<TeacherSchedulePage />);
+    expect(screen.getByLabelText("Đang tải buổi dạy hôm nay")).toBeTruthy();
+    expect(screen.queryByText("Hôm nay bạn không có buổi dạy nào.")).toBeNull();
+  });
+
+  it("lịch hôm nay tải lỗi: báo không tải được + Thử lại gọi lại, không nói 'không có buổi dạy'", () => {
+    timetable.state = "error";
+    renderWithProviders(<TeacherSchedulePage />);
+    expect(screen.getByText("Không tải được lịch hôm nay.")).toBeTruthy();
+    expect(screen.queryByText("Hôm nay bạn không có buổi dạy nào.")).toBeNull();
+    const block = screen.getByText("Không tải được lịch hôm nay.").closest("section") as HTMLElement;
+    fireEvent.click(within(block).getByRole("button", { name: "Thử lại" }));
+    expect(timetable.refetch).toHaveBeenCalled();
+  });
+
+  it("hơn 4 buổi hôm nay: '+ N buổi nữa' là link cuộn tới lịch bên dưới", async () => {
+    const day = format(now, "yyyy-MM-dd");
+    timetable.entries = ["A", "B", "C", "D", "E", "F"].map((n) => classSession(day, `Lớp ${n}`));
+    renderWithProviders(<TeacherSchedulePage />);
+    const more = await screen.findByRole("link", { name: "+ 2 buổi nữa" });
+    expect(more.getAttribute("href")).toBe("#lich-giang-day");
+    expect(document.getElementById("lich-giang-day")?.contains(screen.getByRole("heading", { level: 2, name: "Lịch giảng dạy" }))).toBe(true);
   });
 });

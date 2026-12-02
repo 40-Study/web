@@ -25,10 +25,12 @@ interface TeacherTodaySessionsProps {
   limit?: number;
   /** Link cuối khối (vd. "Xem lịch giảng dạy"); vắng thì không hiện. */
   footerLink?: { href: string; label: string };
+  /** Có thì "+ N buổi nữa" là link (vd. neo tới lịch bên dưới) thay vì chữ thường. */
+  moreHref?: string;
 }
 
 /** Khối "Hôm nay, thứ Tư 02/12": các buổi dạy trong ngày, sắp theo giờ. Không có buổi nào thì không render. */
-export function TeacherTodaySessions({ items, now, limit = 3, footerLink }: TeacherTodaySessionsProps) {
+export function TeacherTodaySessions({ items, now, limit = 3, footerLink, moreHref }: TeacherTodaySessionsProps) {
   if (items.length === 0) return null;
   const shown = items.slice(0, limit);
   const rest = items.length - shown.length;
@@ -64,7 +66,15 @@ export function TeacherTodaySessions({ items, now, limit = 3, footerLink }: Teac
       </ul>
       {(rest > 0 || footerLink) && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm">
-          {rest > 0 ? <span className="text-muted-foreground">+ {rest} buổi nữa</span> : <span />}
+          {rest > 0 && moreHref ? (
+            <a href={moreHref} className="font-medium text-primary-600 hover:underline dark:text-primary-400">
+              + {rest} buổi nữa
+            </a>
+          ) : rest > 0 ? (
+            <span className="text-muted-foreground">+ {rest} buổi nữa</span>
+          ) : (
+            <span />
+          )}
           {footerLink && (
             <Link href={footerLink.href} className="font-medium text-primary-600 hover:underline dark:text-primary-400">
               {footerLink.label}

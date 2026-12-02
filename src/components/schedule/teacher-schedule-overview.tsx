@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarX, ClipboardCheck, FileClock, PlayCircle, Video } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TeacherTodaySessions, type TodaySessionItem } from "@/components/classes/teacher-today-sessions";
 import type { ScheduleEvent, ScheduleStat } from "@/components/schedule/week-calendar-grid";
 import type { TeacherScheduleToday } from "@/hooks/queries/use-teacher-schedule-today";
@@ -15,6 +16,8 @@ interface TeacherScheduleOverviewProps {
   pendingAbsences?: number;
   /** Mở buổi live sắp diễn ra ở hộp sửa (có nút "Bắt đầu và vào phòng"). */
   onOpenLive: (event: ScheduleEvent) => void;
+  /** Neo của lịch bên dưới (vd. "#lich-giang-day"): "+ N buổi nữa" cuộn tới đó. */
+  calendarAnchor?: string;
 }
 
 const ACTION = cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-[44px] gap-1 sm:min-h-0");
@@ -41,13 +44,14 @@ function liveAction(event: ScheduleEvent, onOpenLive: (e: ScheduleEvent) => void
  * Màn đầu của lịch giảng dạy: khối "Hôm nay" (buổi lớp có nút Điểm danh, buổi live có nút vào/mở phòng; tối đa 4
  * dòng + "+N") bên trái, cột thẻ số bên phải (giờ dạy, số buổi trong khoảng đang xem, đơn xin vắng chờ duyệt).
  */
-export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenLive }: TeacherScheduleOverviewProps) {
+export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenLive, calendarAnchor }: TeacherScheduleOverviewProps) {
   const items: TodaySessionItem[] = [
     ...today.classToday.map((o) => ({
       id: o.id,
       start: o.start,
       end: o.end,
-      title: o.className || "Buổi học của lớp",
+      // Cùng câu dự phòng với lịch bên dưới khi backend thiếu tên lớp.
+      title: o.className || "Lịch học của lớp",
       detail: o.room,
       action: (
         <Link href={`/teacher/classes/${o.classId}/attendance`} className={ACTION}>
@@ -68,8 +72,16 @@ export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenL
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <div className="lg:col-span-2">
-        {items.length > 0 ? (
-          <TeacherTodaySessions items={items} now={today.now} limit={4} />
+        {today.isLoading && items.length === 0 ? (
+          <Skeleton className="h-40 w-full rounded-xl" aria-busy="true" aria-label="Đang tải buổi dạy hôm nay" />
+        ) : today.isError ? (
+          <section role="alert" className="flex h-full flex-wrap items-center gap-3 rounded-xl border bg-card p-4 shadow-xs">
+            <CalendarX className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <p className="flex-1 text-sm text-foreground">Không tải được lịch hôm nay.</p>
+            <Button type="button" variant="outline" size="sm" onClick={today.refetch}>Thử lại</Button>
+          </section>
+        ) : items.length > 0 ? (
+          <TeacherTodaySessions items={items} now={today.now} limit={4} moreHref={calendarAnchor} />
         ) : (
           <section className="flex h-full items-start gap-3 rounded-xl border bg-card p-4 shadow-xs">
             <CalendarX className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
