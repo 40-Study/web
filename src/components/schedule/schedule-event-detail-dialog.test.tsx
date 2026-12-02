@@ -110,3 +110,37 @@ describe("ScheduleEventDetailDialog", () => {
     expect(screen.queryByRole("button", { name: /Xoá buổi live/ })).toBeNull();
   });
 });
+
+describe("Vào phòng (phòng live gắn với buổi lớp)", () => {
+  // Buổi 19:00-21:00 giờ VN ngày 02/12/2026; startTime/endTime là ISO của Date có trường local = giờ tường VN.
+  const room = (over: Partial<ScheduleEvent> = {}) =>
+    event({
+      startTime: new Date(2026, 11, 2, 19, 0).toISOString(),
+      endTime: new Date(2026, 11, 2, 21, 0).toISOString(),
+      room: { sessionId: "room-1", status: "scheduled" },
+      ...over,
+    });
+
+  it("trong khung T-15 .. kết thúc + 15: có link tới phòng; trước T-15 và sau khung thì không", () => {
+    vi.setSystemTime(new Date("2026-12-02T11:50:00Z")); // 18:50 VN
+    const first = show(room());
+    expect(screen.getByRole("link", { name: "Vào phòng" }).getAttribute("href")).toBe("/rooms/room-1");
+    first.unmount();
+
+    vi.setSystemTime(new Date("2026-12-02T11:40:00Z")); // 18:40 VN
+    const early = show(room());
+    expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+    early.unmount();
+
+    vi.setSystemTime(new Date("2026-12-02T14:20:00Z")); // 21:20 VN
+    show(room());
+    expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+  });
+
+  it("buổi không có phòng: không có nút dù đang trong giờ học", () => {
+    vi.setSystemTime(new Date("2026-12-02T12:30:00Z")); // 19:30 VN
+    show(room({ room: undefined }));
+    expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+  });
+});
+

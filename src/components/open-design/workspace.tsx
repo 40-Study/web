@@ -25,8 +25,12 @@ import { cn } from "@/lib/utils";
 import { normalizeRole } from "@/lib/routes";
 import { aiNotConfiguredHint } from "@/lib/open-design/ai-unavailable-copy";
 import {
+  INVALID_ARTIFACT_COPY,
+  MESSAGE_TEXT_MAX,
   activeArtifact,
   artifactSchema,
+  backupUnreadableProjects,
+  fitReply,
   loadProjects,
   newProject,
   saveProjects,
@@ -64,6 +68,10 @@ type Confirmation =
   | { type: "delete" }
   | null;
 const field = "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm";
+const UNREADABLE_BACKED_UP_NOTICE =
+  "Không đọc được bản lưu cũ. Bản gốc đã được sao lưu trên trình duyệt và không bị ghi đè.";
+const UNREADABLE_NOT_BACKED_UP_NOTICE =
+  "Không đọc được bản lưu cũ và chưa sao lưu được, nên chưa lưu thay đổi mới vào trình duyệt để giữ bản cũ. Hãy tải kết quả trước khi đóng trang.";
 
 export function OpenDesignWorkspace() {
   const { user, activeRole, sessionStatus } = useAuthStore();
@@ -84,6 +92,10 @@ export function OpenDesignWorkspace() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [storageWarning, setStorageWarning] = useState("");
+  // Thông báo về bản lưu cũ không đọc được; giữ lại sau các lần ghi thành công để người dùng vẫn thấy nó.
+  const unreadableNotice = useRef("");
+  // Khi bản sao lưu của dữ liệu không đọc được thất bại, không ghi khoá chính để tránh xoá bản gốc.
+  const writesBlocked = useRef(false);
   const [tab, setTab] = useState<"preview" | "edit">("preview");
   const [slideIndex, setSlideIndex] = useState(0);
   const [quizKey, setQuizKey] = useState(0);
@@ -128,13 +140,19 @@ export function OpenDesignWorkspace() {
 
   useEffect(() => {
     if (!userID) return;
+    // Trạng thái cảnh báo thuộc về một người dùng; không mang sang người dùng đăng nhập sau trong cùng phiên.
+    unreadableNotice.current = "";
+    writesBlocked.current = false;
+    setStorageWarning("");
     let initial: DesignProject[] = [];
     try {
       initial = loadProjects(userID);
     } catch {
-      setStorageWarning(
-        "Không đọc được bản lưu cũ. Bạn vẫn có thể tạo và tải kết quả; dữ liệu cũ chưa bị thay đổi."
-      );
+      // Sao lưu trước: lần ghi đầu tiên sau đó sẽ ghi đè khoá chính, nên bản gốc phải nằm ở khoá khác trước.
+      const backedUp = backupUnreadableProjects(userID);
+      writesBlocked.current = !backedUp;
+      unreadableNotice.current = backedUp ? UNREADABLE_BACKED_UP_NOTICE : UNREADABLE_NOT_BACKED_UP_NOTICE;
+      setStorageWarning(unreadableNotice.current);
     }
     if (!initial.length) initial = [newProject()];
     projectsRef.current = initial;
@@ -188,11 +206,15 @@ export function OpenDesignWorkspace() {
 
   function persist(next: DesignProject[]) {
     if (!userID) return;
-    try {
-      saveProjects(userID, next);
-      setStorageWarning("");
-    } catch {
-      setStorageWarning("Chưa lưu được trên trình duyệt. Hãy tải kết quả trước khi đóng trang.");
+    if (writesBlocked.current) {
+      setStorageWarning(UNREADABLE_NOT_BACKED_UP_NOTICE);
+    } else {
+      try {
+        saveProjects(userID, next);
+        setStorageWarning(unreadableNotice.current);
+      } catch {
+        setStorageWarning("Chưa lưu được trên trình duyệt. Hãy tải kết quả trước khi đóng trang.");
+      }
     }
     projectsRef.current = next;
     setProjects(next);
@@ -266,7 +288,9 @@ export function OpenDesignWorkspace() {
     extra?: { steps?: ThinkingStep[]; durationMs?: number; saveTarget?: SaveTarget }
   ) {
     if (!project) return;
-    const parsed = artifactSchema.parse(artifact);
+    const checked = artifactSchema.safeParse(artifact);
+    if (!checked.success) throw new Error(INVALID_ARTIFACT_COPY);
+    const parsed = checked.data;
     const version = {
       id: crypto.randomUUID(),
       artifact: parsed,
@@ -282,7 +306,7 @@ export function OpenDesignWorkspace() {
             {
               id: crypto.randomUUID(),
               role: "assistant" as const,
-              text: reply,
+              text: reply.slice(0, MESSAGE_TEXT_MAX),
               files: [],
               skills: [],
               ...extra,
@@ -445,10 +469,14 @@ export function OpenDesignWorkspace() {
         run.controller.signal
       );
       if (run.cancelled || runRef.current !== run) return;
+      const summary =
+        result.artifact.kind === "slides"
+          ? `Đã tạo ${result.artifact.slides.length} slide. Bạn có thể trình chiếu, chỉnh sửa, tải PowerPoint hoặc lưu vào bài giảng.`
+          : `Đã tạo ${result.artifact.questions.length} câu hỏi, kèm đáp án đúng và giải thích. Mở Preview để làm thử, Chỉnh sửa để đổi đáp án, hoặc lưu thẳng vào bài giảng.`;
       saveVersion(
         result.artifact,
         submitted,
-        `${result.message}\n\n${result.artifact.kind === "slides" ? `Đã tạo ${result.artifact.slides.length} slide. Bạn có thể trình chiếu, chỉnh sửa, tải PowerPoint hoặc lưu vào bài giảng.` : `Đã tạo ${result.artifact.questions.length} câu hỏi, kèm đáp án đúng và giải thích. Mở Preview để làm thử, Chỉnh sửa để đổi đáp án, hoặc lưu thẳng vào bài giảng.`}`,
+        fitReply(result.message, summary),
         {
           steps: finalizeThinking(liveStepsRef.current, result.steps, result.thinking),
           durationMs: result.durationMs,

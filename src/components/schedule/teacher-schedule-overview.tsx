@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TeacherTodaySessions, type TodaySessionItem } from "@/components/classes/teacher-today-sessions";
 import type { ScheduleEvent, ScheduleStat } from "@/components/schedule/week-calendar-grid";
 import type { TeacherScheduleToday } from "@/hooks/queries/use-teacher-schedule-today";
+import { canJoinClassRoom, roomHref } from "@/lib/class-session-room";
 import { relativeDayLabel } from "@/lib/teacher-class-date-label";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -54,9 +55,17 @@ export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenL
       title: o.className || "Lịch học của lớp",
       detail: o.room,
       action: (
-        <Link href={`/teacher/classes/${o.classId}/attendance`} className={ACTION}>
-          <ClipboardCheck className="h-4 w-4" aria-hidden="true" /> Điểm danh
-        </Link>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {/* Phòng live do backend tự tạo từ T-15: vào được từ 15 phút trước giờ học tới 15 phút sau giờ kết thúc. */}
+          {o.liveRoom && canJoinClassRoom(o.liveRoom, o.start, o.end, today.now) && (
+            <Link href={roomHref(o.liveRoom)} prefetch={false} className={cn(buttonVariants({ size: "sm" }), "min-h-[44px] gap-1 sm:min-h-0")}>
+              <Video className="h-4 w-4" aria-hidden="true" /> Vào phòng
+            </Link>
+          )}
+          <Link href={`/teacher/classes/${o.classId}/attendance`} className={ACTION}>
+            <ClipboardCheck className="h-4 w-4" aria-hidden="true" /> Điểm danh
+          </Link>
+        </div>
       ),
     })),
     ...today.liveToday.map((e) => ({

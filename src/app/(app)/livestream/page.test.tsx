@@ -92,19 +92,19 @@ describe("StudentLivestreamPage", () => {
     expect(screen.queryByText("Chưa bắt đầu")).toBeNull();
   });
 
-  it("'Vào lớp' theo cửa sổ vào phòng của backend: từ 10 phút trước giờ bắt đầu và cả khi quá giờ, không phải chỉ khi live", async () => {
+  it("'Vào lớp' theo cửa sổ vào phòng của backend: từ 15 phút trước giờ bắt đầu và cả khi quá giờ, không phải chỉ khi live", async () => {
     mockSessions([
-      { ...base, id: "w1", title: "Còn 8 phút", status: "scheduled", scheduled_at: "2026-10-03T10:08:00+07:00" },
-      { ...base, id: "w2", title: "Còn 11 phút", status: "scheduled", scheduled_at: "2026-10-03T10:11:00+07:00" },
+      { ...base, id: "w1", title: "Còn 14 phút", status: "scheduled", scheduled_at: "2026-10-03T10:14:00+07:00" },
+      { ...base, id: "w2", title: "Còn 16 phút", status: "scheduled", scheduled_at: "2026-10-03T10:16:00+07:00" },
       { ...base, id: "w3", title: "Quá giờ chưa mở", status: "scheduled", scheduled_at: "2026-10-03T09:30:00+07:00" },
     ]);
     renderWithProviders(<StudentLivestreamPage />);
-    await screen.findByText("Còn 11 phút");
+    await screen.findByText("Còn 16 phút");
     const links = screen.getAllByRole("link", { name: /Vào lớp/ }).map((l) => l.getAttribute("href"));
     expect(links.sort()).toEqual(["/rooms/w1", "/rooms/w3"]);
-    // Buổi còn 8 phút vừa có nhãn đếm ngược vừa có nút vào.
-    expect(screen.getByText("Bắt đầu sau 8 phút")).toBeTruthy();
-    expect(screen.getByText("Bắt đầu sau 11 phút")).toBeTruthy();
+    // Buổi còn 14 phút vừa có nhãn đếm ngược vừa có nút vào.
+    expect(screen.getByText("Bắt đầu sau 14 phút")).toBeTruthy();
+    expect(screen.getByText("Bắt đầu sau 16 phút")).toBeTruthy();
   });
 
   it("mỗi tab một truy vấn theo status; số trên tab là tổng của truy vấn, không phải số buổi đã tải", async () => {

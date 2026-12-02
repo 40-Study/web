@@ -17,6 +17,7 @@ import type { ScheduleEvent } from "@/components/schedule/week-calendar-grid";
 import type { LiveSession } from "@/services/live-session.service";
 import type { TimetableEntry, TimetableOccurrence } from "@/types/class-schedule";
 import { parseClockTime } from "@/lib/schedule-time";
+import { roomOf } from "@/lib/class-session-room";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -205,6 +206,7 @@ export function timetableEntriesToEvents(entries: TimetableEntry[], options: Tim
         location: e.room || undefined,
         ...classLabels(e, audience),
         kind: "class-session",
+        room: roomOf(e),
         ...(audience !== "family" && e.status === "scheduled" && e.class_id
           ? { cancelTarget: { classId: e.class_id, sessionId: e.session_id, date: day, startTime: startHHmm } }
           : {}),

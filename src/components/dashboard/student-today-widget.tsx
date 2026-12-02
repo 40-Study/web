@@ -17,6 +17,7 @@ import { useLiveSessions } from "@/hooks/queries/use-live-sessions";
 import { useMyAssignmentList } from "@/hooks/queries/use-my-assignment-list";
 import { useMyAttendances } from "@/hooks/queries/use-sessions";
 import { useVnNow } from "@/hooks/use-vn-now";
+import { canJoinClassRoom, classRoomIds, roomHref } from "@/lib/class-session-room";
 import { liveRecordingsHref } from "@/lib/live-recordings-link";
 import {
   STUDENT_LIVE_PARAMS,
@@ -79,7 +80,7 @@ export function StudentTodayWidget({ showEmpty = false, reportSources = [], coll
     () =>
       buildStudentTodayItems({
         classes: todayClassItems(timetable.data?.entries ?? [], timetable.data?.cancelled ?? [], vnNow),
-        lives: todayLiveItems(live.data?.sessions ?? [], vnNow),
+        lives: todayLiveItems(live.data?.sessions ?? [], vnNow, classRoomIds(timetable.data?.entries ?? [])),
         assignments: todayAssignmentItems(assignments.data ?? [], realNow, vnNow),
       }),
     [timetable.data, live.data, assignments.data, vnNow, realNow],
@@ -236,18 +237,25 @@ function toRow(
     title: item.title,
     detail: item.detail,
     // Cùng cửa sổ check-in và cùng câu chữ với trang Chuyên cần. Nút của SessionCheckIn nằm trong div bọc: kéo vùng chạm
-    // 44px xuống các nút con.
+    // 44px xuống các nút con. "Vào phòng" hiện từ 15 phút trước giờ học tới 15 phút sau giờ kết thúc khi buổi có phòng live.
     action: item.sessionId ? (
-      <SessionCheckInByWindow
-        sessionId={item.sessionId}
-        start={item.start}
-        end={item.end}
-        sessionStatus={item.sessionStatus}
-        checkedInAt={att?.check_in_time}
-        checkedOutAt={att?.check_out_time}
-        now={now}
-        className="[&_button]:min-h-[44px] sm:[&_button]:min-h-0"
-      />
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {canJoinClassRoom(item.room, item.start, item.end, now) && item.room && (
+          <Link href={roomHref(item.room)} prefetch={false} className={smallButton("default")}>
+            Vào phòng
+          </Link>
+        )}
+        <SessionCheckInByWindow
+          sessionId={item.sessionId}
+          start={item.start}
+          end={item.end}
+          sessionStatus={item.sessionStatus}
+          checkedInAt={att?.check_in_time}
+          checkedOutAt={att?.check_out_time}
+          now={now}
+          className="[&_button]:min-h-[44px] sm:[&_button]:min-h-0"
+        />
+      </div>
     ) : undefined,
   };
 }

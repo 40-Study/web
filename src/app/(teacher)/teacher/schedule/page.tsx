@@ -34,6 +34,7 @@ import {
   visibleDateRange,
   vnWallClockToIso,
 } from "@/lib/teacher-schedule-events";
+import { classRoomIds } from "@/lib/class-session-room";
 import { liveRecordingsHref } from "@/lib/live-recordings-link";
 import type { UpdateLiveSessionDTO } from "@/services/live-session.service";
 import type { TimetableSourceFilter } from "@/types/class-schedule";
@@ -69,11 +70,14 @@ export default function TeacherSchedulePage() {
   const updateLiveSession = useUpdateLiveSession();
   const deleteLiveSession = useDeleteLiveSession();
 
-  const liveEvents: ScheduleEvent[] = useMemo(
+  const liveEvents: ScheduleEvent[] = useMemo(() => {
+    // Phòng đã gắn vào một buổi lớp thì buổi lớp đã có nút "Vào phòng": không vẽ thêm khối live trùng.
+    const attachedRooms = classRoomIds(timetableEntries?.entries ?? []);
     // C3: buổi live đã kết thúc có nút "Xem bản ghi" trong hộp thoại chi tiết.
-    () => (sessionsData?.sessions ?? []).map((s) => ({ ...liveSessionToEvent(s), recordingsUrl: liveRecordingsHref(s) })),
-    [sessionsData]
-  );
+    return (sessionsData?.sessions ?? [])
+      .filter((s) => !attachedRooms.has(s.id))
+      .map((s) => ({ ...liveSessionToEvent(s), recordingsUrl: liveRecordingsHref(s) }));
+  }, [sessionsData, timetableEntries]);
   const classEvents: ScheduleEvent[] = useMemo(
     () =>
       timetableEntriesToEvents(timetableEntries?.entries ?? [], {
