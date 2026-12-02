@@ -24,6 +24,7 @@ import {
   CANCEL_VERIFYING_MESSAGE,
   PAYMENT_FINAL_CHECK_WINDOW_MS,
   nextPaymentPollDelay,
+  PAYMENT_STATUS_POLL_INTERVAL_MS,
   orderKeys,
   useCancelOrder,
   useCheckPayment,
@@ -139,9 +140,14 @@ describe("nextPaymentPollDelay", () => {
   const at = (iso: string) => new Date(iso).getTime();
 
   it("vẫn poll sau hạn mã trong cửa sổ đối chiếu, dừng khi quá cửa sổ", () => {
-    expect(nextPaymentPollDelay("processing", expiresAt, at("2026-09-28T11:59:00Z"))).toBe(5_000);
-    expect(nextPaymentPollDelay("processing", expiresAt, at("2026-09-28T12:01:00Z"))).toBe(5_000);
+    expect(nextPaymentPollDelay("processing", expiresAt, at("2026-09-28T11:59:00Z"))).toBe(PAYMENT_STATUS_POLL_INTERVAL_MS);
+    expect(nextPaymentPollDelay("processing", expiresAt, at("2026-09-28T12:01:00Z"))).toBe(PAYMENT_STATUS_POLL_INTERVAL_MS);
     expect(nextPaymentPollDelay("processing", expiresAt, at("2026-09-28T12:00:00Z") + PAYMENT_FINAL_CHECK_WINDOW_MS + 1)).toBe(false);
+  });
+
+  it("poll chỉ còn là dự phòng cho socket: 10-15 giây một lần", () => {
+    expect(PAYMENT_STATUS_POLL_INTERVAL_MS).toBeGreaterThanOrEqual(10_000);
+    expect(PAYMENT_STATUS_POLL_INTERVAL_MS).toBeLessThanOrEqual(15_000);
   });
 
   it("dừng ngay khi server trả kết quả cuối", () => {
