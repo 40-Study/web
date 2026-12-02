@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, Loader2, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RecordingList } from "@/components/meet/recording-list";
 import { ChildSectionError } from "@/components/parent/child-section-error";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { usePagedLiveSessions } from "@/hooks/queries/use-paged-live-sessions";
 import { useLivestreamRecordings } from "@/app/(live)/rooms/[roomName]/use-livestream-recording";
 import { ApiError } from "@/lib/errors";
@@ -82,6 +83,8 @@ export function ChildRecordingsTab({ childId }: { childId: string }) {
         <Video className="h-4 w-4 text-primary-600" aria-hidden="true" />
         Buổi học đã kết thúc
       </h2>
+      {/* Refetch nền lỗi mà còn danh sách đã tải: giữ danh sách và báo "Thử lại". */}
+      {q.isError && <StaleDataNotice resourceLabel="danh sách buổi học" onRetry={() => q.refetch()} />}
       <ul className="space-y-3">
         {q.sessions.map((s) => (
           <SessionRow key={s.id} session={s as ChildLiveSession} />
