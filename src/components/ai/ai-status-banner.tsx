@@ -45,7 +45,7 @@ export function AiStatusBanner() {
         type="button"
         disabled={health.isFetching}
         onClick={() => void health.refetch()}
-        className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-200 bg-white px-2.5 text-xs font-medium text-amber-900 shadow-xs transition-colors hover:bg-amber-50 disabled:opacity-50"
+        className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-200 bg-card px-2.5 text-xs font-medium text-amber-900 shadow-xs transition-colors hover:bg-amber-50 disabled:opacity-50"
       >
         <RefreshCw className={health.isFetching ? "h-3 w-3 animate-spin" : "h-3 w-3"} aria-hidden="true" />
         Thử lại
