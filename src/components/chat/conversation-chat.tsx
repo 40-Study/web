@@ -290,7 +290,11 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
           disabled={blocked}
           value={messageInput}
           onChange={(e) => setMessageInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
+          onKeyDown={(e) => {
+            // Bộ gõ (IME, vd gõ tiếng Việt trên macOS) đang ghép chữ thì Enter là chốt chữ, không phải gửi.
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+            if (e.key === "Enter" && !e.shiftKey) handleSend();
+          }}
           className="flex-1"
           aria-label="Nhập tin nhắn"
         />

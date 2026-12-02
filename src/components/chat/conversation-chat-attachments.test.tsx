@@ -203,4 +203,23 @@ describe("ConversationChat — tệp đính kèm", () => {
     expect(del).toHaveBeenCalledWith("up-done");
     expect(screen.queryByText("xong.png")).toBeNull();
   });
+
+  it("Enter khi bộ gõ đang ghép chữ (IME) không gửi; Enter sau khi ghép xong mới gửi", async () => {
+    const send = vi.spyOn(conversationService, "sendMessage").mockResolvedValue(sent([]));
+    renderWithQuery(<ConversationChat conversationId="c1" currentUserId="me" />);
+    await screen.findByText(/Chưa có tin nhắn nào/);
+
+    const input = screen.getByLabelText("Nhập tin nhắn") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "xin chào" } });
+    // Gửi xoá ô nhập ngay (đồng bộ), nên ô nhập còn nguyên chữ nghĩa là Enter không bị coi là gửi.
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(input.value).toBe("xin chào");
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(input.value).toBe("xin chào");
+    await act(async () => {});
+    expect(send).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  });
 });
