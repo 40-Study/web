@@ -1,9 +1,15 @@
 import { api } from "@/lib/api-client";
 import type { LiveSession } from "@/services/live-session.service";
-import type { LiveSessionPage } from "@/hooks/queries/use-paged-live-sessions";
 
-/** Buổi live của con kèm cờ có bản ghi và tên lớp (backend có thể chưa trả, nên tuỳ chọn). */
-export type ChildLiveSession = LiveSession & { has_recording?: boolean; class_name?: string };
+/** Đúng các trường endpoint phụ huynh trả (không có host_id, room_name... như GET /livestream). */
+export type ChildLiveSession = Pick<
+  LiveSession,
+  "id" | "title" | "class_id" | "status" | "scheduled_at" | "scheduled_end_at" | "started_at" | "ended_at"
+> & {
+  class_name?: string;
+  /** true khi buổi có ít nhất một bản ghi đã lưu xong. */
+  has_recording?: boolean;
+};
 
 /**
  * Phụ huynh xem lại buổi live của con: `GET /parent/children/:childId/live-sessions` (cần liên kết phụ huynh đang
@@ -11,7 +17,7 @@ export type ChildLiveSession = LiveSession & { has_recording?: boolean; class_na
  * vẫn lấy qua `GET /livestream/:id/recordings` (backend cho phép phụ huynh có liên kết, chỉ đọc).
  */
 export const parentChildLiveSessionsService = {
-  listEnded: (childId: string, page: number, pageSize: number): Promise<LiveSessionPage> =>
+  listEnded: (childId: string, page: number, pageSize: number): Promise<{ sessions: ChildLiveSession[]; total: number }> =>
     api
       .get<{ data: ChildLiveSession[]; total: number; page: number; page_size: number }>(
         `/parent/children/${encodeURIComponent(childId)}/live-sessions`,

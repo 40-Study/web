@@ -88,15 +88,15 @@ describe("StudentLivestreamPage", () => {
     expect(screen.getByTestId("livestream-loaded-count").textContent).toBe("Đang hiện 50/110 buổi");
     expect(mockApi.get.mock.calls[0][1]).toEqual({ params: { page: 1, page_size: 50 } });
 
-    fireEvent.click(screen.getByRole("button", { name: "Tải thêm buổi cũ hơn" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tải thêm buổi" }));
     expect(await screen.findByText("Buổi cũ 12")).toBeTruthy();
     expect(screen.getAllByText("Buổi cũ 61")).toHaveLength(1);
     expect(screen.getByTestId("livestream-loaded-count").textContent).toBe("Đang hiện 99/110 buổi");
     expect(mockApi.get.mock.calls[1][1]).toEqual({ params: { page: 2, page_size: 50 } });
 
-    fireEvent.click(screen.getByRole("button", { name: "Tải thêm buổi cũ hơn" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tải thêm buổi" }));
     expect(await screen.findByText("Buổi cũ 1")).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Tải thêm buổi cũ hơn" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Tải thêm buổi" })).toBeNull());
     expect(mockApi.get).toHaveBeenCalledTimes(3);
   });
 });

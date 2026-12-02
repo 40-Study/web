@@ -16,16 +16,22 @@ type SessionTimes = { started_at?: string; scheduled_at?: string; ended_at?: str
 
 /** Giờ bắt đầu thật (buổi đã diễn ra), không có thì giờ dự kiến. */
 const sessionStart = (s: SessionTimes) => s.started_at || s.scheduled_at;
-/** Mới nhất trước theo giờ bắt đầu; buổi thiếu giờ bắt đầu dùng giờ kết thúc. */
-const sortKey = (s: SessionTimes) => Date.parse(sessionStart(s) || s.ended_at || "");
+/** Mới nhất trước theo giờ bắt đầu; thiếu giờ bắt đầu dùng giờ kết thúc; không có mốc nào thì xuống cuối. */
+const sortKey = (s: SessionTimes) => {
+  const ms = Date.parse(sessionStart(s) || s.ended_at || "");
+  return Number.isNaN(ms) ? Number.NEGATIVE_INFINITY : ms;
+};
 
 /**
  * "Bắt đầu 19/10/2026 14:30 · Kết thúc 14:33". Trước đây chỉ in giờ KẾT THÚC không nhãn nên dễ đọc nhầm thành giờ học.
  * Kết thúc khác ngày bắt đầu thì in đủ ngày.
  */
 export function sessionTimeLabel(s: SessionTimes): string {
-  const start = formatVnDateTime(sessionStart(s));
   const endIso = s.ended_at || s.scheduled_end_at;
+  const startIso = sessionStart(s);
+  // Thiếu giờ bắt đầu: chỉ ghi giờ kết thúc thay vì "Bắt đầu —".
+  if (!startIso) return endIso ? `Kết thúc ${formatVnDateTime(endIso)}` : "Chưa có giờ học";
+  const start = formatVnDateTime(startIso);
   if (!endIso) return `Bắt đầu ${start}`;
   const end = formatVnDateTime(endIso);
   const sameDay = start.slice(0, 10) === end.slice(0, 10);
@@ -42,7 +48,11 @@ export function ClassLiveRecordings({ classId }: { classId: string }) {
     () =>
       (data?.sessions ?? [])
         .filter((s) => s.class_id === classId)
-        .sort((a, b) => sortKey(b) - sortKey(a) || 0),
+        .sort((a, b) => {
+          const ka = sortKey(a);
+          const kb = sortKey(b);
+          return ka === kb ? 0 : kb > ka ? 1 : -1;
+        }),
     [data, classId]
   );
 

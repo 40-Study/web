@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChevronDown, ChevronUp, Loader2, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RecordingList } from "@/components/meet/recording-list";
@@ -17,11 +17,19 @@ const PAGE_SIZE = 20;
 /** Bản ghi của một buổi, chỉ tải khi phụ huynh mở buổi đó (không gọi N lần cho cả danh sách). */
 function SessionRecordings({ sessionId }: { sessionId: string }) {
   const recordings = useLivestreamRecordings(sessionId);
-  return <RecordingList query={recordings} className="mt-3" />;
+  // 403 ở đây: con đã rời lớp sau khi danh sách tải, hoặc liên kết hết hiệu lực. Thử lại không giúp gì.
+  return (
+    <RecordingList
+      query={recordings}
+      className="mt-3"
+      forbiddenMessage="Không xem được bản ghi buổi này: con không còn trong lớp hoặc liên kết phụ huynh đã hết hiệu lực."
+    />
+  );
 }
 
 function SessionRow({ session }: { session: ChildLiveSession }) {
   const [open, setOpen] = useState(false);
+  const panelId = useId();
   const start = session.started_at || session.scheduled_at;
   const when = [formatLiveDate(start), formatLiveTimeRange(start, session.ended_at || session.scheduled_end_at)]
     .filter(Boolean)
@@ -37,13 +45,25 @@ function SessionRow({ session }: { session: ChildLiveSession }) {
         {noRecording ? (
           <span className="shrink-0 text-sm text-muted-foreground">Không có bản ghi</span>
         ) : (
-          <Button variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="shrink-0 gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-expanded={open}
+            aria-controls={panelId}
+            aria-label={`${open ? "Thu gọn bản ghi" : "Xem bản ghi"}: ${session.title}`}
+            onClick={() => setOpen((v) => !v)}
+            className="shrink-0 gap-1"
+          >
             {open ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
             {open ? "Thu gọn" : "Xem bản ghi"}
           </Button>
         )}
       </div>
-      {open && <SessionRecordings sessionId={session.id} />}
+      {open && (
+        <div id={panelId}>
+          <SessionRecordings sessionId={session.id} />
+        </div>
+      )}
     </li>
   );
 }
@@ -87,16 +107,18 @@ export function ChildRecordingsTab({ childId }: { childId: string }) {
       {q.isError && <StaleDataNotice resourceLabel="danh sách buổi học" onRetry={() => q.refetch()} />}
       <ul className="space-y-3">
         {q.sessions.map((s) => (
-          <SessionRow key={s.id} session={s as ChildLiveSession} />
+          <SessionRow key={s.id} session={s} />
         ))}
       </ul>
       <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
-        <p data-testid="child-recordings-loaded-count">
-          Đang hiện {q.sessions.length}/{Math.max(q.total, q.sessions.length)} buổi
-        </p>
+        {q.total > PAGE_SIZE && (
+          <p data-testid="child-recordings-loaded-count">
+            Đang hiện {q.sessions.length}/{Math.max(q.total, q.sessions.length)} buổi
+          </p>
+        )}
         {q.hasNextPage && (
           <Button variant="outline" onClick={() => void q.fetchNextPage()} isLoading={q.isFetchingNextPage}>
-            Tải thêm buổi cũ hơn
+            Tải thêm buổi
           </Button>
         )}
       </div>

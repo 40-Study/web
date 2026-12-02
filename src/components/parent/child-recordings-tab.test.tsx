@@ -50,11 +50,15 @@ describe("ChildRecordingsTab", () => {
     // Chưa mở buổi nào thì không gọi danh sách bản ghi.
     expect(api.get).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Xem bản ghi" }));
+    const toggle = screen.getByRole("button", { name: "Xem bản ghi: Buổi s1" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(document.getElementById(toggle.getAttribute("aria-controls") as string)).not.toBeNull();
     const parts = await screen.findAllByTestId("recording-part");
     expect(parts.map((p) => p.textContent)).toEqual(["Phần 1/2 · ", "Phần 2/2 · "]);
-    expect(screen.getByTestId("child-recordings-loaded-count").textContent).toBe("Đang hiện 2/2 buổi");
-    expect(screen.queryByRole("button", { name: "Tải thêm buổi cũ hơn" })).toBeNull();
+    // Vừa một trang: không cần dòng đếm, không có "Tải thêm".
+    expect(screen.queryByTestId("child-recordings-loaded-count")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Tải thêm buổi" })).toBeNull();
   });
 
   it("backend từ chối (chưa có quyền/endpoint): một câu trung tính, không có nút Thử lại", async () => {
@@ -68,5 +72,15 @@ describe("ChildRecordingsTab", () => {
     api.get.mockResolvedValue({ data: { data: [], total: 0, page: 1, page_size: 20 } });
     renderWithProviders(<ChildRecordingsTab childId="c1" />);
     await waitFor(() => expect(screen.getByText("Chưa có buổi học trực tuyến nào đã kết thúc.")).toBeTruthy());
+  });
+  it("mở một buổi mà backend từ chối (con đã rời lớp): câu riêng, không có Thử lại", async () => {
+    api.get.mockImplementation(async (url: string) => {
+      if (url === "/parent/children/c1/live-sessions") return { data: { data: [session("s1")], total: 1, page: 1, page_size: 20 } };
+      throw new ApiError(403, "FORBIDDEN", "forbidden");
+    });
+    renderWithProviders(<ChildRecordingsTab childId="c1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Xem bản ghi: Buổi s1" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("con không còn trong lớp");
+    expect(screen.queryByRole("button", { name: /Thử lại/ })).toBeNull();
   });
 });

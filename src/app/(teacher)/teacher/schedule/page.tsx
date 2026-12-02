@@ -47,6 +47,8 @@ export default function TeacherSchedulePage() {
   const [source, setSource] = useState<TimetableSourceFilter | undefined>();
   // Round 2 (L3): buổi học cụ thể đang chờ xác nhận huỷ từ hộp thoại chi tiết (null = đóng).
   const [cancelling, setCancelling] = useState<ScheduleEvent | null>(null);
+  // Buổi live đã kết thúc đang chờ xác nhận xoá từ hộp chi tiết (null = đóng).
+  const [deletingLive, setDeletingLive] = useState<ScheduleEvent | null>(null);
 
   const { data: sessionsData, isLoading, isError, refetch } = useLiveSessions(
     user?.id ? { host_id: user.id, page_size: 100 } : undefined
@@ -210,6 +212,25 @@ export default function TeacherSchedulePage() {
         open={!!detail}
         onOpenChange={open => { if (!open) setDetail(null); }}
         onCancelSession={(event) => { setDetail(null); setCancelling(event); }}
+        onDeleteLiveSession={(event) => { setDetail(null); setDeletingLive(event); }}
+      />
+      <ConfirmDialog
+        open={deletingLive !== null}
+        onOpenChange={(next) => { if (!next && !deleteLiveSession.isPending) setDeletingLive(null); }}
+        title="Xoá buổi live?"
+        description={
+          deletingLive
+            ? `Buổi "${deletingLive.title}" sẽ bị xoá khỏi lịch dạy, kèm cả bản ghi của buổi (học viên không xem lại được nữa).`
+            : undefined
+        }
+        confirmLabel="Xoá buổi live"
+        cancelLabel="Giữ lại"
+        destructive
+        pending={deleteLiveSession.isPending}
+        onConfirm={() => {
+          if (!deletingLive) return;
+          deleteLiveSession.mutate(deletingLive.id, { onSettled: () => setDeletingLive(null) });
+        }}
       />
       <ConfirmDialog
         open={cancelling !== null}

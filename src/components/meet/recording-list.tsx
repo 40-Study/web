@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
+import { ApiError } from "@/lib/errors";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { RetryButton } from "@/components/common/retry-button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
@@ -47,21 +48,53 @@ export function sortRecordingsChronologically<T extends { started_at?: string | 
 
 /**
  * Danh sách bản ghi xem lại của một phiên live (GET /livestream/:id/recordings). `playback_url` là presigned MinIO hạn
- * 1 giờ: video báo lỗi tải (thường do URL hết hạn) thì tải lại danh sách để lấy URL mới thay vì để player chết.
+ * 1 giờ: video báo lỗi tải (thường do URL hết hạn) thì tải lại danh sách để lấy URL mới thay vì để player chết. Chỉ tự
+ * thử lại MỘT lần cho mỗi bản ghi: MinIO sập thì URL mới cũng lỗi, tự refetch mãi thành vòng lặp; lần sau báo lỗi và
+ * để người xem bấm thử lại.
  */
 export function RecordingList({
   query,
   className,
+  forbiddenMessage,
 }: {
   query: Pick<UseQueryResult<LivestreamRecording[]>, "data" | "isLoading" | "isError" | "error" | "refetch">;
   className?: string;
+  /** Câu báo khi backend từ chối (403). Lỗi quyền thì "Thử lại" vô ích nên không hiện nút. */
+  forbiddenMessage?: string;
 }) {
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const autoRetried = useRef(new Set<string>());
+  const baseId = useId();
+
+  const onVideoError = (id: string) => {
+    if (!autoRetried.current.has(id)) {
+      autoRetried.current.add(id);
+      void query.refetch();
+      return;
+    }
+    setFailedIds((prev) => new Set(prev).add(id));
+  };
+  const retryVideo = (id: string) => {
+    setFailedIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    return query.refetch();
+  };
 
   if (query.isLoading) {
     return <p className={cn("text-sm text-muted-foreground dark:text-gray-400", className)}>Đang tải bản ghi…</p>;
   }
   if (query.isError && !query.data) {
+    if (query.error instanceof ApiError && query.error.status === 403) {
+      return (
+        <p role="alert" className={cn("text-sm text-red-600 dark:text-red-400", className)}>
+          {forbiddenMessage ?? liveGameErrorMessage(query.error, "Bạn không có quyền xem bản ghi của buổi học này.")}
+        </p>
+      );
+    }
     return (
       <p role="alert" className={cn("text-sm text-red-600 dark:text-red-400", className)}>
         {liveGameErrorMessage(query.error, "Không tải được danh sách bản ghi.", "Không tìm thấy buổi học.")}{" "}
@@ -83,6 +116,9 @@ export function RecordingList({
       {recordings.map((rec, index) => {
         const duration = formatRecordingDuration(rec.duration_seconds);
         const canPlay = rec.status === "completed" && !!rec.playback_url;
+        const partLabel = multiPart ? `phần ${index + 1}/${recordings.length}` : "bản ghi";
+        const videoId = `${baseId}-video-${rec.id}`;
+        const failed = failedIds.has(rec.id);
         return (
           <li
             key={rec.id}
@@ -107,6 +143,9 @@ export function RecordingList({
                   <button
                     type="button"
                     onClick={() => setPlayingId((id) => (id === rec.id ? null : rec.id))}
+                    aria-label={`${playingId === rec.id ? "Ẩn video" : "Xem lại"} ${partLabel}`}
+                    aria-expanded={playingId === rec.id}
+                    aria-controls={videoId}
                     className="rounded-md bg-primary-600 px-3 py-1 text-xs font-medium text-white hover:bg-primary-700"
                   >
                     {playingId === rec.id ? "Ẩn video" : "Xem lại"}
@@ -119,14 +158,22 @@ export function RecordingList({
                 Chưa lấy được đường dẫn xem lại. <RetryButton asLink onRetry={() => query.refetch()} className="underline" />
               </p>
             )}
-            {canPlay && playingId === rec.id && (
+            {canPlay && playingId === rec.id && failed && (
+              <p id={videoId} role="alert" className="mt-3 text-xs text-red-600 dark:text-red-400">
+                Không phát được {partLabel} này.{" "}
+                <RetryButton asLink onRetry={() => retryVideo(rec.id)} className="underline" />
+              </p>
+            )}
+            {canPlay && playingId === rec.id && !failed && (
               <video
+                id={videoId}
+                aria-label={`Video ${partLabel}, bắt đầu ${formatVnDateTime(rec.started_at)}`}
                 key={rec.playback_url}
                 src={rec.playback_url ?? undefined}
                 controls
                 preload="metadata"
                 className="mt-3 w-full rounded-md bg-black"
-                onError={() => void query.refetch()}
+                onError={() => onVideoError(rec.id)}
               />
             )}
           </li>

@@ -6,14 +6,14 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { LiveSession } from "@/services/live-session.service";
 
-export interface LiveSessionPage {
-  sessions: LiveSession[];
+export interface LiveSessionPage<T extends Pick<LiveSession, "id"> = LiveSession> {
+  sessions: T[];
   total: number;
 }
 
-export function usePagedLiveSessions(
+export function usePagedLiveSessions<T extends Pick<LiveSession, "id"> = LiveSession>(
   queryKey: readonly unknown[],
-  fetchPage: (page: number, pageSize: number) => Promise<LiveSessionPage>,
+  fetchPage: (page: number, pageSize: number) => Promise<LiveSessionPage<T>>,
   pageSize: number,
   enabled = true
 ) {

@@ -98,4 +98,15 @@ describe("ScheduleEventDetailDialog", () => {
       expect(screen.queryByRole("button", { name: /Huỷ buổi/ })).toBeNull();
     });
   });
+  it("buổi live đã kết thúc ở lịch giảng viên: có Xem bản ghi và Xoá buổi live; buổi của lớp thì không có nút xoá", () => {
+    const onDelete = vi.fn();
+    const live = event({ kind: "livestream", type: "livestream", status: "completed", recordingsUrl: "/rooms/s1/recordings" });
+    const { unmount } = render(<ScheduleEventDetailDialog event={live} open onOpenChange={() => {}} onDeleteLiveSession={onDelete} />);
+    expect(screen.getByRole("link", { name: "Xem bản ghi" }).getAttribute("href")).toBe("/rooms/s1/recordings");
+    fireEvent.click(screen.getByRole("button", { name: /Xoá buổi live/ }));
+    expect(onDelete).toHaveBeenCalledWith(live);
+    unmount();
+    render(<ScheduleEventDetailDialog event={event()} open onOpenChange={() => {}} onDeleteLiveSession={onDelete} />);
+    expect(screen.queryByRole("button", { name: /Xoá buổi live/ })).toBeNull();
+  });
 });

@@ -48,5 +48,17 @@ describe("ClassLiveRecordings", () => {
 
   it("buổi chưa có giờ kết thúc: chỉ ghi giờ bắt đầu", () => {
     expect(sessionTimeLabel({ scheduled_at: "2026-10-19T07:30:00Z" })).toBe("Bắt đầu 19/10/2026 14:30");
+    expect(sessionTimeLabel({ ended_at: "2026-10-19T07:33:00Z" })).toBe("Kết thúc 19/10/2026 14:33");
+  });
+  it("buổi không có mốc giờ nào xuống cuối, các buổi còn lại vẫn mới nhất trước", () => {
+    liveSessions.mockReturnValue({
+      data: { sessions: [{ id: "n", class_id: "c1", title: "Buổi n", status: "ended" }, s("a", "c1", "2026-11-01T10:00:00Z"), s("c", "c1", "2026-11-03T10:00:00Z")] },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(<ClassLiveRecordings classId="c1" />);
+    const links = screen.getAllByRole("link", { name: "Xem bản ghi" });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/rooms/c/recordings", "/rooms/a/recordings", "/rooms/n/recordings"]);
   });
 });

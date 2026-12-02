@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { vi } from "date-fns/locale";
-import { Ban, Clock, User, MapPin, Building2, FileText, Users, Video, Radio, Layers } from "lucide-react";
+import { Ban, Trash2, Clock, User, MapPin, Building2, FileText, Users, Video, Radio, Layers } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,11 @@ interface ScheduleEventDetailDialogProps {
    * phụ huynh/học viên không truyền nên không có nút.
    */
   onCancelSession?: (event: ScheduleEvent) => void;
+  /**
+   * Có thì buổi livestream hiện nút "Xoá buổi live". Trang giảng viên mở hộp này cho buổi live đã kết thúc (thay form
+   * sửa); trước đây form sửa có nút xoá nên vẫn phải xoá được từ đây.
+   */
+  onDeleteLiveSession?: (event: ScheduleEvent) => void;
 }
 
 const STATUS_CONFIG = {
@@ -51,6 +56,7 @@ export default function ScheduleEventDetailDialog({
   open,
   onOpenChange,
   onCancelSession,
+  onDeleteLiveSession,
 }: ScheduleEventDetailDialogProps) {
   if (!event) return null;
 
@@ -136,6 +142,16 @@ export default function ScheduleEventDetailDialog({
               onClick={() => onCancelSession?.(event)}
             >
               <Ban className="mr-1 h-4 w-4" aria-hidden="true" /> Huỷ buổi
+            </Button>
+          )}
+          {onDeleteLiveSession && showType && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-red-600 hover:bg-red-50 hover:text-red-700"
+              onClick={() => onDeleteLiveSession(event)}
+            >
+              <Trash2 className="mr-1 h-4 w-4" aria-hidden="true" /> Xoá buổi live
             </Button>
           )}
           {event.meetingUrl?.startsWith("/rooms/") && event.status === "ongoing" && <Link href={event.meetingUrl} prefetch={false} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white"><Radio className="h-4 w-4" />Vào lớp học</Link>}

@@ -160,7 +160,7 @@ export default function StudentLivestreamPage() {
             </p>
             {hasNextPage && (
               <Button variant="outline" onClick={() => void fetchNextPage()} isLoading={isFetchingNextPage}>
-                Tải thêm buổi cũ hơn
+                Tải thêm buổi
               </Button>
             )}
           </div>
