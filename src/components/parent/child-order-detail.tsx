@@ -108,6 +108,16 @@ export function ChildOrderDetail({
             <dd className="text-right text-foreground dark:text-gray-100">-{formatCurrency(order.discount_amount)}</dd>
           </>
         )}
+        {order.purchased_by_parent && (
+          <>
+            <dt className="text-muted-foreground dark:text-gray-400">Người mua</dt>
+            <dd className="text-right text-foreground dark:text-gray-100">
+              {order.purchased_by?.full_name ? `${order.purchased_by.full_name} (phụ huynh)` : "Phụ huynh"}
+            </dd>
+            <dt className="text-muted-foreground dark:text-gray-400">Học viên</dt>
+            <dd className="text-right text-foreground dark:text-gray-100">{order.buyer?.full_name || "Con"}</dd>
+          </>
+        )}
         <dt className="font-medium text-foreground dark:text-gray-100">Tổng cộng</dt>
         <dd className="text-right font-semibold text-foreground dark:text-gray-100">{formatCurrency(order.total_amount)}</dd>
         {order.paid_at && (

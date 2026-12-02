@@ -1,7 +1,7 @@
 /**
- * Học phí phụ huynh: xem và thanh toán hộ đơn con đã tạo (backend #164, API_DOCUMENTATION.md "Học phí phụ huynh").
+ * Học phí phụ huynh: mua khoá cho con, xem và thanh toán hộ đơn của con (API_DOCUMENTATION.md "Học phí phụ huynh").
  * Prefix `/parent/children/:id/orders`. KHÁC nhóm `/orders` (không envelope): ở đây có envelope `{message, data}`.
- * Phụ huynh không tạo đơn; mọi route chỉ đọc/trả đơn của con (C6 vẫn chặn phụ huynh ở `/orders`).
+ * Đơn phụ huynh mua thuộc về con (người học); phụ huynh vẫn không tự mua cho mình (C6 chặn phụ huynh ở `/orders`).
  */
 
 import { api } from "@/lib/api-client";
@@ -18,6 +18,14 @@ export type ParentChildOrder = Order & { payment_state: PaymentState };
 export type ParentChildOrderList = Omit<OrderListResponse, "orders"> & { orders: ParentChildOrder[] };
 
 export type ParentPaymentStatus = PaymentStatus & { payment_state: PaymentState };
+
+/** Body `POST /parent/children/:id/orders` (mua ngay cho con). Khoá theo lớp bắt buộc có lớp. */
+export interface CreateChildOrderBody {
+  course_ids: string[];
+  class_selections?: { course_id: string; class_id: string }[];
+  coupon_code?: string;
+  note?: string;
+}
 
 export interface ChildOrdersParams {
   status?: string;
@@ -55,6 +63,18 @@ export const parentTuitionService = {
       url: base(childId),
       // `status` rỗng = không lọc: không gửi tham số.
       params: params.status ? params : { page: params.page, limit: params.limit },
+    }),
+
+  /**
+   * Mua ngay cho con. Header `Idempotency-Key` bắt buộc: nơi gọi giữ CÙNG key cho một lần bấm "Mua cho con" và các lần
+   * thử lại (gửi lại trả đúng đơn đã tạo), key MỚI khi mở hộp mua lần sau.
+   */
+  createChildOrder: (childId: string, body: CreateChildOrderBody, idempotencyKey: string) =>
+    businessRequest<ParentChildOrder>({
+      method: "POST",
+      url: base(childId),
+      headers: { "Idempotency-Key": idempotencyKey },
+      data: body,
     }),
 
   getChildOrder: (childId: string, orderId: string) =>
@@ -122,10 +142,25 @@ const TUITION_ERROR_MESSAGES: Record<string, string> = {
   IDEMPOTENCY_IN_PROGRESS: "Yêu cầu thanh toán trước đó vẫn đang được xử lý. Vui lòng chờ giây lát rồi thử lại.",
   IDEMPOTENCY_UNAVAILABLE: "Hệ thống thanh toán tạm thời gián đoạn. Vui lòng thử lại sau ít phút.",
   [RECEIPT_NOT_AVAILABLE_CODE]: "Biên lai chỉ có khi đơn đã thanh toán hoàn tất.",
+  // Mua cho con (POST /parent/children/:id/orders).
+  ERR_ALREADY_ENROLLED: "Con đã học khoá học này rồi.",
+  ERR_CLASS_REQUIRED: "Khoá học này học theo lớp. Hãy chọn lớp cho con.",
+  CLASS_FULL: "Lớp đã chọn vừa hết chỗ. Hãy chọn lớp khác.",
+  CLASS_NOT_OPEN: "Lớp đã chọn không còn mở đăng ký. Hãy chọn lớp khác.",
+  COURSE_NO_OPEN_CLASS: "Khoá học hiện chưa có lớp nào mở đăng ký.",
+  ERR_COUPON_INVALID: "Mã giảm giá không hợp lệ hoặc con không dùng được mã này.",
+  ERR_VOUCHER_USAGE_LIMIT: "Mã giảm giá đã hết lượt dùng của con.",
+  ERR_VOUCHER_NOT_APPLICABLE: "Mã giảm giá không áp dụng được cho đơn này.",
+  VOUCHER_FIRST_ORDER_ONLY: "Mã giảm giá này chỉ áp dụng cho đơn hàng đầu tiên của con.",
+  ERR_ORDER_IN_PROGRESS: "Đơn trước đó vẫn đang được tạo. Vui lòng chờ giây lát rồi thử lại.",
 };
+
+/** Mã mà câu của backend cụ thể hơn câu chung (nêu lớp trùng giờ, chỉ chỗ trả đơn đang mở). */
+const SERVER_MESSAGE_CODES = new Set(["ERR_SCHEDULE_CONFLICT", "ERR_CHILD_ORDER_OPEN"]);
 
 export function parentTuitionErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
+    if (SERVER_MESSAGE_CODES.has(error.code) && error.message) return error.message;
     const known = TUITION_ERROR_MESSAGES[error.code];
     if (known) return known;
   }

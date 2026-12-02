@@ -5,11 +5,12 @@ import { Loader2, Sparkles } from "lucide-react";
 import { useChildRecommendedCourses } from "@/hooks/queries/use-parent-dashboard";
 import { courseLevelLabel } from "@/lib/course-level";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { BuyForChildButton } from "./buy-for-child-button";
 import { ChildSectionError } from "./child-section-error";
 
 /**
  * G8: khoá gợi ý theo con (GET /parent/children/:id/recommended-courses, backend #163). Lý do gợi ý (`reason`) do
- * backend viết; mỗi khoá mở trang chi tiết công khai theo slug để phụ huynh xem trước khi mua cho con.
+ * backend viết; mỗi khoá mở trang chi tiết công khai theo slug để xem trước, và có nút "Mua cho con" mua ngay cho đúng con này.
  */
 export function ChildRecommendedCourses({ childId }: { childId: string }) {
   const { data, isLoading, isError, refetch } = useChildRecommendedCourses(childId);
@@ -42,6 +43,9 @@ export function ChildRecommendedCourses({ childId }: { childId: string }) {
                 .join(" · ")}
             </p>
             {course.reason && <p className="mt-2 text-sm text-foreground/85 dark:text-gray-300">{course.reason}</p>}
+            <div className="mt-3">
+              <BuyForChildButton childId={childId} slug={course.slug} title={course.title} />
+            </div>
           </li>
         ))}
       </ul>

@@ -67,8 +67,17 @@ describe("ChildTuitionTab", () => {
     expect(list.getByText("Đã thanh toán")).toBeTruthy();
     expect(list.getByText("Đang đối soát")).toBeTruthy();
     expect(list.getByText("Không thành công")).toBeTruthy();
-    // Phụ huynh không tự mua: không có nút mua/tạo đơn.
-    expect(screen.queryByRole("button", { name: /Mua|Tạo đơn/ })).toBeNull();
+    // Mua cho con đi qua danh mục khoá học (trang khoá có "Mua cho con").
+    expect(screen.getByRole("link", { name: /Mua khoá học cho con/ }).getAttribute("href")).toBe("/courses");
+  });
+
+  it("đơn phụ huynh mua hiện 'Phụ huynh mua cho <tên con>'; đơn con tự tạo thì không", async () => {
+    route(() =>
+      ok({ orders: [order({ purchased_by_parent: true }), order({ id: "o2", order_number: "ORD-2" })], total_count: 2, page: 1, limit: 10, total_pages: 1 })
+    );
+    renderWithProviders(<ChildTuitionTab childId="c1" childName="Nguyễn An" />);
+    const list = within(await screen.findByTestId("child-order-list"));
+    expect(list.getAllByText("Phụ huynh mua cho Nguyễn An")).toHaveLength(1);
   });
 
   it("403 ERR_CHILD_PERMISSION_DENIED (con tắt quyền thanh toán) -> câu giải thích, không phải lỗi tải", async () => {

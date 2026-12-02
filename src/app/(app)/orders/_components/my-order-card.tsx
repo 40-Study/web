@@ -78,6 +78,9 @@ export function MyOrderCard({
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Mã đơn</p>
           <p className="break-all font-medium text-foreground">{order.order_number}</p>
+          {order.purchased_by_parent && (
+            <p className="mt-0.5 text-xs font-medium text-primary-700 dark:text-primary-300">Phụ huynh mua cho bạn</p>
+          )}
         </div>
         <Badge variant={variant}>{statusLabel}</Badge>
       </div>
