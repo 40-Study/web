@@ -45,11 +45,11 @@ afterEach(() => {
 });
 
 describe("ThemeProvider — chế độ Hệ thống theo OS", () => {
-  it("chưa chọn gì + OS tối → bật dark", () => {
+  it("chưa chọn gì + OS tối → mặc định giao diện sáng (light)", () => {
     mockOsScheme(true);
     render(<ThemeProvider />);
-    expect(html().classList.contains("dark")).toBe(true);
-    expect(html().style.colorScheme).toBe("dark");
+    expect(html().classList.contains("dark")).toBe(false);
+    expect(html().style.colorScheme).toBe("light");
   });
 
   it("'system' + OS tối → bật dark; OS đổi sang sáng khi trang đang mở → tắt dark", () => {
@@ -95,7 +95,7 @@ describe("THEME_INIT_SCRIPT (chống nháy trước hydrate) cùng quy tắc", (
   const run = () => new Function(THEME_INIT_SCRIPT)();
 
   it.each([
-    [null, true, true],
+    [null, true, false],
     [null, false, false],
     ["system", true, true],
     ["system", false, false],

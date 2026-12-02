@@ -121,7 +121,7 @@ describe("AiChatPanel", () => {
     sendText("viết dài");
     await screen.findByText("Đang viết");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /Dừng/ })));
-    await screen.findByText(/Đã dừng sinh câu trả lời/);
+    await screen.findByText(/Đã dừng tạo câu trả lời/);
     await waitFor(() => expect(screen.getByRole("button", { name: /Gửi/ })).toBeTruthy());
   });
 
@@ -131,5 +131,37 @@ describe("AiChatPanel", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/Trợ lý AI tạm không khả dụng/);
     expect(input().disabled).toBe(false);
+  });
+
+  it("hiển thị tiến trình suy nghĩ kiểu AIZ realtime rồi thu gọn khi có câu trả lời và bấm mở xem lại được", async () => {
+    stream.mockImplementation(
+      async (
+        _i: unknown,
+        onChunk: (s: string) => void,
+        _signal: AbortSignal,
+        onThinking?: (ev: { id: string; kind: string; phase?: string; status: string; title: string; tool?: string; call_id?: string; latency_ms?: number }) => void
+      ) => {
+        onThinking?.({ id: "think-1", kind: "thinking", phase: "context", status: "running", title: "Chuẩn bị ngữ cảnh" });
+        onThinking?.({ id: "tool:c1", kind: "tool", phase: "tool", status: "running", title: "Giao cho Trợ giảng lập trình", tool: "tutor_agent", call_id: "c1" });
+        onThinking?.({ id: "tool:c1", kind: "tool", phase: "tool", status: "completed", title: "Giao cho Trợ giảng lập trình", tool: "tutor_agent", call_id: "c1", latency_ms: 180 });
+        onChunk("Câu trả lời hoàn chỉnh.");
+        return { outcome: "completed" };
+      }
+    );
+    renderPanel();
+    sendText("giúp em hiểu vòng lặp");
+    await screen.findByText("Câu trả lời hoàn chỉnh.");
+
+    const toggle = screen.getByTestId("ai-thinking-process").querySelector("button")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.textContent).toMatch(/2 bước · 1 công cụ/);
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Chuẩn bị ngữ cảnh")).toBeTruthy();
+    expect(screen.getByText("Giao cho Trợ giảng lập trình")).toBeTruthy();
+
+    const stored = JSON.parse(localStorage.getItem(chatStorageKey("u1"))!);
+    expect(stored.messages[1].thinkingSteps).toHaveLength(2);
   });
 });

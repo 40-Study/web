@@ -9,10 +9,12 @@ import { Fragment, type ReactNode } from "react";
 type Block =
   | { kind: "code"; lang: string; text: string }
   | { kind: "heading"; text: string }
+  | { kind: "hr" }
   | { kind: "list"; ordered: boolean; items: string[] }
   | { kind: "paragraph"; text: string };
 
 const FENCE = /^```\s*([\w+#.-]*)\s*$/;
+const HR = /^\s*[-*_]{3,}\s*$/;
 // `[^\n]*` thay cho `.*`: `.` của JS không khớp \r, U+2028, U+2029. Mọi nơi nhận diện tiêu đề dùng CHUNG regex này,
 // để nhánh tiêu đề và điều kiện dừng của đoạn văn không bao giờ lệch nhau (lệch = vòng không tiến, treo tab).
 const HEADING = /^#{1,6}\s+([^\n]*)$/;
@@ -20,7 +22,7 @@ const BULLET = /^\s*[-*]\s+([^\n]*)$/;
 const ORDERED = /^\s*\d+[.)]\s+([^\n]*)$/;
 
 const startsOtherBlock = (line: string) =>
-  FENCE.test(line.trim()) || BULLET.test(line) || ORDERED.test(line) || HEADING.test(line);
+  FENCE.test(line.trim()) || HR.test(line) || BULLET.test(line) || ORDERED.test(line) || HEADING.test(line);
 
 export function parseBlocks(source: string): Block[] {
   // Chuẩn hoá mọi kiểu xuống dòng (CRLF, \r lẻ, U+2028, U+2029) về \n trước khi tách dòng.
@@ -40,6 +42,11 @@ export function parseBlocks(source: string): Block[] {
       continue;
     }
     if (!line.trim()) {
+      i += 1;
+      continue;
+    }
+    if (HR.test(line)) {
+      blocks.push({ kind: "hr" });
       i += 1;
       continue;
     }
@@ -80,11 +87,16 @@ export function renderInline(text: string): ReactNode[] {
     const token = match[0];
     nodes.push(
       token.startsWith("`") ? (
-        <code key={n++} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em] dark:bg-gray-800">
+        <code
+          key={n++}
+          className="rounded-md border border-gray-200/80 bg-gray-100/90 px-1.5 py-0.5 font-mono text-[0.85em] text-gray-800"
+        >
           {token.slice(1, -1)}
         </code>
       ) : (
-        <strong key={n++}>{token.slice(2, -2)}</strong>
+        <strong key={n++} className="font-semibold text-gray-900">
+          {token.slice(2, -2)}
+        </strong>
       )
     );
     last = match.index + token.length;
@@ -95,28 +107,38 @@ export function renderInline(text: string): ReactNode[] {
 
 export function AiMarkdown({ text }: { text: string }) {
   return (
-    <div className="space-y-2 break-words text-sm leading-relaxed">
+    <div className="space-y-3 break-words text-[15px] leading-[1.7] text-gray-800">
       {parseBlocks(text).map((block, i) => {
         if (block.kind === "code")
           return (
-            <pre
+            <div
               key={i}
-              data-lang={block.lang || undefined}
-              className="overflow-x-auto rounded-lg bg-gray-900 p-3 font-mono text-xs leading-5 text-gray-100 dark:bg-black/60"
+              className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
             >
-              <code>{block.text}</code>
-            </pre>
+              {block.lang && (
+                <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/80 px-3.5 py-1.5 text-[11px] font-medium text-gray-500">
+                  <span className="font-mono lowercase">{block.lang}</span>
+                </div>
+              )}
+              <pre
+                data-lang={block.lang || undefined}
+                className="overflow-x-auto bg-white p-3.5 font-mono text-[13px] leading-6 text-gray-800"
+              >
+                <code>{block.text}</code>
+              </pre>
+            </div>
           );
+        if (block.kind === "hr") return <hr key={i} className="my-2 border-gray-200/90" />;
         if (block.kind === "heading")
           return (
-            <p key={i} className="font-semibold">
+            <p key={i} className="pt-1 text-[15px] font-semibold text-gray-900">
               {renderInline(block.text)}
             </p>
           );
         if (block.kind === "list") {
           const List = block.ordered ? "ol" : "ul";
           return (
-            <List key={i} className={block.ordered ? "list-decimal space-y-1 pl-5" : "list-disc space-y-1 pl-5"}>
+            <List key={i} className={block.ordered ? "list-decimal space-y-1.5 pl-5" : "list-disc space-y-1.5 pl-5"}>
               {block.items.map((item, j) => (
                 <li key={j}>{renderInline(item)}</li>
               ))}

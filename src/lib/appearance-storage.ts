@@ -28,13 +28,14 @@ function safeGet(key: string): string | null {
 }
 
 /**
- * Quy tắc duy nhất quyết định có bật dark hay không. Chưa lưu gì (null) coi như "system".
+ * Quy tắc duy nhất quyết định có bật dark hay không. Mặc định là "light" (chưa lưu gì = sáng);
+ * chỉ bật tối khi người dùng chọn "dark" hoặc chọn "system" và OS đang tối.
  * Script chống FOUC (THEME_INIT_SCRIPT) chép lại đúng quy tắc này — sửa ở đây thì sửa cả ở đó.
  */
 export function isDarkTheme(theme: string | null, systemPrefersDark: boolean): boolean {
   if (theme === "dark") return true;
-  if (theme === "light") return false;
-  return systemPrefersDark;
+  if (theme === "system") return systemPrefersDark;
+  return false;
 }
 
 /**
@@ -80,12 +81,12 @@ export function applyTheme(theme: string | null): void {
  */
 export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(
   THEME_STORAGE_KEY
-)});var d=t==="dark"||(t!=="light"&&!!window.matchMedia&&window.matchMedia(${JSON.stringify(
+)});var d=t==="dark"||(t==="system"&&!!window.matchMedia&&window.matchMedia(${JSON.stringify(
   DARK_SCHEME_QUERY
 )}).matches);var r=document.documentElement;r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
 
 export const appearanceStorage = {
-  getTheme: (): string => safeGet(KEYS.theme) ?? "system",
+  getTheme: (): string => safeGet(KEYS.theme) ?? "light",
   setTheme: (t: string): void => {
     localStorage.setItem(KEYS.theme, t);
     applyTheme(t);

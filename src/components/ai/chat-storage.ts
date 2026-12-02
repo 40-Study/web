@@ -3,6 +3,8 @@
  * MAX_STORED tin gần nhất (để tải lại trang không mất cuộc trò chuyện). Backend không có API đọc lịch sử chat.
  */
 
+import { finalizeThinkingSteps, type ChatThinkingStep } from "./chat-thinking";
+
 export type ChatRole = "user" | "assistant";
 /** streaming: đang nhận chữ; stopped: người dùng bấm dừng; unavailable: AI 503; error: lỗi khác. */
 export type ChatMessageStatus = "streaming" | "done" | "stopped" | "unavailable" | "error";
@@ -14,6 +16,10 @@ export interface ChatMessage {
   status: ChatMessageStatus;
   /** Câu lỗi tiếng Việt khi status là "error". */
   error?: string;
+  /** Tiến trình suy nghĩ kiểu AIZ (stream từ AI harness), lưu cùng tin nhắn để mở xem lại sau khi tải lại trang. */
+  thinkingSteps?: ChatThinkingStep[];
+  thinkingStartedAt?: number;
+  thinkingDurationMs?: number;
 }
 
 export interface StoredChat {
@@ -44,7 +50,15 @@ export function readChat(key: string): StoredChat {
       if (typeof parsed.sessionId === "string" && parsed.sessionId && Array.isArray(parsed.messages)) {
         // Tin đang stream khi tab đóng thì không bao giờ xong: coi như đã dừng.
         const messages = parsed.messages.filter(isMessage).map((m) =>
-          m.status === "streaming" ? { ...m, status: "stopped" as const } : m
+          m.status === "streaming"
+            ? {
+                ...m,
+                status: "stopped" as const,
+                ...(m.thinkingSteps?.length
+                  ? { thinkingSteps: finalizeThinkingSteps(m.thinkingSteps, "stopped") }
+                  : {}),
+              }
+            : m
         );
         return { sessionId: parsed.sessionId, messages };
       }
