@@ -39,6 +39,17 @@ export function formatStartsIn(ms: number): string {
   return m === 0 ? `${h} giờ` : `${h} giờ ${m} phút`;
 }
 
+/** Backend cho học viên vào buổi `scheduled` từ 10 phút trước giờ bắt đầu (không giới hạn phía sau). */
+const JOIN_WINDOW_MS = 10 * MINUTE;
+
+/** Có nút "Vào lớp" không: buổi đang live, hoặc buổi `scheduled` đã tới cửa sổ vào phòng (cả khi quá giờ mà chưa mở). */
+export function canJoinNow(session: Pick<LiveSession, "status" | "scheduled_at">, now: Date): boolean {
+  if (session.status === "live") return true;
+  if (session.status !== "scheduled") return false;
+  const start = parse(session.scheduled_at);
+  return !!start && start.getTime() - now.getTime() <= JOIN_WINDOW_MS;
+}
+
 /** Nhãn thời điểm bắt đầu của buổi `scheduled`; buổi đang live hoặc đã xong trả `null` (nơi dùng có nhãn trạng thái riêng). */
 export function liveStartLabel(session: Pick<LiveSession, "status" | "scheduled_at">, now: Date): string | null {
   if (session.status !== "scheduled") return null;

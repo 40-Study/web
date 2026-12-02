@@ -16,6 +16,8 @@ export interface RoomUnavailableInfo {
 export interface RoomUnavailableInput {
   session?: { status?: string; scheduled_at?: string | null };
   fetchStatus?: number;
+  /** Mã 409 của API tham gia; hiện chỉ `SESSION_FULL` đổi thông điệp (các mã khác đã suy ra được từ trạng thái buổi). */
+  joinConflictCode?: string;
 }
 
 const GENERIC: RoomUnavailableInfo = {
@@ -31,12 +33,21 @@ const GENERIC: RoomUnavailableInfo = {
  * ghi vì chưa có), đã kết thúc (có bản ghi), đã huỷ, chưa đăng nhập (401), không tìm thấy (404). Không đọc được gì thì
  * giữ câu chung cũ. Lỗi 403 "không thuộc lớp / bị mời ra" do trang xử lý riêng từ mã của API tham gia.
  */
-export function describeRoomUnavailable({ session, fetchStatus }: RoomUnavailableInput, now: Date): RoomUnavailableInfo {
+export function describeRoomUnavailable({ session, fetchStatus, joinConflictCode }: RoomUnavailableInput, now: Date): RoomUnavailableInfo {
+  if (joinConflictCode === "SESSION_FULL") {
+    return {
+      heading: "Phòng học đã đầy.",
+      detail: "Số người tham gia đã đạt giới hạn của buổi học. Hãy thử lại sau ít phút.",
+      showRecordings: false,
+      backTo: "courses",
+      showLogin: false,
+    };
+  }
   if (!session) {
     if (fetchStatus === 401) {
       return {
         heading: "Bạn cần đăng nhập để vào buổi học.",
-        detail: "Đăng nhập bằng tài khoản đã ghi danh lớp rồi quay lại buổi học này.",
+        detail: "Phiên đăng nhập có thể đã hết hạn. Đăng nhập lại bằng tài khoản đã ghi danh lớp rồi quay về buổi học này.",
         showRecordings: false,
         backTo: "courses",
         showLogin: true,

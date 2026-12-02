@@ -35,8 +35,13 @@ const base = {
   created_at: "2026-10-01T00:00:00+07:00",
 };
 
-function mockSessions(data: unknown[]) {
-  mockApi.get.mockResolvedValue({ data: { data, total: data.length, page: 1, page_size: 50 } });
+/** Giả GET /livestream: lọc theo `status` (có thể nhiều trạng thái cách nhau bằng dấu phẩy) như backend. */
+function mockSessions(data: Record<string, unknown>[]) {
+  mockApi.get.mockImplementation(async (_url: string, cfg?: { params?: { status?: string } }) => {
+    const wanted = String(cfg?.params?.status ?? "").split(",").filter(Boolean);
+    const rows = wanted.length ? data.filter((x) => wanted.includes(String(x.status ?? ""))) : data;
+    return { data: { data: rows, total: rows.length, page: 1, page_size: 50 } };
+  });
 }
 
 beforeEach(() => {
@@ -67,7 +72,7 @@ describe("StudentLivestreamPage", () => {
     expect(screen.getByText("Đang trực tiếp")).toBeTruthy();
     expect(screen.getByText("Bắt đầu T2 05/10 20:30")).toBeTruthy();
     // Đang live lên đầu danh sách.
-    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Buổi đang diễn ra", "Live hỏi đáp Next.js"]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Buổi đang diễn ra", "Live hỏi đáp Next.js"]);
     // Tab mặc định không lẫn buổi đã kết thúc; chỉ buổi đang live có nút Vào lớp.
     expect(screen.queryByText("Buổi đã xong")).toBeNull();
     expect(screen.getAllByRole("link")).toHaveLength(1);
@@ -85,6 +90,53 @@ describe("StudentLivestreamPage", () => {
     expect(await screen.findByText("Bắt đầu sau 6 giờ 20 phút")).toBeTruthy();
     expect(screen.getByText("Đã đến giờ · chờ giảng viên bắt đầu")).toBeTruthy();
     expect(screen.queryByText("Chưa bắt đầu")).toBeNull();
+  });
+
+  it("'Vào lớp' theo cửa sổ vào phòng của backend: từ 10 phút trước giờ bắt đầu và cả khi quá giờ, không phải chỉ khi live", async () => {
+    mockSessions([
+      { ...base, id: "w1", title: "Còn 8 phút", status: "scheduled", scheduled_at: "2026-10-03T10:08:00+07:00" },
+      { ...base, id: "w2", title: "Còn 11 phút", status: "scheduled", scheduled_at: "2026-10-03T10:11:00+07:00" },
+      { ...base, id: "w3", title: "Quá giờ chưa mở", status: "scheduled", scheduled_at: "2026-10-03T09:30:00+07:00" },
+    ]);
+    renderWithProviders(<StudentLivestreamPage />);
+    await screen.findByText("Còn 11 phút");
+    const links = screen.getAllByRole("link", { name: /Vào lớp/ }).map((l) => l.getAttribute("href"));
+    expect(links.sort()).toEqual(["/rooms/w1", "/rooms/w3"]);
+    // Buổi còn 8 phút vừa có nhãn đếm ngược vừa có nút vào.
+    expect(screen.getByText("Bắt đầu sau 8 phút")).toBeTruthy();
+    expect(screen.getByText("Bắt đầu sau 11 phút")).toBeTruthy();
+  });
+
+  it("mỗi tab một truy vấn theo status; số trên tab là tổng của truy vấn, không phải số buổi đã tải", async () => {
+    const ended = (i: number) => ({ ...base, id: `e${i}`, title: `Buổi cũ ${i}`, status: "ended", scheduled_at: "2026-09-20T19:00:00+07:00" });
+    mockApi.get.mockImplementation(async (_url: string, cfg?: { params?: { status?: string } }) => {
+      if (cfg?.params?.status === "live,scheduled") {
+        return { data: { data: [{ ...base, id: "u1", title: "Buổi sắp tới", status: "scheduled", scheduled_at: "2026-10-05T20:30:00+07:00" }], total: 1, page: 1, page_size: 50 } };
+      }
+      return { data: { data: Array.from({ length: 50 }, (_, i) => ended(i)), total: 85, page: 1, page_size: 50 } };
+    });
+    renderWithProviders(<StudentLivestreamPage />);
+    expect(await screen.findByText("Buổi sắp tới")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Sắp diễn ra (1)" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Đã kết thúc (85)" })).toBeTruthy();
+    const statuses = mockApi.get.mock.calls.map((c) => (c[1] as { params: { status: string } }).params.status).sort();
+    expect(statuses).toEqual(["ended,cancelled", "live,scheduled"]);
+  });
+
+  it("buổi đang live nằm ở trang 2 của tab Sắp diễn ra vẫn được tải và lên đầu danh sách", async () => {
+    const sched = (i: number) => ({ ...base, id: `p${i}`, title: `Buổi hẹn ${i}`, status: "scheduled", scheduled_at: `2026-11-${String(10 + (i % 15)).padStart(2, "0")}T20:00:00+07:00` });
+    mockApi.get.mockImplementation(async (_url: string, cfg?: { params?: { status?: string; page?: number } }) => {
+      if (cfg?.params?.status !== "live,scheduled") return { data: { data: [], total: 0, page: 1, page_size: 50 } };
+      if (cfg.params.page === 2) {
+        return { data: { data: [{ ...base, id: "live2", title: "Buổi live ở trang 2", status: "live", scheduled_at: "2026-10-03T09:00:00+07:00" }], total: 51, page: 2, page_size: 50 } };
+      }
+      return { data: { data: Array.from({ length: 50 }, (_, i) => sched(i)), total: 51, page: 1, page_size: 50 } };
+    });
+    renderWithProviders(<StudentLivestreamPage />);
+    expect(await screen.findByText("Buổi live ở trang 2")).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 2 })[0].textContent).toBe("Buổi live ở trang 2");
+    expect(screen.getByRole("tab", { name: "Sắp diễn ra (51)" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Tải thêm buổi" })).toBeNull();
   });
 
   it("tab Đã kết thúc (?tab=past): dòng gọn có 'Xem bản ghi', không có 'Vào lớp'; bản huỷ chỉ có nhãn", async () => {
@@ -142,26 +194,28 @@ describe("StudentLivestreamPage", () => {
     });
     const range = (from: number, to: number) => Array.from({ length: from - to + 1 }, (_, k) => ended(from - k));
     // 110 buổi: trang 1 = 110..61, trang 2 = 61..12 (61 lặp lại vì danh sách bị đẩy lùi), trang 3 = 11..1.
-    mockApi.get
-      .mockResolvedValueOnce({ data: { data: range(110, 61), total: 110, page: 1, page_size: 50 } })
-      .mockResolvedValueOnce({ data: { data: range(61, 12), total: 110, page: 2, page_size: 50 } })
-      .mockResolvedValueOnce({ data: { data: range(11, 1), total: 110, page: 3, page_size: 50 } });
+    const pages: Record<number, unknown[]> = { 1: range(110, 61), 2: range(61, 12), 3: range(11, 1) };
+    mockApi.get.mockImplementation(async (_url: string, cfg?: { params?: { status?: string; page?: number } }) => {
+      if (cfg?.params?.status !== "ended,cancelled") return { data: { data: [], total: 0, page: 1, page_size: 50 } };
+      const page = cfg.params.page ?? 1;
+      return { data: { data: pages[page], total: 110, page, page_size: 50 } };
+    });
     nav.search = "tab=past";
     renderWithProviders(<StudentLivestreamPage />);
 
     expect(await screen.findByText("Buổi cũ 110")).toBeTruthy();
     expect(screen.getByTestId("livestream-loaded-count").textContent).toBe("Đang hiện 50/110 buổi");
-    expect(mockApi.get.mock.calls[0][1]).toEqual({ params: { page: 1, page_size: 50 } });
+    expect(mockApi.get).toHaveBeenCalledWith("/livestream", { params: { status: "ended,cancelled", page: 1, page_size: 50 } });
 
     fireEvent.click(screen.getByRole("button", { name: "Tải thêm buổi" }));
     expect(await screen.findByText("Buổi cũ 12")).toBeTruthy();
     expect(screen.getAllByText("Buổi cũ 61")).toHaveLength(1);
     expect(screen.getByTestId("livestream-loaded-count").textContent).toBe("Đang hiện 99/110 buổi");
-    expect(mockApi.get.mock.calls[1][1]).toEqual({ params: { page: 2, page_size: 50 } });
+    expect(mockApi.get).toHaveBeenCalledWith("/livestream", { params: { status: "ended,cancelled", page: 2, page_size: 50 } });
 
     fireEvent.click(screen.getByRole("button", { name: "Tải thêm buổi" }));
     expect(await screen.findByText("Buổi cũ 1")).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Tải thêm buổi" })).toBeNull());
-    expect(mockApi.get).toHaveBeenCalledTimes(3);
+    expect(mockApi.get.mock.calls.filter((c) => (c[1] as { params: { status: string } }).params.status === "ended,cancelled")).toHaveLength(3);
   });
 });

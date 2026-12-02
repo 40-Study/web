@@ -1,19 +1,9 @@
 import RoomClient from './RoomClient';
 import { joinLivestream } from './join-livestream';
 import { forbiddenFlagsFromCode } from '@/lib/meet/forbidden-code';
-import { HttpError, serverApi } from '@/lib/server-api';
+import { readSessionBrief } from './read-session-brief';
 import { RoomUnavailableNotice } from './room-unavailable-notice';
-import { describeRoomUnavailable, type RoomUnavailableInfo, type RoomUnavailableInput } from './room-unavailable-reason';
-
-/** Trạng thái buổi để chọn thông điệp; lỗi HTTP chỉ ghi lại mã (401/404), lỗi khác coi như không biết. */
-async function readSessionBrief(sessionId: string): Promise<RoomUnavailableInput> {
-  try {
-    const session = await serverApi.get<{ status?: string; scheduled_at?: string }>(`/livestream/${encodeURIComponent(sessionId)}`);
-    return { session };
-  } catch (err) {
-    return err instanceof HttpError ? { fetchStatus: err.status } : {};
-  }
-}
+import { describeRoomUnavailable, type RoomUnavailableInfo } from './room-unavailable-reason';
 
 /**
  * H5 fix (plans/reports/code-reviewer-260909-1340-web-logic-integration.md):
@@ -33,7 +23,7 @@ export default async function RoomPage({
   params: Promise<{ roomName: string }>;
 }) {
   const { roomName } = await params;
-  const { result: join, forbiddenCode, user } = await joinLivestream(roomName);
+  const { result: join, forbiddenCode, conflictCode, user } = await joinLivestream(roomName);
 
   if (!join?.token || !join?.server_url || !user) {
     // I2 (review vòng 2 web PR #18): trước đây chỉ phân nhánh NOT_SESSION_MEMBER
@@ -59,7 +49,11 @@ export default async function RoomPage({
             backTo: 'courses',
             showLogin: false,
           }
-        : describeRoomUnavailable(await readSessionBrief(roomName), new Date());
+        : describeRoomUnavailable(
+            // Phòng đầy đã rõ lý do từ mã 409, không cần đọc thêm trạng thái buổi.
+            conflictCode === 'SESSION_FULL' ? { joinConflictCode: conflictCode } : await readSessionBrief(roomName),
+            new Date(),
+          );
 
     return <RoomUnavailableNotice roomName={roomName} info={info} hideRecordings={isNotMember || isKicked} />;
   }

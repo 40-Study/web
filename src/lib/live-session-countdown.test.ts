@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatStartsIn, liveStartLabel, startTimeSentence, weekdayDayMonth } from "./live-session-countdown";
+import { canJoinNow, formatStartsIn, liveStartLabel, startTimeSentence, weekdayDayMonth } from "./live-session-countdown";
 
 // 10:00 giờ VN thứ Tư 02/12/2026.
 const NOW = new Date("2026-12-02T03:00:00Z");
@@ -55,5 +55,20 @@ describe("startTimeSentence", () => {
 describe("weekdayDayMonth", () => {
   it("Chủ nhật là CN", () => {
     expect(weekdayDayMonth(new Date("2026-12-06T05:00:00Z"))).toBe("CN 06/12");
+  });
+});
+
+describe("canJoinNow", () => {
+  it("live: luôn; scheduled: từ 10 phút trước giờ bắt đầu và cả khi quá giờ; còn xa hơn: không", () => {
+    expect(canJoinNow({ status: "live", scheduled_at: "2026-12-05T10:00:00+07:00" }, NOW)).toBe(true);
+    expect(canJoinNow(scheduled("2026-12-02T10:10:00+07:00"), NOW)).toBe(true); // đúng 10 phút
+    expect(canJoinNow(scheduled("2026-12-02T10:11:00+07:00"), NOW)).toBe(false);
+    expect(canJoinNow(scheduled("2026-12-02T08:00:00+07:00"), NOW)).toBe(true); // quá giờ chưa mở
+    expect(canJoinNow({ status: "scheduled" }, NOW)).toBe(false);
+  });
+
+  it("buổi đã kết thúc hoặc đã huỷ: không", () => {
+    expect(canJoinNow({ status: "ended", scheduled_at: "2026-12-02T09:00:00+07:00" }, NOW)).toBe(false);
+    expect(canJoinNow({ status: "cancelled", scheduled_at: "2026-12-02T09:00:00+07:00" }, NOW)).toBe(false);
   });
 });

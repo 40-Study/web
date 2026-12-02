@@ -30,7 +30,7 @@ export function RoomUnavailableNotice({
         {info.showLogin ? (
           <Link
             href={loginHref(`/rooms/${encodeURIComponent(roomName)}`)}
-            className="mt-6 inline-block rounded-lg bg-primary-600 px-6 py-2 text-sm font-medium text-white hover:bg-primary-700"
+            className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-primary-600 px-6 py-2 text-sm font-medium text-white hover:bg-primary-700 sm:min-h-0"
           >
             Đăng nhập
           </Link>

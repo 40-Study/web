@@ -76,4 +76,15 @@ describe("joinLivestream (I4)", () => {
     expect(attempt.forbiddenCode).toBeUndefined();
     expect(attempt.user).toBeUndefined();
   });
+
+  it("409 kèm code (vd SESSION_FULL) trả conflictCode; 409 không có code thì conflictCode undefined", async () => {
+    (serverApi.get as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "u1", username: "hs1" });
+    (serverApi.post as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new HttpError(409, "API Error: 409", { code: "SESSION_FULL", message: "Phòng đã đầy" } as { message?: string }),
+    );
+    expect(await joinLivestream("s1")).toEqual({ result: null, conflictCode: "SESSION_FULL" });
+
+    (serverApi.post as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new HttpError(409, "API Error: 409"));
+    expect(await joinLivestream("s1")).toEqual({ result: null, conflictCode: undefined });
+  });
 });

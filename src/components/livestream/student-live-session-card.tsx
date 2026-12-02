@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatLiveDate, formatLiveTimeRange, LIVE_STATUS_LABEL } from "@/lib/live-session-display";
-import { liveStartLabel } from "@/lib/live-session-countdown";
+import { canJoinNow, liveStartLabel } from "@/lib/live-session-countdown";
 import { liveRecordingsHref } from "@/lib/live-recordings-link";
 import type { LiveSession } from "@/services/live-session.service";
 
@@ -14,8 +14,9 @@ import type { LiveSession } from "@/services/live-session.service";
 export type StudentLiveSession = LiveSession & { class_name?: string | null };
 
 /**
- * Thẻ buổi live của học viên. `upcoming` (đang live + sắp diễn ra): tiêu đề, tên lớp, giờ, và hoặc nút "Vào lớp" (đang
- * live) hoặc nhãn đếm ngược "Bắt đầu sau 6 giờ 20 phút" / "Bắt đầu T6 04/12 20:30". `past`: một dòng gọn + "Xem bản ghi".
+ * Thẻ buổi live của học viên. `upcoming` (đang live + sắp diễn ra): tiêu đề, tên lớp, giờ, nhãn đếm ngược "Bắt đầu sau 6
+ * giờ 20 phút" / "Bắt đầu T6 04/12 20:30", và nút "Vào lớp" khi vào được phòng (đang live, hoặc buổi đã tới cửa sổ 10 phút
+ * trước giờ bắt đầu của backend). `past`: một dòng gọn + "Xem bản ghi".
  */
 export function StudentLiveSessionCard({
   session,
@@ -47,7 +48,7 @@ export function StudentLiveSessionCard({
         ) : (
           recordings && (
             // C3: buổi đã kết thúc xem lại được bản ghi (trang đích tự báo khi buổi không có bản ghi).
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm" className="max-sm:min-h-11">
               <Link href={recordings} prefetch={false}>Xem bản ghi</Link>
             </Button>
           )
@@ -57,6 +58,7 @@ export function StudentLiveSessionCard({
   }
 
   const startLabel = liveStartLabel(session, now);
+  const canJoin = canJoinNow(session, now);
   return (
     <li
       className={cn(
@@ -66,7 +68,7 @@ export function StudentLiveSessionCard({
     >
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="truncate text-base font-semibold text-foreground">{session.title}</h3>
+          <h2 className="truncate text-base font-semibold text-foreground">{session.title}</h2>
           {isLive && (
             <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-500/15 dark:text-red-300">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" aria-hidden="true" />
@@ -92,18 +94,19 @@ export function StudentLiveSessionCard({
         </div>
       </div>
 
-      {isLive ? (
-        <Link
-          href={`/rooms/${session.id}`}
-          prefetch={false}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 text-sm font-medium text-white transition-colors hover:bg-red-700"
-        >
-          <Video className="h-4 w-4" aria-hidden="true" />
-          Vào lớp
-        </Link>
-      ) : (
-        startLabel && <span className="shrink-0 text-sm font-medium text-primary-700 dark:text-primary-300">{startLabel}</span>
-      )}
+      <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+        {startLabel && <span className="text-sm font-medium text-primary-700 dark:text-primary-300">{startLabel}</span>}
+        {canJoin && (
+          <Link
+            href={`/rooms/${session.id}`}
+            prefetch={false}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 text-sm font-medium text-white transition-colors hover:bg-red-700 sm:h-10"
+          >
+            <Video className="h-4 w-4" aria-hidden="true" />
+            Vào lớp
+          </Link>
+        )}
+      </div>
     </li>
   );
 }

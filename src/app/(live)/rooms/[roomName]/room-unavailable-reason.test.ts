@@ -61,6 +61,13 @@ describe("describeRoomUnavailable", () => {
     expect(live.detail).not.toMatch(/chưa bắt đầu|đã kết thúc/);
   });
 
+  it("phòng đầy (409 SESSION_FULL): thông điệp riêng, không nói chưa bắt đầu/đã kết thúc, không gợi ý bản ghi", () => {
+    const full = describeRoomUnavailable({ joinConflictCode: "SESSION_FULL" }, NOW);
+    expect(full.heading).toBe("Phòng học đã đầy.");
+    expect(full.detail).not.toMatch(/chưa bắt đầu|đã kết thúc/);
+    expect(full.showRecordings).toBe(false);
+  });
+
   it("không đọc được gì (lỗi mạng / 5xx): giữ câu chung cũ", () => {
     expect(describeRoomUnavailable({}, NOW).heading).toBe("Không thể tham gia buổi học trực tiếp này.");
     expect(describeRoomUnavailable({ fetchStatus: 500 }, NOW).detail).toBe("Buổi học có thể chưa bắt đầu, đã kết thúc, hoặc bạn chưa đăng nhập.");

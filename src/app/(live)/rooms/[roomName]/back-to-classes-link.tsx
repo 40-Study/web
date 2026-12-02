@@ -12,7 +12,7 @@ export function BackToClassesLink({ to = "courses" }: { to?: "courses" | "schedu
   return (
     <Link
       href={roleAwareHref(to === "schedule" ? "/schedule" : "/my-courses")}
-      className="mt-6 inline-block rounded-lg bg-primary-600 px-6 py-2 text-sm font-medium text-white hover:bg-primary-700"
+      className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-primary-600 px-6 py-2 text-sm font-medium text-white hover:bg-primary-700 sm:min-h-0"
     >
       {to === "schedule" ? "Về lịch học" : "Quay lại danh sách lớp học"}
     </Link>
