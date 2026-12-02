@@ -1,22 +1,42 @@
 /**
  * Q3-22: nút quay lại của trang quản lý lớp luôn nói "Khoá học của tôi" kể cả khi vào từ "Lớp học". Mặc định phải
- * về danh sách lớp; chỉ khi mở từ trang khoá học (?from=course) mới về khoá học. ?tab=schedule mở tab Lịch học.
+ * về danh sách lớp; chỉ khi mở từ trang khoá học (?from=course) mới về khoá học. ?tab= chọn tab (link cũ ?tab=schedule vẫn mở
+ * tab Lịch), đổi tab ghi lại vào URL. Bài tập và Bản ghi nằm trong tab của panel, không render dưới trang.
  */
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ search: "", courseId: undefined as string | undefined, panelTab: "", noClass: false }));
+const state = vi.hoisted(() => ({ search: "", courseId: undefined as string | undefined, panelTab: "", noClass: false, replace: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ classId: "class-1" }),
   useSearchParams: () => new URLSearchParams(state.search),
+  usePathname: () => "/teacher/classes/class-1",
+  useRouter: () => ({ replace: state.replace }),
 }));
 vi.mock("@/hooks/queries/use-class-manage", () => ({
   useClassById: () => ({ data: state.noClass ? undefined : { id: "class-1", course_id: state.courseId } }),
 }));
-vi.mock("@/components/classes/class-manage-panel", () => ({
-  ClassManagePanel: ({ initialTab }: { initialTab?: string }) => <div data-testid="panel" data-tab={initialTab} />,
-}));
+// Panel có test riêng; ở đây chỉ kiểm cách trang nối prop: tab từ URL, link điểm danh, nội dung hai tab Bài tập/Bản ghi.
+vi.mock("@/components/classes/class-manage-panel", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/classes/class-manage-panel")>();
+  return {
+    ...actual,
+    ClassManagePanel: (p: {
+      tab?: string;
+      onTabChange?: (t: string) => void;
+      attendanceHref?: string;
+      assignmentsTab?: React.ReactNode;
+      recordingsTab?: React.ReactNode;
+    }) => (
+      <div data-testid="panel" data-tab={p.tab} data-attendance={p.attendanceHref}>
+        <button onClick={() => p.onTabChange?.("students")}>đổi tab</button>
+        {p.assignmentsTab}
+        {p.recordingsTab}
+      </div>
+    ),
+  };
+});
 // C3: danh sách bản ghi buổi live có test riêng; ở đây chỉ kiểm điều hướng của trang.
 vi.mock("@/components/meet/class-live-recordings", () => ({ ClassLiveRecordings: () => null }));
 vi.mock("@/components/classes/class-assignments-list", () => ({
@@ -33,6 +53,7 @@ beforeEach(() => {
   state.search = "";
   state.courseId = "course-9";
   state.noClass = false;
+  state.replace.mockClear();
 });
 
 describe("TeacherClassManagePage", () => {
@@ -41,7 +62,7 @@ describe("TeacherClassManagePage", () => {
     const back = screen.getByRole("link", { name: /Lớp học của tôi/ });
     expect(back.getAttribute("href")).toBe("/teacher/classes");
     expect(screen.queryByText(/Khoá học của tôi/)).toBeNull();
-    expect(screen.getByTestId("panel").getAttribute("data-tab")).toBe("members");
+    expect(screen.getByTestId("panel").getAttribute("data-tab")).toBe("overview");
   });
 
   it("mở từ trang khoá học (?from=course): quay về khoá học của lớp", () => {
@@ -57,34 +78,54 @@ describe("TeacherClassManagePage", () => {
     expect(screen.getByRole("link", { name: /Lớp học của tôi/ }).getAttribute("href")).toBe("/teacher/classes");
   });
 
-  // QA-B-08: trang lớp từng không có lối vào bài tập/bài nộp của lớp.
-  it("có danh sách bài tập của lớp, mỗi bài dẫn tới trang bài nộp", () => {
+  // QA-B-08: trang lớp từng không có lối vào bài tập/bài nộp của lớp. Nay danh sách nằm trong tab Bài tập của panel.
+  it("truyền danh sách bài tập vào tab của panel, mỗi bài dẫn tới trang bài nộp", () => {
     render(<TeacherClassManagePage />);
     expect(screen.getByTestId("assignments").getAttribute("href")).toBe("/teacher/assignments/a-1/submissions");
     // Câu báo rỗng viết cho giảng viên, không dùng câu mặc định của khu tổ chức.
     expect(screen.getByTestId("assignments").getAttribute("data-empty")).toBe("Chưa có bài tập nào cho lớp này.");
   });
 
-  it("?tab=schedule mở thẳng tab Lịch học", () => {
+  it("?tab=schedule (link cũ từ trang điểm danh) mở thẳng tab Lịch & buổi học", () => {
     state.search = "tab=schedule";
     render(<TeacherClassManagePage />);
     expect(screen.getByTestId("panel").getAttribute("data-tab")).toBe("schedule");
+  });
+
+  it.each([
+    ["students", "students"],
+    ["assignments", "assignments"],
+    ["recordings", "recordings"],
+    ["teachers", "teachers"],
+    ["members", "students"], // giá trị cũ
+    ["khong-co", "overview"],
+  ])("?tab=%s mở tab %s", (param, expected) => {
+    state.search = `tab=${param}`;
+    render(<TeacherClassManagePage />);
+    expect(screen.getByTestId("panel").getAttribute("data-tab")).toBe(expected);
+  });
+
+  it("đổi tab ghi ?tab= vào URL và giữ tham số khác (?from=course)", () => {
+    state.search = "from=course";
+    render(<TeacherClassManagePage />);
+    fireEvent.click(screen.getByText("đổi tab"));
+    expect(state.replace).toHaveBeenCalledWith("/teacher/classes/class-1?from=course&tab=students", { scroll: false });
   });
 });
 
 // Q6-T07: lớp không tồn tại chỉ có thẻ "Không tìm thấy lớp" (từ ClassManagePanel), không kèm nút Điểm danh sống tới
 // /teacher/classes/<id lạ>/attendance hay danh sách bài tập của lớp đó.
 describe("TeacherClassManagePage: lớp chưa tải được (Q6-T07)", () => {
-  it("không có dữ liệu lớp -> không có link Điểm danh và không có danh sách bài tập, vẫn có nút quay lại", () => {
+  // Nút Điểm danh và danh sách bài tập giờ do panel dựng (chỉ khi lớp tải được); trang vẫn luôn có nút quay lại.
+  // Ca "lớp 404 không có nút Điểm danh" kiểm ở class-manage-panel.test.tsx với panel thật.
+  it("không có dữ liệu lớp -> vẫn có nút quay lại", () => {
     state.noClass = true;
     render(<TeacherClassManagePage />);
-    expect(screen.queryByRole("link", { name: /Điểm danh/ })).toBeNull();
-    expect(screen.queryByTestId("assignments")).toBeNull();
     expect(screen.getByRole("link", { name: /Lớp học của tôi/ })).toBeTruthy();
   });
 
-  it("có dữ liệu lớp -> link Điểm danh trỏ tới đúng lớp", () => {
+  it("truyền link Điểm danh trỏ tới đúng lớp cho panel", () => {
     render(<TeacherClassManagePage />);
-    expect(screen.getByRole("link", { name: /Điểm danh/ }).getAttribute("href")).toBe("/teacher/classes/class-1/attendance");
+    expect(screen.getByTestId("panel").getAttribute("data-attendance")).toBe("/teacher/classes/class-1/attendance");
   });
 });

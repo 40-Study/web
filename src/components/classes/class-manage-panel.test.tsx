@@ -1,6 +1,7 @@
 /**
  * B-12: quản lý lớp từ giao diện. Nút chỉ hiện khi backend báo can_manage / can_assign_teachers (cùng hàm kiểm với
  * API ghi), và mỗi thao tác gọi đúng endpoint /classes/:id/*. Test ĐỎ nếu UI tự suy quyền từ vai trò hoặc bỏ nút kích hoạt.
+ * Bố cục: nút chính theo trạng thái, 6 tab (mặc định Tổng quan), ghi danh/gán giảng viên mở trong hộp thoại, "Lưu trữ lớp" trong menu ⋯.
  */
 
 import { screen, waitFor } from "@testing-library/react";
@@ -13,6 +14,9 @@ vi.mock("@/lib/api-client", async () => {
 });
 const { toastSuccess } = vi.hoisted(() => ({ toastSuccess: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: vi.fn() } }));
+// Đơn xin vắng có test riêng; ở đây kiểm panel chỉ hỏi khi trang giảng viên truyền absenceRequestsHref.
+const { absenceHook } = vi.hoisted(() => ({ absenceHook: vi.fn() }));
+vi.mock("@/hooks/queries/use-absence-requests", () => ({ useTeacherAbsenceRequests: absenceHook }));
 
 import { ClassManagePanel } from "./class-manage-panel";
 import { NotFoundError } from "@/lib/errors";
@@ -44,18 +48,22 @@ function serve(cls: Record<string, unknown>) {
 beforeEach(() => {
   resetMockApi();
   toastSuccess.mockClear();
+  absenceHook.mockReset();
+  absenceHook.mockReturnValue({ data: undefined });
 });
+
+const openTab = (name: RegExp | string) => userEvent.click(screen.getByRole("tab", { name }));
 
 describe("ClassManagePanel — nút nhắn tin", () => {
   it("trang lớp của giáo viên (showMessageButton): có nút 'Nhắn tin' ở từng học viên", async () => {
     serve({ status: "active", can_manage: true, can_assign_teachers: true });
-    renderWithProviders(<ClassManagePanel classId={CLASS_ID} showMessageButton />);
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} initialTab="students" showMessageButton />);
     expect(await screen.findByRole("button", { name: "Nhắn tin cho Bé Minh" })).toBeTruthy();
   });
 
   it("trang lớp của chủ tổ chức (mặc định): không có nút nhắn tin", async () => {
     serve({ status: "active", can_manage: true, can_assign_teachers: true });
-    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} initialTab="students" />);
     expect(await screen.findByText("Bé Minh")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Nhắn tin cho/ })).toBeNull();
   });
@@ -72,17 +80,26 @@ describe("ClassManagePanel", () => {
     await waitFor(() => expect(mockApi.put).toHaveBeenCalledWith(`/classes/${CLASS_ID}`, { status: "active" }));
   });
 
-  it("ghi danh học viên chọn từ danh sách (không dán id) và gỡ giảng viên có hộp xác nhận", async () => {
+  it("ghi danh học viên chọn từ danh sách trong hộp thoại (không dán id), gán giảng viên cũng trong hộp thoại, gỡ có xác nhận", async () => {
     serve({ status: "active", can_manage: true, can_assign_teachers: true });
     renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
 
+    // Ô chọn người không bung sẵn: chỉ có sau khi bấm nút.
+    await screen.findByText("Lớp A");
+    expect(screen.queryByPlaceholderText("Tìm học viên để ghi danh")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Ghi danh học viên" }));
     await userEvent.click(await screen.findByRole("button", { name: "Ghi danh Bé Hoa" }));
     await waitFor(() => expect(mockApi.post).toHaveBeenCalledWith(`/classes/${CLASS_ID}/students`, { student_id: "s2" }));
+    await userEvent.keyboard("{Escape}");
 
+    await openTab(/Giảng viên/);
+    expect(screen.queryByPlaceholderText("Tìm giảng viên theo tên")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Gán giảng viên" }));
     await userEvent.click(await screen.findByRole("button", { name: "Gán Thầy Nam" }));
     await waitFor(() => expect(mockApi.post).toHaveBeenCalledWith(`/classes/${CLASS_ID}/teachers`, { teacher_id: "t2", role: "primary" }));
+    await userEvent.keyboard("{Escape}");
 
-    await userEvent.click(screen.getByRole("button", { name: "Gỡ giảng viên Cô Lan" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Gỡ giảng viên Cô Lan" }));
     expect(mockApi.delete).not.toHaveBeenCalled();
     await userEvent.click(await screen.findByRole("button", { name: "Gỡ khỏi lớp" }));
     await waitFor(() => expect(mockApi.delete).toHaveBeenCalledWith(`/classes/${CLASS_ID}/teachers/t1`));
@@ -90,25 +107,29 @@ describe("ClassManagePanel", () => {
 
   it("giảng viên được gán (can_manage nhưng không can_assign_teachers): ẩn gán/gỡ giảng viên, vẫn ghi danh được", async () => {
     serve({ status: "active", can_manage: true });
-    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} initialTab="teachers" />);
 
     await screen.findByText("Cô Lan");
     expect(screen.queryByRole("button", { name: /Gỡ giảng viên/ })).toBeNull();
-    expect(screen.queryByPlaceholderText("Tìm giảng viên theo tên")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Gán giảng viên" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Ghi danh học viên" }));
     expect(await screen.findByPlaceholderText("Tìm học viên để ghi danh")).toBeTruthy();
   });
 
-  it("người quản lý chỉ được lưu trữ lớp: có 'Lưu trữ lớp' (hộp xác nhận, PUT status=archived), không có nút xoá", async () => {
+  it("người quản lý chỉ được lưu trữ lớp: 'Lưu trữ lớp' nằm trong menu ⋯ (hộp xác nhận, PUT status=archived), không có nút xoá", async () => {
     serve({ status: "active", can_manage: true, can_assign_teachers: true });
     renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Lưu trữ lớp" }));
+    // Không còn nút "Lưu trữ lớp" bày sẵn ở đầu trang: phải mở menu.
+    await screen.findByText("Lớp A");
+    expect(screen.queryByRole("button", { name: "Lưu trữ lớp" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Thao tác khác" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Lưu trữ lớp" }));
     expect(mockApi.put).not.toHaveBeenCalled();
-    const buttons = await screen.findAllByRole("button", { name: "Lưu trữ lớp" });
-    await userEvent.click(buttons[buttons.length - 1]);
+    await userEvent.click(await screen.findByRole("button", { name: "Lưu trữ lớp" }));
     await waitFor(() => expect(mockApi.put).toHaveBeenCalledWith(`/classes/${CLASS_ID}`, { status: "archived" }));
     expect(mockApi.delete).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: /Xoá lớp|Xoá lớp|Xoá vĩnh viễn/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Xoá lớp|Xoá vĩnh viễn/ })).toBeNull();
   });
 
   it("lớp đã lưu trữ: không còn nút 'Lưu trữ lớp'", async () => {
@@ -116,21 +137,26 @@ describe("ClassManagePanel", () => {
     renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
 
     expect(await screen.findByText("Đã lưu trữ")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Thao tác khác" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Lưu trữ lớp" })).toBeNull();
   });
 
   it("lớp đã lưu trữ: nhãn + thông báo chỉ đọc, ẩn mọi nút ghi (ghi danh, gán, gỡ), vẫn xem được danh sách", async () => {
     serve({ status: "archived", can_manage: true, can_assign_teachers: true });
-    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} initialTab="students" />);
 
     expect(await screen.findByText("Bé Minh")).toBeTruthy();
-    expect(screen.getByText("Cô Lan")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ghi danh học viên" })).toBeNull();
     expect(screen.getByText("Đã lưu trữ")).toBeTruthy();
     expect(screen.getByText(/Lớp đã lưu trữ: chỉ xem/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Gỡ học viên/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Gỡ giảng viên/ })).toBeNull();
     expect(screen.queryByPlaceholderText("Tìm học viên để ghi danh")).toBeNull();
     expect(screen.queryByPlaceholderText("Tìm giảng viên theo tên")).toBeNull();
+    await openTab(/Giảng viên/);
+    expect(screen.getByText("Cô Lan")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Gỡ giảng viên/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Gán giảng viên" })).toBeNull();
     expect(screen.queryByText("Bạn chỉ có quyền xem lớp này.")).toBeNull();
   });
 
@@ -146,7 +172,7 @@ describe("ClassManagePanel", () => {
 
   it("lớp đã lưu trữ + chỉ xem (không can_manage): không có 'Mở lại lớp'", async () => {
     serve({ status: "archived" });
-    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} initialTab="students" />);
 
     await screen.findByText("Bé Minh");
     expect(screen.queryByRole("button", { name: "Mở lại lớp" })).toBeNull();
@@ -154,13 +180,14 @@ describe("ClassManagePanel", () => {
 
   it("chỉ có quyền xem (không có cờ nào): không có nút kích hoạt, ghi danh, gỡ", async () => {
     serve({ status: "draft" });
-    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} initialTab="students" />);
 
     await screen.findByText("Bé Minh");
     expect(screen.queryByRole("button", { name: /Kích hoạt lớp/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Thao tác khác" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Lưu trữ lớp" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ghi danh học viên" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Gỡ học viên/ })).toBeNull();
-    expect(screen.queryByPlaceholderText("Tìm học viên để ghi danh")).toBeNull();
     expect(screen.getByText("Bạn chỉ có quyền xem lớp này.")).toBeTruthy();
   });
 
@@ -171,19 +198,19 @@ describe("ClassManagePanel", () => {
     expect(screen.queryByText("Không thể tải dữ liệu")).toBeNull();
   });
 
-  it("Q3-04: tab 'Lịch học' hiện lịch hằng tuần và buổi học; mở thẳng bằng initialTab", async () => {
+  it("Q3-04: tab 'Lịch & buổi học' hiện lịch hằng tuần và buổi học; mở thẳng bằng initialTab", async () => {
     serve({ status: "active", can_manage: true });
-    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} initialTab="students" />);
 
     await screen.findByText("Bé Minh");
     expect(mockApi.get).not.toHaveBeenCalledWith(`/classes/${CLASS_ID}/schedules`);
-    await userEvent.click(screen.getByRole("tab", { name: "Lịch học" }));
+    await openTab(/Lịch & buổi học/);
     expect(await screen.findByText("Chưa có lịch học hằng tuần")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Thêm lịch học/ })).toBeTruthy();
     expect(screen.queryByText("Bé Minh")).toBeNull();
   });
 
-  it("Q3-04: initialTab='schedule' mở thẳng tab Lịch học; lớp lưu trữ thì không có nút thêm", async () => {
+  it("Q3-04: initialTab='schedule' mở thẳng tab Lịch & buổi học; lớp lưu trữ thì không có nút thêm", async () => {
     serve({ status: "archived", can_manage: true });
     renderWithProviders(<ClassManagePanel classId={CLASS_ID} initialTab="schedule" />);
 
@@ -210,6 +237,155 @@ describe("ClassManagePanel", () => {
       url.endsWith("/enrollable-students") ? Promise.resolve(envelope({ students: [] })) : base(url),
     );
     renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi danh học viên" }));
     expect(await screen.findByText(/Chỉ thêm được học viên đã ghi danh khoá học của lớp này/)).toBeTruthy();
+  });
+});
+
+const vnDay = (offset: number) =>
+  new Date(Date.now() + offset * 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
+
+function serveSessions(cls: Record<string, unknown>, sessions: Record<string, unknown>[]) {
+  serve(cls);
+  const base = mockApi.get.getMockImplementation()!;
+  mockApi.get.mockImplementation((url: string) =>
+    url === `/classes/${CLASS_ID}/sessions`
+      ? Promise.resolve(envelope({ data: sessions, total: sessions.length, page: 1, page_size: 50 }))
+      : base(url),
+  );
+}
+
+const session = (id: string, offset: number, extra: Record<string, unknown> = {}) => ({
+  id,
+  class_id: CLASS_ID,
+  date: vnDay(offset),
+  start_time: offset === 0 ? "23:00" : "09:00",
+  end_time: offset === 0 ? "23:59" : "10:00",
+  status: "scheduled",
+  topic: `Chủ đề ${id}`,
+  ...extra,
+});
+
+describe("ClassManagePanel: bố cục tab + header", () => {
+  it("mở mặc định ở tab Tổng quan (không dựng danh sách học viên), tab có số đếm", async () => {
+    serve({ status: "active", can_manage: true });
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+
+    expect(await screen.findByText("Buổi học sắp tới")).toBeTruthy();
+    expect(screen.getByText("Cần làm")).toBeTruthy();
+    expect(screen.queryByText("Bé Minh")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Học viên (1)" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Giảng viên (1)" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /Lịch & buổi học/ })).toBeTruthy();
+  });
+
+  it("Tổng quan: tối đa 3 buổi tới, buổi hôm nay có 'Điểm danh', việc cần làm đếm buổi đã qua chưa điểm danh + đơn vắng chờ duyệt", async () => {
+    serveSessions({ status: "active", can_manage: true }, [
+      session("qua", -1, { student_count: 1, attendance_complete: false }),
+      session("nay", 0),
+      session("t2", 2),
+      session("t4", 4),
+      session("t6", 6),
+    ]);
+    absenceHook.mockReturnValue({ data: { total: 2 } });
+    renderWithProviders(
+      <ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" absenceRequestsHref="/teacher/absence-requests" />,
+    );
+
+    expect(await screen.findByText("Chủ đề nay")).toBeTruthy();
+    expect(screen.getByText("Chủ đề t2")).toBeTruthy();
+    expect(screen.getByText("Chủ đề t4")).toBeTruthy();
+    expect(screen.queryByText("Chủ đề t6")).toBeNull();
+    expect(screen.queryByText("Chủ đề qua")).toBeNull();
+    expect(screen.getByText("Hôm nay")).toBeTruthy();
+    expect(screen.getByText("Đơn xin vắng chờ duyệt")).toBeTruthy();
+    expect(screen.getByText("Buổi đã qua chưa điểm danh đủ")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Xem" }).getAttribute("href")).toBe("/teacher/absence-requests");
+    // Hỏi đơn vắng đúng lớp, chỉ đơn đang chờ.
+    expect(absenceHook).toHaveBeenCalledWith({ class_id: CLASS_ID, status: "pending", page_size: 1 }, { enabled: true });
+  });
+
+  it("Tổng quan: lớp chưa có buổi nào -> 'Lớp chưa có lịch học' + 'Tạo lịch học' mở tab Lịch & buổi học", async () => {
+    serve({ status: "active", can_manage: true });
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Tạo lịch học" }));
+    expect(await screen.findByText("Chưa có lịch học hằng tuần")).toBeTruthy();
+  });
+
+  it("nút chính theo trạng thái: đang hoạt động -> Điểm danh (trỏ tới attendanceHref), 'buổi hôm nay' khi có buổi hôm nay", async () => {
+    serveSessions({ status: "active", can_manage: true }, [session("nay", 0)]);
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
+
+    const link = await screen.findByRole("link", { name: "Điểm danh buổi hôm nay" });
+    expect(link.getAttribute("href")).toBe("/teacher/classes/c1/attendance");
+    expect(screen.queryByRole("button", { name: /Kích hoạt lớp|Mở lại lớp/ })).toBeNull();
+  });
+
+  it("nút chính theo trạng thái: nháp -> Kích hoạt lớp, lưu trữ -> Mở lại lớp; cả hai không có Điểm danh", async () => {
+    serve({ status: "draft", can_manage: true });
+    const first = renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/x" />);
+    expect(await screen.findByRole("button", { name: /Kích hoạt lớp/ })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Điểm danh/ })).toBeNull();
+    first.unmount();
+
+    serve({ status: "archived", can_manage: true });
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/x" />);
+    expect(await screen.findByRole("button", { name: "Mở lại lớp" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Điểm danh/ })).toBeNull();
+  });
+
+  it("tab điều khiển từ ngoài: `tab` quyết định tab đang mở, đổi tab gọi onTabChange", async () => {
+    serve({ status: "active", can_manage: true });
+    const onTabChange = vi.fn();
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} tab="schedule" onTabChange={onTabChange} />);
+
+    expect(await screen.findByText("Chưa có lịch học hằng tuần")).toBeTruthy();
+    await openTab("Học viên (1)");
+    expect(onTabChange).toHaveBeenCalledWith("students");
+  });
+
+  it("Bài tập và Bản ghi chỉ có tab khi trang truyền nội dung; nội dung nằm trong tab, không dưới trang", async () => {
+    serve({ status: "active", can_manage: true });
+    renderWithProviders(
+      <ClassManagePanel classId={CLASS_ID} assignmentsTab={<p>nội dung bài tập</p>} recordingsTab={<p>nội dung bản ghi</p>} />,
+    );
+
+    await screen.findByText("Buổi học sắp tới");
+    expect(screen.queryByText("nội dung bài tập")).toBeNull();
+    expect(screen.queryByText("nội dung bản ghi")).toBeNull();
+    await openTab(/Bài tập/);
+    expect(screen.getByText("nội dung bài tập")).toBeTruthy();
+    expect(screen.queryByText("nội dung bản ghi")).toBeNull();
+    await openTab("Bản ghi");
+    expect(screen.getByText("nội dung bản ghi")).toBeTruthy();
+  });
+
+  it("lớp 404 không có nút Điểm danh dù trang truyền attendanceHref", async () => {
+    mockApi.get.mockRejectedValue(new NotFoundError("class not found"));
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} attendanceHref="/teacher/classes/c1/attendance" />);
+    expect(await screen.findByText("Không tìm thấy lớp")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Điểm danh/ })).toBeNull();
+  });
+});
+
+describe("ClassManagePanel: khu tổ chức (/org/classes/[id], không truyền prop của giảng viên)", () => {
+  it("không có Nhắn tin, không có Điểm danh, không có tab Bài tập/Bản ghi, không hỏi đơn xin vắng; vẫn quản lý học viên/giảng viên", async () => {
+    serveSessions({ status: "active", can_manage: true, can_assign_teachers: true }, [session("nay", 0)]);
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+
+    expect(await screen.findByText("Chủ đề nay")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Điểm danh/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Bài tập/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Bản ghi" })).toBeNull();
+    expect(absenceHook).toHaveBeenCalledWith(expect.anything(), { enabled: false });
+    expect(mockApi.get.mock.calls.some(([url]) => String(url).includes("/assignments"))).toBe(false);
+
+    await openTab("Học viên (1)");
+    expect(await screen.findByText("Bé Minh")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Nhắn tin cho/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Gỡ học viên Bé Minh" })).toBeTruthy();
+    await openTab("Giảng viên (1)");
+    expect(screen.getByRole("button", { name: "Gán giảng viên" })).toBeTruthy();
   });
 });
