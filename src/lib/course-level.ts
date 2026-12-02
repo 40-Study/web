@@ -10,5 +10,7 @@ const COURSE_LEVEL_LABELS: Record<string, string> = {
 /** Mã lạ vẫn hiển thị được thay vì để trống; mã rỗng trả "—". */
 export function courseLevelLabel(level: string | null | undefined): string {
   if (!level) return "—";
-  return COURSE_LEVEL_LABELS[level.toLowerCase()] ?? level;
+  const key = level.toLowerCase();
+  // Object.hasOwn: tránh khoá kế thừa như "constructor" hay "__proto__" trả về giá trị không phải chuỗi.
+  return Object.hasOwn(COURSE_LEVEL_LABELS, key) ? COURSE_LEVEL_LABELS[key] : level;
 }
