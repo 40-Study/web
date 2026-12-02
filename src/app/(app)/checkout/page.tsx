@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Building2, ShieldCheck, ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useCart, cartKeys } from "@/hooks/queries/use-cart";
+import { useCart } from "@/hooks/queries/use-cart";
 import { useCreateOrder } from "@/hooks/queries/use-orders";
 import { VoucherInput } from "@/components/checkout/voucher-input";
 import { OrderPaymentDialog } from "@/components/checkout/order-payment-dialog";
@@ -100,8 +100,9 @@ export default function CheckoutPage() {
     redirecting.current = true;
     // Mã đã dùng cho đơn này: bỏ mã giỏ hàng đã lưu để lần sau giỏ không tự áp lại (QA-A-10).
     saveCartVoucher(userId, null);
-    // The backend removes exactly the selected items when creating the order.
-    void qc.invalidateQueries({ queryKey: cartKeys.all, refetchType: "none" });
+    // Backend đã gỡ các khoá của đơn khỏi giỏ và useCreateOrder / hộp thanh toán tải lại giỏ (invalidateAfterEnrollment) để
+    // icon giỏ ở header cập nhật ngay. Chốt danh sách đang hiện để trang này không nháy "Không có khoá học" trước khi chuyển trang.
+    setOrderedItems((prev) => prev ?? items);
     toast.success("Thanh toán thành công!");
     router.push(`/checkout/success?order_id=${orderId}`);
   };

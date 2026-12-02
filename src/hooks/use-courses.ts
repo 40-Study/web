@@ -12,7 +12,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { NotFoundError } from "@/lib/errors";
 import { getErrorMessage } from "@/lib/error-messages";
 import { isClassConflictError, splitCourseClassVars, type CourseClassVars } from "@/lib/class-selection";
-import { courseDetailKeyPrefix, invalidateClassMembership, openClassKeys } from "@/hooks/queries/open-class-keys";
+import { courseDetailKeyPrefix, invalidateAfterEnrollment, openClassKeys } from "@/hooks/queries/open-class-keys";
 import { isNoOpenClassError, normalizeDeliveryMode } from "@/lib/course-delivery-mode";
 import { resolveEffectivePrice } from "@/lib/course-pricing";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
@@ -368,7 +368,7 @@ export function useEnrollCourse() {
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: courseKeys.enrolled() });
       // Vừa ghi danh (có thể kèm xếp lớp): tải lại số chỗ + "lớp của tôi" để mục lớp hiện "Lớp của bạn" ngay, không chờ cache 30 giây.
-      invalidateClassMembership(qc, [splitCourseClassVars(vars).courseId]);
+      invalidateAfterEnrollment(qc, [splitCourseClassVars(vars).courseId]);
       toast.success("Đăng ký khoá học thành công!");
     },
     onError: (error: unknown, vars) => {

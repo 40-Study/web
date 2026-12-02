@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/errors";
 import { formatVnDate, formatVnDateTime } from "@/lib/vn-datetime";
 import { isClassConflictError } from "@/lib/class-selection";
 import { isNoOpenClassError } from "@/lib/course-delivery-mode";
-import { invalidateClassMembership, openClassKeys } from "./open-class-keys";
+import { invalidateAfterEnrollment, openClassKeys } from "./open-class-keys";
 
 /** HTTP 402 = khoá học trong đơn cần thanh toán trước khi enroll (backend trả message tiếng Việt). */
 function orderErrorMessage(error: unknown, fallback: string): string {
@@ -203,7 +203,7 @@ export function useCreateOrder() {
       qc.invalidateQueries({ queryKey: orderKeys.mine() });
       // Đơn 0đ được hoàn tất và ghi danh ngay (không qua hộp thanh toán): làm mới lớp ở mọi nơi đang hiện.
       if (order.status === "completed" || Number(order.total_amount) <= 0) {
-        invalidateClassMembership(qc, order.items?.map((item) => item.course_id));
+        invalidateAfterEnrollment(qc, order.items?.map((item) => item.course_id));
       }
     },
     onError: (error) => {
@@ -304,7 +304,7 @@ export function useCheckPayment() {
         qc.invalidateQueries({ queryKey: orderKeys.detail(id) });
         qc.invalidateQueries({ queryKey: orderKeys.mine() });
         // Thanh toán vừa được xác nhận: học viên có thể vừa được xếp lớp.
-        invalidateClassMembership(qc);
+        invalidateAfterEnrollment(qc);
       }
     },
     onError: (error) => {
