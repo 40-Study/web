@@ -14,6 +14,7 @@ import { GraduationCap, LayoutGrid, List, Loader2, Search } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/common/page-header";
+import { ScrollFadeStrip } from "@/components/common/scroll-fade-strip";
 import { QueryState } from "@/components/common/query-state";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { StudentAssignmentRow } from "@/components/student/student-assignment-row";
@@ -121,8 +122,8 @@ function MyAssignmentsContent() {
 
       <div className="mb-4 space-y-3">
         {/* A-21: nhãn tab không bẻ dòng và cuộn ngang ở 390px */}
-        <div className="-mx-1 overflow-x-auto px-1 pb-1">
-          <Tabs value={tab} onValueChange={selectTab}>
+        <ScrollFadeStrip className="-mx-1">
+          <Tabs value={tab} onValueChange={selectTab} className="w-max min-w-full px-1 pb-1">
             <TabsList className="w-max justify-start">
               {ASSIGNMENT_TABS.map((t) => (
                 <TabsTrigger key={t.key} value={t.key} className="min-h-11 gap-1.5 sm:min-h-0">
@@ -141,7 +142,7 @@ function MyAssignmentsContent() {
               ))}
             </TabsList>
           </Tabs>
-        </div>
+        </ScrollFadeStrip>
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
