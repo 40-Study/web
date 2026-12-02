@@ -39,5 +39,6 @@ export function useHasLiveSessionNow(enabled: boolean): boolean {
     refetchInterval: 60_000,
     enabled,
   });
-  return enabled && (data?.sessions.length ?? 0) > 0;
+  // Backend trả `data: null` (không phải []) khi không có buổi nào.
+  return enabled && (data?.sessions?.length ?? 0) > 0;
 }
