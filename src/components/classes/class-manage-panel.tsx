@@ -54,6 +54,7 @@ export function ClassManagePanel({
   attendanceHref,
   absenceRequestsHref,
   courseHrefFor,
+  headingLevel,
   assignmentsTab,
   recordingsTab,
 }: {
@@ -69,6 +70,8 @@ export function ClassManagePanel({
   absenceRequestsHref?: string;
   /** Link tới khoá của lớp; có thì tiêu đề hiện tên khoá (lấy từ danh sách khoá của giảng viên). */
   courseHrefFor?: (courseId: string) => string;
+  /** Cấp thẻ của tên lớp. Khu tổ chức đã có h1 ở khung trang nên truyền "h2". */
+  headingLevel?: "h1" | "h2";
   /** Nội dung tab Bài tập / Bản ghi; không truyền thì không có tab đó. */
   assignmentsTab?: ReactNode;
   recordingsTab?: ReactNode;
@@ -111,6 +114,11 @@ export function ClassManagePanel({
   const courseTitle = cls?.course_id ? coursesQuery.data?.find((c) => c.id === cls.course_id)?.title : undefined;
   const dateRange = cls?.start_date && cls.end_date ? `${formatVnDate(cls.start_date)} – ${formatVnDate(cls.end_date)}` : "";
 
+  // Lớp chưa có buổi nào thì trang điểm danh chỉ là trang trống: không đưa nút/link điểm danh (Tổng quan đã có "Tạo lịch học").
+  // Đang tải danh sách buổi thì chưa biết lớp có buổi hay không: chưa hiện nút, để không có nút hiện rồi biến mất.
+  // Tải lỗi thì vẫn hiện (không chứng minh được lớp trống).
+  const attendanceLink = sessionsQuery.isLoading || (sessionsQuery.data && sessions.total === 0) ? undefined : attendanceHref;
+
   const confirmRemoval = () => {
     if (!pending) return;
     const mutation = pending.kind === "teacher" ? actions.removeTeacher : actions.removeStudent;
@@ -134,6 +142,7 @@ export function ClassManagePanel({
           <div>
             <TeacherPageHeader
               className="mb-4"
+              headingLevel={headingLevel}
               title={
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="min-w-0 break-words">{cls.name}</span>
@@ -158,14 +167,14 @@ export function ClassManagePanel({
                 )
               }
               actions={
-                !attendanceHref && !canManage ? undefined : (
+                !attendanceLink && !canManage ? undefined : (
                 <ClassHeaderActions
                   status={cls.status}
                   archived={archived}
                   canManage={canManage}
                   canWrite={canWrite}
                   canEnroll={canEnroll}
-                  attendanceHref={attendanceHref}
+                  attendanceHref={attendanceLink}
                   hasTodaySession={!!sessions.todaySession}
                   activating={actions.update.isPending}
                   reopening={actions.reopen.isPending}
@@ -218,6 +227,7 @@ export function ClassManagePanel({
                 attendanceHref={attendanceHref}
                 absenceRequestsHref={absenceRequestsHref}
                 pendingAbsences={absenceQuery.data?.total ?? 0}
+                readOnly={archived}
                 onOpenTab={changeTab}
               />
             </TabsContent>
