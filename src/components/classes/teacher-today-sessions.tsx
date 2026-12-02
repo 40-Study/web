@@ -51,7 +51,8 @@ export function TeacherTodaySessions({ items, now, limit = 3, footerLink }: Teac
                 {timeRangeLabel(item.start, item.end)}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
+                {/* Mobile: tên lớp dài xuống tối đa 2 dòng thay vì bị cắt sau ~10 ký tự cạnh nút. */}
+                <p className="line-clamp-2 break-words text-sm font-medium text-foreground sm:line-clamp-1">{item.title}</p>
                 {item.detail && <p className="truncate text-xs text-muted-foreground">{item.detail}</p>}
               </div>
               {item.action}
