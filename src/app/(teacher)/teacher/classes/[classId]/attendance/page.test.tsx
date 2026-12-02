@@ -6,12 +6,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, ForbiddenError } from "@/lib/errors";
 
-const state = vi.hoisted(() => ({ sessions: {} as Record<string, unknown>, classStatus: undefined as string | undefined, hasChanges: false, rows: [] as unknown[], attendances: { data: [], isLoading: false } as Record<string, unknown>, refetchSessions: vi.fn(), refetchAttendances: vi.fn() }));
+const state = vi.hoisted(() => ({ sessions: {} as Record<string, unknown>, classStatus: undefined as string | undefined, className: undefined as string | undefined, hasChanges: false, rows: [] as unknown[], attendances: { data: [], isLoading: false } as Record<string, unknown>, refetchSessions: vi.fn(), refetchAttendances: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ classId: "class-1" }) }));
 vi.mock("@/hooks/queries/use-classes", () => ({ useClassStudentsByClassId: () => ({ data: [], isLoading: false }) }));
 vi.mock("@/hooks/queries/use-class-manage", () => ({
-  useClassById: () => ({ data: state.classStatus ? { id: "class-1", status: state.classStatus } : undefined }),
+  useClassById: () => ({ data: state.classStatus ? { id: "class-1", status: state.classStatus, name: state.className } : undefined }),
 }));
 vi.mock("@/hooks/queries/use-sessions", () => ({
   useAllClassSessions: () => ({ ...state.sessions, refetch: state.refetchSessions }),
@@ -37,6 +37,7 @@ import ClassAttendancePage from "./page";
 beforeEach(() => {
   state.sessions = {};
   state.classStatus = "active";
+  state.className = undefined;
   state.hasChanges = false;
   state.rows = [];
   state.attendances = { data: [], isLoading: false };
@@ -67,6 +68,25 @@ describe("ClassAttendancePage — lớp không xem được", () => {
     expect(screen.queryByRole("heading", { name: "Không tìm thấy lớp học" })).toBeNull();
   });
 });
+describe("ClassAttendancePage — tiêu đề", () => {
+  const withSessions = () => {
+    state.sessions = { data: { sessions: [], total: 0 }, isLoading: false };
+  };
+
+  it("có tên lớp: tiêu đề là 'Điểm danh · <tên lớp>'", () => {
+    withSessions();
+    state.className = "Lớp ReactJS K12";
+    render(<ClassAttendancePage />);
+    expect(screen.getByRole("heading", { level: 1, name: "Điểm danh · Lớp ReactJS K12" })).toBeTruthy();
+  });
+
+  it("chưa có tên lớp (đang tải): tiêu đề vẫn là 'Điểm danh', không có '· undefined'", () => {
+    withSessions();
+    render(<ClassAttendancePage />);
+    expect(screen.getByRole("heading", { level: 1, name: "Điểm danh" })).toBeTruthy();
+  });
+});
+
 describe("ClassAttendancePage — lớp đã lưu trữ (chỉ đọc)", () => {
   const withSession = () => {
     state.sessions = {

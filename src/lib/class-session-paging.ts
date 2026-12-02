@@ -1,7 +1,7 @@
 import type { ClassSession } from "@/services/session.service";
 
 /** "YYYY-MM-DD" của hôm nay theo giờ Việt Nam. */
-function vnToday(now: Date): string {
+export function vnToday(now: Date): string {
   return now.toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
 }
 

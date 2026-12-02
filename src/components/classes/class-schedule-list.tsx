@@ -63,7 +63,7 @@ export function ClassScheduleList({
           onRetry={() => query.refetch()}
           isEmpty={schedules.length === 0}
           emptyTitle="Chưa có lịch học hằng tuần"
-          emptyDescription="Thêm lịch học (vd. Thứ hai 18:00–20:00) rồi sinh buổi học để điểm danh."
+          emptyDescription="Thêm lịch học (vd. Thứ hai 18:00–20:00) rồi tạo buổi từ lịch tuần để điểm danh."
         >
           <ul className="divide-y divide-border">
             {schedules.map((s) => (
