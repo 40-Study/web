@@ -1,0 +1,33 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { TeacherPageHeader } from "./teacher-page-header";
+
+describe("TeacherPageHeader", () => {
+  it("tiêu đề là h1, mô tả và nút hiện đúng chỗ; có link quay lại khi truyền backHref", () => {
+    render(
+      <TeacherPageHeader
+        title="Lớp học của tôi"
+        description="8 lớp đang dạy · 3 lớp đã kết thúc"
+        backHref="/teacher/schedule"
+        backLabel="Lịch giảng dạy"
+        actions={<button type="button">+ Tạo lớp</button>}
+      />
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Lớp học của tôi" })).toBeTruthy();
+    expect(screen.getByText("8 lớp đang dạy · 3 lớp đã kết thúc")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Lịch giảng dạy" }).getAttribute("href")).toBe("/teacher/schedule");
+    const actions = screen.getByTestId("teacher-page-header-actions");
+    expect(actions.contains(screen.getByRole("button", { name: "+ Tạo lớp" }))).toBe(true);
+    // Mobile: nút giãn đều bề ngang (một nút thì full-width), từ sm trở lên về bề rộng tự nhiên.
+    expect(actions.className).toContain("[&>*]:flex-1");
+    expect(actions.className).toContain("sm:[&>*]:flex-none");
+  });
+
+  it("không truyền mô tả, nút, backHref: chỉ còn tiêu đề", () => {
+    const { container } = render(<TeacherPageHeader title="Đơn xin phép vắng" />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Đơn xin phép vắng");
+    expect(container.querySelector("a")).toBeNull();
+    expect(screen.queryByTestId("teacher-page-header-actions")).toBeNull();
+    expect(container.querySelectorAll("p")).toHaveLength(0);
+  });
+});

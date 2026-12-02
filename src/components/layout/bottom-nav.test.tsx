@@ -11,6 +11,7 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { usePathname } from "next/navigation";
 import { BottomNav } from "./bottom-nav";
 import { useAuthStore } from "@/stores/auth.store";
 import { isRouteAllowedForRole, type NavRole } from "@/lib/routes";
@@ -205,17 +206,18 @@ describe("BottomNav — giảng viên với tới MỌI trang của sidebar (Q3-
     for (const item of TEACHER_MENU_ITEMS) {
       expect(reachable.has(item.href), `thiếu ${item.href}`).toBe(true);
     }
-    // Ba trang bị báo mất nằm trong hộp Khác
-    for (const name of ["Lớp học", "Quản lý bài tập", "Cuộc thi"]) {
+    // Thống kê (rời tab dưới), Bài tập, Cuộc thi nằm trong hộp Khác; Lớp học là tab nên không lặp lại trong hộp.
+    for (const name of ["Thống kê", "Quản lý bài tập", "Cuộc thi"]) {
       expect(within(dialog).getByRole("link", { name })).toBeTruthy();
     }
+    expect(within(dialog).queryByRole("link", { name: "Lớp học" })).toBeNull();
     useAuthStore.setState({ activeRole: null });
   });
 
   it("hộp 'Khác' không lặp lại mục đã có tab và đóng lại khi chọn một trang", () => {
     const dialog = openMore();
     expect(within(dialog).queryByRole("link", { name: "Tin nhắn" })).toBeNull();
-    fireEvent.click(within(dialog).getByRole("link", { name: "Lớp học" }));
+    fireEvent.click(within(dialog).getByRole("link", { name: "Thống kê" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     useAuthStore.setState({ activeRole: null });
   });
@@ -226,6 +228,31 @@ describe("BottomNav — giảng viên với tới MỌI trang của sidebar (Q3-
       expect(screen.queryByRole("button", { name: /Khác/ })).toBeNull();
       unmount();
     }
+  });
+});
+
+describe("BottomNav — tab Lớp học của giảng viên", () => {
+  it("có tab 'Lớp học' (/teacher/classes) thay cho 'Thống kê', sáng khi ở mọi trang con của lớp", () => {
+    useAuthStore.setState({ activeRole: "TEACHER" });
+    vi.mocked(usePathname).mockReturnValue("/teacher/classes/abc/attendance");
+    render(<BottomNav role="teacher" />);
+    const classes = screen.getByRole("link", { name: /Lớp học/ });
+    expect(classes.getAttribute("href")).toBe("/teacher/classes");
+    expect(classes.className).toContain("text-primary-600");
+    expect(screen.queryByRole("link", { name: /Thống kê/ })).toBeNull();
+    // Đang ở trang lớp thì "Khác" không sáng.
+    expect(screen.getByRole("button", { name: /Khác/ }).className).not.toContain("text-primary-600");
+    vi.mocked(usePathname).mockReturnValue("/");
+    useAuthStore.setState({ activeRole: null });
+  });
+
+  it("đang ở Thống kê (giờ nằm trong 'Khác'): tab 'Khác' sáng", () => {
+    useAuthStore.setState({ activeRole: "TEACHER" });
+    vi.mocked(usePathname).mockReturnValue("/teacher/analytics");
+    render(<BottomNav role="teacher" />);
+    expect(screen.getByRole("button", { name: /Khác/ }).className).toContain("text-primary-600");
+    vi.mocked(usePathname).mockReturnValue("/");
+    useAuthStore.setState({ activeRole: null });
   });
 });
 
