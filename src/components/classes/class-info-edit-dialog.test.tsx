@@ -62,4 +62,18 @@ describe("ClassInfoEditDialog", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Lớp đã lưu trữ");
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
+
+  it.each([
+    ["CLASS_CAPACITY_BELOW_ENROLLED", "Sĩ số tối đa", "Lớp đang có 12 học viên nên sĩ số tối đa không được nhỏ hơn 12."],
+    ["CLASS_INVALID_DATE_RANGE", "Ngày kết thúc", "Ngày kết thúc không được trước ngày bắt đầu."],
+  ])("422 %s: câu tiếng Việt ngay dưới ô %s, hộp vẫn mở", async (code, label, message) => {
+    vi.spyOn(classService, "updateByClassId").mockRejectedValueOnce(new ApiError(422, code, "invalid"));
+    const { onOpenChange } = setup();
+    fireEvent.change(screen.getByLabelText("Tên lớp *"), { target: { value: "Lớp mới" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.getByLabelText(label).getAttribute("aria-invalid")).toBe("true");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
 });

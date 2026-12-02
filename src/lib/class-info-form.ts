@@ -8,6 +8,7 @@
  */
 
 import { toDateOnly } from "@/lib/class-schedule-validation";
+import { ApiError } from "@/lib/errors";
 import type { Class, UpdateClassDTO } from "@/services/class.service";
 
 export interface ClassInfoValues {
@@ -59,4 +60,21 @@ export function buildClassInfoUpdate(initial: ClassInfoValues, values: ClassInfo
   if (values.startDate && values.startDate !== initial.startDate) body.start_date = values.startDate;
   if (values.endDate && values.endDate !== initial.endDate) body.end_date = values.endDate;
   return body;
+}
+
+/**
+ * Lỗi hợp lệ backend trả cho PUT /classes/:classId (422) -> câu tiếng Việt gắn vào đúng ô của form.
+ * `null` = không phải lỗi của một ô (nơi gọi báo chung trong hộp).
+ */
+export function classInfoServerFieldError(error: unknown, studentCount: number): ClassInfoErrors | null {
+  if (!(error instanceof ApiError)) return null;
+  if (error.code === "CLASS_CAPACITY_BELOW_ENROLLED")
+    return {
+      maxStudents:
+        studentCount > 0
+          ? `Lớp đang có ${studentCount} học viên nên sĩ số tối đa không được nhỏ hơn ${studentCount}.`
+          : "Sĩ số tối đa không được nhỏ hơn số học viên đang có trong lớp.",
+    };
+  if (error.code === "CLASS_INVALID_DATE_RANGE") return { endDate: "Ngày kết thúc không được trước ngày bắt đầu." };
+  return null;
 }

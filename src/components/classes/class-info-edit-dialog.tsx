@@ -14,6 +14,7 @@ import { getErrorMessage } from "@/lib/error-messages";
 import {
   buildClassInfoUpdate,
   classInfoInitialValues,
+  classInfoServerFieldError,
   validateClassInfo,
   type ClassInfoErrors,
   type ClassInfoValues,
@@ -55,7 +56,12 @@ export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDi
       toast.success("Đã cập nhật thông tin lớp");
       onOpenChange(false);
     },
-    onError: (error) => setServerError(getErrorMessage(error, "Không lưu được thông tin lớp. Vui lòng thử lại.")),
+    onError: (error) => {
+      // 422 CLASS_CAPACITY_BELOW_ENROLLED / CLASS_INVALID_DATE_RANGE: báo ngay dưới ô sai (số học viên có thể vừa đổi).
+      const fieldErrors = classInfoServerFieldError(error, studentCount);
+      if (fieldErrors) setErrors(fieldErrors);
+      else setServerError(getErrorMessage(error, "Không lưu được thông tin lớp. Vui lòng thử lại."));
+    },
   });
 
   const set = (key: keyof ClassInfoValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
