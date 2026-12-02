@@ -3,6 +3,7 @@
  * ghi mốc ("Bắt đầu T6 04/12 20:30"). Mọi mốc theo giờ Việt Nam; hàm thuần nhận `now` để test ghim được đồng hồ.
  */
 
+import { ROOM_JOIN_BEFORE_MS } from "@/lib/class-session-room";
 import type { LiveSession } from "@/services/live-session.service";
 
 const TIME_ZONE = "Asia/Ho_Chi_Minh";
@@ -39,8 +40,8 @@ export function formatStartsIn(ms: number): string {
   return m === 0 ? `${h} giờ` : `${h} giờ ${m} phút`;
 }
 
-/** Backend cho học viên vào buổi `scheduled` từ 10 phút trước giờ bắt đầu (không giới hạn phía sau). */
-const JOIN_WINDOW_MS = 10 * MINUTE;
+/** Backend cho người tham gia vào buổi `scheduled` từ T-15 (cùng mốc hiện "Vào phòng" ở lịch lớp; không giới hạn phía sau). */
+const JOIN_WINDOW_MS = ROOM_JOIN_BEFORE_MS;
 
 /** Có nút "Vào lớp" không: buổi đang live, hoặc buổi `scheduled` đã tới cửa sổ vào phòng (cả khi quá giờ mà chưa mở). */
 export function canJoinNow(session: Pick<LiveSession, "status" | "scheduled_at">, now: Date): boolean {
