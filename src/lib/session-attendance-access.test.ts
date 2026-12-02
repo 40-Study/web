@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ATTENDANCE_CANCELLED_NOTE,
   ATTENDANCE_NOT_STARTED_NOTE,
   ATTENDANCE_VIEW_ONLY_NOTE,
   sessionAttendanceAccess,
@@ -58,5 +59,18 @@ describe("sessionAttendanceAccess", () => {
 
   it("thiếu giờ bắt đầu: không bịa 'chưa tới giờ', để backend quyết (422)", () => {
     expect(sessionAttendanceAccess(session({ start_time: undefined }), now).canMark).toBe(true);
+  });
+
+  it("buổi đã huỷ chưa tới giờ: 'cancelled', không bao giờ 'chưa tới giờ'", () => {
+    const a = sessionAttendanceAccess(session({ date: "2099-01-01", start_time: "18:00", status: "cancelled" }), now);
+    expect(a).toEqual({ canMark: false, reason: "cancelled", note: ATTENDANCE_CANCELLED_NOTE });
+  });
+
+  it("chỉ xem vẫn ưu tiên hơn đã huỷ", () => {
+    const a = sessionAttendanceAccess(
+      session({ status: "cancelled", viewer: { can_read_attendance: true, can_mark_attendance: false } }),
+      now
+    );
+    expect(a.reason).toBe("view-only");
   });
 });
