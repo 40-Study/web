@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { BankTransferDialog, type BankTransferDialogStatus } from "@/components/payment/bank-transfer-dialog";
 import {
   BANK_UNAVAILABLE_NOTICE,
@@ -15,11 +16,14 @@ import {
   REFUND_NEEDED_NOTICE,
 } from "@/hooks/queries/use-orders";
 import {
+  parentTuitionKeys,
   useInvalidateChildOrders,
   useParentCheckPayment,
   useParentPaymentStatus,
 } from "@/hooks/queries/use-parent-tuition";
+import { usePaymentStatusEvent } from "@/hooks/use-payment-status-event";
 import type { PaymentIntent } from "@/services/order.service";
+import type { ParentPaymentStatus } from "@/services/parent-tuition.service";
 
 export function ChildOrderPaymentDialog({
   childId,
@@ -37,6 +41,18 @@ export function ChildOrderPaymentDialog({
   const checkPayment = useParentCheckPayment(childId);
   const invalidate = useInvalidateChildOrders(childId);
   const { data: latest, isFetching } = useParentPaymentStatus(childId, orderId, open && !checkPayment.isPending, intent.expired_at);
+  const qc = useQueryClient();
+  // Backend đẩy payment_status ngay khi đơn hoàn tất (kể cả do job nền): chuyển màn thành công không chờ lượt poll kế.
+  usePaymentStatusEvent(orderId, open, (event) => {
+    qc.setQueryData<ParentPaymentStatus>(parentTuitionKeys.paymentStatus(childId, orderId), (old) => ({
+      ...old,
+      order_id: orderId,
+      status: "completed",
+      payment_state: "success",
+      paid_at: event.paid_at ?? old?.paid_at ?? null,
+      amount: old?.amount ?? Number(event.amount ?? intent.amount),
+    }));
+  });
   const [finalWindowOver, setFinalWindowOver] = useState(false);
   const notified = useRef(false);
 

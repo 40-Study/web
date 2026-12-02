@@ -118,6 +118,14 @@ describe("getNotificationHref — thông báo của giảng viên (Q4-T12)", () 
     ).toBe("/parent/children/c1?tab=absence");
   });
 
+  it("thanh toán chuyển khoản vừa xác nhận: đơn -> /orders (phụ huynh -> Gia đình), mua xu -> /coins, kể cả vai giảng viên", () => {
+    const order = { notification_type: "payment_success", reference_type: "order", reference_id: "o1" };
+    expect(getNotificationHref(order, "STUDENT")).toBe("/orders");
+    expect(getNotificationHref(order, "TEACHER")).toBe("/orders");
+    expect(getNotificationHref(order, "PARENT")).toBe("/settings/family");
+    expect(getNotificationHref({ notification_type: "payment_success", reference_type: "coin_purchase", reference_id: "c1" }, "STUDENT")).toBe("/coins");
+  });
+
   it("vai khác giữ cách cũ", () => {
     expect(getNotificationHref({ notification_type: "payment_success" }, "STUDENT")).toBeNull();
     expect(getNotificationHref({ notification_type: "course_update", reference_type: "course", reference_id: "c1" })).toBeNull();

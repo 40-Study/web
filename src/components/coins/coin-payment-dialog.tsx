@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { usePurchaseVerificationPolling } from "@/hooks/queries/use-coins";
+import { usePaymentStatusEvent } from "@/hooks/use-payment-status-event";
 import type { CoinPurchase } from "@/services/coin.service";
 import {
   BankTransferDialog,
@@ -46,6 +47,9 @@ export function CoinPaymentDialog({ purchase, open, onOpenChange }: CoinPaymentD
   // Contract 7: KHÔNG tự gọi verify ngay sau khi tạo đơn nạp. Chỉ kiểm tra (rồi poll) sau khi học viên
   // bấm "Tôi đã chuyển khoản" trong lần mở hộp này.
   const [transferReported, setTransferReported] = useState(false);
+  // Backend đẩy payment_status khi lượt mua hoàn tất (kể cả do job nền, khi học viên chưa bấm "Tôi đã chuyển khoản"):
+  // chuyển màn thành công ngay. Ví xu được làm mới ở use-notification-socket.
+  const [completedBySocket, setCompletedBySocket] = useState(false);
 
   // H-03: component không unmount giữa 2 lần mua (coins/page.tsx luôn render,
   // `if (!purchase) return null` nằm sau hook) — nếu không reset theo
@@ -54,7 +58,9 @@ export function CoinPaymentDialog({ purchase, open, onOpenChange }: CoinPaymentD
   useEffect(() => {
     setPollingEnabled(true);
     setTransferReported(false);
+    setCompletedBySocket(false);
   }, [purchase?.id]);
+  usePaymentStatusEvent(purchase?.id, open, () => setCompletedBySocket(true));
 
   // Chưa có tài khoản nhận tiền thì học viên chưa thể chuyển khoản: không gọi verify (gọi chỉ ra lỗi
   // ngân hàng, kèm câu "đừng chuyển lần nữa" trái với cảnh báo "chưa cần chuyển khoản", QA4 S7).
@@ -74,7 +80,7 @@ export function CoinPaymentDialog({ purchase, open, onOpenChange }: CoinPaymentD
 
   if (!purchase) return null;
 
-  const status = polled?.status ?? purchase.status;
+  const status = completedBySocket ? "COMPLETED" : (polled?.status ?? purchase.status);
   const dialogStatus: BankTransferDialogStatus =
     status === "COMPLETED"
       ? "success"

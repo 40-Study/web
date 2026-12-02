@@ -148,7 +148,11 @@ export function useOrder(id: string) {
   });
 }
 
-const PAYMENT_STATUS_POLL_INTERVAL_MS = 5_000;
+/**
+ * Poll trạng thái thanh toán chỉ còn là dự phòng: kết quả chính đến qua socket payment_status (backend đẩy ngay khi đơn
+ * hoàn tất), và server đọc sao kê từ cache nên mỗi lượt poll cũng không gọi ngân hàng. 12s đủ bắt kịp khi socket rớt.
+ */
+export const PAYMENT_STATUS_POLL_INTERVAL_MS = 12_000;
 const PAYMENT_TERMINAL_STATUSES = new Set([
   "completed",
   "paid",
@@ -164,7 +168,7 @@ const PAYMENT_TERMINAL_STATUSES = new Set([
 export const PAYMENT_FINAL_CHECK_WINDOW_MS = 10 * 60_000;
 
 /**
- * Poll GET /orders/:id/payment-status mỗi 5s cho tới khi có kết quả cuối
+ * Poll GET /orders/:id/payment-status mỗi PAYMENT_STATUS_POLL_INTERVAL_MS cho tới khi có kết quả cuối
  * (completed/cancelled/refunded/expired), hoặc quá `expiresAt` + PAYMENT_FINAL_CHECK_WINDOW_MS
  * (ISO string từ PaymentIntent.expired_at — mục 13 trong plans/reports/
  * web-core-developer-260909-1412-web-logic-fixes.md).
