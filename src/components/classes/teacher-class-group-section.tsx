@@ -3,6 +3,7 @@ import type { Class } from "@/services/class.service";
 import { TeacherClassCard } from "@/components/classes/teacher-class-card";
 import { classStatusTab, type ClassGroup } from "@/lib/teacher-class-grouping";
 import type { ClassOccurrence } from "@/lib/teacher-class-occurrences";
+import type { ScheduleLoadState } from "@/components/classes/teacher-class-card";
 
 interface TeacherClassGroupSectionProps {
   group: ClassGroup<Class>;
@@ -11,10 +12,11 @@ interface TeacherClassGroupSectionProps {
   now: Date;
   nextByClass: Map<string, ClassOccurrence | undefined>;
   weekly: Map<string, string>;
+  scheduleState: ScheduleLoadState;
 }
 
 /** Một nhóm lớp (theo khoá / tổ chức): tiêu đề + số lớp + "Mở khoá học", rồi các thẻ lớp. */
-export function TeacherClassGroupSection({ group, gridClassName, now, nextByClass, weekly }: TeacherClassGroupSectionProps) {
+export function TeacherClassGroupSection({ group, gridClassName, now, nextByClass, weekly, scheduleState }: TeacherClassGroupSectionProps) {
   return (
     <section aria-label={group.title} className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -38,6 +40,7 @@ export function TeacherClassGroupSection({ group, gridClassName, now, nextByClas
               next={nextByClass.get(cls.id)}
               weekly={weekly.get(cls.id)}
               showScheduleHint={tab === "teaching" || tab === "draft"}
+              scheduleState={scheduleState}
             />
           );
         })}

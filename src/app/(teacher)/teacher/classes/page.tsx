@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ClipboardCheck, GraduationCap, Plus, SearchX } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -75,12 +76,12 @@ export default function TeacherClassesPage() {
           </Button>
         }
       />
-      <TeacherClassCreateDialog open={createOpen} onOpenChange={setCreateOpen} courses={data.myCourses} />
+      <TeacherClassCreateDialog open={createOpen} onOpenChange={setCreateOpen} courses={data.myCourses} loading={data.coursesLoading} />
 
       {/* Q10-T-03: refetch nền lỗi nhưng danh sách cache còn → giữ danh sách + thông báo "Thử lại". */}
       {isError && classes.length > 0 && <StaleDataNotice onRetry={() => refetch()} />}
 
-      {isLoading ? (
+      {isLoading || (classes.length > 0 && !data.coursesSettled) ? (
         <div className={GRID} aria-busy="true">
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-52 w-full rounded-xl" />)}
         </div>
@@ -113,7 +114,10 @@ export default function TeacherClassesPage() {
               end: o.end,
               title: o.className,
               detail: o.room,
-              action: (
+              // Buổi dạy thay (lớp không có trong /classes/me): không có trang điểm danh của mình, chỉ ghi nhãn.
+              action: !o.ownClass ? (
+                <Badge variant="secondary" className="shrink-0">Dạy thay</Badge>
+              ) : (
                 <Link
                   href={`/teacher/classes/${o.classId}/attendance`}
                   className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-[44px] gap-1 sm:min-h-0")}
@@ -146,7 +150,7 @@ export default function TeacherClassesPage() {
           ) : (
             <div className="space-y-8">
               {packClassGroups(groups).map((row) => {
-                const shared = { now, nextByClass: data.nextByClass, weekly: data.weekly };
+                const shared = { now, nextByClass: data.nextByClass, weekly: data.weekly, scheduleState: data.scheduleState };
                 if (row.kind === "full") {
                   return <TeacherClassGroupSection key={row.group.key} group={row.group} gridClassName={GRID} {...shared} />;
                 }
