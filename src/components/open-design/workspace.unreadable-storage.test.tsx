@@ -123,10 +123,9 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
     expect(screen.queryByText(/Chưa lưu được trên trình duyệt/)).toBeNull();
   }, 20_000);
 
-  it("tải và xoá bản sao lưu; huỷ xác nhận thì giữ nguyên bản sao lưu", async () => {
+  it("tải nguyên văn bản sao lưu; huỷ xác nhận thì giữ nguyên bản sao lưu", async () => {
     const createObjectURL = vi.fn(() => "blob:qa");
-    const revokeObjectURL = vi.fn();
-    Object.assign(URL, { createObjectURL, revokeObjectURL });
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     try {
       renderWithQuery(<OpenDesignWorkspace />);
@@ -138,16 +137,65 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
       fireEvent.click(screen.getByRole("button", { name: "Xoá bản sao lưu" }));
       expect(confirm).toHaveBeenCalledTimes(1);
       expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
-
-      confirm.mockReturnValue(true);
-      fireEvent.click(screen.getByRole("button", { name: "Xoá bản sao lưu" }));
-      await waitFor(() => expect(localStorage.getItem(projectBackupStorageKey(USER))).toBeNull());
-      expect(screen.queryByRole("button", { name: "Xoá bản sao lưu" })).toBeNull();
-      expect(screen.queryByText(/Đã xoá bản sao lưu/)).not.toBeNull();
     } finally {
       confirm.mockRestore();
       Reflect.deleteProperty(URL, "createObjectURL");
-      Reflect.deleteProperty(URL, "revokeObjectURL");
     }
+  }, 20_000);
+
+  it("xoá khi lần đọc đã lỗi: sao lưu lại bản đang không đọc được trước khi cho ghi đè", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderWithQuery(<OpenDesignWorkspace />);
+    expect(await screen.findByText(BACKED_UP)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Xoá bản sao lưu" }));
+    await waitFor(() => expect(screen.queryByText(BACKED_UP)).not.toBeNull());
+    expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
+  }, 20_000);
+
+  it("xoá khi dữ liệu đọc được: bản sao lưu cũ biến mất và chỉ báo đã xoá", async () => {
+    localStorage.setItem(projectStorageKey(USER), "[]");
+    localStorage.setItem(projectBackupStorageKey(USER), CORRUPT);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderWithQuery(<OpenDesignWorkspace />);
+    fireEvent.click(await screen.findByRole("button", { name: "Xoá bản sao lưu" }));
+    expect(await screen.findByText("Đã xoá bản sao lưu.")).toBeTruthy();
+    expect(localStorage.getItem(projectBackupStorageKey(USER))).toBeNull();
+    expect(screen.queryByRole("button", { name: "Xoá bản sao lưu" })).toBeNull();
+    confirm.mockRestore();
+  }, 20_000);
+
+  it("khi đang chặn ghi do quota, xoá bản cũ rồi sao lưu bản không đọc được trước lần lưu kế tiếp", async () => {
+    // Bản sao lưu cũ (A) chiếm khoá gốc; bản không đọc được (B) không đủ chỗ để sao lưu thêm.
+    const OLD = '[{"bad":"A"}]';
+    localStorage.setItem(projectBackupStorageKey(USER), OLD);
+    let quotaFull = true;
+    const realSetItem = Storage.prototype.setItem;
+    storageSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string
+    ) {
+      if (quotaFull && key.startsWith(projectBackupStorageKey(USER))) {
+        throw new DOMException("quota", "QuotaExceededError");
+      }
+      realSetItem.call(this, key, value);
+    });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    renderWithQuery(<OpenDesignWorkspace />);
+    expect(await screen.findByText(NOT_BACKED_UP)).toBeTruthy();
+    expect(localStorage.getItem(projectStorageKey(USER))).toBe(CORRUPT);
+
+    quotaFull = false;
+    fireEvent.click(await screen.findByRole("button", { name: "Xoá bản sao lưu" }));
+    await waitFor(() => expect(screen.queryByText(BACKED_UP)).not.toBeNull());
+    expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
+
+    fireEvent.click((await screen.findAllByRole("button", { name: /Tạo mới/ }))[0]);
+    await waitFor(() => expect(localStorage.getItem(projectStorageKey(USER))).not.toBe(CORRUPT));
+    expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
   }, 20_000);
 });

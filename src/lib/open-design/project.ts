@@ -150,30 +150,45 @@ export function backupUnreadableProjects(userID: string): boolean {
     return false;
   }
 }
-/** Mọi khoá backup của người dùng: khoá gốc và các khoá `…:unreadable-backup:<id>`. */
+/** Mọi khoá backup của người dùng: khoá gốc và các khoá `…:unreadable-backup:<id>`. Storage bị chặn thì trả []. */
 export function unreadableBackupKeys(userID: string): string[] {
-  const base = projectBackupStorageKey(userID);
-  const keys: string[] = [];
-  for (let i = 0; i < localStorage.length; i += 1) {
-    const key = localStorage.key(i);
-    if (key && (key === base || key.startsWith(`${base}:`))) keys.push(key);
-  }
-  return keys;
-}
-/** Nội dung các bản backup để tải về; giá trị là JSON thì giữ dạng JSON, không thì giữ chuỗi nguyên văn. */
-export function readUnreadableBackups(userID: string): unknown[] {
-  return unreadableBackupKeys(userID).map((key) => {
-    const raw = localStorage.getItem(key) ?? "";
-    try {
-      return JSON.parse(raw) as unknown;
-    } catch {
-      return raw;
+  try {
+    const base = projectBackupStorageKey(userID);
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && (key === base || key.startsWith(`${base}:`))) keys.push(key);
     }
-  });
+    return keys;
+  } catch {
+    return [];
+  }
 }
-/** Xoá mọi bản backup của người dùng. Dữ liệu chính không đổi; lần lưu tiếp theo sẽ thay thế bản lưu không đọc được. */
+/**
+ * Nguyên văn các bản lưu không đọc được, kèm tên khoá, để tải về. Giữ nguyên chuỗi gốc (không parse lại) vì chính
+ * dữ liệu hỏng là thứ cần khôi phục. `includeMain` thêm khoá chính khi đang không đọc được.
+ */
+export function readUnreadableBackups(userID: string, includeMain = false): { key: string; raw: string }[] {
+  const keys = unreadableBackupKeys(userID);
+  if (includeMain) keys.unshift(projectStorageKey(userID));
+  const entries: { key: string; raw: string }[] = [];
+  for (const key of keys) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) entries.push({ key, raw });
+    } catch {
+      /* storage bị chặn: bỏ qua khoá này */
+    }
+  }
+  return entries;
+}
+/** Xoá mọi bản backup của người dùng. Khoá chính và dữ liệu của người khác không đổi. Storage bị chặn thì không làm gì. */
 export function clearUnreadableBackups(userID: string): void {
-  for (const key of unreadableBackupKeys(userID)) localStorage.removeItem(key);
+  try {
+    for (const key of unreadableBackupKeys(userID)) localStorage.removeItem(key);
+  } catch {
+    /* storage bị chặn */
+  }
 }
 /**
  * Ghép lời nhắn AI với dòng tóm tắt cuối (không cắt dòng tóm tắt). Phần lời nhắn bị cắt khi cần, có dấu "…",

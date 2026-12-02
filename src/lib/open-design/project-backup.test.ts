@@ -3,29 +3,24 @@ import {
   MESSAGE_TEXT_MAX,
   backupUnreadableProjects,
   clearUnreadableBackups,
-  readUnreadableBackups,
-  unreadableBackupKeys,
   fitReply,
   loadProjects,
   newProject,
   projectBackupStorageKey,
   projectStorageKey,
+  readUnreadableBackups,
   saveProjects,
+  unreadableBackupKeys,
 } from "./project";
 
 const USER = "u-teacher";
+const OTHER_USER = "u-other";
 const CORRUPT = '[{"bad":1}]';
 const OTHER_CORRUPT = '[{"bad":2}]';
 
-/** Các khoá trong localStorage có tiền tố backup của người dùng, trừ khoá chính. */
-function backupValues(): string[] {
-  const prefix = projectBackupStorageKey(USER);
-  const values: string[] = [];
-  for (let i = 0; i < localStorage.length; i += 1) {
-    const key = localStorage.key(i);
-    if (key?.startsWith(prefix)) values.push(localStorage.getItem(key) ?? "");
-  }
-  return values;
+/** Các giá trị đang nằm trong mọi khoá backup của người dùng (trừ khoá chính). */
+function backupValues(userID = USER): string[] {
+  return unreadableBackupKeys(userID).map((key) => localStorage.getItem(key) ?? "");
 }
 
 describe("unreadable stored projects", () => {
@@ -80,36 +75,57 @@ describe("unreadable stored projects", () => {
 
 describe("backup keys", () => {
   beforeEach(() => localStorage.clear());
+  afterEach(() => vi.restoreAllMocks());
 
-  it("does not add a backup key when the same value is backed up again after another value", () => {
+  it("does not add a backup key when a value backed up earlier is seen again", () => {
     localStorage.setItem(projectStorageKey(USER), CORRUPT);
     backupUnreadableProjects(USER);
     localStorage.setItem(projectStorageKey(USER), OTHER_CORRUPT);
     backupUnreadableProjects(USER);
     expect(backupValues()).toHaveLength(2);
 
-    localStorage.setItem(projectStorageKey(USER), CORRUPT);
+    // Giá trị B đã nằm dưới khoá uuid; sao lưu lại B không được tạo khoá thứ ba.
+    localStorage.setItem(projectStorageKey(USER), OTHER_CORRUPT);
     expect(backupUnreadableProjects(USER)).toBe(true);
     expect(backupValues()).toHaveLength(2);
+    expect(backupValues()).toEqual(expect.arrayContaining([CORRUPT, OTHER_CORRUPT]));
   });
 
-  it("lists every backup key and reads each value back, parsing JSON values", () => {
-    localStorage.setItem(projectStorageKey(USER), CORRUPT);
+  it("exports each backup as its key and raw text, keeping corrupt input verbatim", () => {
+    const duplicateKeys = '[{"a":1,"a":2}]';
+    localStorage.setItem(projectStorageKey(USER), duplicateKeys);
     backupUnreadableProjects(USER);
-    localStorage.setItem(projectStorageKey(USER), "not json");
-    backupUnreadableProjects(USER);
-    expect(unreadableBackupKeys(USER)).toHaveLength(2);
-    expect(readUnreadableBackups(USER)).toEqual(expect.arrayContaining([[{ bad: 1 }], "not json"]));
+    const entries = readUnreadableBackups(USER);
+    expect(entries).toEqual([{ key: projectBackupStorageKey(USER), raw: duplicateKeys }]);
   });
 
-  it("clears only the backup keys of this user", () => {
+  it("includes the main key in the export only when asked", () => {
+    localStorage.setItem(projectStorageKey(USER), CORRUPT);
+    expect(readUnreadableBackups(USER)).toEqual([]);
+    expect(readUnreadableBackups(USER, true)).toEqual([{ key: projectStorageKey(USER), raw: CORRUPT }]);
+  });
+
+  it("clears only this user's backup keys", () => {
     localStorage.setItem(projectStorageKey(USER), CORRUPT);
     backupUnreadableProjects(USER);
+    localStorage.setItem(projectStorageKey(OTHER_USER), CORRUPT);
+    backupUnreadableProjects(OTHER_USER);
     localStorage.setItem("fortex:teacher-tools:v2:other", "keep");
     clearUnreadableBackups(USER);
     expect(unreadableBackupKeys(USER)).toEqual([]);
     expect(localStorage.getItem(projectStorageKey(USER))).toBe(CORRUPT);
+    expect(backupValues(OTHER_USER)).toEqual([CORRUPT]);
     expect(localStorage.getItem("fortex:teacher-tools:v2:other")).toBe("keep");
+  });
+
+  it("returns no keys and does not throw when the browser blocks storage", () => {
+    vi.spyOn(Storage.prototype, "length", "get").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    expect(unreadableBackupKeys(USER)).toEqual([]);
+    expect(readUnreadableBackups(USER)).toEqual([]);
+    expect(() => clearUnreadableBackups(USER)).not.toThrow();
+    expect(backupUnreadableProjects(USER)).toBe(false);
   });
 });
 
