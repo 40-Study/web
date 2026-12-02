@@ -4,7 +4,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { orderService, type CreateOrderDTO, type PaymentIntentDTO } from "@/services/order.service";
+import { orderService, type CreateOrderDTO, type PaymentIntentDTO, type PaymentStatus } from "@/services/order.service";
 import { ApiError } from "@/lib/errors";
 import { formatVnDate, formatVnDateTime } from "@/lib/vn-datetime";
 import { isClassConflictError } from "@/lib/class-selection";
@@ -148,7 +148,11 @@ export function useOrder(id: string) {
   });
 }
 
-const PAYMENT_STATUS_POLL_INTERVAL_MS = 5_000;
+/**
+ * Poll trạng thái thanh toán chỉ còn là dự phòng: kết quả chính đến qua socket payment_status (backend đẩy ngay khi đơn
+ * hoàn tất), và server đọc sao kê từ cache nên mỗi lượt poll cũng không gọi ngân hàng. 12s đủ bắt kịp khi socket rớt.
+ */
+export const PAYMENT_STATUS_POLL_INTERVAL_MS = 12_000;
 const PAYMENT_TERMINAL_STATUSES = new Set([
   "completed",
   "paid",
@@ -164,7 +168,7 @@ const PAYMENT_TERMINAL_STATUSES = new Set([
 export const PAYMENT_FINAL_CHECK_WINDOW_MS = 10 * 60_000;
 
 /**
- * Poll GET /orders/:id/payment-status mỗi 5s cho tới khi có kết quả cuối
+ * Poll GET /orders/:id/payment-status mỗi PAYMENT_STATUS_POLL_INTERVAL_MS cho tới khi có kết quả cuối
  * (completed/cancelled/refunded/expired), hoặc quá `expiresAt` + PAYMENT_FINAL_CHECK_WINDOW_MS
  * (ISO string từ PaymentIntent.expired_at — mục 13 trong plans/reports/
  * web-core-developer-260909-1412-web-logic-fixes.md).
@@ -181,10 +185,26 @@ export function nextPaymentPollDelay(
   return PAYMENT_STATUS_POLL_INTERVAL_MS;
 }
 
+/**
+ * Đã có kết quả "đã thanh toán" trong cache (vd socket payment_status vừa ghi vào) thì một lượt poll gửi đi TRƯỚC đó, về
+ * sau với "processing", không được kéo hộp quay lại màn chờ.
+ */
+export function keepCompletedPaymentStatus<T extends PaymentStatus & { payment_state?: string }>(
+  cached: T | undefined,
+  fetched: T
+): T {
+  const done = (s?: T) => s?.payment_state === "success" || s?.status === "completed" || s?.status === "paid";
+  return cached && done(cached) && !done(fetched) ? cached : fetched;
+}
+
 export function usePaymentStatus(id: string, enabled = false, expiresAt?: string | null) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: orderKeys.paymentStatus(id),
-    queryFn: () => orderService.getPaymentStatus(id),
+    queryFn: async () => {
+      const fetched = await orderService.getPaymentStatus(id);
+      return keepCompletedPaymentStatus(qc.getQueryData<PaymentStatus>(orderKeys.paymentStatus(id)), fetched);
+    },
     staleTime: 4000,
     enabled: !!id && enabled,
     refetchInterval: (query) => nextPaymentPollDelay(query.state.data?.status, expiresAt),
