@@ -2,17 +2,30 @@
 
 import { useParams } from "next/navigation";
 import { RecordingList } from "@/components/meet/recording-list";
+import {
+  AddExternalRecordingForm,
+  ImportExternalRecordingAction,
+} from "@/components/meet/external-recording-teacher-tools";
+import { mapOrgRoleToSystemRole } from "@/lib/role-resolution";
+import { useAuthStore } from "@/stores/auth.store";
 import { BackToClassesLink } from "../back-to-classes-link";
+import { canManageLiveRecording, RECORDING_ACTIVE_POLL_MS } from "../recording-state";
 import { useLivestreamRecordings } from "../use-livestream-recording";
 
 /**
  * Xem lại bản ghi của một buổi live (contract C3). Trang riêng vì sau khi buổi kết thúc thì không vào phòng được nữa
  * (join trả lỗi), nhưng bản ghi vẫn phải xem được. Quyền xem do backend xét (GV, thành viên lớp; người lạ 403).
+ * GV/quản trị còn thêm được bản ghi từ link ngoài và lưu link ngoài về hệ thống; backend vẫn xét quyền quản lý phiên.
+ * Trang lớp của GV và "Xem bản ghi" ở lịch dạy đều dẫn về đây.
  */
 export default function SessionRecordingsPage() {
   const params = useParams();
   const sessionId = String(params.roomName ?? "");
-  const recordings = useLivestreamRecordings(sessionId);
+  const activeRole = useAuthStore((s) => s.activeRole);
+  const roles = useAuthStore((s) => s.roles);
+  const canManage = canManageLiveRecording(false, mapOrgRoleToSystemRole(activeRole, roles) ?? activeRole);
+  // GV đang chờ lưu link về hệ thống thì poll dày để thấy lúc xong.
+  const recordings = useLivestreamRecordings(sessionId, canManage ? { activePollMs: RECORDING_ACTIVE_POLL_MS } : {});
 
   return (
     <div className="dark h-full overflow-y-auto bg-gray-950 px-4 py-8 text-gray-100">
@@ -21,7 +34,16 @@ export default function SessionRecordingsPage() {
         <p className="mt-1 text-sm text-gray-400">
           Đường dẫn xem lại có hạn 1 giờ và được làm mới tự động khi hết hạn.
         </p>
-        <RecordingList query={recordings} className="mt-6" />
+        {canManage && (
+          <div className="mt-6">
+            <AddExternalRecordingForm sessionId={sessionId} />
+          </div>
+        )}
+        <RecordingList
+          query={recordings}
+          className="mt-6"
+          renderActions={canManage ? (rec) => <ImportExternalRecordingAction sessionId={sessionId} rec={rec} /> : undefined}
+        />
         <BackToClassesLink />
       </div>
     </div>

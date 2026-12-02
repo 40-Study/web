@@ -68,7 +68,8 @@ export function recordingPollInterval(
   stoppingId: string | null,
   activePollMs: number = RECORDING_ACTIVE_POLL_MS
 ): number {
-  const hasOpen = recordings?.some((r) => r.status === "active") ?? false;
+  // Đang lưu link ngoài về hệ thống cũng poll dày để thấy lúc xong / lỗi.
+  const hasOpen = recordings?.some((r) => r.status === "active" || r.import_status === "pending") ?? false;
   return hasOpen || stoppingId ? activePollMs : RECORDING_IDLE_REFRESH_MS;
 }
 

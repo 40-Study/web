@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/errors";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { RetryButton } from "@/components/common/retry-button";
@@ -8,7 +8,22 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { liveGameErrorMessage } from "@/lib/live-game-errors";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { cn } from "@/lib/utils";
-import type { LivestreamRecording, RecordingStatus } from "@/services/livestream-recording.service";
+import {
+  recordingSource,
+  type LivestreamRecording,
+  type RecordingStatus,
+} from "@/services/livestream-recording.service";
+
+/** Bản ghi đã xong thì chip nói nguồn phát (link ngoài hay file trên hệ thống) thay cho "Đã lưu" chung chung. */
+function statusChip(rec: LivestreamRecording): { label: string; className: string } {
+  if (rec.status === "completed" && recordingSource(rec) === "external") {
+    return { label: "Link ngoài", className: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" };
+  }
+  if (rec.status === "completed") return { label: "Đã lưu trên hệ thống", className: STATUS_CLASS.completed };
+  return { label: STATUS_LABEL[rec.status] ?? rec.status, className: STATUS_CLASS[rec.status] ?? STATUS_CLASS.failed };
+}
+
+const EXTERNAL_LINK_DEAD = "Link bản ghi đã hết hạn hoặc không còn truy cập được.";
 
 const STATUS_LABEL: Record<RecordingStatus, string> = {
   active: "Đang ghi",
@@ -34,41 +49,45 @@ export function formatRecordingDuration(seconds: number | null): string | null {
   return `${s} giây`;
 }
 
-/** Đoạn ghi bắt đầu sớm hơn đứng trước; thiếu giờ bắt đầu thì xuống cuối, giữ thứ tự gốc khi bằng nhau. */
-export function sortRecordingsChronologically<T extends { started_at?: string | null }>(recordings: readonly T[]): T[] {
-  const at = (r: T) => {
-    const ms = r.started_at ? Date.parse(r.started_at) : Number.NaN;
-    return Number.isNaN(ms) ? Number.POSITIVE_INFINITY : ms;
-  };
-  return [...recordings].sort((a, b) => {
-    const d = at(a) - at(b);
-    return Number.isNaN(d) ? 0 : d; // cả hai thiếu giờ: Infinity - Infinity
-  });
+/**
+ * Thứ tự phần, cùng luật với backend: số phần GV nhập (`part`) tăng dần, bản không có số phần xuống sau; rồi giờ bắt đầu
+ * tăng dần (thiếu giờ xuống cuối); bằng nhau giữ thứ tự gốc. Sắp lại ở client để đúng dù backend trả theo thứ tự nào.
+ */
+export function sortRecordingParts<T extends { started_at?: string | null; part?: number | null }>(recordings: readonly T[]): T[] {
+  const key = (v: number) => (Number.isNaN(v) ? Number.POSITIVE_INFINITY : v);
+  const partOf = (r: T) => key(typeof r.part === "number" ? r.part : Number.NaN);
+  const at = (r: T) => key(r.started_at ? Date.parse(r.started_at) : Number.NaN);
+  const cmp = (x: number, y: number) => (x === y ? 0 : x < y ? -1 : 1);
+  return [...recordings].sort((a, b) => cmp(partOf(a), partOf(b)) || cmp(at(a), at(b)));
 }
 
 /**
  * Danh sách bản ghi xem lại của một phiên live (GET /livestream/:id/recordings). `playback_url` là presigned MinIO hạn
  * 1 giờ: video báo lỗi tải (thường do URL hết hạn) thì tải lại danh sách để lấy URL mới thay vì để player chết. Chỉ tự
  * thử lại MỘT lần cho mỗi bản ghi: MinIO sập thì URL mới cũng lỗi, tự refetch mãi thành vòng lặp; lần sau báo lỗi và
- * để người xem bấm thử lại.
+ * để người xem bấm thử lại. Link ngoài thì URL không đổi khi tải lại danh sách, nên báo ngay link hết hạn/không truy
+ * cập được (kèm "Thử lại") thay vì để khung video đen.
  */
 export function RecordingList({
   query,
   className,
   forbiddenMessage,
+  renderActions,
 }: {
   query: Pick<UseQueryResult<LivestreamRecording[]>, "data" | "isLoading" | "isError" | "error" | "refetch">;
   className?: string;
   /** Câu báo khi backend từ chối (403). Lỗi quyền thì "Thử lại" vô ích nên không hiện nút. */
   forbiddenMessage?: string;
+  /** Thao tác thêm cho từng bản ghi (vd. GV "Lưu về hệ thống"), hiện dưới dòng thông tin. */
+  renderActions?: (rec: LivestreamRecording) => ReactNode;
 }) {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(() => new Set());
   const autoRetried = useRef(new Set<string>());
   const baseId = useId();
 
-  const onVideoError = (id: string) => {
-    if (!autoRetried.current.has(id)) {
+  const onVideoError = (id: string, external: boolean) => {
+    if (!external && !autoRetried.current.has(id)) {
       autoRetried.current.add(id);
       void query.refetch();
       return;
@@ -103,7 +122,7 @@ export function RecordingList({
     );
   }
   // Thứ tự thời gian (cũ trước) để "Phần 1" là đoạn ghi đầu tiên, dù backend trả theo thứ tự nào.
-  const recordings = sortRecordingsChronologically(query.data ?? []);
+  const recordings = sortRecordingParts(query.data ?? []);
   const multiPart = recordings.length > 1;
   if (recordings.length === 0) {
     return <p className={cn("text-sm text-muted-foreground dark:text-gray-400", className)}>Buổi học này chưa có bản ghi nào.</p>;
@@ -119,6 +138,8 @@ export function RecordingList({
         const partLabel = multiPart ? `phần ${index + 1}/${recordings.length}` : "bản ghi";
         const videoId = `${baseId}-video-${rec.id}`;
         const failed = failedIds.has(rec.id);
+        const external = recordingSource(rec) === "external";
+        const chip = statusChip(rec);
         return (
           <li
             key={rec.id}
@@ -136,9 +157,7 @@ export function RecordingList({
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_CLASS[rec.status])}>
-                  {STATUS_LABEL[rec.status] ?? rec.status}
-                </span>
+                <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", chip.className)}>{chip.label}</span>
                 {canPlay && (
                   <button
                     type="button"
@@ -160,7 +179,7 @@ export function RecordingList({
             )}
             {canPlay && playingId === rec.id && failed && (
               <p id={videoId} role="alert" className="mt-3 text-xs text-red-600 dark:text-red-400">
-                Không phát được {partLabel} này.{" "}
+                {external ? EXTERNAL_LINK_DEAD : `Không phát được ${partLabel} này.`}{" "}
                 <RetryButton asLink onRetry={() => retryVideo(rec.id)} className="underline" />
               </p>
             )}
@@ -173,9 +192,10 @@ export function RecordingList({
                 controls
                 preload="metadata"
                 className="mt-3 w-full rounded-md bg-black"
-                onError={() => onVideoError(rec.id)}
+                onError={() => onVideoError(rec.id, external)}
               />
             )}
+            {renderActions?.(rec)}
           </li>
         );
       })}
