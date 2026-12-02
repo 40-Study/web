@@ -17,4 +17,15 @@ describe("BackToClassesLink (Round 2)", () => {
     render(<BackToClassesLink />);
     expect(screen.getByRole("link", { name: /Quay lại danh sách lớp học/ }).getAttribute("href")).toBe("/my-courses");
   });
+
+  it("to='schedule': nút 'Về lịch học' tới /schedule của học viên, /teacher/schedule của giảng viên", () => {
+    useAuthStore.setState({ activeRole: "STUDENT" });
+    const student = render(<BackToClassesLink to="schedule" />);
+    expect(screen.getByRole("link", { name: "Về lịch học" }).getAttribute("href")).toBe("/schedule");
+    student.unmount();
+
+    useAuthStore.setState({ activeRole: "TEACHER" });
+    render(<BackToClassesLink to="schedule" />);
+    expect(screen.getByRole("link", { name: "Về lịch học" }).getAttribute("href")).toBe("/teacher/schedule");
+  });
 });
