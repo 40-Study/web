@@ -10,14 +10,18 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ClassSourceBadge } from "@/components/classes/class-source-badge";
 import { ClassOrganizationField } from "@/components/teacher/class-organization-field";
+import { ClassSchedulePlanEditor, type SchedulePlanDraft } from "@/components/teacher/class-schedule-plan-editor";
+import { schedulePlanService } from "@/services/schedule-plan.service";
 import { classService, type Class } from "@/services/class.service";
 import { CLASS_NEEDS_COHORT_MESSAGE, isCohortCourse, isNotCohortError } from "@/lib/course-delivery-mode";
 import { getErrorMessage } from "@/lib/error-messages";
 import { parseClassCapacity } from "@/lib/class-capacity";
+import { formatVnDateOnly } from "@/lib/vn-datetime";
 
 /**
  * Form tạo lớp trong một khoá. Người dùng thuộc tổ chức thì có ô chọn tổ chức; chọn tổ chức thì gửi
  * `organization_id`, không chọn thì lớp là lớp cá nhân (bỏ trống field, backend để NULL).
+ * Có bản lịch đã xem đề xuất (ClassSchedulePlanEditor) thì tạo lớp rồi xác nhận lịch ngay (lưu lịch tuần + sinh buổi gắn bài).
  */
 export function ClassCreateForm({
   courseId,
@@ -38,6 +42,9 @@ export function ClassCreateForm({
   const [maxStudents, setMaxStudents] = useState("");
   const [organizationId, setOrganizationId] = useState("");
   const [creating, setCreating] = useState(false);
+  // Bản lịch sẵn sàng xác nhận; null = chỉ tạo lớp (lịch thêm sau ở tab Lịch).
+  const [plan, setPlan] = useState<SchedulePlanDraft>(null);
+  const [editorKey, setEditorKey] = useState(0);
 
   // Cùng luật với hộp "Sửa thông tin lớp" (`lib/class-capacity.ts`); trống = không giới hạn.
   const capacity = parseClassCapacity(maxStudents);
@@ -54,7 +61,19 @@ export function ClassCreateForm({
         max_students: capacity.kind === "valid" ? capacity.value : undefined,
         organization_id: organizationId || undefined,
       });
-      toast.success("Đã tạo lớp học");
+      if (plan) {
+        try {
+          const saved = await schedulePlanService.confirm(created.id, plan);
+          toast.success("Đã tạo lớp và xác nhận lịch", { description: `${saved.session_count} buổi học, đến ${formatVnDateOnly(saved.end_date)}.` });
+        } catch (planError) {
+          // Lớp đã tạo: không chặn, chỉ báo để giảng viên xếp lịch lại ở tab Lịch của lớp.
+          toast.error("Đã tạo lớp nhưng chưa lưu được lịch", { description: getErrorMessage(planError, "Hãy xếp lịch ở tab Lịch của lớp.") });
+        }
+      } else {
+        toast.success("Đã tạo lớp học");
+      }
+      setPlan(null);
+      setEditorKey((k) => k + 1);
       setName("");
       setDesc("");
       setMaxStudents("");
@@ -100,6 +119,7 @@ export function ClassCreateForm({
         {capacityError && <p id={`${fieldId}-capacity-error`} role="alert" className="text-sm text-red-600">{capacityError}</p>}
       </div>
       <ClassOrganizationField value={organizationId} onChange={setOrganizationId} />
+      <ClassSchedulePlanEditor key={editorKey} courseId={courseId} onDraftChange={setPlan} />
       {/* Q4-T20: ClassSourceBadge là <div>; <div> trong <p> làm React báo lỗi hydration. */}
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         Lớp sẽ được tạo là <ClassSourceBadge organizationId={organizationId || null} />
@@ -110,7 +130,7 @@ export function ClassCreateForm({
         )}
         <Button onClick={handleCreate} disabled={!name.trim() || creating || !validCapacity} className="flex-1">
           {creating && <Loader2 className="w-4 h-4 animate-spin mr-1" />}
-          Tạo lớp
+          {plan ? "Tạo lớp và xác nhận lịch" : "Tạo lớp"}
         </Button>
       </div>
     </div>

@@ -76,6 +76,18 @@ export interface ClassSession {
   /** Có học viên và mọi học viên đều đã có dòng điểm danh. Vắng = backend cũ (web tự suy trạng thái từ giờ). */
   attendance_complete?: boolean;
   viewer?: SessionViewer;
+  /** Bài của khung chương trình mà buổi dạy (lịch xác nhận từ đề xuất; huỷ buổi thì bài dồn sang buổi sau). */
+  lesson_id?: string;
+  lesson_title?: string;
+  section_id?: string;
+}
+
+/** Kết quả huỷ buổi (DELETE): số buổi sau đã dồn bài và buổi bù thêm ở cuối lịch. Backend cũ không trả. */
+export interface SessionCancelResult {
+  cancelled_session_id: string;
+  shifted_sessions: number;
+  makeup_session?: ClassSession;
+  class_end_date?: string;
 }
 
 export interface ClassSessionListResponse {
@@ -270,7 +282,7 @@ export const sessionService = {
   /** DELETE /classes/:classId/sessions/:sessionId */
   cancelSession: (classId: string, sessionId: string, cancelReason?: string) =>
     api
-      .delete<R<null>>(`/classes/${classId}/sessions/${sessionId}`, {
+      .delete<R<SessionCancelResult | null | undefined>>(`/classes/${classId}/sessions/${sessionId}`, {
         data: cancelReason ? { cancel_reason: cancelReason } : undefined,
       })
       .then((r) => r.data),

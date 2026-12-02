@@ -150,6 +150,11 @@ export function ClassSessionList({
                       <span>{formatVnDateOnly(s.date)} · {toTimeOfDay(s.start_time)}–{toTimeOfDay(s.end_time)}</span>
                       {isToday && <Badge variant="default" className="whitespace-nowrap border border-primary-200 dark:border-primary-800">Hôm nay</Badge>}
                     </div>
+                    {s.lesson_title && (
+                      <p className="truncate text-xs text-foreground/80">
+                        <span className="text-muted-foreground">Bài: </span>{s.lesson_title}
+                      </p>
+                    )}
                     {s.topic && <p className="truncate text-xs text-muted-foreground">{s.topic}</p>}
                   </div>
                   <div className="flex items-center gap-2">
@@ -197,7 +202,7 @@ export function ClassSessionList({
         title="Huỷ buổi học?"
         description={
           cancelling
-            ? `Buổi học ${formatVnDateOnly(cancelling.date)} · ${toTimeOfDay(cancelling.start_time)}–${toTimeOfDay(cancelling.end_time)} sẽ chuyển sang "Đã huỷ" và lịch nhắc học của buổi cũng ngừng. Học viên sẽ không điểm danh được buổi này.`
+            ? `Buổi học ${formatVnDateOnly(cancelling.date)} · ${toTimeOfDay(cancelling.start_time)}–${toTimeOfDay(cancelling.end_time)} sẽ chuyển sang "Đã huỷ" và lịch nhắc học của buổi cũng ngừng. Học viên sẽ không điểm danh được buổi này.${cancelling.lesson_title ? ` Bài "${cancelling.lesson_title}" và bài của các buổi sau sẽ dồn lên một buổi, kèm một buổi bù ở cuối lịch; giảng viên và học viên được thông báo.` : ""}`
             : undefined
         }
         confirmLabel="Huỷ buổi học"
