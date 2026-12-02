@@ -17,12 +17,13 @@ const PAGE_SIZE = 20;
 /** Bản ghi của một buổi, chỉ tải khi phụ huynh mở buổi đó (không gọi N lần cho cả danh sách). */
 function SessionRecordings({ sessionId }: { sessionId: string }) {
   const recordings = useLivestreamRecordings(sessionId);
-  // 403 ở đây: con đã rời lớp sau khi danh sách tải, hoặc liên kết hết hiệu lực. Thử lại không giúp gì.
+  // 403 ở đây: con đã rời lớp, bị mời khỏi buổi, hoặc liên kết phụ huynh hết hiệu lực. Backend không cho biết trường hợp
+  // nào, nên câu báo nêu cả ba; thử lại không giúp gì.
   return (
     <RecordingList
       query={recordings}
       className="mt-3"
-      forbiddenMessage="Không xem được bản ghi buổi này: con không còn trong lớp hoặc liên kết phụ huynh đã hết hiệu lực."
+      forbiddenMessage="Bạn không còn xem được bản ghi buổi này của con (con đã rời lớp, bị mời khỏi buổi, hoặc liên kết phụ huynh hết hiệu lực)."
     />
   );
 }
