@@ -7,9 +7,12 @@
  * tự tiếng Việt bị cắt đôi giữa hai chunk không thành ký tự lỗi.
  */
 
+import type { ChatThinkingEvent } from "./chat-thinking";
+
 /** `sessionId`: contract C2 (cập nhật 29/11) — event cuối mang `session_id` backend đã dùng. */
 export type ChatStreamEvent =
   | { kind: "chunk"; chunk: string; isFinal: boolean; sessionId?: string }
+  | { kind: "thinking"; thinking: ChatThinkingEvent; sessionId?: string }
   | { kind: "error"; error: string };
 
 interface RawEvent {
@@ -17,6 +20,13 @@ interface RawEvent {
   is_final?: unknown;
   error?: unknown;
   session_id?: unknown;
+  thinking?: unknown;
+}
+
+function isThinkingPayload(value: unknown): value is ChatThinkingEvent {
+  if (!value || typeof value !== "object") return false;
+  const t = value as Partial<ChatThinkingEvent>;
+  return typeof t.id === "string" && typeof t.title === "string";
 }
 
 function toEvent(data: string): ChatStreamEvent | null {
@@ -29,11 +39,15 @@ function toEvent(data: string): ChatStreamEvent | null {
   }
   if (!raw || typeof raw !== "object") return null;
   if (typeof raw.error === "string" && raw.error) return { kind: "error", error: raw.error };
+  const sessionPart = typeof raw.session_id === "string" && raw.session_id ? { sessionId: raw.session_id } : {};
+  if (isThinkingPayload(raw.thinking)) {
+    return { kind: "thinking", thinking: raw.thinking, ...sessionPart };
+  }
   return {
     kind: "chunk",
     chunk: typeof raw.chunk === "string" ? raw.chunk : "",
     isFinal: raw.is_final === true,
-    ...(typeof raw.session_id === "string" && raw.session_id ? { sessionId: raw.session_id } : {}),
+    ...sessionPart,
   };
 }
 
