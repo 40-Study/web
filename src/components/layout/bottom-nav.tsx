@@ -9,7 +9,7 @@ import {
   Trophy,
   User,
   Calendar,
-  BarChart3,
+  GraduationCap,
   Users,
   Wallet,
   ClipboardList,
@@ -55,7 +55,8 @@ const navConfigs: Record<UserRole, NavItem[]> = {
     { icon: <Users className="w-5 h-5" />, label: "Học viên", href: "/teacher/students" },
     // B-11: Tin nhắn là route dùng chung nhưng giảng viên cần vào được từ menu (trước chỉ gõ URL).
     { icon: <MessageSquare className="w-5 h-5" />, label: "Tin nhắn", href: "/messages" },
-    { icon: <BarChart3 className="w-5 h-5" />, label: "Thống kê", href: "/teacher/analytics" },
+    // Lớp học là việc hằng ngày của GV nên lên tab; "Thống kê" xuống hộp "Khác" (tự suy ra từ menu sidebar).
+    { icon: <GraduationCap className="w-5 h-5" />, label: "Lớp học", href: "/teacher/classes" },
     { icon: <Wallet className="w-5 h-5" />, label: "Ví", href: "/teacher/wallet" },
   ],
   parent: [
@@ -99,7 +100,7 @@ export function BottomNav({ role = "student", className }: BottomNavProps) {
     // Cùng nguyên tắc với Bạn bè: tab Live chỉ cho vai học viên THẬT (teacher rơi vào bộ tab student ở B-11).
     .filter((tab) => tab.href !== "/livestream" || normalizeRole(activeRole) === "STUDENT")
     .map((tab) => (tab.href === "/profile" ? { ...tab, href: profileHref } : tab));
-  // Q3-11: 390px chỉ đủ ~7 tab nên các trang giảng viên còn lại (Lớp học, Bài tập, Cuộc thi, AI Studio...) nằm trong
+  // Q3-11: 390px chỉ đủ ~7 tab nên các trang giảng viên còn lại (Thống kê, Bài tập, Cuộc thi, AI Studio...) nằm trong
   // tab "Khác", suy ra từ chính menu sidebar thay vì liệt kê lại.
   const overflowItems = role === "teacher" ? getTeacherOverflowItems(tabs.map((tab) => tab.href)) : [];
   const isMoreActive = overflowItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
