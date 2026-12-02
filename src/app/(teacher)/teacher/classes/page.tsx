@@ -9,17 +9,17 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { TeacherPageHeader } from "@/components/teacher/teacher-page-header";
-import { TeacherClassCard } from "@/components/classes/teacher-class-card";
+import { TeacherClassGroupSection } from "@/components/classes/teacher-class-group-section";
 import { TeacherClassCreateDialog } from "@/components/classes/teacher-class-create-dialog";
 import { TeacherClassListFilters } from "@/components/classes/teacher-class-list-filters";
 import { TeacherTodaySessions } from "@/components/classes/teacher-today-sessions";
 import { useTeacherClassListData } from "@/hooks/queries/use-teacher-class-list-data";
 import {
   CLASS_STATUS_TABS,
-  classStatusTab,
   countClassesByTab,
   filterClasses,
   groupClassesByCourse,
+  packClassGroups,
   parseStatusTab,
   type ClassListFilters,
 } from "@/lib/teacher-class-grouping";
@@ -145,35 +145,20 @@ export default function TeacherClassesPage() {
             )
           ) : (
             <div className="space-y-8">
-              {groups.map((group) => (
-                <section key={group.key} aria-label={group.title} className="space-y-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h2 className="font-semibold text-foreground">
-                      {group.title} <span className="font-normal text-muted-foreground">· {group.classes.length} lớp</span>
-                    </h2>
-                    {group.courseId && (
-                      <Link href={`/teacher/courses/${group.courseId}`} className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400">
-                        Mở khoá học →
-                      </Link>
-                    )}
+              {packClassGroups(groups).map((row) => {
+                const shared = { now, nextByClass: data.nextByClass, weekly: data.weekly };
+                if (row.kind === "full") {
+                  return <TeacherClassGroupSection key={row.group.key} group={row.group} gridClassName={GRID} {...shared} />;
+                }
+                // Các khoá chỉ có 1 lớp dồn chung một hàng lưới, mỗi ô là một nhóm (có tiêu đề riêng).
+                return (
+                  <div key={row.groups.map((g) => g.key).join("|")} className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+                    {row.groups.map((group) => (
+                      <TeacherClassGroupSection key={group.key} group={group} gridClassName="grid grid-cols-1 gap-4" {...shared} />
+                    ))}
                   </div>
-                  <ul className={GRID}>
-                    {group.classes.map((cls) => {
-                      const tab = classStatusTab(cls);
-                      return (
-                        <TeacherClassCard
-                          key={cls.id}
-                          cls={cls}
-                          now={now}
-                          next={data.nextByClass.get(cls.id)}
-                          weekly={data.weekly.get(cls.id)}
-                          showScheduleHint={tab === "teaching" || tab === "draft"}
-                        />
-                      );
-                    })}
-                  </ul>
-                </section>
-              ))}
+                );
+              })}
             </div>
           )}
         </>

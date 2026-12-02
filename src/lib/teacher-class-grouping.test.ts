@@ -4,6 +4,7 @@ import {
   countClassesByTab,
   filterClasses,
   groupClassesByCourse,
+  packClassGroups,
   parseStatusTab,
   type ClassListFilters,
 } from "./teacher-class-grouping";
@@ -71,5 +72,14 @@ describe("groupClassesByCourse", () => {
     expect(groups[1].classes.map((c) => c.id)).toEqual(["a1", "a2"]);
     expect(groups[0].courseId).toBe("B");
     expect(groups[2].courseId).toBeUndefined();
+  });
+});
+
+describe("packClassGroups", () => {
+  it("nhóm 1 lớp liền nhau dồn chung một hàng; nhóm nhiều lớp đứng riêng; giữ thứ tự", () => {
+    const g = (key: string, n: number) => ({ key, title: key, classes: Array.from({ length: n }, (_, i) => `${key}${i}`) });
+    const rows = packClassGroups([g("a", 1), g("b", 1), g("c", 3), g("d", 1)]);
+    expect(rows.map((r) => (r.kind === "full" ? r.group.key : r.groups.map((x) => x.key).join("+")))).toEqual(["a+b", "c", "d"]);
+    expect(rows.map((r) => r.kind)).toEqual(["packed", "full", "packed"]);
   });
 });

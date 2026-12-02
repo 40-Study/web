@@ -99,3 +99,21 @@ export function groupClassesByCourse<T extends ClassLike>(
     (a, b) => rank(a) - rank(b) || soonest(a.classes[0]) - soonest(b.classes[0]) || byName(a.title, b.title),
   );
 }
+
+/** Một hàng hiển thị: nhóm nhiều lớp chiếm cả hàng; các nhóm 1 lớp liền nhau dồn chung một hàng lưới. */
+export type ClassGroupRow<T> = { kind: "full"; group: ClassGroup<T> } | { kind: "packed"; groups: ClassGroup<T>[] };
+
+/**
+ * Gom các nhóm chỉ có 1 lớp đứng liền nhau thành một hàng lưới chung, để desktop không còn mỗi khoá một hàng với 1
+ * thẻ và 2/3 bề ngang trống. Giữ nguyên thứ tự nhóm.
+ */
+export function packClassGroups<T>(groups: ClassGroup<T>[]): ClassGroupRow<T>[] {
+  const rows: ClassGroupRow<T>[] = [];
+  for (const group of groups) {
+    const last = rows[rows.length - 1];
+    if (group.classes.length > 1) rows.push({ kind: "full", group });
+    else if (last?.kind === "packed") last.groups.push(group);
+    else rows.push({ kind: "packed", groups: [group] });
+  }
+  return rows;
+}
