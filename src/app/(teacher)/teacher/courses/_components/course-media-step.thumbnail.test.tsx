@@ -36,11 +36,11 @@ function deferred() {
   });
   return { promise, resolve, reject };
 }
-function Harness() {
+function Harness({ cover = "/old-cover.png" }: { cover?: string }) {
   const [form, setForm] = useState<CourseFormData>({
     ...initialCourseFormData,
-    thumbnail_url: "/old-cover.png",
-    thumbnail_preview: "/old-cover.png",
+    thumbnail_url: cover,
+    thumbnail_preview: cover,
   });
   const [busy, setBusy] = useState(false);
   const update: UpdateCourseFormField = (key, value) =>
@@ -50,6 +50,7 @@ function Harness() {
       <CourseMediaStep formData={form} update={update} onThumbnailUploadingChange={setBusy} />
       <output data-testid="url">{form.thumbnail_url}</output>
       <output data-testid="busy">{String(busy)}</output>
+      <output data-testid="file">{form.thumbnail_file?.name ?? ""}</output>
     </>
   );
 }
@@ -67,12 +68,25 @@ beforeEach(() => {
 });
 
 describe("course cover upload consistency", () => {
-  it("a failed replacement cannot retain the old saved URL or claim the new preview was uploaded; same file can be retried", async () => {
+  it("while a replacement uploads the old URL is not claimed; if it fails the saved cover comes back and the blob is freed", async () => {
+    const upload = deferred();
+    post.mockReturnValueOnce(upload.promise);
+    const { container } = render(<Harness />);
+    select(container);
+    expect(screen.getByTestId("url").textContent).toBe("");
+    expect(screen.queryByText("Đã tải lên")).toBeNull();
+    await act(async () => upload.reject(new Error("offline")));
+    expect(screen.getByTestId("url").textContent).toBe("/old-cover.png");
+    expect(screen.getByRole("img", { name: "Xem trước ảnh bìa" }).getAttribute("data-src")).toBe("/old-cover.png");
+    expect(screen.getByTestId("file").textContent).toBe("");
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:cover-1");
+  });
+  it("with no saved cover a failed upload keeps the picked file and the same file can be retried", async () => {
     const upload = deferred();
     post
       .mockReturnValueOnce(upload.promise)
       .mockResolvedValueOnce({ data: { data: { url: "/retry.png" } } });
-    const { container } = render(<Harness />);
+    const { container } = render(<Harness cover="" />);
     select(container);
     expect(screen.getByTestId("url").textContent).toBe("");
     expect(screen.queryByText("Đã tải lên")).toBeNull();
@@ -81,6 +95,15 @@ describe("course cover upload consistency", () => {
     fireEvent.click(screen.getByRole("button", { name: "Thử tải ảnh lại" }));
     await waitFor(() => expect(screen.getByTestId("url").textContent).toBe("/retry.png"));
     expect(post).toHaveBeenCalledTimes(2);
+  });
+  it("replacing or removing a picked image frees its blob preview", async () => {
+    post.mockReturnValue(new Promise(() => {}));
+    const { container } = render(<Harness cover="" />);
+    select(container, "one.png");
+    select(container, "two.png");
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:cover-1");
+    fireEvent.click(screen.getByRole("button", { name: "Xoá ảnh bìa" }));
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:cover-2");
   });
   it("removing a cover during upload prevents a late response from attaching the removed image", async () => {
     const upload = deferred();

@@ -31,6 +31,10 @@ describe("class-info-form", () => {
     expect(validateClassInfo({ ...initial, name: "A" }, 0).name).toBeTruthy();
     expect(validateClassInfo({ ...initial, maxStudents: "0" }, 0).maxStudents).toBeTruthy();
     expect(validateClassInfo({ ...initial, maxStudents: "2.5" }, 0).maxStudents).toBeTruthy();
+    // Cùng luật với form tạo lớp: chỉ chữ số thập phân thuần.
+    expect(validateClassInfo({ ...initial, maxStudents: "1e2" }, 0).maxStudents).toBeTruthy();
+    expect(validateClassInfo({ ...initial, maxStudents: "1.0" }, 0).maxStudents).toBeTruthy();
+    expect(validateClassInfo({ ...initial, maxStudents: " 40 " }, 0).maxStudents).toBeUndefined();
     expect(validateClassInfo({ ...initial, maxStudents: "10" }, 12).maxStudents).toBe(
       "Lớp đang có 12 học viên nên sĩ số tối đa không được nhỏ hơn 12."
     );
