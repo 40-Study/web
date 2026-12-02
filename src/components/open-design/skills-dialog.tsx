@@ -3,6 +3,13 @@ import { useRef, useState } from "react";
 import { Check, FileUp, ListChecks, Plus, Presentation, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { BUILTIN_SKILLS, teachingSkillSchema, type TeachingSkill } from "@/lib/open-design/skills";
 export function SkillsDialog({
   open,
@@ -73,18 +80,23 @@ export function SkillsDialog({
                 className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
               />
             </label>
-            <label className="block text-sm">
-              Đầu ra
-              <select
-                aria-label="Đầu ra của skill"
-                value={output}
-                onChange={(e) => setOutput(e.target.value as "slides" | "quiz")}
-                className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
-              >
-                <option value="slides">Slide</option>
-                <option value="quiz">Trắc nghiệm</option>
-              </select>
-            </label>
+            <div className="block text-sm">
+              <span className="block">Đầu ra</span>
+              <div className="mt-2">
+                <Select
+                  value={output}
+                  onValueChange={(value) => setOutput(value as "slides" | "quiz")}
+                >
+                  <SelectTrigger aria-label="Đầu ra của skill" className="bg-background">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="slides">Slide</SelectItem>
+                    <SelectItem value="quiz">Trắc nghiệm</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
             <label className="block text-sm">
               Hướng dẫn cho AI
               <textarea

@@ -100,12 +100,14 @@ describe("AI chat composer: AI chưa cấu hình (Q6-T09)", () => {
 
   it("mặc định / giảng viên: câu liên hệ quản trị viên, không lộ chữ cấu hình", () => {
     render(<StudioComposer {...base} />);
-    expect(screen.getByText("Tính năng AI chưa được bật, vui lòng liên hệ quản trị viên.")).toBeTruthy();
+    expect(
+      screen.getByText("Tính năng AI chưa được bật, vui lòng liên hệ quản trị viên.")
+    ).toBeTruthy();
     expect(screen.queryByText(/hoàn tất cấu hình/)).toBeNull();
   });
 
   it("quản trị hệ thống: thấy câu cấu hình", () => {
     render(<StudioComposer {...base} isAdmin />);
-    expect(screen.getByText(/Chưa kết nối Viettel AI\. Cần hoàn tất cấu hình/)).toBeTruthy();
+    expect(screen.getByText(/Chưa kết nối DeepSeek V4\. Cần hoàn tất cấu hình/)).toBeTruthy();
   });
 });

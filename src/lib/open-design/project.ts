@@ -6,6 +6,7 @@ export const slideSchema = z.object({
   bullets: z.array(text(240)).max(6),
   notes: z.string().max(3000),
   layout: z.enum(["cover", "content", "split", "summary"]),
+  highlight: z.string().max(300).optional(),
 });
 export const questionSchema = z
   .object({
@@ -13,6 +14,8 @@ export const questionSchema = z
     options: z.array(text(500)).length(4),
     correct_answer: z.number().int().min(0).max(3),
     explanation: text(1600),
+    difficulty: z.enum(["easy", "medium", "hard"]).optional(),
+    topic: z.string().max(80).optional(),
   })
   .refine(
     (q) => new Set(q.options.map((v) => v.trim().toLocaleLowerCase())).size === 4,
@@ -35,6 +38,38 @@ export type TeachingSlide = z.infer<typeof slideSchema>;
 export type TeachingQuestion = z.infer<typeof questionSchema>;
 export type OutputKind = TeachingArtifact["kind"];
 export type SlideTheme = "blue" | "ink" | "forest";
+/** Một bước trong timeline "thinking" của agent (sự kiện ai_studio.thinking từ backend). */
+export const thinkingStepSchema = z.object({
+  event_id: z.string(),
+  phase: z.string(),
+  event_type: z.string(),
+  status: z.enum(["running", "completed", "failed"]),
+  title: z.string().max(300).optional(),
+  detail: z.string().max(800).optional(),
+  tool: z.string().max(60).optional(),
+  output: z.string().max(800).optional(),
+  latency_ms: z.number().optional(),
+  text: z.string().max(24000).optional(),
+});
+export type ThinkingStep = z.infer<typeof thinkingStepSchema>;
+export const saveTargetSchema = z.object({
+  lesson_id: z.string(),
+  lesson_title: z.string(),
+  section_title: z.string().optional().default(""),
+  course_id: z.string(),
+  course_title: z.string(),
+  reason: z.string().optional().default(""),
+});
+export type SaveTarget = z.infer<typeof saveTargetSchema>;
+export const savedRecordSchema = z.object({
+  lesson_id: z.string(),
+  lesson_title: z.string(),
+  course_id: z.string(),
+  course_title: z.string(),
+  kind: z.enum(["slides", "quiz"]),
+  saved_at: z.string(),
+});
+export type SavedRecord = z.infer<typeof savedRecordSchema>;
 export interface SourceDocument {
   id: string;
   name: string;
@@ -60,6 +95,10 @@ export const projectSchema = z.object({
         text: z.string().max(12000),
         files: z.array(z.string()).max(3).default([]),
         skills: z.array(z.string()).max(3).default([]),
+        steps: z.array(thinkingStepSchema).max(60).optional(),
+        durationMs: z.number().optional(),
+        saveTarget: saveTargetSchema.optional(),
+        saved: savedRecordSchema.optional(),
       })
     )
     .max(80)
@@ -70,10 +109,17 @@ export const projectSchema = z.object({
   versions: z.array(versionSchema).max(10),
   activeVersion: z.string().nullable(),
   theme: z.enum(["blue", "ink", "forest"]),
+  /** Bài giảng giáo viên chọn làm bối cảnh cho AI (đọc nội dung + nơi lưu mặc định). */
+  lesson: z
+    .object({ id: z.string(), title: z.string(), course_title: z.string() })
+    .nullable()
+    .optional(),
 });
 export type DesignProject = z.infer<typeof projectSchema>;
 const projectsSchema = z.array(projectSchema).max(8);
 export const projectStorageKey = (userID: string) => `fortex:teacher-tools:v2:${userID}`;
+export const selectedProjectStorageKey = (userID: string) =>
+  `${projectStorageKey(userID)}:selected`;
 export function loadProjects(userID: string): DesignProject[] {
   const stored = localStorage.getItem(projectStorageKey(userID));
   return stored ? projectsSchema.parse(JSON.parse(stored)) : [];

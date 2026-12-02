@@ -27,7 +27,7 @@ export function buildTeachingHTML(artifact: TeachingArtifact, theme: SlideTheme 
     content = artifact.slides
       .map(
         (slide, i) =>
-          `<article class="${slide.layout === "cover" ? "cover" : ""}"><small>ForteX · ${i + 1}/${artifact.slides.length}</small><h2>${escapeHTML(slide.title)}</h2><p>${escapeHTML(slide.subtitle)}</p><ul>${slide.bullets.map((b) => `<li>${escapeHTML(b)}</li>`).join("")}</ul></article>`
+          `<article class="${slide.layout === "cover" ? "cover" : ""}"><small>ForteX · ${i + 1}/${artifact.slides.length}</small><h2>${escapeHTML(slide.title)}</h2><p>${escapeHTML(slide.subtitle)}</p><ul>${slide.bullets.map((b) => `<li>${escapeHTML(b)}</li>`).join("")}</ul>${slide.highlight ? `<blockquote>${escapeHTML(slide.highlight)}</blockquote>` : ""}</article>`
       )
       .join("");
   else {
@@ -100,6 +100,20 @@ export async function exportPowerPoint(
         fit: "shrink",
       })
     );
+    if (source.highlight)
+      slide.addText(source.highlight, {
+        x: 0.7,
+        y: 6.35,
+        w: 11.9,
+        h: 0.7,
+        fontSize: 16,
+        bold: true,
+        color: cover ? themeColors[theme] : "FFFFFF",
+        fill: { color: cover ? "FFFFFF" : themeColors[theme] },
+        fontFace: "Arial",
+        margin: 0.12,
+        fit: "shrink",
+      });
     slide.addNotes(source.notes);
   });
   await pptx.writeFile({ fileName: `fortex-slides-${Date.now()}.pptx` });

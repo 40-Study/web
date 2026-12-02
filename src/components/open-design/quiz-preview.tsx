@@ -1,9 +1,16 @@
 "use client";
 import { useState } from "react";
-import { Check, RotateCcw } from "lucide-react";
+import { Check, KeyRound, Lightbulb, PlayCircle, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { gradeQuiz, type TeachingQuestion } from "@/lib/open-design/project";
+
+const LEVEL: Record<string, { label: string; className: string }> = {
+  easy: { label: "Dễ", className: "od-quiz-level--easy" },
+  medium: { label: "Trung bình", className: "od-quiz-level--medium" },
+  hard: { label: "Khó", className: "od-quiz-level--hard" },
+};
+
 export function QuizPreview({
   title,
   questions,
@@ -11,15 +18,26 @@ export function QuizPreview({
   title: string;
   questions: TeachingQuestion[];
 }) {
+  const [mode, setMode] = useState<"practice" | "key">("practice");
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const answered = Object.keys(answers).length;
+  const score = gradeQuiz(questions, answers);
+  const reveal = submitted || mode === "key";
+  const levels = questions.reduce<Record<string, number>>((acc, q) => {
+    if (q.difficulty) acc[q.difficulty] = (acc[q.difficulty] ?? 0) + 1;
+    return acc;
+  }, {});
+  const answerSpread = [0, 1, 2, 3].map(
+    (i) => questions.filter((q) => q.correct_answer === i).length
+  );
   return (
     <form
-      className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6"
+      className="od-quiz mx-auto max-w-3xl space-y-4 p-4 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
-        if (Object.keys(answers).length !== questions.length) {
+        if (answered !== questions.length) {
           setError("Hãy trả lời đủ các câu hỏi trước khi nộp.");
           return;
         }
@@ -27,91 +45,158 @@ export function QuizPreview({
         setSubmitted(true);
       }}
     >
-      <div className="rounded-card border bg-card p-5">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">
-          Preview · làm thử trắc nghiệm
-        </p>
-        <h2 className="text-2xl font-bold">{title}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {questions.length} câu hỏi · mỗi câu có một đáp án đúng
-        </p>
+      <div className="od-quiz-hero">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="od-quiz-eyebrow">Trắc nghiệm · {questions.length} câu</p>
+          <div className="od-quiz-mode ml-auto" role="group" aria-label="Chế độ xem">
+            <button
+              type="button"
+              aria-pressed={mode === "practice"}
+              onClick={() => setMode("practice")}
+            >
+              <PlayCircle className="h-3.5 w-3.5" />
+              Làm thử
+            </button>
+            <button type="button" aria-pressed={mode === "key"} onClick={() => setMode("key")}>
+              <KeyRound className="h-3.5 w-3.5" />
+              Đáp án
+            </button>
+          </div>
+        </div>
+        <h2 className="mt-2 text-2xl font-bold leading-tight">{title}</h2>
+        <div className="od-quiz-stats">
+          <span>{questions.length} câu hỏi · mỗi câu có một đáp án đúng</span>
+          {Object.entries(LEVEL).map(([key, level]) =>
+            levels[key] ? (
+              <span key={key} className={cn("od-quiz-level", level.className)}>
+                {level.label} {levels[key]}
+              </span>
+            ) : null
+          )}
+          {mode === "key" && (
+            <span className="od-quiz-spread" title="Phân bố vị trí đáp án đúng">
+              {answerSpread.map((n, i) => `${String.fromCharCode(65 + i)}:${n}`).join(" · ")}
+            </span>
+          )}
+        </div>
+        {mode === "practice" && !submitted && (
+          <div
+            className="od-quiz-progress"
+            aria-label={`Đã trả lời ${answered}/${questions.length}`}
+          >
+            <span style={{ width: `${(answered / Math.max(1, questions.length)) * 100}%` }} />
+          </div>
+        )}
         {submitted && (
-          <p role="status" className="mt-4 rounded-lg bg-primary/10 p-4 font-semibold text-primary">
-            Kết quả: {gradeQuiz(questions, answers)}/{questions.length} câu đúng (
-            {Math.round((gradeQuiz(questions, answers) / questions.length) * 100)}%)
-          </p>
+          <div role="status" className="od-quiz-score">
+            <strong>
+              {score}/{questions.length}
+            </strong>
+            <span>
+              câu đúng · {Math.round((score / questions.length) * 100)}%
+              <small>
+                Kết quả: {score}/{questions.length} câu đúng
+              </small>
+            </span>
+          </div>
         )}
       </div>
-      {questions.map((q, i) => (
-        <fieldset key={i} className="rounded-card border bg-card p-5">
-          <legend className="sr-only">Câu {i + 1}</legend>
-          <p className="mb-4 font-semibold">
-            {i + 1}. {q.question}
-          </p>
-          <div className="space-y-2">
-            {q.options.map((option, j) => (
-              <label
-                key={j}
-                className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm",
-                  submitted && j === q.correct_answer
-                    ? "border-green-500 bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-100"
-                    : submitted && answers[i] === j
-                      ? "border-red-400 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100"
-                      : answers[i] === j
-                        ? "border-primary bg-primary/5"
-                        : "border-border"
+
+      {questions.map((q, i) => {
+        const picked = answers[i];
+        const right = submitted && picked === q.correct_answer;
+        return (
+          <fieldset
+            key={i}
+            className={cn(
+              "od-quiz-card",
+              submitted && (right ? "od-quiz-card--right" : "od-quiz-card--wrong")
+            )}
+          >
+            <legend className="sr-only">Câu {i + 1}</legend>
+            <div className="od-quiz-qhead">
+              <span className="od-quiz-num">{i + 1}</span>
+              <div className="flex flex-wrap gap-1.5">
+                {q.difficulty && LEVEL[q.difficulty] && (
+                  <span className={cn("od-quiz-level", LEVEL[q.difficulty].className)}>
+                    {LEVEL[q.difficulty].label}
+                  </span>
                 )}
-              >
-                <input
-                  type="radio"
-                  name={`preview-question-${i}`}
-                  aria-label={`Câu ${i + 1}, ${String.fromCharCode(65 + j)}: ${option}`}
-                  checked={answers[i] === j}
-                  disabled={submitted}
-                  onChange={() => setAnswers({ ...answers, [i]: j })}
-                  className="mt-1 accent-primary-600"
-                />
-                <span className="flex-1">
-                  {String.fromCharCode(65 + j)}. {option}
-                </span>
-                {submitted && j === q.correct_answer && <Check className="h-4 w-4" />}
-              </label>
-            ))}
-          </div>
-          {submitted && (
-            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              <strong>Giải thích:</strong> {q.explanation}
-            </p>
-          )}
-        </fieldset>
-      ))}
+                {q.topic && <span className="od-quiz-topic">{q.topic}</span>}
+              </div>
+            </div>
+            <p className="od-quiz-question">{q.question}</p>
+            <div className="space-y-2">
+              {q.options.map((option, j) => {
+                const correct = reveal && j === q.correct_answer;
+                const wrong = submitted && picked === j && j !== q.correct_answer;
+                return (
+                  <label
+                    key={j}
+                    className={cn(
+                      "od-quiz-option",
+                      correct && "od-quiz-option--correct",
+                      wrong && "od-quiz-option--wrong",
+                      !reveal && picked === j && "od-quiz-option--picked",
+                      mode === "key" && "cursor-default"
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      className="sr-only"
+                      name={`preview-question-${i}`}
+                      aria-label={`Câu ${i + 1}, ${String.fromCharCode(65 + j)}: ${option}`}
+                      checked={picked === j}
+                      disabled={submitted || mode === "key"}
+                      onChange={() => setAnswers({ ...answers, [i]: j })}
+                    />
+                    <span className="od-quiz-letter">{String.fromCharCode(65 + j)}</span>
+                    <span className="flex-1">{option}</span>
+                    {correct && <Check className="h-4 w-4 shrink-0" />}
+                    {wrong && <X className="h-4 w-4 shrink-0" />}
+                  </label>
+                );
+              })}
+            </div>
+            {reveal && (
+              <div className="od-quiz-explain">
+                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0" />
+                <p>
+                  <strong>Giải thích:</strong> {q.explanation}
+                </p>
+              </div>
+            )}
+          </fieldset>
+        );
+      })}
       {error && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           {error}
         </p>
       )}
-      <div className="flex gap-3">
-        {submitted ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setAnswers({});
-              setSubmitted(false);
-              setError("");
-            }}
-          >
-            <RotateCcw className="mr-2 h-4 w-4" />
-            Làm lại
-          </Button>
-        ) : (
-          <Button type="submit">Nộp bài thử</Button>
-        )}
-        <p className="self-center text-xs text-muted-foreground">
-          Kết quả làm thử chỉ ở trình duyệt.
-        </p>
-      </div>
+      {mode === "practice" && (
+        <div className="flex gap-3">
+          {submitted ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setAnswers({});
+                setSubmitted(false);
+                setError("");
+              }}
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Làm lại
+            </Button>
+          ) : (
+            <Button type="submit">Nộp bài thử</Button>
+          )}
+          <p className="self-center text-xs text-muted-foreground">
+            Kết quả làm thử chỉ ở trình duyệt.
+          </p>
+        </div>
+      )}
     </form>
   );
 }

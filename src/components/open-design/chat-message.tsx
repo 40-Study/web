@@ -9,16 +9,27 @@ import {
   ArrowUpRight,
   Sparkles,
 } from "lucide-react";
-import type { DesignProject, TeachingArtifact } from "@/lib/open-design/project";
+import type { DesignProject, SaveTarget, TeachingArtifact } from "@/lib/open-design/project";
+import { ThinkingTimeline } from "./thinking-timeline";
+import { SaveToLessonCard } from "./lesson-picker";
 
 export function StudioChatMessage({
   message,
   artifact,
   onOpen,
+  save,
 }: {
   message: DesignProject["messages"][number];
   artifact?: TeachingArtifact | null;
   onOpen: () => void;
+  /** Có khi tin nhắn mang bản nháp mới nhất: thẻ lưu vào bài giảng. */
+  save?: {
+    fallbackTarget?: SaveTarget;
+    saving: boolean;
+    disabled: boolean;
+    onSave: (target: SaveTarget) => void;
+    onChoose: () => void;
+  };
 }) {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
@@ -52,6 +63,9 @@ export function StudioChatMessage({
           ))}
         </div>
       )}
+      {message.role === "assistant" && message.steps && message.steps.length > 0 && (
+        <ThinkingTimeline steps={message.steps} durationMs={message.durationMs} />
+      )}
       <p className="od-message-text">{message.text}</p>
       {message.role === "assistant" && artifact && (
         <button className="od-chat-artifact" onClick={onOpen}>
@@ -72,6 +86,17 @@ export function StudioChatMessage({
           </span>
           <ArrowUpRight className="h-4 w-4" />
         </button>
+      )}
+      {message.role === "assistant" && artifact && save && (
+        <SaveToLessonCard
+          kind={artifact.kind}
+          target={message.saveTarget ?? save.fallbackTarget}
+          saved={message.saved}
+          saving={save.saving}
+          disabled={save.disabled}
+          onSave={save.onSave}
+          onChoose={save.onChoose}
+        />
       )}
       {message.role === "assistant" && (
         <div className="od-message-actions">

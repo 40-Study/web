@@ -1,7 +1,24 @@
 "use client";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Download, Eye, FilePenLine, Maximize2, Save } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookmarkPlus,
+  Download,
+  Eye,
+  FilePenLine,
+  Loader2,
+  Maximize2,
+  Save,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { DesignProject, SlideTheme, TeachingArtifact } from "@/lib/open-design/project";
 import { cn } from "@/lib/utils";
@@ -27,6 +44,8 @@ export function ArtifactPane({
   onHTML,
   onJSON,
   quizKey,
+  onSaveToLesson,
+  saving = false,
 }: {
   project: DesignProject;
   draft: TeachingArtifact;
@@ -46,6 +65,8 @@ export function ArtifactPane({
   onHTML: () => void;
   onJSON: () => void;
   quizKey: number;
+  onSaveToLesson?: () => void;
+  saving?: boolean;
 }) {
   const [presenting, setPresenting] = useState(false);
   const selected =
@@ -68,6 +89,22 @@ export function ArtifactPane({
           <Save className="mr-1.5 h-3.5 w-3.5" />
           Lưu
         </Button>
+        {onSaveToLesson && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!valid || busy || saving}
+            onClick={onSaveToLesson}
+            title="Lưu bản nháp vào một bài giảng của bạn"
+          >
+            {saving ? (
+              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <BookmarkPlus className="mr-1.5 h-3.5 w-3.5" />
+            )}
+            Lưu vào bài giảng
+          </Button>
+        )}
         <Button
           size="sm"
           disabled={!valid || exporting}
@@ -81,36 +118,43 @@ export function ArtifactPane({
         <div className="od-view-tabs">
           <button aria-pressed={tab === "preview"} onClick={() => onTab("preview")}>
             <Eye className="h-3.5 w-3.5" />
-            Preview
+            Xem trước
           </button>
           <button aria-pressed={tab === "edit"} onClick={() => onTab("edit")}>
             <FilePenLine className="h-3.5 w-3.5" />
             Chỉnh sửa
           </button>
         </div>
-        <select
-          aria-label="Phiên bản"
-          value={project.activeVersion ?? ""}
-          disabled={busy}
-          onChange={(e) => onRestore(e.target.value)}
-        >
-          {project.versions.map((v, i) => (
-            <option value={v.id} key={v.id}>
-              v{i + 1}
-              {v.artifact.kind === "slides" ? " · Slide" : " · Quiz"}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Phong cách"
-          value={project.theme}
-          disabled={busy}
-          onChange={(e) => onTheme(e.target.value as SlideTheme)}
-        >
-          <option value="blue">ForteX</option>
-          <option value="ink">Tối giản</option>
-          <option value="forest">Học thuật</option>
-        </select>
+        <Select value={project.activeVersion ?? ""} onValueChange={(value) => onRestore(value)}>
+          <SelectTrigger
+            aria-label="Phiên bản"
+            disabled={busy}
+            className="h-8 w-auto min-w-[7.5rem] gap-2 px-2.5 py-1 text-xs"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {project.versions.map((v, i) => (
+              <SelectItem value={v.id} key={v.id}>
+                {`v${i + 1}${v.artifact.kind === "slides" ? " · Slide" : " · Trắc nghiệm"}`}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={project.theme} onValueChange={(value) => onTheme(value as SlideTheme)}>
+          <SelectTrigger
+            aria-label="Phong cách"
+            disabled={busy}
+            className="h-8 w-auto min-w-[7rem] gap-2 px-2.5 py-1 text-xs"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="blue">ForteX</SelectItem>
+            <SelectItem value="ink">Tối giản</SelectItem>
+            <SelectItem value="forest">Học thuật</SelectItem>
+          </SelectContent>
+        </Select>
         {draft.kind === "slides" && (
           <button
             type="button"
@@ -128,7 +172,7 @@ export function ArtifactPane({
         </p>
       )}
       <div className="od-artifact-body">
-        {tab === "edit" ? (
+        {draft.kind === "quiz" && tab === "edit" ? (
           <ArtifactEditor
             artifact={draft}
             onChange={onChange}
@@ -150,7 +194,10 @@ export function ArtifactPane({
                   onClick={() => onSlideIndex(i)}
                 >
                   <span>{i + 1}</span>
-                  <div className={cn("od-slide-mini", slideIndex === i && "od-slide-mini--active")}>
+                  <div
+                    className={cn("od-slide-mini", slideIndex === i && "od-slide-mini--active")}
+                    data-layout={slide.layout}
+                  >
                     <span>{slide.title}</span>
                   </div>
                 </button>
@@ -158,7 +205,23 @@ export function ArtifactPane({
             </nav>
             <div className="od-deck-stage">
               <div className="od-deck-sheet">
-                <SlideSheet slide={selected} index={slideIndex} total={draft.slides.length} />
+                <SlideSheet
+                  key={slideIndex}
+                  slide={selected}
+                  index={slideIndex}
+                  total={draft.slides.length}
+                  onChange={
+                    tab === "edit" && !busy
+                      ? (patch) =>
+                          onChange({
+                            ...draft,
+                            slides: draft.slides.map((slide, i) =>
+                              i === slideIndex ? { ...slide, ...patch } : slide
+                            ),
+                          })
+                      : undefined
+                  }
+                />
               </div>
               <div className="od-deck-controls">
                 <button
@@ -186,6 +249,20 @@ export function ArtifactPane({
             </div>
           </div>
         ) : null}
+        {draft.kind === "slides" && tab === "edit" && (
+          <>
+            <p className="px-4 text-xs text-muted-foreground">
+              Bấm vào chữ trên slide để sửa. Enter để xác nhận, Escape để huỷ.
+            </p>
+            <ArtifactEditor
+              artifact={draft}
+              onChange={onChange}
+              slideIndex={slideIndex}
+              onSlideIndexChange={onSlideIndex}
+              disabled={busy}
+            />
+          </>
+        )}
       </div>
       <footer className="od-artifact-bottom">
         <span>Bản nháp · chưa xuất bản</span>
