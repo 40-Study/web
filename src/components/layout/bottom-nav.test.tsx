@@ -26,10 +26,10 @@ vi.mock("@/hooks/queries/use-auth", () => ({
 
 // Badge lời mời đọc /friends/summary qua React Query; test này không dựng QueryClientProvider.
 // Badge "Bài tập" và chấm live đọc API qua React Query; test này không dựng QueryClientProvider.
-const navBadges = vi.hoisted(() => ({ due: 0, live: false, enabledCalls: [] as boolean[] }));
+const navBadges = vi.hoisted(() => ({ due: 0, live: false, enabledCalls: [] as boolean[], liveEnabledCalls: [] as boolean[] }));
 vi.mock("@/hooks/queries/use-student-nav-badges", () => ({
   useDueAssignmentCount: (enabled: boolean) => (navBadges.enabledCalls.push(enabled), enabled ? navBadges.due : 0),
-  useHasLiveSessionNow: (enabled: boolean) => enabled && navBadges.live,
+  useHasLiveSessionNow: (enabled: boolean) => (navBadges.liveEnabledCalls.push(enabled), enabled && navBadges.live),
 }));
 
 vi.mock("@/hooks/queries/use-friends", () => ({
@@ -334,12 +334,55 @@ describe("BottomNav — học viên 5 tab + 'Khác'", () => {
 
   it("tab Bài tập có số bài cần làm; tab Lịch có chấm khi đang có buổi live", () => {
     STUDENT();
+    // Chấm live chỉ hỏi API khi thanh tab dưới hiện (dưới lg).
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
     navBadges.due = 3;
     navBadges.live = true;
     render(<BottomNav role="student" />);
     const assignments = screen.getByRole("link", { name: /Bài tập/ });
     expect(within(assignments).getByRole("status", { name: "3 bài tập cần làm" }).textContent).toBe("3");
     expect(within(screen.getByRole("link", { name: /Lịch/ })).getByRole("status", { name: "Có buổi học đang live" })).toBeTruthy();
+    vi.unstubAllGlobals();
+    reset();
+  });
+
+  it("màn rộng (thanh tab dưới ẩn): chấm live không hỏi API", () => {
+    STUDENT();
+    navBadges.liveEnabledCalls.length = 0;
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+    render(<BottomNav role="student" />);
+    expect(navBadges.liveEnabledCalls.length).toBeGreaterThan(0);
+    expect(navBadges.liveEnabledCalls.every((enabled) => !enabled)).toBe(true);
+    vi.unstubAllGlobals();
+    reset();
+  });
+
+  it.each(["TEACHER", "PARENT"])("bộ tab học viên nhưng vai thật %s: badge và chấm live không hỏi API", (role) => {
+    useAuthStore.setState({ isAuthenticated: true, activeRole: role, roles: [] });
+    navBadges.enabledCalls.length = 0;
+    navBadges.liveEnabledCalls.length = 0;
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+    render(<BottomNav role="student" />);
+    expect(navBadges.enabledCalls.every((enabled) => !enabled)).toBe(true);
+    expect(navBadges.liveEnabledCalls.every((enabled) => !enabled)).toBe(true);
+    vi.unstubAllGlobals();
+    reset();
+  });
+
+  it("vai tổ chức có vai STUDENT hệ thống (QA3_STUDENT): có badge và chấm live như học viên", () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      activeRole: "QA3_STUDENT",
+      roles: [{ role_name: "STUDENT", type: "system" }, { role_name: "QA3_STUDENT", type: "organization" }] as never,
+    });
+    navBadges.due = 2;
+    navBadges.live = true;
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+    render(<BottomNav role="student" />);
+    expect(screen.getByRole("status", { name: "2 bài tập cần làm" })).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Có buổi học đang live" })).toBeTruthy();
+    vi.unstubAllGlobals();
+    useAuthStore.setState({ roles: [] });
     reset();
   });
 
