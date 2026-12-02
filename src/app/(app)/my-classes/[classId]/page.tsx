@@ -1,5 +1,6 @@
 "use client";
 
+import { PartnerFeeLockedNotice } from "@/components/platform-fee/partner-fee-locked-notice";
 import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/common/page-header";
@@ -53,7 +54,10 @@ export default function MyClassDetailPage() {
           </Link>
         }
       >
-        {item && (
+        {item?.partnerLocked && (
+          <PartnerFeeLockedNotice backHref="/my-classes" backLabel="Về Lớp của tôi" title="Lớp đang tạm khoá" />
+        )}
+        {item && !item.partnerLocked && (
           <>
             <PageHeader
               title={item.className}

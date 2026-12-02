@@ -117,7 +117,7 @@ export function TierFormDialog({
       <DialogContent>
         <DialogTitle>{tier ? "Sửa mức phí" : "Thêm mức phí"}</DialogTitle>
         <DialogDescription>
-          Đổi giá chỉ áp cho hoá đơn tạo sau; hoá đơn đã tạo giữ giá cũ.
+          Đổi giá thì các hoá đơn đang chờ của mức này bị huỷ; đối tác tạo hoá đơn mới theo giá mới.
         </DialogDescription>
         <div className="space-y-3">
           <label className="block text-sm font-medium">

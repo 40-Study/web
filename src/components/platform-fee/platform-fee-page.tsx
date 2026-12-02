@@ -161,6 +161,11 @@ function InvoiceList({ onOpen }: { onOpen: (inv: PlatformFeeInvoice) => void }) 
                   {inv.status === "PENDING" && inv.expires_at ? ` · Thanh toán trước ${formatVnDate(inv.expires_at)}` : ""}
                   {inv.status === "CANCELLED" && inv.cancel_reason ? ` · ${PLATFORM_INVOICE_CANCEL_LABELS[inv.cancel_reason]}` : ""}
                 </p>
+                {inv.review_pending && (
+                  <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                    Đã nhận khoản chuyển theo mã này, quản trị viên đang đối soát (gia hạn hoặc hoàn tiền).
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-3">
                 <span className="font-semibold">{formatCurrency(toMoney(inv.amount))}</span>
@@ -204,7 +209,7 @@ export function PlatformFeePage() {
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         title="Phí sàn"
-        description="Phí duy trì tài khoản giảng dạy trên 40Study, đóng theo tháng, quý hoặc năm."
+        description="Phí duy trì tài khoản giảng dạy trên ForteX, đóng theo tháng, quý hoặc năm."
       />
       <QueryState
         isLoading={my.isLoading}

@@ -15,7 +15,15 @@ export const PARTNER_FEE_EXPIRED_MESSAGE =
  * Thông báo cho học viên khi khoá học / lớp thuộc đối tác đang hết hạn phí sàn. Tiến độ và quyền học được giữ nguyên;
  * không phải lỗi của học viên nên không có nút "thử lại" gây hiểu nhầm.
  */
-export function PartnerFeeLockedNotice({ backHref = "/my-courses", backLabel = "Về khoá học của tôi" }: { backHref?: string; backLabel?: string }) {
+export function PartnerFeeLockedNotice({
+  backHref = "/my-courses",
+  backLabel = "Về khoá học của tôi",
+  title = "Khoá học đang tạm khoá",
+}: {
+  backHref?: string;
+  backLabel?: string;
+  title?: string;
+}) {
   return (
     <div
       role="alert"
@@ -24,7 +32,7 @@ export function PartnerFeeLockedNotice({ backHref = "/my-courses", backLabel = "
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
         <Lock className="h-6 w-6" aria-hidden="true" />
       </span>
-      <h2 className="text-lg font-semibold">Khoá học đang tạm khoá</h2>
+      <h2 className="text-lg font-semibold">{title}</h2>
       <p className="text-sm text-muted-foreground">{PARTNER_FEE_EXPIRED_MESSAGE}</p>
       <p className="text-xs text-muted-foreground">Tiến độ học của bạn vẫn được giữ nguyên.</p>
       <Link href={backHref} className="text-sm font-semibold text-primary-600 underline-offset-2 hover:underline dark:text-primary-400">

@@ -46,6 +46,8 @@ export interface BankTransferDialogProps {
   status: BankTransferDialogStatus;
   errorMessage?: string;
   isLoading?: boolean;
+  /** Câu hướng dẫn trên số tiền (mặc định nói về khoá học / xu). */
+  instructions?: React.ReactNode;
   successTitle?: string;
   successDescription?: React.ReactNode;
   /** Nút "Tôi đã chuyển khoản" — chỉ order có (coins không có endpoint ép check tương đương). */
@@ -134,6 +136,7 @@ export function BankTransferDialog({
   status,
   errorMessage,
   isLoading = false,
+  instructions,
   successTitle = "Thanh toán thành công!",
   successDescription,
   onCheckNow,
@@ -233,8 +236,8 @@ export function BankTransferDialog({
           <div className="space-y-5 px-6 pb-6">
             {bankConfigured && (
               <p className="text-sm text-muted-foreground">
-                Chuyển đúng số tiền và nội dung bên dưới từ ứng dụng ngân hàng của bạn. Khoá học hoặc
-                xu sẽ được cập nhật sau khi giao dịch được xác nhận.
+                {instructions ??
+                  "Chuyển đúng số tiền và nội dung bên dưới từ ứng dụng ngân hàng của bạn. Khoá học hoặc xu sẽ được cập nhật sau khi giao dịch được xác nhận."}
               </p>
             )}
 

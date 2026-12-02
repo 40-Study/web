@@ -84,6 +84,7 @@ export function PlatformFeePaymentDialog({ invoice, open, onOpenChange }: Props)
       open={open}
       onOpenChange={handleOpenChange}
       amount={toMoney(invoice.amount)}
+      instructions="Chuyển đúng số tiền và nội dung bên dưới từ ứng dụng ngân hàng của bạn. Hạn phí sàn được gia hạn ngay khi giao dịch được xác nhận."
       bankName={invoice.bank_transfer_info?.bank_name}
       accountNumber={invoice.bank_transfer_info?.account_number}
       accountName={invoice.bank_transfer_info?.account_name}

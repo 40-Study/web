@@ -12,6 +12,8 @@ export interface MyClass {
   status: string;
   /** Lớp đã qua ngày kết thúc. */
   is_ended: boolean;
+  /** Trung tâm của lớp đang hết hạn phí sàn: lớp tạm khoá với học viên. */
+  partner_locked?: boolean;
 }
 
 /**
