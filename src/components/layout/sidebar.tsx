@@ -10,6 +10,7 @@ import { useSidebarStore } from "@/stores/sidebar.store";
 import { TEACHER_MENU_ITEMS } from "./teacher-menu";
 import { groupStudentMenuItems, type StudentMenuBadge } from "./student-menu";
 import { StudentMenuBadgeView } from "./student-nav-badges";
+import { SidebarGroupHeading } from "./sidebar-group-heading";
 import { useVisibleStudentMenuItems } from "./use-student-menu";
 import { normalizeRole } from "@/lib/routes";
 
@@ -30,7 +31,7 @@ interface SidebarSection {
 export function Sidebar() {
   const pathname = usePathname();
   const { activeRole } = useAuthStore();
-  const { isCollapsed, toggle } = useSidebarStore();
+  const { isCollapsed, toggle, closedGroups, toggleGroup } = useSidebarStore();
   const isExpanded = !isCollapsed; // sidebar.store.ts dùng chung 1 API isCollapsed (mục 14)
   const normalizedRole = normalizeRole(activeRole);
   // Menu khung dùng chung (học viên, phụ huynh, khách) đọc một nguồn `student-menu.ts`; luôn gọi hook (quy tắc hook).
@@ -53,17 +54,32 @@ export function Sidebar() {
     )}>
       {/* Nav items */}
       <nav aria-label="Điều hướng chính" className="flex-1 flex flex-col gap-1 px-2 py-3 overflow-y-auto overflow-x-hidden">
-        {sections.map((section, index) => (
+        {sections.map((section, index) => {
+          const isActiveHref = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+          const hasActive = section.items.some((item) => isActiveHref(item.href));
+          // Chỉ thu/mở được khi sidebar mở rộng và nhóm có tiêu đề; dạng icon (60px) luôn hiện đủ mục.
+          const collapsible = !!section.label && isExpanded;
+          const open = !collapsible || hasActive || !closedGroups.includes(section.key);
+          const listId = `sidebar-group-${section.key}`;
+          return (
           <div key={section.key} role={section.label ? "group" : undefined} aria-label={section.label} className="flex flex-col gap-1">
             {section.label && (isExpanded ? (
-              <p aria-hidden="true" className={cn("px-3 pb-1 text-xs font-medium text-muted-foreground", index > 0 && "pt-3")}>
-                {section.label}
-              </p>
+              <SidebarGroupHeading
+                label={section.label}
+                open={open}
+                controls={listId}
+                onToggle={() => toggleGroup(section.key)}
+                locked={hasActive}
+                hiddenBadges={open ? [] : section.items.flatMap((item) => (item.badge ? [item.badge] : []))}
+                first={index === 0}
+              />
             ) : (
               index > 0 && <hr aria-hidden="true" className="mx-2 my-2 border-border" />
             ))}
+            {open && (
+            <div id={listId} className="flex flex-col gap-1">
             {section.items.map((item) => {
-              const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const isActive = isActiveHref(item.href);
               const Icon = item.icon;
               return (
                 <Link
@@ -91,8 +107,11 @@ export function Sidebar() {
                 </Link>
               );
             })}
+            </div>
+            )}
           </div>
-        ))}
+          );
+        })}
       </nav>
 
       {/* Toggle button - centered vertically on the right edge */}

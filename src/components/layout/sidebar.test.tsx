@@ -10,10 +10,12 @@
  * thay vì matcher `toBeInTheDocument()`.
  */
 
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { usePathname } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Sidebar } from "./sidebar";
 import { useAuthStore } from "@/stores/auth.store";
+import { DEFAULT_CLOSED_GROUPS, useSidebarStore } from "@/stores/sidebar.store";
 
 // Badge lời mời đọc /friends/summary qua React Query; sidebar test không dựng QueryClientProvider.
 const summary = vi.hoisted(() => ({ incoming: 0, enabledCalls: [] as unknown[] }));
@@ -37,6 +39,8 @@ describe("Sidebar — menu data-driven theo role", () => {
     summary.incoming = 0;
     summary.enabledCalls.length = 0;
     navBadges.enabledCalls.length = 0;
+    // Các ca về quy tắc vai cần thấy đủ mục: mở mọi nhóm (ca thu/mở nhóm ở describe riêng bên dưới).
+    useSidebarStore.setState({ isCollapsed: false, closedGroups: [] });
   });
   afterEach(() => {
     useAuthStore.setState({ isAuthenticated: false, activeRole: null });
@@ -238,5 +242,72 @@ describe("Sidebar — menu data-driven theo role", () => {
     expect(screen.queryAllByRole("group")).toHaveLength(0);
     const nav = screen.getByRole("navigation", { name: "Điều hướng chính" });
     expect(within(nav).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(expected);
+  });
+});
+
+describe("Sidebar — nhóm menu học viên thu/mở được", () => {
+  beforeEach(() => {
+    useAuthStore.setState({ isAuthenticated: true, activeRole: "STUDENT" });
+    useSidebarStore.setState({ isCollapsed: false, closedGroups: DEFAULT_CLOSED_GROUPS });
+    summary.incoming = 0;
+    vi.mocked(usePathname).mockReturnValue("/home");
+  });
+  afterEach(() => {
+    useAuthStore.setState({ isAuthenticated: false, activeRole: null });
+    vi.mocked(usePathname).mockReturnValue("/");
+  });
+
+  const heading = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
+
+  it("mặc định chỉ mở 'Học tập' (vừa màn hình đầu 1440x900); 'Giao lưu', 'Khác' thu lại", () => {
+    render(<Sidebar />);
+    expect(heading("Học tập").getAttribute("aria-expanded")).toBe("true");
+    expect(heading("Giao lưu").getAttribute("aria-expanded")).toBe("false");
+    expect(heading("Khác").getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("link", { name: /Bài tập/ })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Tin nhắn/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Xu/ })).toBeNull();
+  });
+
+  it("bấm tiêu đề mở nhóm và lưu lại trong store (nhớ qua lần tải sau)", () => {
+    // Trang không thuộc menu: không nhóm nào bị khoá mở.
+    vi.mocked(usePathname).mockReturnValue("/notifications");
+    render(<Sidebar />);
+    fireEvent.click(heading("Giao lưu"));
+    expect(heading("Giao lưu").getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("link", { name: /Tin nhắn/ }).getAttribute("href")).toBe("/messages");
+    expect(useSidebarStore.getState().closedGroups).toEqual(["more"]);
+    fireEvent.click(heading("Học tập"));
+    expect(screen.queryByRole("link", { name: /Bài tập/ })).toBeNull();
+    expect(useSidebarStore.getState().closedGroups).toEqual(["more", "learn"]);
+  });
+
+  it("đang ở trang thuộc nhóm thu lại: nhóm đó mở và không thu được", () => {
+    vi.mocked(usePathname).mockReturnValue("/coins/history");
+    render(<Sidebar />);
+    expect(heading("Khác").getAttribute("aria-expanded")).toBe("true");
+    expect((heading("Khác") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("link", { name: /Xu/ }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("nhóm thu lại vẫn hiện badge của mục bị ẩn (lời mời kết bạn) ở tiêu đề", () => {
+    summary.incoming = 2;
+    render(<Sidebar />);
+    expect(within(heading("Giao lưu")).getByRole("status", { name: "2 lời mời kết bạn mới" })).toBeTruthy();
+  });
+
+  it("sidebar dạng icon (thu gọn 60px): hiện đủ mục mọi nhóm, không có nút thu/mở nhóm", () => {
+    useSidebarStore.setState({ isCollapsed: true });
+    render(<Sidebar />);
+    expect(screen.queryByRole("button", { name: /^Giao lưu/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Tin nhắn" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Xu" })).toBeTruthy();
+  });
+
+  it("phụ huynh và khách: danh sách phẳng, không có nút nhóm", () => {
+    useAuthStore.setState({ isAuthenticated: true, activeRole: "PARENT" });
+    render(<Sidebar />);
+    expect(screen.queryByRole("button", { name: /^(Học tập|Giao lưu|Khác)/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /Tin nhắn/ })).toBeTruthy();
   });
 });
