@@ -121,7 +121,7 @@ function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean
             isRunning && "border-blue-200 bg-blue-50 text-blue-600",
             isFailed && "border-red-200 bg-red-50 text-red-600",
             isWaiting && "border-amber-200 bg-amber-50 text-amber-600",
-            !isRunning && !isWaiting && !isFailed && "border-border bg-muted/50 text-muted-foreground"
+            !isRunning && !isFailed && !isWaiting && "border-border bg-muted/50 text-muted-foreground"
           )}
         >
           {isRunning ? (
