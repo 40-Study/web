@@ -153,8 +153,11 @@ export const studyAssistService = {
         data: StudyTicket;
       }>("/study-assist/answer", { ...scope, ticket_id: ticketId, choice })
       .then((r) => r.data.data),
+  /** `truncated` true khi lớp vượt giới hạn backend (1000 học viên); `reports` chỉ có phần đầu. */
   report: (scope: StudyScope) =>
-    api.post<{ data: StudyReport[] }>("/study-assist/report", scope).then((r) => r.data.data),
+    api
+      .post<{ data: StudyReport[]; truncated?: boolean }>("/study-assist/report", scope)
+      .then((r) => ({ reports: r.data.data, truncated: r.data.truncated === true })),
 };
 
 export interface StudyAskStreamResult {

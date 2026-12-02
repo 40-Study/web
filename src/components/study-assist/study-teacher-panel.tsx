@@ -14,6 +14,9 @@ import {
 } from "@/services/study-assist.service";
 import { StudyReportDashboard } from "./study-report-dashboard";
 
+/** Backend cắt báo cáo ở 1000 học viên (study-assist/report, cờ `truncated`). */
+const STUDY_REPORT_TRUNCATED_NOTICE = "Chỉ hiển thị 1.000 học viên đầu tiên.";
+
 export function StudyTeacherPanel({
   scope,
   live = false,
@@ -40,6 +43,7 @@ export function StudyTeacherPanel({
   const [syncingContext, setSyncingContext] = useState(false);
   const [syncedCount, setSyncedCount] = useState(0);
   const [reports, setReports] = useState<StudyReport[]>([]);
+  const [reportTruncated, setReportTruncated] = useState(false);
   const [reportBusy, setReportBusy] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const mounted = useRef(true);
@@ -217,8 +221,11 @@ export function StudyTeacherPanel({
     setReportBusy(true);
     setError("");
     try {
-      const data = await studyAssistService.report(scope);
-      if (mounted.current) setReports(data);
+      const { reports: rows, truncated } = await studyAssistService.report(scope);
+      if (mounted.current) {
+        setReports(rows);
+        setReportTruncated(truncated);
+      }
     } catch {
       if (mounted.current) setError("Chưa tải được báo cáo. Vui lòng thử lại.");
     } finally {
@@ -231,8 +238,11 @@ export function StudyTeacherPanel({
     let disposed = false;
     void studyAssistService
       .report(scope)
-      .then((rows) => {
-        if (!disposed) setReports(rows);
+      .then(({ reports: rows, truncated }) => {
+        if (!disposed) {
+          setReports(rows);
+          setReportTruncated(truncated);
+        }
       })
       .catch(() => {});
     return () => {
@@ -482,6 +492,11 @@ export function StudyTeacherPanel({
                   Xuất kết quả
                 </button>
               </div>
+              {reportTruncated && (
+                <p role="note" className="text-sm text-muted-foreground">
+                  {STUDY_REPORT_TRUNCATED_NOTICE}
+                </p>
+              )}
               <StudyReportDashboard
                 reports={reports}
                 compact={live}
