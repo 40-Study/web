@@ -1482,7 +1482,8 @@ function ClassManagementDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      {/* Form tạo lớp có thêm lịch học + bảng đề xuất: rộng hơn và cuộn được trong khung nhìn. */}
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Quản lý lớp học</DialogTitle>
           <DialogDescription>

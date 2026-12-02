@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/errors";
 import { scheduleOverlapSummary, scheduleWarningsFrom } from "@/lib/schedule-overlap-warnings";
 import { classScheduleKeys } from "@/hooks/queries/use-class-schedule";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
+import { describeCancelResult } from "@/lib/session-cancel-result";
 import { allSkippedSummary, generateSessionsSummary, skippedFromErrorPayload } from "@/lib/generate-sessions-summary";
 import {
   sessionService,
@@ -181,11 +182,13 @@ export function useCancelSession(classId: string) {
   return useMutation({
     mutationFn: ({ sessionId, reason }: { sessionId: string; reason?: string }) =>
       sessionService.cancelSession(classId, sessionId, reason),
-    onSuccess: () => {
+    onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: sessionKeys.sessions(classId) });
       // Lịch giảng dạy (/teacher/schedule) đọc buổi từ /me/timetable, không phải danh sách buổi của lớp.
       queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });
-      toast.success("Đã huỷ buổi học");
+      const description = describeCancelResult(res?.data);
+      if (description) toast.success("Đã huỷ buổi học", { description });
+      else toast.success("Đã huỷ buổi học");
     },
     onError: (err) => toast.error("Không thể huỷ buổi học", { description: describeScheduleError(err, "session") }),
   });
