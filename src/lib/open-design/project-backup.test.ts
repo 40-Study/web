@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MESSAGE_TEXT_MAX,
   backupUnreadableProjects,
+  clearUnreadableBackups,
+  readUnreadableBackups,
+  unreadableBackupKeys,
   fitReply,
   loadProjects,
   newProject,
@@ -72,6 +75,41 @@ describe("unreadable stored projects", () => {
     saveProjects(USER, [newProject()]);
     expect(localStorage.getItem(projectStorageKey(USER))).not.toBe(CORRUPT);
     expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
+  });
+});
+
+describe("backup keys", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("does not add a backup key when the same value is backed up again after another value", () => {
+    localStorage.setItem(projectStorageKey(USER), CORRUPT);
+    backupUnreadableProjects(USER);
+    localStorage.setItem(projectStorageKey(USER), OTHER_CORRUPT);
+    backupUnreadableProjects(USER);
+    expect(backupValues()).toHaveLength(2);
+
+    localStorage.setItem(projectStorageKey(USER), CORRUPT);
+    expect(backupUnreadableProjects(USER)).toBe(true);
+    expect(backupValues()).toHaveLength(2);
+  });
+
+  it("lists every backup key and reads each value back, parsing JSON values", () => {
+    localStorage.setItem(projectStorageKey(USER), CORRUPT);
+    backupUnreadableProjects(USER);
+    localStorage.setItem(projectStorageKey(USER), "not json");
+    backupUnreadableProjects(USER);
+    expect(unreadableBackupKeys(USER)).toHaveLength(2);
+    expect(readUnreadableBackups(USER)).toEqual(expect.arrayContaining([[{ bad: 1 }], "not json"]));
+  });
+
+  it("clears only the backup keys of this user", () => {
+    localStorage.setItem(projectStorageKey(USER), CORRUPT);
+    backupUnreadableProjects(USER);
+    localStorage.setItem("fortex:teacher-tools:v2:other", "keep");
+    clearUnreadableBackups(USER);
+    expect(unreadableBackupKeys(USER)).toEqual([]);
+    expect(localStorage.getItem(projectStorageKey(USER))).toBe(CORRUPT);
+    expect(localStorage.getItem("fortex:teacher-tools:v2:other")).toBe("keep");
   });
 });
 

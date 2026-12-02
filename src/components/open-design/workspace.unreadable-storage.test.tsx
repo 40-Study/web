@@ -29,6 +29,7 @@ const NOT_BACKED_UP = /chưa sao lưu được/;
 const SLIDE_SUMMARY = "Đã tạo 1 slide. Bạn có thể trình chiếu, chỉnh sửa, tải PowerPoint hoặc lưu vào bài giảng.";
 
 describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
+  let storageSpy: ReturnType<typeof vi.spyOn> | undefined;
   // jsdom không có scrollIntoView; chỉ là hiệu ứng cuộn, không ảnh hưởng dữ liệu được kiểm tra. Gỡ sau bộ test.
   beforeAll(() => {
     Element.prototype.scrollIntoView = vi.fn();
@@ -48,6 +49,8 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
     });
   });
   afterEach(() => {
+    storageSpy?.mockRestore();
+    storageSpy = undefined;
     useAuthStore.setState({
       isAuthenticated: false,
       activeRole: null,
@@ -70,7 +73,7 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
 
   it("khi không sao lưu được thì không ghi đè khoá chính và cảnh báo nói rõ điều đó", async () => {
     const realSetItem = Storage.prototype.setItem;
-    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
+    storageSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
       this: Storage,
       key: string,
       value: string
@@ -90,7 +93,6 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
     await waitFor(() => expect(screen.queryByText(NOT_BACKED_UP)).not.toBeNull());
     expect(localStorage.getItem(projectStorageKey(USER))).toBe(CORRUPT);
     expect(localStorage.getItem(projectBackupStorageKey(USER))).toBeNull();
-    setItemSpy.mockRestore();
   }, 20_000);
 
   it("cắt phần lời nhắn AI dài, giữ nguyên dòng tóm tắt cuối", async () => {
@@ -119,5 +121,33 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
       expect(reply?.text.endsWith(`…\n\n${SLIDE_SUMMARY}`)).toBe(true);
     });
     expect(screen.queryByText(/Chưa lưu được trên trình duyệt/)).toBeNull();
+  }, 20_000);
+
+  it("tải và xoá bản sao lưu; huỷ xác nhận thì giữ nguyên bản sao lưu", async () => {
+    const createObjectURL = vi.fn(() => "blob:qa");
+    const revokeObjectURL = vi.fn();
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    try {
+      renderWithQuery(<OpenDesignWorkspace />);
+      expect(await screen.findByText(BACKED_UP)).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "Tải bản sao lưu" }));
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "Xoá bản sao lưu" }));
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
+
+      confirm.mockReturnValue(true);
+      fireEvent.click(screen.getByRole("button", { name: "Xoá bản sao lưu" }));
+      await waitFor(() => expect(localStorage.getItem(projectBackupStorageKey(USER))).toBeNull());
+      expect(screen.queryByRole("button", { name: "Xoá bản sao lưu" })).toBeNull();
+      expect(screen.queryByText(/Đã xoá bản sao lưu/)).not.toBeNull();
+    } finally {
+      confirm.mockRestore();
+      Reflect.deleteProperty(URL, "createObjectURL");
+      Reflect.deleteProperty(URL, "revokeObjectURL");
+    }
   }, 20_000);
 });

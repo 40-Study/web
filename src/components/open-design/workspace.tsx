@@ -30,8 +30,11 @@ import {
   activeArtifact,
   artifactSchema,
   backupUnreadableProjects,
+  clearUnreadableBackups,
   fitReply,
   loadProjects,
+  readUnreadableBackups,
+  unreadableBackupKeys,
   newProject,
   saveProjects,
   selectedProjectStorageKey,
@@ -96,6 +99,7 @@ export function OpenDesignWorkspace() {
   const unreadableNotice = useRef("");
   // Khi bản sao lưu của dữ liệu không đọc được thất bại, không ghi khoá chính để tránh xoá bản gốc.
   const writesBlocked = useRef(false);
+  const [hasBackup, setHasBackup] = useState(false);
   const [tab, setTab] = useState<"preview" | "edit">("preview");
   const [slideIndex, setSlideIndex] = useState(0);
   const [quizKey, setQuizKey] = useState(0);
@@ -154,6 +158,7 @@ export function OpenDesignWorkspace() {
       unreadableNotice.current = backedUp ? UNREADABLE_BACKED_UP_NOTICE : UNREADABLE_NOT_BACKED_UP_NOTICE;
       setStorageWarning(unreadableNotice.current);
     }
+    setHasBackup(unreadableBackupKeys(userID).length > 0);
     if (!initial.length) initial = [newProject()];
     projectsRef.current = initial;
     setProjects(initial);
@@ -218,6 +223,28 @@ export function OpenDesignWorkspace() {
     }
     projectsRef.current = next;
     setProjects(next);
+  }
+  function downloadBackups() {
+    if (!userID) return;
+    const blob = new Blob([JSON.stringify(readUnreadableBackups(userID), null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ban-sao-luu-du-an.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+  function deleteBackups() {
+    if (!userID || !window.confirm("Xoá bản sao lưu? Sau khi xoá không thể khôi phục.")) return;
+    clearUnreadableBackups(userID);
+    setHasBackup(false);
+    unreadableNotice.current = "";
+    writesBlocked.current = false;
+    setStorageWarning(
+      "Đã xoá bản sao lưu. Lần lưu tiếp theo sẽ thay thế bản lưu cũ không đọc được."
+    );
   }
   function selectProject(next: DesignProject) {
     setSelectedID(next.id);
@@ -844,6 +871,17 @@ export function OpenDesignWorkspace() {
           >
             {storageWarning}
           </p>
+        )}
+        {hasBackup && (
+          <div className="mx-4 mb-2 flex flex-wrap items-center gap-3 text-[11px] text-amber-900 dark:text-amber-300">
+            <span>Trình duyệt đang giữ bản sao lưu của bản lưu cũ.</span>
+            <button type="button" className="underline" onClick={downloadBackups}>
+              Tải bản sao lưu
+            </button>
+            <button type="button" className="underline" onClick={deleteBackups}>
+              Xoá bản sao lưu
+            </button>
+          </div>
         )}
         {!hasChat ? (
           <div className="od-home">

@@ -139,15 +139,41 @@ export function backupUnreadableProjects(userID: string): boolean {
   try {
     const raw = localStorage.getItem(projectStorageKey(userID));
     if (raw === null) return false;
+    const keys = unreadableBackupKeys(userID);
+    // Quét mọi khoá backup: tải lại trang nhiều lần với cùng một giá trị không được tạo thêm khoá.
+    if (keys.some((key) => localStorage.getItem(key) === raw)) return true;
     const base = projectBackupStorageKey(userID);
-    const existing = localStorage.getItem(base);
-    if (existing === raw) return true;
-    const key = existing === null ? base : `${base}:${crypto.randomUUID()}`;
+    const key = keys.includes(base) ? `${base}:${crypto.randomUUID()}` : base;
     localStorage.setItem(key, raw);
     return localStorage.getItem(key) === raw;
   } catch {
     return false;
   }
+}
+/** Mọi khoá backup của người dùng: khoá gốc và các khoá `…:unreadable-backup:<id>`. */
+export function unreadableBackupKeys(userID: string): string[] {
+  const base = projectBackupStorageKey(userID);
+  const keys: string[] = [];
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (key && (key === base || key.startsWith(`${base}:`))) keys.push(key);
+  }
+  return keys;
+}
+/** Nội dung các bản backup để tải về; giá trị là JSON thì giữ dạng JSON, không thì giữ chuỗi nguyên văn. */
+export function readUnreadableBackups(userID: string): unknown[] {
+  return unreadableBackupKeys(userID).map((key) => {
+    const raw = localStorage.getItem(key) ?? "";
+    try {
+      return JSON.parse(raw) as unknown;
+    } catch {
+      return raw;
+    }
+  });
+}
+/** Xoá mọi bản backup của người dùng. Dữ liệu chính không đổi; lần lưu tiếp theo sẽ thay thế bản lưu không đọc được. */
+export function clearUnreadableBackups(userID: string): void {
+  for (const key of unreadableBackupKeys(userID)) localStorage.removeItem(key);
 }
 /**
  * Ghép lời nhắn AI với dòng tóm tắt cuối (không cắt dòng tóm tắt). Phần lời nhắn bị cắt khi cần, có dấu "…",
