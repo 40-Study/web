@@ -198,6 +198,8 @@ export default function TeacherSchedulePage() {
         // Trang đã có h1 (lời chào) nên tiêu đề lịch là h2.
         headingLevel="h2"
         eventMaxStack={2}
+        // Mobile mở sẵn chế độ "Danh sách" (nhóm theo ngày) thay cho lưới giờ một cột.
+        agendaView
         selectable
         editable
         onSelectMore={(start, end) => {
