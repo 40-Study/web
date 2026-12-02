@@ -13,7 +13,7 @@ import type { SessionAttendance } from "@/services/session.service";
 import { QueryState } from "@/components/common/query-state";
 import { RetryButton } from "@/components/common/retry-button";
 import { useAllMyAttendances, useMyAttendances } from "@/hooks/queries/use-sessions";
-import { attendanceSessionLabel } from "@/lib/attendance-session-label";
+import { PageHeader } from "@/components/common/page-header";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
 
@@ -53,20 +53,17 @@ export default function MyAttendancePage() {
     [allAttendances]
   );
 
-  // S5-14: cột "Lớp" chỉ khi backend có trả tên lớp/buổi; backend cũ không có thì bảng giữ 4 cột như trước.
-  const showSessionColumn = attendances.some((a) => attendanceSessionLabel(a) !== null);
+  // S5-14: cột "Lớp" / "Buổi" chỉ khi backend có trả tên lớp / tên buổi; backend cũ không có thì bảng giữ 4 cột như trước.
+  // Tách hai cột (trước gộp "lớp · buổi" một ô nên tên dài bẻ 3 dòng): lớp một dòng, buổi tối đa hai dòng.
+  const showClassColumn = attendances.some((a) => !!a.class_name?.trim());
+  const showSessionColumn = attendances.some((a) => !!a.session_title?.trim());
 
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6">
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold text-foreground">Chuyên cần</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Lịch sử điểm danh các buổi học của bạn.
-        </p>
-      </header>
+    <div className="mx-auto w-full max-w-6xl px-4 py-6">
+      <PageHeader title="Chuyên cần" description="Lịch sử điểm danh các buổi học của bạn." />
 
       {stale.isStale && <StaleDataNotice resourceLabel="lịch sử điểm danh" onRetry={stale.retry} />}
 
@@ -125,7 +122,8 @@ export default function MyAttendancePage() {
             <table className="w-full min-w-[560px] text-sm">
               <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
                 <tr>
-                  {showSessionColumn && <th className="px-4 py-3 font-medium">Lớp</th>}
+                  {showClassColumn && <th className="whitespace-nowrap px-4 py-3 font-medium">Lớp</th>}
+                  {showSessionColumn && <th className="px-4 py-3 font-medium">Buổi</th>}
                   <th className="whitespace-nowrap px-4 py-3 font-medium">Thời gian</th>
                   <th className="whitespace-nowrap px-4 py-3 font-medium">Trạng thái</th>
                   <th className="whitespace-nowrap px-4 py-3 font-medium">Trễ</th>
@@ -136,8 +134,15 @@ export default function MyAttendancePage() {
               <tbody className="divide-y divide-border">
                 {attendances.map((a) => (
                   <tr key={a.id} className="hover:bg-gray-50/60">
+                    {showClassColumn && (
+                      <td className="whitespace-nowrap px-4 py-3 font-medium text-foreground">{a.class_name?.trim() || "—"}</td>
+                    )}
                     {showSessionColumn && (
-                      <td className="px-4 py-3 font-medium text-foreground">{attendanceSessionLabel(a) ?? "—"}</td>
+                      <td className="max-w-xs px-4 py-3 text-foreground/85">
+                        <span className="line-clamp-2" title={a.session_title?.trim() || undefined}>
+                          {a.session_title?.trim() || "—"}
+                        </span>
+                      </td>
                     )}
                     {/* S11: formatter chung (giờ VN, bỏ giây); F-18: ngày trước, giờ sau; S7-01: giờ của BUỔI học. */}
                     <td className="whitespace-nowrap px-4 py-3 text-foreground/85">
@@ -152,7 +157,9 @@ export default function MyAttendancePage() {
                     <td className="px-4 py-3 text-muted-foreground">
                       {earlyLeaveMinutes(a) ? `${earlyLeaveMinutes(a)}′` : "—"}
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">{a.note || "—"}</td>
+                    <td className="max-w-[16rem] px-4 py-3 text-muted-foreground">
+                      <span className="line-clamp-2" title={a.note || undefined}>{a.note || "—"}</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

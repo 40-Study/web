@@ -48,12 +48,35 @@ describe("MyAttendancePage — màn hẹp (S18)", () => {
 
 // QA5 S5-14: bảng và thẻ phải nói điểm danh của lớp/buổi nào (khi backend trả class_name/session_title).
 describe("MyAttendancePage — lớp/buổi (S5-14)", () => {
-  it("có class_name: cột 'Lớp' ở bảng và dòng tên lớp ở thẻ", () => {
+  it("có class_name + session_title: bảng tách hai cột 'Lớp' / 'Buổi', thẻ giữ một dòng 'lớp · buổi'", () => {
     attendance.class_name = "Python cơ bản K12";
     attendance.session_title = "Buổi 3";
     render(<MyAttendancePage />);
+    const table = within(screen.getByTestId("my-attendance-table"));
+    expect(table.getByRole("columnheader", { name: "Lớp" })).toBeTruthy();
+    expect(table.getByRole("columnheader", { name: "Buổi" })).toBeTruthy();
+    expect(table.getByRole("cell", { name: "Python cơ bản K12" })).toBeTruthy();
+    expect(table.getByRole("cell", { name: "Buổi 3" })).toBeTruthy();
+    expect(within(screen.getByTestId("my-attendance-cards")).getByText("Python cơ bản K12 · Buổi 3")).toBeTruthy();
+  });
+
+  it("chỉ có tên lớp (không có tên buổi): chỉ dựng cột 'Lớp'", () => {
+    attendance.class_name = "Python cơ bản K12";
+    delete attendance.session_title;
+    render(<MyAttendancePage />);
     expect(screen.getByRole("columnheader", { name: "Lớp" })).toBeTruthy();
-    expect(screen.getAllByText("Python cơ bản K12 · Buổi 3")).toHaveLength(2);
+    expect(screen.queryByRole("columnheader", { name: "Buổi" })).toBeNull();
+  });
+
+  it("tên buổi và ghi chú dài bị cắt tối đa 2 dòng, đủ nội dung ở tooltip", () => {
+    attendance.class_name = "Python cơ bản K12";
+    attendance.session_title = "Buổi 20: NumPy mảng và phép toán vector rất dài rất dài";
+    attendance.note = "Vắng không báo trước";
+    render(<MyAttendancePage />);
+    const title = within(screen.getByTestId("my-attendance-table")).getByText(/Buổi 20: NumPy/);
+    expect(title.className).toContain("line-clamp-2");
+    expect(title.getAttribute("title")).toBe("Buổi 20: NumPy mảng và phép toán vector rất dài rất dài");
+    expect(within(screen.getByTestId("my-attendance-table")).getByText("Vắng không báo trước").className).toContain("line-clamp-2");
   });
 
   it("backend cũ không có tên lớp: không dựng cột 'Lớp'", () => {
