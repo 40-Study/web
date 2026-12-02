@@ -180,3 +180,39 @@ describe("RecordingList: giữ video khi danh sách được làm mới", () => 
     await waitFor(() => expect(document.querySelector("video")?.getAttribute("src")).toBe("https://minio.local/a.mp4?sig=new"));
   });
 });
+
+describe("RecordingList: tiêu đề phần của link ngoài", () => {
+  const ext = (id: string, startedAt: string | null, part: number, duration: number) =>
+    ({
+      ...rec(id, startedAt ?? "", duration),
+      started_at: startedAt,
+      part,
+      source: "external",
+      import_status: "none",
+      playback_url: `https://playback.eeo.cn/${id}.mp4`,
+    }) as unknown as LivestreamRecording;
+
+  it("giờ bắt đầu trùng nhau hoặc thiếu: ghi 'Phần N · <thời lượng>' thay cho ngày giờ", () => {
+    render(
+      <RecordingList
+        query={query([
+          ext("a", "2026-10-09T01:55:00Z", 1, 312),
+          ext("b", "2026-10-09T01:55:00Z", 2, 1962),
+          ext("c", null, 3, 60),
+        ])}
+      />
+    );
+    const items = screen.getAllByTestId("recording-item");
+    expect(items[0].querySelector("p")?.textContent).toBe("Phần 1/3 · 5 phút 12 giây");
+    expect(items[1].querySelector("p")?.textContent).toBe("Phần 2/3 · 32 phút 42 giây");
+    expect(items[2].querySelector("p")?.textContent).toBe("Phần 3/3 · 1 phút 00 giây");
+    expect(screen.queryByText(/Thời lượng/)).toBeNull();
+  });
+
+  it("giờ bắt đầu khác nhau: vẫn ghi ngày giờ, thời lượng ở dòng dưới; file hệ thống không đổi", () => {
+    render(<RecordingList query={query([ext("a", "2026-10-09T01:55:00Z", 1, 312), ext("b", "2026-10-09T02:00:00Z", 2, 60)])} />);
+    const items = screen.getAllByTestId("recording-item");
+    expect(items[0].querySelector("p")?.textContent).toBe("Phần 1/2 · 09/10/2026 08:55");
+    expect(items[0].textContent).toContain("Thời lượng 5 phút 12 giây");
+  });
+});

@@ -9,7 +9,8 @@ import { mapOrgRoleToSystemRole } from "@/lib/role-resolution";
 import { useAuthStore } from "@/stores/auth.store";
 import { BackToClassesLink } from "../back-to-classes-link";
 import { canManageLiveRecording, RECORDING_ACTIVE_POLL_MS } from "../recording-state";
-import { useLivestreamRecordings } from "../use-livestream-recording";
+import { useLivestreamRecordings, useRecordingsCanManage } from "../use-livestream-recording";
+import { recordingPlaybackNote } from "@/components/meet/recording-playback-note";
 
 /**
  * Xem lại bản ghi của một buổi live (contract C3). Trang riêng vì sau khi buổi kết thúc thì không vào phòng được nữa
@@ -22,17 +23,19 @@ export default function SessionRecordingsPage() {
   const sessionId = String(params.roomName ?? "");
   const activeRole = useAuthStore((s) => s.activeRole);
   const roles = useAuthStore((s) => s.roles);
-  const canManage = canManageLiveRecording(false, mapOrgRoleToSystemRole(activeRole, roles) ?? activeRole);
+  // Backend trả `can_manage` theo đúng phiên này (GV lớp khác không thấy công cụ); backend cũ thì xét theo vai trò.
+  const backendCanManage = useRecordingsCanManage(sessionId);
+  const canManage =
+    backendCanManage ?? canManageLiveRecording(false, mapOrgRoleToSystemRole(activeRole, roles) ?? activeRole);
   // GV đang chờ lưu link về hệ thống thì poll dày để thấy lúc xong.
   const recordings = useLivestreamRecordings(sessionId, canManage ? { activePollMs: RECORDING_ACTIVE_POLL_MS } : {});
+  const playbackNote = recordingPlaybackNote(recordings.data);
 
   return (
     <div className="dark h-full overflow-y-auto bg-gray-950 px-4 py-8 text-gray-100">
       <div className="mx-auto w-full max-w-3xl">
         <h1 className="text-xl font-semibold">Bản ghi buổi học</h1>
-        <p className="mt-1 text-sm text-gray-400">
-          Đường dẫn xem lại có hạn 1 giờ và được làm mới tự động khi hết hạn.
-        </p>
+        {playbackNote && <p className="mt-1 text-sm text-gray-400">{playbackNote}</p>}
         {canManage && (
           <div className="mt-6">
             <AddExternalRecordingForm sessionId={sessionId} />

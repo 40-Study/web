@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/errors";
 import { HAS_VIETNAMESE_DIACRITICS } from "@/lib/error-messages";
-import { liveGameErrorCode, liveGameErrorMessage } from "@/lib/live-game-errors";
+import { LIVE_GAME_ERROR_MESSAGES, liveGameErrorCode, liveGameErrorMessage } from "@/lib/live-game-errors";
 import { recordingKeys } from "@/app/(live)/rooms/[roomName]/use-livestream-recording";
 import { livestreamRecordingService } from "@/services/livestream-recording.service";
 
@@ -22,6 +22,9 @@ export function externalRecordingErrorMessage(error: unknown, fallback: string):
   // 429 nghiệp vụ (RECORDING_IMPORT_BUSY) đi qua RateLimitError: câu tiếng Việt của backend nằm ở message, không ở body.
   // 5xx bỏ qua vì message đã bị thay bằng câu chung (để bảng mã dịch RECORDING_UNAVAILABLE).
   if (error instanceof ApiError && error.status < 500 && HAS_VIETNAMESE_DIACRITICS.test(error.message)) return error.message;
+  // Backend cũ trả LIVESTREAM_STATE_CONFLICT cho "buổi chưa kết thúc"; câu chung của mã đó nói về ghi hình trong phòng
+  // ("Chỉ ghi hình được khi buổi học đang diễn ra"), sai ngữ cảnh thao tác bản ghi từ link.
+  if (liveGameErrorCode(error) === "LIVESTREAM_STATE_CONFLICT") return LIVE_GAME_ERROR_MESSAGES.RECORDING_SESSION_NOT_ENDED;
   return liveGameErrorMessage(error, fallback, "Không tìm thấy buổi học hoặc bản ghi.");
 }
 

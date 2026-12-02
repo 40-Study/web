@@ -123,6 +123,12 @@ describe("AddExternalRecordingForm", () => {
     );
   });
 
+  it("buổi chưa kết thúc: không dùng câu 'Chỉ ghi hình được...' của ghi hình trong phòng", () => {
+    const expected = "Buổi học chưa kết thúc nên chưa thêm được bản ghi.";
+    expect(externalRecordingErrorMessage(new ApiError(409, "RECORDING_SESSION_NOT_ENDED", "RECORDING_SESSION_NOT_ENDED"), "x")).toBe(expected);
+    expect(externalRecordingErrorMessage(new ApiError(409, "LIVESTREAM_STATE_CONFLICT", "LIVESTREAM_STATE_CONFLICT"), "x")).toBe(expected);
+  });
+
   it("không có câu tiếng Việt trong body: dịch theo mã", () => {
     expect(externalRecordingErrorMessage(new ApiError(400, "RECORDING_URL_INVALID", "RECORDING_URL_INVALID"), "x")).toBe(
       "Link không hợp lệ: chỉ nhận link https từ nguồn được phép."

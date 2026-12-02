@@ -101,10 +101,19 @@ export const livestreamRecordingService = {
    * GET /livestream/:id/recordings. Backend trả theo thứ tự ghi (started_at tăng dần) nhưng nơi dùng không dựa vào thứ tự:
    * danh sách xem lại tự sắp (sortRecordingParts), nút ghi hình chọn bằng currentRecording.
    */
-  list: (sessionId: string) =>
+  list: (sessionId: string) => livestreamRecordingService.listWithMeta(sessionId).then((r) => r.recordings),
+
+  /**
+   * Như `list`, kèm `can_manage` ở cấp ngoài của body (người gọi quản lý được phiên: host, GV lớp, instructor, admin).
+   * Backend cũ không trả trường này: `canManage` là undefined để nơi dùng tự rơi về kiểm tra vai trò.
+   */
+  listWithMeta: (sessionId: string): Promise<{ recordings: LivestreamRecording[]; canManage?: boolean }> =>
     api
-      .get<Envelope<LivestreamRecording[] | null>>(`/livestream/${sessionId}/recordings`)
-      .then((r) => r.data.data ?? []),
+      .get<Envelope<LivestreamRecording[] | null> & { can_manage?: boolean }>(`/livestream/${sessionId}/recordings`)
+      .then((r) => ({
+        recordings: r.data.data ?? [],
+        canManage: typeof r.data.can_manage === "boolean" ? r.data.can_manage : undefined,
+      })),
 
   /**
    * POST /livestream/:id/recordings/external -> 201 bản ghi (như phần tử GET recordings). 400 RECORDING_URL_INVALID (link
