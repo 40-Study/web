@@ -260,3 +260,13 @@ function expandWeekly(
 export function visibleDateRange(start: Date, end: Date): { from: string; to: string } {
   return { from: format(start, "yyyy-MM-dd"), to: format(addDays(end, -1), "yyyy-MM-dd") };
 }
+
+/**
+ * Bấm một sự kiện trên lịch dạy: buổi của lớp (lịch lặp) và buổi live ĐÃ KẾT THÚC (có link bản ghi) mở hộp chi tiết
+ * chỉ xem, trong đó có "Xem bản ghi"; buổi live chưa kết thúc mở form sửa. Trước đây buổi đã kết thúc cũng mở form
+ * sửa (các ô bị khoá) nên giảng viên không có lối vào bản ghi từ lịch dạy.
+ */
+export function teacherScheduleClickTarget(event: { kind?: string; recordingsUrl?: string }): "detail" | "edit" {
+  if (event.kind && event.kind !== "livestream") return "detail";
+  return event.recordingsUrl ? "detail" : "edit";
+}

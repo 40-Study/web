@@ -42,7 +42,7 @@ describe("RecordingControls", () => {
     renderControls(false);
     expect(screen.queryByRole("button", { name: "Bắt đầu ghi hình" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Bản ghi buổi học" }));
-    expect(await screen.findByRole("button", { name: "Xem lại" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Xem lại bản ghi" })).toBeTruthy();
   });
 
   it("host bấm ghi -> gọi start; danh sách báo active -> nút thành 'Dừng ghi hình'", async () => {
@@ -72,7 +72,7 @@ describe("RecordingControls", () => {
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(dialog.contains(document.activeElement)).toBe(true);
     const close = screen.getByRole("button", { name: "Đóng" });
-    const watch = await screen.findByRole("button", { name: "Xem lại" });
+    const watch = await screen.findByRole("button", { name: "Xem lại bản ghi" });
     watch.focus();
     fireEvent.keyDown(document, { key: "Tab" });
     expect(document.activeElement).toBe(close);
@@ -136,7 +136,7 @@ describe("RecordingControls", () => {
     svc.list.mockResolvedValue([rec({})]);
     renderControls(false);
     fireEvent.click(screen.getByRole("button", { name: "Bản ghi buổi học" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Xem lại" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Xem lại bản ghi" }));
     const video = document.querySelector("video");
     expect(video?.getAttribute("src")).toBe("https://minio.local/rec.mp4?sig=1");
     const calls = svc.list.mock.calls.length;
@@ -144,5 +144,13 @@ describe("RecordingControls", () => {
     fireEvent.error(video as HTMLVideoElement);
     await waitFor(() => expect(svc.list.mock.calls.length).toBeGreaterThan(calls));
     await waitFor(() => expect(document.querySelector("video")?.getAttribute("src")).toBe("https://minio.local/rec.mp4?sig=2"));
+  });
+  it("buổi nhiều đoạn, danh sách cũ trước [đoạn 1 xong, đoạn 2 đang ghi]: host thấy 'Dừng ghi hình'", async () => {
+    svc.list.mockResolvedValue([
+      rec({ id: "r1" }),
+      rec({ id: "r2", status: "active", started_at: "2026-11-29T10:40:00Z", ended_at: null, duration_seconds: null, playback_url: null }),
+    ]);
+    renderControls();
+    expect(await screen.findByRole("button", { name: "Dừng ghi hình" })).toBeTruthy();
   });
 });

@@ -10,7 +10,7 @@ import type { LivestreamRecording, RecordingActionStatus } from "@/services/live
 export type RecordingUiState = "idle" | "starting" | "active" | "stopping" | "failed";
 
 export interface RecordingUiInput {
-  /** Phần tử đầu của GET /recordings (mới nhất trước). */
+  /** Bản ghi hiện hành của phiên, chọn bằng `currentRecording` (không dựa vào thứ tự danh sách). */
   latest: LivestreamRecording | undefined;
   /** Request bắt đầu/dừng đang bay. */
   pending: "start" | "stop" | null;
@@ -18,6 +18,23 @@ export interface RecordingUiInput {
   stoppingId: string | null;
   /** Kết quả của thao tác gần nhất trên bản ghi nào (để chỉ báo `failed` của chính lần này, không phải bản cũ). */
   lastAction: { recordingId: string; status: RecordingActionStatus } | null;
+}
+
+const startedMs = (r: LivestreamRecording) => {
+  const ms = Date.parse(r.started_at ?? "");
+  return Number.isNaN(ms) ? Number.NEGATIVE_INFINITY : ms;
+};
+
+/**
+ * Bản ghi quyết định trạng thái nút: bản đang mở (`active`) nếu có, không thì bản bắt đầu muộn nhất. Không dựa vào thứ
+ * tự GET /recordings: backend từng trả mới nhất trước, nay trả theo thứ tự ghi (cũ trước). Lấy phần tử đầu thì với buổi
+ * nhiều đoạn sẽ ra đoạn CŨ đã xong trong khi đoạn sau còn đang ghi, nút hiện "Bắt đầu" và GV không dừng được.
+ */
+export function currentRecording(recordings: readonly LivestreamRecording[] | undefined): LivestreamRecording | undefined {
+  if (!recordings?.length) return undefined;
+  const pickLatest = (list: readonly LivestreamRecording[]) =>
+    list.reduce<LivestreamRecording | undefined>((best, r) => (!best || startedMs(r) > startedMs(best) ? r : best), undefined);
+  return pickLatest(recordings.filter((r) => r.status === "active")) ?? pickLatest(recordings);
 }
 
 export function deriveRecordingUiState({ latest, pending, stoppingId, lastAction }: RecordingUiInput): RecordingUiState {

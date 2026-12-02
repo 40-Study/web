@@ -41,7 +41,10 @@ export const livestreamRecordingService = {
       .post<Envelope<RecordingActionResult>>(`/livestream/${sessionId}/recording/stop`)
       .then((r) => r.data.data),
 
-  /** GET /livestream/:id/recordings — mới nhất trước. */
+  /**
+   * GET /livestream/:id/recordings. Backend trả theo thứ tự ghi (started_at tăng dần) nhưng nơi dùng không dựa vào thứ tự:
+   * danh sách xem lại tự sắp (sortRecordingsChronologically), nút ghi hình chọn bằng currentRecording.
+   */
   list: (sessionId: string) =>
     api
       .get<Envelope<LivestreamRecording[] | null>>(`/livestream/${sessionId}/recordings`)

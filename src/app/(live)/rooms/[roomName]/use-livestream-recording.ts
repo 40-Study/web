@@ -6,6 +6,7 @@ import { livestreamRecordingService, type RecordingActionStatus } from "@/servic
 import { ApiError } from "@/lib/errors";
 import { liveGameErrorMessage } from "@/lib/live-game-errors";
 import {
+  currentRecording,
   deriveRecordingUiState,
   RECORDING_ACTIVE_POLL_MS,
   RECORDING_VIEWER_POLL_MS,
@@ -49,7 +50,7 @@ export function useRecordingControl(sessionId: string) {
   const [lastAction, setLastAction] = useState<{ recordingId: string; status: RecordingActionStatus } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const list = useLivestreamRecordings(sessionId, { stoppingId, activePollMs: RECORDING_ACTIVE_POLL_MS });
-  const latest = list.data?.[0];
+  const latest = currentRecording(list.data);
 
   // Egress chốt xong (bản ghi rời trạng thái active) thì thôi giữ "đang dừng".
   if (stoppingId && latest && (latest.id !== stoppingId || latest.status !== "active")) setStoppingId(null);

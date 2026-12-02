@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LivestreamRecording } from "@/services/livestream-recording.service";
 import {
   canManageLiveRecording,
+  currentRecording,
   RECORDING_VIEWER_POLL_MS,
   deriveRecordingUiState,
   RECORDING_ACTIVE_POLL_MS,
@@ -74,5 +75,35 @@ describe("recordingPollInterval", () => {
     expect(recordingPollInterval([rec("r1", "completed")], "r1")).toBe(RECORDING_ACTIVE_POLL_MS);
     expect(recordingPollInterval([rec("r1", "completed")], null)).toBe(RECORDING_IDLE_REFRESH_MS);
     expect(RECORDING_IDLE_REFRESH_MS).toBeLessThan(60 * 60 * 1000);
+  });
+});
+
+describe("currentRecording: không dựa vào thứ tự danh sách", () => {
+  const at = (id: string, status: LivestreamRecording["status"], startedAt: string): LivestreamRecording => ({
+    ...rec(id, status),
+    started_at: startedAt,
+  });
+  const r1 = at("r1", "completed", "2026-11-29T10:00:00Z");
+  const r2 = at("r2", "active", "2026-11-29T10:40:00Z");
+
+  it("[đoạn 1 đã xong, đoạn 2 đang ghi] (cũ trước) -> trạng thái active, đúng cả khi mới nhất trước", () => {
+    for (const list of [[r1, r2], [r2, r1]]) {
+      const latest = currentRecording(list);
+      expect(latest?.id).toBe("r2");
+      expect(deriveRecordingUiState({ latest, pending: null, stoppingId: null, lastAction: null })).toBe("active");
+    }
+  });
+
+  it("vừa dừng đoạn 2 (stopping) mà danh sách còn báo active -> vẫn 'stopping', không cho dừng lần hai", () => {
+    const latest = currentRecording([r1, r2]);
+    expect(deriveRecordingUiState({ latest, pending: null, stoppingId: "r2", lastAction: null })).toBe("stopping");
+  });
+
+  it("không có bản đang mở -> bản bắt đầu muộn nhất; danh sách rỗng -> undefined", () => {
+    const r3 = at("r3", "failed", "2026-11-29T11:00:00Z");
+    expect(currentRecording([r3, r1])?.id).toBe("r3");
+    expect(currentRecording([r1, r3])?.id).toBe("r3");
+    expect(currentRecording([])).toBeUndefined();
+    expect(currentRecording(undefined)).toBeUndefined();
   });
 });

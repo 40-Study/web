@@ -18,6 +18,7 @@ import {
   Loader2,
   Trophy,
   Users,
+  Video,
   Wallet,
   XCircle,
 } from "lucide-react";
@@ -42,6 +43,7 @@ import { ChildClassesTab } from "@/components/parent/child-classes-tab";
 import { ChildAttendanceTab } from "@/components/parent/child-attendance-tab";
 import { ChildTuitionTab } from "@/components/parent/child-tuition-tab";
 import { ChildAbsenceTab } from "@/components/parent/child-absence-tab";
+import { ChildRecordingsTab } from "@/components/parent/child-recordings-tab";
 import { assignmentTypeLabel, difficultyLabel, gradeTypeLabel, roomLabel } from "@/lib/display-labels";
 import { formatStudyMinutes } from "@/lib/format-study-time";
 import { ApiError } from "@/lib/errors";
@@ -63,7 +65,8 @@ type TabType =
   | "attendance"
   | "assignments"
   | "tuition"
-  | "absence";
+  | "absence"
+  | "recordings";
 
 const TABS: { id: TabType; label: string; icon: React.ElementType }[] = [
   { id: "overview", label: "Tổng quan", icon: Users },
@@ -77,6 +80,8 @@ const TABS: { id: TabType; label: string; icon: React.ElementType }[] = [
   // Discord #8 / #6 (backend #164): trả hộ đơn của con, xin phép vắng một buổi học.
   { id: "tuition", label: "Học phí", icon: Wallet },
   { id: "absence", label: "Xin phép vắng", icon: CalendarX },
+  // Xem lại bản ghi các buổi live đã kết thúc của lớp con đang học (chỉ đọc).
+  { id: "recordings", label: "Bản ghi buổi học", icon: Video },
 ];
 
 /** QA-B-26: "90.0%" thừa ".0", và dùng dấu phẩy thập phân kiểu Việt ("87,5%"). */
@@ -437,6 +442,7 @@ export default function ChildDetailPage() {
           {/* Quyền thanh toán (`can_make_payments`) backend kiểm, 403 ERR_CHILD_PERMISSION_DENIED -> tab tự báo rõ. */}
           {activeTab === "tuition" && <ChildTuitionTab childId={dataChildId} />}
           {activeTab === "absence" && <ChildAbsenceTab childId={dataChildId} />}
+          {activeTab === "recordings" && <ChildRecordingsTab childId={dataChildId} />}
 
           {activeTab === "classes" &&
             (overview.can_view_progress ? (
