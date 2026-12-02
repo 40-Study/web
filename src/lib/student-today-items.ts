@@ -56,6 +56,9 @@ export function todayClassItems(
 }
 
 /** Số ngày widget "Buổi sắp tới" nhìn tới (không tính hôm nay, đã có khối "Hôm nay"). */
+/** Cùng tham số cho trang Lịch học và khối "Hôm nay" để dùng chung cache danh sách buổi live. */
+export const STUDENT_LIVE_PARAMS = { page_size: 100 } as const;
+
 export const UPCOMING_DAYS = 7;
 
 /** Khoảng YYYY-MM-DD từ hôm nay tới hôm nay + `UPCOMING_DAYS`: một request phục vụ cả "Hôm nay" lẫn "Buổi sắp tới". */
@@ -106,11 +109,22 @@ export function todayLiveItems(sessions: LiveSession[], now: Date): Extract<Stud
     }));
 }
 
+/** Hạn nộp (ms) hoặc `null` khi vắng hay không đọc được: không để một `end_time` hỏng làm sập khối. */
+export function dueTime(a: Pick<Assignment, "end_time">): number | null {
+  if (!a.end_time) return null;
+  const t = Date.parse(a.end_time);
+  return Number.isNaN(t) ? null : t;
+}
+
 /** Bài còn phải làm: đang mở (kể cả quá hạn còn nộp muộn), chưa nộp; sắp theo hạn, bài không có hạn xếp cuối. */
 export function dueAssignments(assignments: Assignment[], now: Date): Assignment[] {
   return assignments
     .filter((a) => classifyAssignment(a, now) === "active" && !hasSubmitted(a))
-    .sort((a, b) => (a.end_time ? Date.parse(a.end_time) : Infinity) - (b.end_time ? Date.parse(b.end_time) : Infinity));
+    .sort((a, b) => {
+      const da = dueTime(a) ?? Infinity;
+      const db = dueTime(b) ?? Infinity;
+      return da === db ? 0 : da - db;
+    });
 }
 
 /**
@@ -124,8 +138,9 @@ export function todayAssignmentItems(
 ): Extract<StudentTodayItem, { kind: "assignment" }>[] {
   const today = dayKey(vnNow);
   return dueAssignments(assignments, realNow).flatMap((a) => {
-    if (!a.end_time) return [];
-    const due = toVnWallClock(new Date(a.end_time));
+    const t = dueTime(a);
+    if (t === null) return [];
+    const due = toVnWallClock(new Date(t));
     const overdue = isPastDue(a, realNow);
     if (!overdue && dayKey(due) !== today) return [];
     return [{ kind: "assignment" as const, id: `assignment-${a.id}`, start: due, end: due, title: a.title, overdue }];

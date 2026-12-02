@@ -1,23 +1,26 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
-import { useQuery } from "@tanstack/react-query";
 import { CalendarCheck } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RetryButton } from "@/components/common/retry-button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { staleQueries, type StaleCheckableQuery } from "@/components/common/stale-queries";
 import { TodaySessions, type TodaySessionItem } from "@/components/common/today-sessions";
 import { SessionCheckIn } from "@/components/attendance/session-check-in";
 import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
 import { useLiveSessions } from "@/hooks/queries/use-live-sessions";
+import { useMyAssignmentList } from "@/hooks/queries/use-my-assignment-list";
 import { useMyAttendances } from "@/hooks/queries/use-sessions";
-import { fetchMyAssignments } from "@/lib/fetch-my-assignments";
+import { useVnNow } from "@/hooks/use-vn-now";
 import { liveRecordingsHref } from "@/lib/live-recordings-link";
 import { checkInWindow } from "@/lib/student-check-in-window";
 import {
+  STUDENT_LIVE_PARAMS,
   buildStudentTodayItems,
   todayAssignmentItems,
   todayClassItems,
@@ -25,30 +28,33 @@ import {
   upcomingRange,
   type StudentTodayItem,
 } from "@/lib/student-today-items";
-import { toVnWallClock } from "@/lib/teacher-schedule-events";
 import { cn } from "@/lib/utils";
 
-/** Cùng khoá cache với trang /my-assignments (một request `/me/assignments` cho cả hai nơi). */
-export const MY_ASSIGNMENTS_QUERY_KEY = ["my-assignments-aggregated"] as const;
+/** Nguồn dữ liệu của khối "Hôm nay". */
+export type StudentTodaySource = "timetable" | "live" | "assignments" | "attendances";
 
-export function useMyAssignmentList() {
-  return useQuery({ queryKey: MY_ASSIGNMENTS_QUERY_KEY, queryFn: fetchMyAssignments });
+/** Mobile: nút hành động cao 44px (vùng chạm); từ sm về cỡ nút nhỏ như khu giảng viên. */
+const TAP = "min-h-[44px] sm:min-h-0";
+const smallButton = (variant: "default" | "outline") => cn(buttonVariants({ variant, size: "sm" }), TAP);
+
+interface StudentTodayWidgetProps {
+  /** Trang chủ hiện thẻ "Hôm nay bạn không có…" khi trống; trang Lịch học thì ẩn hẳn (trừ thông báo lỗi). */
+  showEmpty?: boolean;
+  /**
+   * Nguồn mà KHỐI NÀY tự báo lỗi (thông báo "Thử lại"). Nguồn còn lại do trang chứa báo, vì trang đã tải đúng query đó
+   * (cùng khoá cache) và đã có thông báo của mình: mỗi query lỗi chỉ được có MỘT nút "Thử lại" trên trang (Q10 #148 M3).
+   */
+  reportSources?: readonly StudentTodaySource[];
 }
 
-/** Cùng tham số với trang Lịch học để hai nơi dùng chung cache danh sách buổi live. */
-export const STUDENT_LIVE_PARAMS = { page_size: 100 } as const;
-
-const smallButton = (variant: "default" | "outline") => cn(buttonVariants({ variant, size: "sm" }), "min-h-9");
-
 /**
- * Khối "Hôm nay" của học viên (trang chủ và trang Lịch học): buổi lớp có nút Check-in trong cửa sổ quanh giờ học,
- * buổi live có "Vào lớp live" khi đang diễn ra, bài tập hạn hôm nay hoặc quá hạn còn nộp muộn có "Làm bài".
- * `showEmpty`: trang chủ hiện thẻ "Hôm nay bạn không có…" khi trống; trang Lịch học thì ẩn hẳn.
+ * Khối "Hôm nay" của học viên (trang chủ, trang Lịch học): buổi lớp có Check-in trong cửa sổ quanh giờ học, buổi live
+ * có "Vào lớp live" khi đang diễn ra, bài tập hạn hôm nay hoặc quá hạn còn nộp muộn có "Làm bài". "Bây giờ" tính lại
+ * mỗi phút và khi tab hiện lại (`useVnNow`).
  */
-export function StudentTodayWidget({ showEmpty = false }: { showEmpty?: boolean }) {
-  const [vnNow] = useState(() => toVnWallClock(new Date()));
-  const [realNow] = useState(() => new Date());
-  // Cùng khoảng với widget "Buổi sắp tới" của trang chủ: một request thời khoá biểu cho cả hai.
+export function StudentTodayWidget({ showEmpty = false, reportSources = [] }: StudentTodayWidgetProps) {
+  const { vnNow, realNow } = useVnNow();
+  // Khoảng là chuỗi ngày nên khoá cache chỉ đổi khi sang ngày mới. Cùng khoảng với "Buổi sắp tới" ở trang chủ.
   const range = useMemo(() => upcomingRange(vnNow), [vnNow]);
 
   const timetable = useMyTimetableEntries(range);
@@ -71,63 +77,78 @@ export function StudentTodayWidget({ showEmpty = false }: { showEmpty?: boolean 
     [attendances.data],
   );
 
+  const sources: Record<StudentTodaySource, StaleCheckableQuery> = {
+    timetable: { isError: timetable.isError, data: timetable.data, refetch: timetable.refetch },
+    live: { isError: live.isError, data: live.data, refetch: live.refetch },
+    assignments: { isError: assignments.isError, data: assignments.data, refetch: assignments.refetch },
+    attendances: { isError: attendances.isError, data: attendances.data, refetch: attendances.refetch },
+  };
+  const reported = reportSources.map((key) => sources[key]);
+  const stale = staleQueries(reported);
+  const firstLoadFailed = reported.filter((q) => q.isError && q.data === undefined);
+  const retryFailed = () => Promise.all(firstLoadFailed.map((q) => q.refetch()));
+
   // Lần tải đầu của thời khoá biểu: chưa được kết luận "hôm nay không có buổi".
   if (timetable.isPending) {
     return showEmpty ? <Skeleton className="h-36 w-full rounded-xl" /> : null;
   }
 
-  // Thời khoá biểu lỗi lần đầu: không kết luận "hôm nay trống"; trang chủ báo lỗi kèm "Thử lại", trang Lịch học đã có
-  // thông báo lỗi riêng nên ẩn.
+  const notices = (
+    <>
+      {stale.isStale && <StaleDataNotice resourceLabel="khối hôm nay" onRetry={stale.retry} />}
+      {firstLoadFailed.length > 0 && (
+        <p role="alert" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          Chưa tải được đầy đủ dữ liệu hôm nay.
+          <RetryButton asLink onRetry={retryFailed} className={cn("font-medium underline", TAP)} />
+        </p>
+      )}
+    </>
+  );
+  const hasNotice = stale.isStale || firstLoadFailed.length > 0;
+
+  // Thời khoá biểu lỗi lần đầu: không kết luận "hôm nay trống". Nút "Thử lại" chỉ có khi khối này báo nguồn đó
+  // (nằm trong `notices`); nếu không, trang chứa đã có nút cho chính query này.
   if (timetable.isError && !timetable.data) {
-    if (!showEmpty) return null;
+    if (!showEmpty) return hasNotice ? <div className="space-y-2">{notices}</div> : null;
     return (
-      <Card className="p-4 text-sm text-muted-foreground md:p-5">
-        Chưa tải được lịch hôm nay.{" "}
-        <button type="button" onClick={() => timetable.refetch()} className="font-medium text-primary-600 underline dark:text-primary-400">
-          Thử lại
-        </button>
-      </Card>
+      <div className="space-y-2">
+        {notices}
+        <Card className="p-4 text-sm text-muted-foreground md:p-5">Chưa tải được lịch hôm nay.</Card>
+      </div>
     );
   }
 
   const rows: TodaySessionItem[] = items.map((item) => toRow(item, vnNow, attendanceBySession, live.data?.sessions ?? []));
 
   if (rows.length === 0) {
-    if (!showEmpty) return null;
+    if (!showEmpty) return hasNotice ? <div className="space-y-2">{notices}</div> : null;
     return (
-      <Card className="flex items-center gap-3 p-4 md:p-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400">
-          <CalendarCheck className="h-5 w-5" aria-hidden="true" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-foreground">Hôm nay bạn không có buổi học hay bài đến hạn.</p>
-          <Link href="/schedule" className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400">
-            Xem lịch học
-          </Link>
-        </div>
-      </Card>
+      <div className="space-y-2">
+        {notices}
+        <Card className="flex items-center gap-3 p-4 md:p-5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400">
+            <CalendarCheck className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-foreground">Hôm nay bạn không có buổi học hay bài đến hạn.</p>
+            <Link href="/schedule" className={cn("inline-flex items-center text-sm font-medium text-primary-600 hover:underline dark:text-primary-400", TAP)}>
+              Xem lịch học
+            </Link>
+          </div>
+        </Card>
+      </div>
     );
   }
 
-  const sourcesStale = [live, assignments].some((q) => q.isError && q.data !== undefined) || (timetable.isError && !!timetable.data);
   return (
     <div className="space-y-2">
-      {sourcesStale && (
-        <StaleDataNotice
-          resourceLabel="khối hôm nay"
-          onRetry={() => {
-            if (timetable.isError) void timetable.refetch();
-            if (live.isError) void live.refetch();
-            if (assignments.isError) void assignments.refetch();
-          }}
-        />
-      )}
+      {notices}
       <TodaySessions
-      items={rows}
-      now={vnNow}
-      limit={4}
-      unit="mục"
-      footerLink={showEmpty ? { href: "/schedule", label: "Xem lịch học" } : undefined}
+        items={rows}
+        now={vnNow}
+        limit={4}
+        unit="mục"
+        footerLink={showEmpty ? { href: "/schedule", label: "Xem lịch học" } : undefined}
       />
     </div>
   );
@@ -149,6 +170,7 @@ function toRow(
       timeLabel: item.overdue ? "Quá hạn" : `Hạn ${format(item.start, "HH:mm")}`,
       title: `Bài tập: ${item.title}`,
       detail: item.overdue ? "Còn nộp muộn được" : undefined,
+      // Trang Bài tập chưa có link tới đúng một bài; dẫn tới danh sách.
       action: (
         <Link href="/my-assignments" className={smallButton("default")}>
           Làm bài
@@ -192,7 +214,12 @@ function toRow(
     detail: item.detail,
     action:
       state && item.sessionId && (state.kind === "open" || state.kind === "checked-in") ? (
-        <SessionCheckIn sessionId={item.sessionId} checkedInAt={att?.check_in_time} />
+        // Nút của SessionCheckIn nằm trong div bọc: kéo vùng chạm 44px xuống các nút con.
+        <SessionCheckIn
+          sessionId={item.sessionId}
+          checkedInAt={att?.check_in_time}
+          className="[&_button]:min-h-[44px] sm:[&_button]:min-h-0"
+        />
       ) : state?.kind === "not-yet" ? (
         <span className="text-xs text-muted-foreground">Check-in từ {format(state.opensAt, "HH:mm")}</span>
       ) : state?.kind === "done" ? (

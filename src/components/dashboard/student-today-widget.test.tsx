@@ -1,43 +1,34 @@
 /**
- * Khối "Hôm nay" của học viên: nút theo trạng thái (Check-in trong cửa sổ quanh giờ học, Vào lớp live khi đang live,
- * Làm bài cho bài đến hạn), thẻ trống ở trang chủ. Đồng hồ ghim bằng fake timers.
+ * Khối "Hôm nay" của học viên: nút theo trạng thái (Check-in trong cửa sổ quanh giờ học, Check-out sau khi vào lớp,
+ * "Đã điểm danh" khi xong; Vào lớp live chỉ khi đang live; Làm bài cho bài đến hạn), thẻ trống ở trang chủ.
+ * Đồng hồ ghim bằng fake timers.
  */
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { assignment, query, session, type Src } from "./student-today-widget.test-fixtures";
 
-type Src = { data: unknown; isPending?: boolean; isError?: boolean; refetch?: () => void };
 let timetable: Src;
 let live: Src;
 let assignments: Src;
+let attendances: Src;
 
-vi.mock("@/hooks/queries/use-class-schedule", () => ({ useMyTimetableEntries: () => ({ isPending: false, isError: false, refetch: vi.fn(), ...timetable }) }));
-vi.mock("@/hooks/queries/use-live-sessions", () => ({ useLiveSessions: () => ({ isError: false, refetch: vi.fn(), ...live }) }));
+vi.mock("@/hooks/queries/use-class-schedule", () => ({ useMyTimetableEntries: () => query(timetable) }));
+vi.mock("@/hooks/queries/use-live-sessions", () => ({ useLiveSessions: () => query(live) }));
+vi.mock("@/hooks/queries/use-my-assignment-list", () => ({ useMyAssignmentList: () => query(assignments) }));
 vi.mock("@/hooks/queries/use-sessions", () => ({
-  useMyAttendances: () => ({ data: { attendances: [] } }),
+  useMyAttendances: () => query(attendances),
   useCheckIn: () => ({ mutate: vi.fn(), isPending: false }),
   useCheckOut: () => ({ mutate: vi.fn(), isPending: false }),
 }));
-vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ isError: false, refetch: vi.fn(), ...assignments }) }));
 
 import { StudentTodayWidget } from "./student-today-widget";
 
-const session = (over: Record<string, unknown>) => ({
-  class_name: "Lớp ReactJS K12",
-  class_id: "c1",
-  day_of_week: 3,
-  start_time: "19:00",
-  end_time: "21:00",
-  status: "scheduled",
-  session_id: "s36",
-  date: "2026-12-02",
-  ...over,
-});
-
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  timetable = { data: { entries: [session({})], cancelled: [] } };
+  timetable = { data: { entries: [session()], cancelled: [] } };
   live = { data: { sessions: [] } };
   assignments = { data: [] };
+  attendances = { data: { attendances: [] } };
 });
 afterEach(() => vi.useRealTimers());
 
@@ -50,10 +41,29 @@ describe("StudentTodayWidget", () => {
     expect(screen.queryByRole("button", { name: "Check-in" })).toBeNull();
   });
 
-  it("trong cửa sổ: nút Check-in", () => {
+  it("trong cửa sổ: nút Check-in cao 44px trên mobile", () => {
     vi.setSystemTime(new Date("2026-12-02T11:45:00Z")); // 18:45 VN
     render(<StudentTodayWidget showEmpty />);
-    expect(screen.getByRole("button", { name: "Check-in" })).toBeTruthy();
+    const button = screen.getByRole("button", { name: "Check-in" });
+    expect(button.parentElement?.className).toContain("[&_button]:min-h-[44px]");
+  });
+
+  it("đã check-in: nút Check-out", () => {
+    vi.setSystemTime(new Date("2026-12-02T12:30:00Z")); // 19:30 VN
+    attendances = { data: { attendances: [{ session_id: "s36", check_in_time: "2026-12-02T12:01:00Z" }] } };
+    render(<StudentTodayWidget showEmpty />);
+    expect(screen.getByRole("button", { name: "Check-out" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Check-in" })).toBeNull();
+  });
+
+  it("đã check-out: 'Đã điểm danh', không còn nút", () => {
+    vi.setSystemTime(new Date("2026-12-02T14:30:00Z")); // 21:30 VN
+    attendances = {
+      data: { attendances: [{ session_id: "s36", check_in_time: "2026-12-02T12:01:00Z", check_out_time: "2026-12-02T14:00:00Z" }] },
+    };
+    render(<StudentTodayWidget showEmpty />);
+    expect(screen.getByText("Đã điểm danh")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("buổi live đang diễn ra: 'Vào lớp live' trỏ tới phòng; bài hạn hôm nay: 'Làm bài' với 'Hạn 22:04'", () => {
@@ -64,14 +74,35 @@ describe("StudentTodayWidget", () => {
         sessions: [{ id: "l1", title: "Ôn tập", status: "live", class_id: "c1", scheduled_at: "2026-12-02T07:30:00Z", scheduled_end_at: "2026-12-02T09:00:00Z", created_at: "" }],
       },
     };
-    assignments = {
-      data: [{ id: "a1", title: "Bài 1", is_published: true, start_time: "2026-11-25T00:00:00Z", end_time: "2026-12-02T15:04:00Z", allow_late_submission: false, max_late_days: 0, grace_period_minutes: 0, my_submission: null }],
-    };
+    assignments = { data: [assignment()] };
     render(<StudentTodayWidget showEmpty />);
     expect(screen.getByRole("link", { name: "Vào lớp live" }).getAttribute("href")).toBe("/rooms/l1");
     expect(screen.getByText("Hạn 22:04")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Làm bài" }).getAttribute("href")).toBe("/my-assignments");
+    expect(screen.getByRole("link", { name: "Làm bài" }).className).toContain("min-h-[44px]");
     expect(screen.getByText("2 mục")).toBeTruthy();
+  });
+
+  it("buổi live còn 'scheduled' dù đã tới giờ: không có 'Vào lớp live'", () => {
+    vi.setSystemTime(new Date("2026-12-02T08:00:00Z"));
+    timetable = { data: { entries: [], cancelled: [] } };
+    live = {
+      data: {
+        sessions: [{ id: "l2", title: "Chưa mở", status: "scheduled", class_id: "c1", scheduled_at: "2026-12-02T07:30:00Z", scheduled_end_at: "2026-12-02T09:00:00Z", created_at: "" }],
+      },
+    };
+    render(<StudentTodayWidget showEmpty />);
+    expect(screen.getByText(/Chưa mở/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Vào lớp live" })).toBeNull();
+  });
+
+  it("bài có end_time hỏng: bỏ qua dòng đó, không sập", () => {
+    vi.setSystemTime(new Date("2026-12-02T08:00:00Z"));
+    timetable = { data: { entries: [], cancelled: [] } };
+    assignments = { data: [assignment({ id: "bad", title: "Hạn hỏng", end_time: "not-a-date" }), assignment()] };
+    render(<StudentTodayWidget showEmpty />);
+    expect(screen.queryByText(/Hạn hỏng/)).toBeNull();
+    expect(screen.getByText("Bài tập: Bài 1")).toBeTruthy();
   });
 
   it("không có gì hôm nay: trang chủ hiện thẻ trống, trang Lịch học ẩn khối", () => {
@@ -82,13 +113,5 @@ describe("StudentTodayWidget", () => {
     unmount();
     render(<StudentTodayWidget showEmpty />);
     expect(screen.getByText("Hôm nay bạn không có buổi học hay bài đến hạn.")).toBeTruthy();
-  });
-
-  it("thời khoá biểu lỗi lần đầu: không kết luận 'trống', có 'Thử lại'", () => {
-    vi.setSystemTime(new Date("2026-12-02T08:00:00Z"));
-    timetable = { data: undefined, isError: true };
-    render(<StudentTodayWidget showEmpty />);
-    expect(screen.queryByText(/không có buổi học/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Thử lại" })).toBeTruthy();
   });
 });

@@ -41,8 +41,9 @@ import { formatLessonProgress } from "@/lib/lesson-progress-label";
 import { cn } from "@/lib/utils";
 import { todayClassItems, upcomingClassItems, upcomingRange } from "@/lib/student-today-items";
 import { relativeDayLabel, timeRangeLabel } from "@/lib/teacher-class-date-label";
-import { toVnWallClock } from "@/lib/teacher-schedule-events";
-import { StudentTodayWidget } from "./student-today-widget";
+import { useMyAssignmentList } from "@/hooks/queries/use-my-assignment-list";
+import { useVnNow } from "@/hooks/use-vn-now";
+import { StudentTodayWidget, type StudentTodaySource } from "./student-today-widget";
 import { StudentDueAssignmentsList } from "./student-due-assignments-widget";
 import { StreakCard } from "./streak-card";
 import { XPProgressCard } from "./xp-progress-card";
@@ -58,6 +59,12 @@ import {
 import { formatVnDate } from "@/lib/vn-datetime";
 import { staleQueries } from "@/components/common/stale-queries";
 import { RetryButton } from "@/components/common/retry-button";
+
+/**
+ * Nguồn mà khối "Hôm nay" tự báo lỗi trên trang chủ: chỉ các query trang không tải. Thời khoá biểu và bài tập đã nằm
+ * trong `staleQueries` của trang (cùng khoá cache), báo thêm ở widget sẽ thành hai nút "Thử lại" cho một lỗi.
+ */
+const TODAY_WIDGET_OWN_SOURCES: readonly StudentTodaySource[] = ["live", "attendances"];
 
 const ICONS: Record<HomeWidgetId, LucideIcon> = {
   today: CalendarCheck,
@@ -189,8 +196,10 @@ export function HomeDashboard() {
   const user = useAuthStore((state) => state.user);
   const enrolled = useEnrolledCourses();
   // Giờ tường VN (cùng hệ giờ với lịch); một request thời khoá biểu hôm nay → +7 ngày cho chip, "Hôm nay" và "Buổi sắp tới".
-  const [vnNow] = useState(() => toVnWallClock(new Date()));
+  const { vnNow } = useVnNow();
+  // Chuỗi ngày: khoá cache chỉ đổi khi sang ngày mới; cùng khoá với khối "Hôm nay".
   const timetableRange = useMemo(() => upcomingRange(vnNow), [vnNow]);
+  const assignments = useMyAssignmentList();
   const schedule = useMyTimetableEntries(timetableRange);
   const featured = useFeaturedCourses();
   const profile = usePublicProfile(user?.id ? String(user.id) : "");
@@ -254,7 +263,8 @@ export function HomeDashboard() {
   }
   // Q10 #148 M3: khi backend sập mọi widget cùng lỗi; thay vì mỗi widget một thanh cam + live region thì cả trang
   // chỉ có MỘT thông báo (widget còn dữ liệu cache chỉ render nội dung).
-  const stale = staleQueries([enrolled, profile, schedule, featured]);
+  // MỘT thông báo cho mọi query trang chủ dùng chung với widget (thời khoá biểu, bài tập): các widget không tự báo lại.
+  const stale = staleQueries([enrolled, profile, schedule, featured, assignments]);
   const enrolledContent = (children: ReactNode) => (
     <QueryContent
       loading={enrolled.isLoading}
@@ -464,13 +474,13 @@ export function HomeDashboard() {
         // Khối "Hôm nay" tự dựng thẻ (TodaySessions) nên không bọc trong `Widget`.
         return (
           <div key={id} className={cn("min-w-0", HOME_WIDGETS.find((w) => w.id === id)?.width)}>
-            <StudentTodayWidget showEmpty />
+            <StudentTodayWidget showEmpty reportSources={TODAY_WIDGET_OWN_SOURCES} />
           </div>
         );
       case "due-assignments":
         return (
           <Widget key={id} id={id} href="/my-assignments" action="Tất cả bài tập">
-            <StudentDueAssignmentsList />
+            <StudentDueAssignmentsList reportStale={false} />
           </Widget>
         );
       case "schedule":

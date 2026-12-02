@@ -1,24 +1,41 @@
 /**
  * Q10 #148 H1/M3: /schedule còn lịch cache mà refetch nền lỗi: giữ lịch + MỘT thông báo 'Thử lại' cho cả hai nguồn
  * (thời khoá biểu + buổi live), trước đây im lặng. Nguồn lỗi lần đầu vẫn là dòng 'Chưa tải được đầy đủ lịch học'.
+ * Khối "Hôm nay" thật được render: nó dùng chung query buổi live với trang nên không được báo thêm; thời khoá biểu của
+ * khối (hôm nay..+7) là query khác nên khối tự báo.
  */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const refetchTimetable = vi.fn(async () => undefined);
 const refetchLive = vi.fn(async () => undefined);
+const refetchTodayTimetable = vi.fn(async () => undefined);
 type Q = { data: unknown; isError: boolean };
 let timetable: Q;
 let live: Q;
+let todayTimetable: Q;
+let assignments: Q;
+const grid = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
 
 vi.mock("@/hooks/queries/use-class-schedule", () => ({
-  useMyTimetableEntries: () => ({ ...timetable, isLoading: false, refetch: refetchTimetable }),
+  // Trang: tuần đang xem (khoảng do lưới báo, lưới bị mock nên chưa có). Khối "Hôm nay": khoảng hôm nay..+7.
+  useMyTimetableEntries: (range?: unknown) =>
+    range ? { ...todayTimetable, isPending: false, refetch: refetchTodayTimetable } : { ...timetable, isLoading: false, refetch: refetchTimetable },
+}));
+vi.mock("@/hooks/queries/use-my-assignment-list", () => ({ useMyAssignmentList: () => ({ ...assignments, isPending: false, refetch: vi.fn() }) }));
+vi.mock("@/hooks/queries/use-sessions", () => ({
+  useMyAttendances: () => ({ data: { attendances: [] }, isError: false, refetch: vi.fn() }),
+  useCheckIn: () => ({ mutate: vi.fn(), isPending: false }),
+  useCheckOut: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/hooks/queries/use-live-sessions", () => ({ useLiveSessions: () => ({ ...live, refetch: refetchLive }) }));
-vi.mock("@/components/schedule/week-calendar-grid", () => ({ default: () => <div data-testid="grid" /> }));
+vi.mock("@/components/schedule/week-calendar-grid", () => ({
+  default: (props: Record<string, unknown>) => {
+    grid.props = props;
+    return <div data-testid="grid">{props.headerActions as React.ReactNode}</div>;
+  },
+}));
 vi.mock("@/components/schedule/schedule-event-detail-dialog", () => ({ default: () => null }));
-// Khối "Hôm nay" tự tải bài tập/điểm danh và có test riêng (student-today-widget.test.tsx).
-vi.mock("@/components/dashboard/student-today-widget", () => ({ StudentTodayWidget: () => null, STUDENT_LIVE_PARAMS: { page_size: 100 } }));
 
 import SchedulePage from "./page";
 
@@ -29,6 +46,8 @@ beforeEach(() => {
   refetchLive.mockClear();
   timetable = { data: TIMETABLE, isError: false };
   live = { data: { sessions: [] }, isError: false };
+  todayTimetable = { data: TIMETABLE, isError: false };
+  assignments = { data: [], isError: false };
 });
 
 describe("/schedule — Q10 #148", () => {
@@ -56,6 +75,29 @@ describe("/schedule — Q10 #148", () => {
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
     expect(refetchTimetable).toHaveBeenCalledTimes(1);
     expect(refetchLive).toHaveBeenCalledTimes(1);
+  });
+
+  it("buổi live (chung với khối Hôm nay) lỗi mà còn cache: đúng MỘT 'Thử lại'", () => {
+    live = { data: { sessions: [] }, isError: true };
+    render(<SchedulePage />);
+    expect(screen.getAllByRole("button", { name: "Thử lại" })).toHaveLength(1);
+  });
+
+  it("thời khoá biểu hôm nay..+7 (chỉ khối Hôm nay tải) lỗi mà còn cache: khối tự báo, 'Thử lại' làm mới đúng query đó", () => {
+    todayTimetable = { data: TIMETABLE, isError: true };
+    render(<SchedulePage />);
+    const buttons = screen.getAllByRole("button", { name: "Thử lại" });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]);
+    expect(refetchTodayTimetable).toHaveBeenCalledTimes(1);
+    expect(refetchTimetable).not.toHaveBeenCalled();
+  });
+
+  it("lưới: truyền loading, mobile dạng danh sách, gộp '+N', tiêu đề h2, 'Ghi chú' là nút phụ", () => {
+    render(<SchedulePage />);
+    expect(grid.props).toMatchObject({ loading: false, agendaView: true, eventMaxStack: 2, headingLevel: "h2", heading: "Thời khoá biểu" });
+    expect(screen.getByRole("button", { name: "Ghi chú" }).className).toContain("border-border");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
   it("nguồn lỗi LẦN ĐẦU (chưa có data): giữ dòng lỗi cũ, không giả làm dữ liệu cũ", () => {

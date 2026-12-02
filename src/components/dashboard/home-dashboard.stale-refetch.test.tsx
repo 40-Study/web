@@ -1,5 +1,6 @@
 /**
- * Q10 #148 M3/L1/L3: trang chủ có 4 query. Khi backend sập mà còn cache: MỘT thông báo cấp trang (không mỗi widget một thanh
+ * Q10 #148 M3/L1/L3: trang chủ có 5 query (thêm bài tập, chung khoá cache với hai widget Hôm nay / Bài tập cần làm).
+ * Widget thật được render (không mock): chúng dùng chung query với trang nên không được tự báo thêm. Khi backend sập mà còn cache: MỘT thông báo cấp trang (không mỗi widget một thanh
  * + một live region). Query lỗi lần đầu vẫn hiện hộp lỗi RIÊNG trong widget của nó, retry đúng query lỗi và có trạng thái bận.
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -11,6 +12,8 @@ let enrolled: Q;
 let schedule: Q;
 let featured: Q;
 let profile: Q;
+let assignments: Q;
+let live: Q;
 
 vi.mock("@/stores/auth.store", () => ({
   useAuthStore: (select: (s: { user: { id: string; name: string } }) => unknown) => select({ user: { id: "u1", name: "An" } }),
@@ -20,14 +23,29 @@ vi.mock("@/hooks/use-courses", () => ({
   useFeaturedCourses: () => featured,
 }));
 vi.mock("@/hooks/queries/use-class-schedule", () => ({ useMyTimetableEntries: () => schedule }));
-// Hai widget tự tải dữ liệu riêng (bài tập, buổi live, điểm danh) và có thông báo lỗi riêng: ngoài phạm vi 4 query của trang.
-vi.mock("./student-today-widget", () => ({ StudentTodayWidget: () => null }));
-vi.mock("./student-due-assignments-widget", () => ({ StudentDueAssignmentsList: () => null }));
+vi.mock("@/hooks/queries/use-my-assignment-list", () => ({ useMyAssignmentList: () => assignments }));
+vi.mock("@/hooks/queries/use-live-sessions", () => ({ useLiveSessions: () => live }));
+vi.mock("@/hooks/queries/use-sessions", () => ({
+  useMyAttendances: () => q({ attendances: [] }),
+  useCheckIn: () => ({ mutate: vi.fn(), isPending: false }),
+  useCheckOut: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock("@/hooks/queries/use-user-stats", () => ({ usePublicProfile: () => profile }));
 
 import { HomeDashboard } from "./home-dashboard";
 
 const EMPTY_TIMETABLE = { entries: [], cancelled: [] };
+const OPEN_ASSIGNMENT = {
+  id: "a1",
+  title: "Bài đang mở",
+  is_published: true,
+  start_time: "2020-01-01T00:00:00Z",
+  end_time: "2099-01-01T00:00:00Z",
+  allow_late_submission: false,
+  max_late_days: 0,
+  grace_period_minutes: 0,
+  my_submission: null,
+};
 const PROFILE = { stats: { total_points: 100, level: 2, level_progress: 30, current_streak: 3, longest_streak: 5 }, activity: [] };
 
 beforeEach(() => {
@@ -36,6 +54,8 @@ beforeEach(() => {
   schedule = q(EMPTY_TIMETABLE);
   featured = q([]);
   profile = q(PROFILE);
+  assignments = q([]);
+  live = q({ sessions: [] });
 });
 
 describe("HomeDashboard — Q10 #148", () => {
@@ -45,7 +65,8 @@ describe("HomeDashboard — Q10 #148", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("M3: cả bốn query lỗi mà còn cache: MỘT thông báo + MỘT nút 'Thử lại', không hộp lỗi trong widget", () => {
+  it("M3: cả năm query lỗi mà còn cache: MỘT thông báo + MỘT nút 'Thử lại', không hộp lỗi trong widget", () => {
+    assignments = q([OPEN_ASSIGNMENT], true);
     enrolled = q([], true);
     schedule = q(EMPTY_TIMETABLE, true);
     featured = q([], true);
@@ -57,7 +78,31 @@ describe("HomeDashboard — Q10 #148", () => {
     expect(screen.queryByRole("alert")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
-    for (const query of [enrolled, schedule, featured, profile]) expect(query.refetch).toHaveBeenCalledTimes(1);
+    for (const query of [enrolled, schedule, featured, profile, assignments]) expect(query.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("thời khoá biểu (chung với khối Hôm nay) lỗi mà còn cache: đúng MỘT 'Thử lại' với widget thật", () => {
+    schedule = q({ entries: [], cancelled: [] }, true);
+    render(<HomeDashboard />);
+    expect(screen.getByText("Hôm nay bạn không có buổi học hay bài đến hạn.")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Thử lại" })).toHaveLength(1);
+  });
+
+  it("bài tập (chung với hai widget) lỗi mà còn cache: đúng MỘT 'Thử lại', danh sách vẫn hiện", () => {
+    assignments = q([OPEN_ASSIGNMENT], true);
+    render(<HomeDashboard />);
+    expect(screen.getByText("Bài đang mở")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Thử lại" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(assignments.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("buổi live (chỉ khối Hôm nay tải) lỗi mà còn cache: khối tự báo, đúng MỘT 'Thử lại'", () => {
+    live = q({ sessions: [] }, true);
+    render(<HomeDashboard />);
+    expect(screen.getAllByRole("button", { name: "Thử lại" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(live.refetch).toHaveBeenCalledTimes(1);
   });
 
   it("chỉ một query lỗi mà còn cache: thông báo, retry chỉ query đó", () => {

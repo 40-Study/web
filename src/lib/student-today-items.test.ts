@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildStudentTodayItems,
   dueAssignments,
+  dueTime,
   todayAssignmentItems,
   todayClassItems,
   todayLiveItems,
@@ -122,6 +123,13 @@ describe("dueAssignments / todayAssignmentItems", () => {
       ["assignment-today", false],
     ]);
     expect(items[1].start).toEqual(new Date(2026, 11, 2, 22, 4));
+  });
+
+  it("end_time hỏng hoặc vắng: xếp cuối danh sách cần làm, không vào khối Hôm nay, không ném lỗi", () => {
+    const withBad = [assignment({ id: "bad", end_time: "not-a-date" }), assignment({ id: "none", end_time: undefined }), ...list];
+    expect(dueAssignments(withBad, realNow).map((a) => a.id)).toEqual(["late", "today", "later", "bad", "none"]);
+    expect(todayAssignmentItems(withBad, realNow, vnNow).map((i) => i.id)).toEqual(["assignment-late", "assignment-today"]);
+    expect(dueTime({ end_time: "not-a-date" })).toBeNull();
   });
 });
 

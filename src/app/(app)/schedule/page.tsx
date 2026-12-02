@@ -17,7 +17,8 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { liveRecordingsHref } from "@/lib/live-recordings-link";
 import { staleQueries } from "@/components/common/stale-queries";
 import { PageHeader } from "@/components/common/page-header";
-import { StudentTodayWidget, STUDENT_LIVE_PARAMS } from "@/components/dashboard/student-today-widget";
+import { StudentTodayWidget, type StudentTodaySource } from "@/components/dashboard/student-today-widget";
+import { STUDENT_LIVE_PARAMS } from "@/lib/student-today-items";
 
 const EVENT_COLORS = [
   { name: "Toán", bg: "bg-blue-100 dark:bg-blue-500/15", border: "border-blue-300 dark:border-blue-500/30", text: "text-blue-800 dark:text-blue-300", dot: "bg-blue-500" },
@@ -312,6 +313,12 @@ function FullEventDialog({
 // ─── Page ───────────────────────────────────────────────────────────────────
 
 
+/**
+ * Nguồn mà khối "Hôm nay" tự báo lỗi ở trang này. Buổi live do trang báo (cùng `STUDENT_LIVE_PARAMS`, cùng khoá cache);
+ * thời khoá biểu của khối là khoảng hôm nay..+7, khác khoá với tuần đang xem nên khối tự báo.
+ */
+const TODAY_WIDGET_OWN_SOURCES: readonly StudentTodaySource[] = ["timetable", "assignments", "attendances"];
+
 export default function SchedulePage() {
   const today = useMemo(() => toVnWallClock(new Date()), []);
   const [range, setRange] = useState<{ from: string; to: string }>();
@@ -343,13 +350,13 @@ export default function SchedulePage() {
   return <div className="mx-auto w-full max-w-[1600px] space-y-4 px-3 py-4 sm:px-4 lg:px-6">
     <PageHeader title="Lịch học" description="Buổi học của lớp, buổi live và ghi chú cá nhân của bạn." />
     {/* Khối "Hôm nay" (check-in, vào live, bài đến hạn) không phụ thuộc tuần đang xem; trống thì ẩn. */}
-    <StudentTodayWidget />
+    <StudentTodayWidget reportSources={TODAY_WIDGET_OWN_SOURCES} />
     {isLoading && <p role="status" className="mb-2 text-xs text-muted-foreground">Đang tải lịch học…</p>}
-    {(timetableFailed || liveFailed) && <p role="alert" className="mb-2 flex flex-wrap items-center gap-2 text-sm text-red-600">Chưa tải được đầy đủ lịch học. <RetryButton asLink onRetry={retryLoad} className="font-medium underline disabled:opacity-60" /></p>}
+    {(timetableFailed || liveFailed) && <p role="alert" className="mb-2 flex flex-wrap items-center gap-2 text-sm text-red-600">Chưa tải được đầy đủ lịch học. <RetryButton asLink onRetry={retryLoad} className="min-h-[44px] font-medium underline disabled:opacity-60 sm:min-h-0" /></p>}
     {stale.isStale && <StaleDataNotice resourceLabel="lịch học" onRetry={stale.retry} />}
     {/* QA-A-15: học viên chỉ tạo được ghi chú cá nhân, không tạo buổi học như giáo viên. */}
     {/* Như lịch giảng dạy: buổi trùng giờ gộp "+N", mobile mở sẵn dạng danh sách theo ngày. */}
-    <WeekCalendarGrid events={events} heading="Thời khoá biểu" headingLevel="h2" eventMaxStack={2} agendaView selectable selectionHelp="Bấm hoặc kéo trên lịch để thêm ghi chú cá nhân." onRangeChange={handleRange}
+    <WeekCalendarGrid events={events} loading={isLoading} heading="Thời khoá biểu" headingLevel="h2" eventMaxStack={2} agendaView selectable selectionHelp="Bấm hoặc kéo trên lịch để thêm ghi chú cá nhân." onRangeChange={handleRange}
       onSelectMore={start => setFullDialog({ open: true, date: start, hour: start.getHours(), editingNote: null })}
       onEventClick={event => { const note = notes.find(item => item.id === event.id); if (note) setFullDialog({ open: true, date: new Date(`${note.dateStr}T00:00:00`), hour: note.startH, editingNote: note }); else setDetail(event); }}
       headerActions={<Button size="sm" variant="outline" className="rounded-lg gap-1.5" onClick={() => setFullDialog({ open: true, date: today, hour: today.getHours(), editingNote: null })}><Plus className="h-4 w-4" />Ghi chú</Button>}

@@ -22,6 +22,14 @@ describe("readHomeLayout", () => {
     expect(readHomeLayout(JSON.stringify(["xp", "xp", "gone"]))).toEqual(["today", "due-assignments", "xp"]);
   });
 
+  it("bố cục v1 rỗng (người dùng đã bỏ hết widget): chỉ thêm hai widget mới, không trả về mặc định", () => {
+    expect(readHomeLayout(JSON.stringify([]))).toEqual(["today", "due-assignments"]);
+  });
+
+  it("bố cục v2 rỗng: giữ rỗng", () => {
+    expect(readHomeLayout(serializeHomeLayout([]))).toEqual([]);
+  });
+
   it("bố cục v2: dùng nguyên, widget người dùng đã bỏ không bị chèn lại", () => {
     expect(readHomeLayout(serializeHomeLayout(["continue", "xp"]))).toEqual(["continue", "xp"]);
   });
