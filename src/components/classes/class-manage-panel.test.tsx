@@ -384,7 +384,7 @@ describe("ClassManagePanel: bố cục tab + header", () => {
     serve({ status: "active" });
     renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
     await screen.findByText("Lớp A");
-    expect(screen.queryByTestId("teacher-page-header-actions")).toBeNull();
+    expect(screen.queryByTestId("page-header-actions")).toBeNull();
   });
 
   it("hộp xác nhận lưu trữ: đóng bằng Huỷ thì focus quay về nút ⋯; hộp chọn người có mô tả", async () => {
