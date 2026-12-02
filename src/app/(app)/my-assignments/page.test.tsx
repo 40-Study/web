@@ -23,7 +23,7 @@ const REACT = { class_id: "k1", class_name: "Lớp ReactJS K12" };
 const PY = { class_id: "k2", class_name: "Lớp Python Data K3" };
 
 const ASSIGNMENTS: Record<string, unknown>[] = [
-  { ...base, ...REACT, id: "a-open", title: "Bài đang mở", end_time: at(5) },
+  { ...base, ...REACT, id: "a-open", title: "Bài đang mở", end_time: at(3) },
   { ...base, ...REACT, id: "a-graded", title: "Bài đã chấm", end_time: at(5), my_submission: { id: "s1", status: "graded", score: 9, max_score: 10 } },
   { ...base, ...PY, id: "a-sent", title: "Bài đã nộp", end_time: at(5), my_submission: { id: "s2", status: "submitted", score: null, max_score: null } },
   { ...base, ...PY, id: "a-closed", title: "Bài đã đóng", end_time: at(-30) },

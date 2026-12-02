@@ -9,7 +9,7 @@ import { hasSubmitted } from "@/lib/assignment-submission";
 import { foldSearchText } from "@/lib/text-search";
 import type { AssignmentResponseDTO } from "@/services/assignment.service";
 
-/** `class_name` do backend gắn kèm khi có; vắng thì nơi dùng tra tên từ lịch học. Không bao giờ hiện id lớp. */
+/** `class_name` do backend gắn kèm khi có; vắng thì ẩn dòng lớp (không tra thêm, không bao giờ hiện id lớp). */
 export type StudentAssignment = AssignmentResponseDTO & { class_name?: string | null };
 
 export type AssignmentTab = "todo" | "submitted" | "upcoming" | "closed";
@@ -82,14 +82,24 @@ const dayNumber = (ymd: string) => {
   return Date.UTC(y, m - 1, d) / 86_400_000;
 };
 
-/** Nhóm hạn của một bài cần làm: quá hạn / cùng ngày VN / trong 7 ngày tới / sau đó (kể cả không có hạn). */
+const VN_OFFSET_MS = 7 * 3_600_000;
+const DAY_MS = 86_400_000;
+/** Thứ trong tuần của một số ngày (đếm từ 1970-01-01, thứ Năm): 0 = thứ Hai ... 6 = Chủ nhật. */
+const weekdayFromMonday = (day: number) => (((day + 3) % 7) + 7) % 7;
+
+/**
+ * Nhóm hạn của một bài cần làm: quá hạn / cùng ngày VN / phần còn lại của tuần lịch này (đến hết Chủ nhật, giờ VN) /
+ * sau đó (kể cả không có hạn). Hạn đúng 00:00 là "hết ngày hôm trước" nên tính vào ngày trước đó.
+ */
 export function dueGroupOf(c: ClassifiedAssignment, now: Date): DueGroupKey {
   if (c.pastDue) return "overdue";
   const end = time(c.item.end_time);
   if (end === null) return "later";
-  const days = dayNumber(vnYmd(end)) - dayNumber(vnYmd(now.getTime()));
+  const effectiveEnd = (end + VN_OFFSET_MS) % DAY_MS === 0 ? end - 1 : end;
+  const today = dayNumber(vnYmd(now.getTime()));
+  const days = dayNumber(vnYmd(effectiveEnd)) - today;
   if (days <= 0) return "today";
-  return days <= 7 ? "week" : "later";
+  return days <= 6 - weekdayFromMonday(today) ? "week" : "later";
 }
 
 /** Bài cần làm đã sắp theo hạn, chia nhóm theo thứ tự Quá hạn, Hôm nay, Tuần này, Sau đó; bỏ nhóm rỗng. */
@@ -131,14 +141,33 @@ export function todoSummary(list: ClassifiedAssignment[]): string {
 }
 
 /**
- * Loại bài hiện trên dòng: backend không có trường loại câu hỏi, chỉ có `language`: `["json"]` là trắc nghiệm (bài nộp
- * là JSON đáp án), `["text"]` là tự luận (bài nộp là HTML), còn lại là code kèm ngôn ngữ. Bài dự án ghi thêm "Dự án".
+ * Loại câu hỏi của bài: trắc nghiệm / tự luận / code. Nguồn chính là `starter_code` dạng JSON `{"type": ...}` (bài tạo trong
+ * phòng live có `language` rỗng), cùng cách `AssignmentWorkOverlay` đọc; thiếu thì rơi về quy ước `language`
+ * (`["json"]` = trắc nghiệm, `["text"]` = tự luận, còn lại là code).
  */
-export function assignmentKindLabel(a: Pick<StudentAssignment, "language" | "type">): string {
+export function assignmentQuestionKind(a: Pick<StudentAssignment, "language"> & Partial<Pick<StudentAssignment, "starter_code">>): "quiz" | "essay" | "code" | "unknown" {
+  let declared: unknown;
+  const raw = a.starter_code?.trim();
+  if (raw?.startsWith("{")) {
+    try {
+      declared = JSON.parse(raw)?.type;
+    } catch {
+      declared = undefined;
+    }
+  }
+  const langs = a.language ?? [];
+  if (declared === "multiple_choice" || (langs.length === 1 && langs[0] === "json")) return "quiz";
+  if (declared === "essay" || (langs.length === 1 && langs[0] === "text")) return "essay";
+  return langs.length === 0 ? "unknown" : "code";
+}
+
+/** Nhãn loại bài hiện trên dòng. Bài dự án ghi thêm "Dự án". */
+export function assignmentKindLabel(a: Pick<StudentAssignment, "language" | "type"> & Partial<Pick<StudentAssignment, "starter_code">>): string {
   const langs = a.language ?? [];
   const prefix = a.type === "project" ? "Dự án · " : "";
-  if (langs.length === 1 && langs[0] === "json") return `${prefix}Trắc nghiệm`;
-  if (langs.length === 1 && langs[0] === "text") return `${prefix}Tự luận`;
-  if (langs.length === 0) return a.type === "project" ? "Dự án" : "Bài tập";
+  const kind = assignmentQuestionKind(a);
+  if (kind === "quiz") return `${prefix}Trắc nghiệm`;
+  if (kind === "essay") return `${prefix}Tự luận`;
+  if (kind === "unknown") return a.type === "project" ? "Dự án" : "Bài tập";
   return `${prefix}Code · ${langs.length > 2 ? `${langs.slice(0, 2).join(", ")} +${langs.length - 2}` : langs.join(", ")}`;
 }

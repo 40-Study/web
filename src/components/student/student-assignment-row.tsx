@@ -36,25 +36,25 @@ export function StudentAssignmentRow({
   let action: React.ReactNode;
   if (status === "active" && submitted) {
     action = (
-      <Button type="button" variant="outline" size="sm" onClick={() => onOpen(item)}>
+      <Button type="button" variant="outline" size="sm" className="max-sm:min-h-11" onClick={() => onOpen(item)}>
         Xem bài nộp
       </Button>
     );
   } else if (status === "active") {
     action = (
-      <Button type="button" size="sm" onClick={() => onOpen(item)}>
+      <Button type="button" size="sm" className="max-sm:min-h-11" onClick={() => onOpen(item)}>
         Làm bài
       </Button>
     );
   } else if (submitted) {
     action = (
-      <Button asChild variant="outline" size="sm">
+      <Button asChild variant="outline" size="sm" className="max-sm:min-h-11">
         <Link href="/my-grades">Xem điểm</Link>
       </Button>
     );
   } else {
     action = (
-      <Button type="button" variant="outline" size="sm" disabled>
+      <Button type="button" variant="outline" size="sm" className="max-sm:min-h-11" disabled>
         {status === "ended" ? "Đã đóng" : "Chưa mở"}
       </Button>
     );

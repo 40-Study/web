@@ -84,9 +84,27 @@ describe("dueGroupOf / groupTodoByDue", () => {
     expect(dueGroupOf(overdue, NOW)).toBe("overdue");
     expect(dueGroupOf(c({ end_time: dueIn(0, "23:30") }), NOW)).toBe("today");
     expect(dueGroupOf(c({ end_time: dueIn(1) }), NOW)).toBe("week");
-    expect(dueGroupOf(c({ end_time: dueIn(7) }), NOW)).toBe("week");
     expect(dueGroupOf(c({ end_time: dueIn(8) }), NOW)).toBe("later");
     expect(dueGroupOf(c({ end_time: undefined }), NOW)).toBe("later");
+  });
+
+  it("'Tuần này' là tuần lịch (thứ Hai đến Chủ nhật, giờ VN) sau hôm nay, không phải 7 ngày trượt", () => {
+    // NOW là thứ Tư 02/12/2026: thứ Năm 03 đến Chủ nhật 06 là tuần này; thứ Hai 07 trở đi là sau đó.
+    expect(dueGroupOf(c({ end_time: dueIn(4) }), NOW)).toBe("week"); // Chủ nhật 06/12 22:00
+    expect(dueGroupOf(c({ end_time: dueIn(5) }), NOW)).toBe("later"); // Thứ Hai 07/12
+    expect(dueGroupOf(c({ end_time: dueIn(7) }), NOW)).toBe("later"); // thứ Tư tuần sau
+    // Chủ nhật: không còn ngày nào của tuần này sau hôm nay, thứ Hai tới đã là 'sau đó'.
+    const sunday = new Date("2026-12-06T03:00:00Z");
+    const next = classifyForStudent(make({ end_time: "2026-12-07T22:00:00+07:00" }), sunday);
+    expect(dueGroupOf(next, sunday)).toBe("later");
+  });
+
+  it("hạn đúng 00:00 ngày mai là hết hôm nay -> 'Hôm nay'; 00:01 thì sang ngày mai", () => {
+    expect(dueGroupOf(c({ end_time: "2026-12-03T00:00:00+07:00" }), NOW)).toBe("today");
+    expect(dueGroupOf(c({ end_time: "2026-12-03T00:01:00+07:00" }), NOW)).toBe("week");
+    // 00:00 Chủ nhật là hết thứ Bảy -> vẫn trong tuần này; 00:00 thứ Hai là hết Chủ nhật -> vẫn trong tuần này.
+    expect(dueGroupOf(c({ end_time: "2026-12-07T00:00:00+07:00" }), NOW)).toBe("week");
+    expect(dueGroupOf(c({ end_time: "2026-12-07T00:01:00+07:00" }), NOW)).toBe("later");
   });
 
   it("hạn hôm nay đã qua giờ nhưng nằm trong ân hạn vẫn là 'Hôm nay', không phải quá hạn", () => {
@@ -106,12 +124,12 @@ describe("dueGroupOf / groupTodoByDue", () => {
 
   it("nhóm theo thứ tự Quá hạn, Hôm nay, Tuần này, Sau đó; bỏ nhóm rỗng; trong nhóm hạn gần trước", () => {
     const a = c({ title: "xa", end_time: dueIn(20) });
-    const b = c({ title: "tuần sau", end_time: dueIn(5) });
+    const b = c({ title: "cuối tuần", end_time: dueIn(3) });
     const d = c({ title: "tuần này", end_time: dueIn(2) });
     const e = c({ title: "quá hạn", end_time: dueIn(-1), allow_late_submission: true, max_late_days: 3 });
     const groups = groupTodoByDue([a, b, d, e], NOW);
     expect(groups.map((g) => g.key)).toEqual(["overdue", "week", "later"]);
-    expect(groups[1].items.map((x) => x.item.title)).toEqual(["tuần này", "tuần sau"]);
+    expect(groups[1].items.map((x) => x.item.title)).toEqual(["tuần này", "cuối tuần"]);
   });
 });
 
@@ -182,5 +200,15 @@ describe("assignmentKindLabel", () => {
     expect(assignmentKindLabel({ type: "homework", language: ["python", "cpp", "java", "sql"] })).toBe("Code · python, cpp +2");
     expect(assignmentKindLabel({ type: "project", language: ["javascript"] })).toBe("Dự án · Code · javascript");
     expect(assignmentKindLabel({ type: "homework", language: [] })).toBe("Bài tập");
+  });
+
+  it("bài tạo trong phòng live: language rỗng nhưng starter_code khai báo loại câu hỏi", () => {
+    expect(assignmentKindLabel({ type: "homework", language: [], starter_code: '{"type":"multiple_choice"}' })).toBe("Trắc nghiệm");
+    expect(assignmentKindLabel({ type: "homework", language: [], starter_code: '{"type":"essay","prompt":"x"}' })).toBe("Tự luận");
+    expect(assignmentKindLabel({ type: "project", language: [], starter_code: '{"type":"essay"}' })).toBe("Dự án · Tự luận");
+    // starter_code ưu tiên hơn language; JSON hỏng hoặc là code thường thì rơi về language.
+    expect(assignmentKindLabel({ type: "homework", language: ["python"], starter_code: '{"type":"essay"}' })).toBe("Tự luận");
+    expect(assignmentKindLabel({ type: "homework", language: ["python"], starter_code: "{không phải json" })).toBe("Code · python");
+    expect(assignmentKindLabel({ type: "homework", language: [], starter_code: "print(1)" })).toBe("Bài tập");
   });
 });

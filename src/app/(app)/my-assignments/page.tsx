@@ -126,7 +126,7 @@ export default function MyAssignmentsPage() {
           <Tabs value={tab} onValueChange={selectTab}>
             <TabsList className="w-max justify-start">
               {ASSIGNMENT_TABS.map((t) => (
-                <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
+                <TabsTrigger key={t.key} value={t.key} className="min-h-11 gap-1.5 sm:min-h-0">
                   {t.label}{" "}
                   {counts[t.key] > 0 && (
                     <span
