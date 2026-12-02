@@ -9,6 +9,8 @@ import type { PlayerCourse, PlayerResource } from "@/types/course-player";
 import type { Quiz } from "@/services/quiz.service";
 import { LessonReviewsPanel } from "./lesson-reviews-panel";
 import { LessonAttachmentsPanel } from "./lesson-attachments-panel";
+import { sanitizeHtml } from "@/lib/sanitize-html";
+import { courseLevelLabel } from "@/lib/course-level";
 
 interface PlayerTabsProps {
   course: PlayerCourse;
@@ -126,12 +128,12 @@ export const PlayerTabs = forwardRef<PlayerTabsHandle, PlayerTabsProps>(
         <div className="py-5">
           {activeTab === "overview" && (
             <div className="space-y-5">
-              <p className="text-sm text-muted-foreground leading-relaxed">{course.description}</p>
+              <div className="text-sm text-muted-foreground leading-relaxed" dangerouslySetInnerHTML={{ __html: sanitizeHtml(course.description) }} />
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-muted/50 rounded-lg p-4">
                   <p className="text-xs text-muted-foreground mb-1">Trình độ</p>
-                  <p className="text-sm font-medium text-foreground">{course.level}</p>
+                  <p className="text-sm font-medium text-foreground">{courseLevelLabel(course.level)}</p>
                 </div>
                 <div className="bg-muted/50 rounded-lg p-4">
                   <p className="text-xs text-muted-foreground mb-1">Ngôn ngữ</p>
