@@ -214,7 +214,7 @@ describe("Sidebar — menu data-driven theo role", () => {
     const groups = screen.getAllByRole("group");
     expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual(["Học tập", "Giao lưu", "Khác"]);
     const hrefs = (i: number) => within(groups[i]).getAllByRole("link").map((l) => l.getAttribute("href"));
-    expect(hrefs(0)).toEqual(["/home", "/my-courses", "/my-assignments", "/schedule", "/livestream", "/my-grades", "/my-attendance", "/certificates"]);
+    expect(hrefs(0)).toEqual(["/home", "/my-courses", "/my-classes", "/my-assignments", "/schedule", "/livestream", "/my-grades", "/my-attendance", "/certificates"]);
     expect(hrefs(1)).toEqual(["/contests", "/messages", "/groups", "/friends", "/leaderboard"]);
     expect(hrefs(2)).toEqual(["/courses", "/ai-chat", "/coins", "/achievements", "/settings/family"]);
     const assignments = within(groups[0]).getByRole("link", { name: /Bài tập/ });

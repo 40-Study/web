@@ -113,6 +113,8 @@ export const ROLE_SCOPED_ROUTES: RoleScopedRoute[] = [
   { href: "/contests", roles: ["GUEST", "STUDENT", "PARENT"] },
   // Q5-T15: giảng viên gõ thẳng URL từng thấy trang học viên ("Bạn chưa đăng ký khoá học nào") trong khung giảng viên.
   { href: "/my-courses", roles: ["STUDENT"], realStudentOnly: true, teacherFallback: "/teacher/courses" },
+  // "Lớp của tôi" (học viên, chỉ đọc): giảng viên gõ thẳng URL về trang lớp giảng viên.
+  { href: "/my-classes", roles: ["STUDENT"], realStudentOnly: true, teacherFallback: "/teacher/classes" },
   { href: "/schedule", roles: ["STUDENT"], realStudentOnly: true, teacherFallback: "/teacher/schedule" },
   // Bài tập là của học viên (QA P3): phụ huynh gõ thẳng URL từng thấy nav học sinh +
   // "Bạn có 0 bài tập" — cùng lớp bug role-leak với /friends. Menu cũng đọc bảng này.
