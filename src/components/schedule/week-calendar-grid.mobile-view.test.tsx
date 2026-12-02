@@ -2,8 +2,9 @@
  * P-06 / Q20 (QA3 261104): ở 390px lưới tuần 7 cột bị cắt chữ. Màn hình hẹp mở ở chế độ Ngày (vẫn đổi được),
  * desktop giữ nguyên chế độ Tuần.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Calendar } from "@fullcalendar/core";
 import WeekCalendarGrid from "./week-calendar-grid";
 
 const originalWidth = window.innerWidth;
@@ -79,5 +80,32 @@ describe("WeekCalendarGrid — chế độ Danh sách (agendaView)", () => {
     render(<WeekCalendarGrid events={[]} />);
     const plain = screen.getByLabelText("Chế độ xem lịch") as HTMLSelectElement;
     expect([...plain.options].map((o) => o.textContent)).not.toContain("Danh sách");
+  });
+});
+
+describe("WeekCalendarGrid — rời chế độ Danh sách vẫn cuộn tới buổi sớm nhất", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("390px + agendaView: đổi từ Danh sách sang Tuần (cùng khoảng) thì lưới vẫn cuộn tới khung 18:30", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const scroll = vi.spyOn(Calendar.prototype, "scrollToTime").mockImplementation(() => {});
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    const now = new Date();
+    const at = (h: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), h).toISOString();
+    render(
+      <WeekCalendarGrid
+        agendaView
+        events={[{ id: "e1", title: "Lớp tối", startTime: at(19), endTime: at(21), type: "video", status: "upcoming", kind: "class-session" }]}
+      />,
+    );
+    // Lần mount đầu có thể cuộn một lần ở chế độ Tuần trước khi chuyển sang Danh sách; điều cần kiểm là lúc đổi chế độ.
+    await new Promise((r) => setTimeout(r, 20));
+    scroll.mockClear();
+    // Tuần: cùng khoảng với lưới đang chạy ẩn, trước đây bị coi là "đã cuộn" nên lưới đứng ở 07:00.
+    fireEvent.change(screen.getByLabelText("Chế độ xem lịch"), { target: { value: "timeGridWeek" } });
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith("18:30:00"));
   });
 });

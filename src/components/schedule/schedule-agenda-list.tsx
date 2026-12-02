@@ -1,10 +1,10 @@
+import { useEffect, useRef } from "react";
 import { addDays, format, isSameDay, startOfDay } from "date-fns";
 import { vi } from "date-fns/locale";
 import { ChevronRight, MapPin } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SCHEDULE_KIND_COLOR } from "./schedule-kind-colors";
 import type { ScheduleEvent } from "./week-calendar-grid";
-
-/** Màu viền trái theo loại, khớp chú thích ở cột trái của lịch. */
-const KIND_COLOR: Record<string, string> = { livestream: "#2563eb", "class-schedule": "#0d9488", "class-session": "#7c3aed" };
 
 interface ScheduleAgendaListProps {
   events: ScheduleEvent[];
@@ -14,41 +14,65 @@ interface ScheduleAgendaListProps {
   /** Giờ VN dạng "giờ tường" để tô "Hôm nay". */
   now: Date;
   onEventClick?: (event: ScheduleEvent) => void;
+  /** Dữ liệu khoảng này đang tải: khung chờ thay vì báo rỗng. */
+  loading?: boolean;
+  /** Đổi giá trị (vd. bấm "Hôm nay") thì cuộn lại tới mục hôm nay. */
+  scrollTodaySignal?: number;
 }
 
 const timeLabel = (iso: string) => format(new Date(iso), "HH:mm");
+const startMs = (e: ScheduleEvent) => new Date(e.startTime).getTime();
 
 /**
  * Lịch dạng danh sách cho màn hình hẹp: các buổi trong khoảng đang xem, nhóm theo ngày, mỗi buổi một thẻ (giờ, tên,
  * phòng/nhãn) với nút "Chi tiết" ≥ 44px mở đúng hộp như bấm trên lưới. Không dùng plugin list của FullCalendar.
+ * Danh sách cuộn trong khung riêng (cao bằng lưới) và tự cuộn tới hôm nay khi khoảng chứa hôm nay, trang không nhảy.
  * Mục lịch lặp chưa trải theo ngày (`weekly`) bị bỏ: trang gọi luôn truyền sự kiện đã trải theo khoảng.
  */
-export function ScheduleAgendaList({ events, start, end, now, onEventClick }: ScheduleAgendaListProps) {
+export function ScheduleAgendaList({ events, start, end, now, onEventClick, loading = false, scrollTodaySignal = 0 }: ScheduleAgendaListProps) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const inRange = events
     .filter((e) => !e.weekly)
-    .filter((e) => {
-      const t = new Date(e.startTime).getTime();
-      return t >= start.getTime() && t < end.getTime();
-    })
-    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+    .filter((e) => startMs(e) >= start.getTime() && startMs(e) < end.getTime())
+    .sort((a, b) => startMs(a) - startMs(b));
 
   const days: { day: Date; items: ScheduleEvent[] }[] = [];
   for (let d = startOfDay(start); d < end; d = addDays(d, 1)) {
     const items = inRange.filter((e) => isSameDay(new Date(e.startTime), d));
     if (items.length > 0) days.push({ day: d, items });
   }
+  const hasToday = days.some(({ day }) => isSameDay(day, now));
 
+  // Cuộn khung danh sách (không cuộn trang) tới mục hôm nay: lúc mở, khi đổi khoảng, khi bấm "Hôm nay".
+  const rangeKey = start.getTime();
+  useEffect(() => {
+    if (loading || !hasToday) return;
+    const scroller = scrollerRef.current;
+    const target = scroller?.querySelector<HTMLElement>("[data-agenda-today]");
+    if (!scroller || !target) return;
+    // Khung là `relative` nên là offsetParent của mục: offsetTop của mục đã tính từ đầu khung.
+    scroller.scrollTop = target.offsetTop;
+  }, [rangeKey, scrollTodaySignal, loading, hasToday]);
+
+  if (loading) {
+    return (
+      <div className="space-y-2 p-3 sm:p-4" aria-busy="true" aria-label="Đang tải lịch">
+        <Skeleton className="h-5 w-32" />
+        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}
+      </div>
+    );
+  }
   if (days.length === 0) {
     return <p className="px-4 py-10 text-center text-sm text-muted-foreground">Không có buổi nào trong khoảng này.</p>;
   }
 
   return (
-    <div className="space-y-5 p-3 sm:p-4" data-testid="schedule-agenda">
+    <div ref={scrollerRef} className="relative max-h-[540px] space-y-5 overflow-y-auto p-3 sm:p-4" data-testid="schedule-agenda">
       {days.map(({ day, items }) => {
         const today = isSameDay(day, now);
         const label = format(day, "EEEE, dd/MM", { locale: vi });
         return (
-          <section key={day.toISOString()} aria-label={label}>
+          <section key={day.toISOString()} aria-label={label} {...(today ? { "data-agenda-today": "" } : {})}>
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold capitalize text-foreground">
               {label}
               {today && (
@@ -60,7 +84,7 @@ export function ScheduleAgendaList({ events, start, end, now, onEventClick }: Sc
                 <li
                   key={e.id}
                   className="flex items-center gap-3 rounded-xl border border-l-4 bg-card p-3"
-                  style={{ borderLeftColor: KIND_COLOR[e.kind ?? "livestream"] }}
+                  style={{ borderLeftColor: SCHEDULE_KIND_COLOR[e.kind ?? "livestream"] }}
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium tabular-nums text-foreground">

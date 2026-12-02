@@ -2,7 +2,7 @@
  * Lịch dạng danh sách (mobile): nhóm theo ngày trong khoảng đang xem, mỗi buổi có giờ, tên và nút "Chi tiết" ≥ 44px.
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ScheduleAgendaList } from "./schedule-agenda-list";
 import type { ScheduleEvent } from "./week-calendar-grid";
 
@@ -55,5 +55,46 @@ describe("ScheduleAgendaList", () => {
   it("không có buổi nào trong khoảng: báo rỗng", () => {
     render(<ScheduleAgendaList start={START} end={END} now={NOW} events={[]} />);
     expect(screen.getByText("Không có buổi nào trong khoảng này.")).toBeTruthy();
+  });
+
+  it("đang tải khoảng mới: khung chờ, không báo 'Không có buổi nào'", () => {
+    render(<ScheduleAgendaList start={START} end={END} now={NOW} events={[]} loading />);
+    expect(screen.getByLabelText("Đang tải lịch")).toBeTruthy();
+    expect(screen.queryByText("Không có buổi nào trong khoảng này.")).toBeNull();
+  });
+
+  it("sắp theo thời điểm thật, không theo chuỗi (ISO khác định dạng múi giờ)", () => {
+    const early: ScheduleEvent = { ...ev("Sớm", "2026-12-02", "08:00", "09:00"), startTime: "2026-12-02T09:30:00+07:00", endTime: "2026-12-02T10:30:00+07:00" };
+    const late: ScheduleEvent = { ...ev("Muộn", "2026-12-02", "08:00", "09:00"), startTime: "2026-12-02T03:00:00Z", endTime: "2026-12-02T04:00:00Z" };
+    render(<ScheduleAgendaList start={new Date("2026-12-01T12:00:00Z")} end={new Date("2026-12-03T12:00:00Z")} now={NOW} events={[late, early]} />);
+    const titles = screen.getAllByRole("listitem").map((li) => li.textContent ?? "");
+    expect(titles.findIndex((t) => t.includes("Sớm"))).toBeLessThan(titles.findIndex((t) => t.includes("Muộn")));
+  });
+});
+
+describe("ScheduleAgendaList — tự cuộn tới hôm nay", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("lúc mở và khi tín hiệu 'Hôm nay' đổi: khung danh sách cuộn tới mục hôm nay (không cuộn trang)", () => {
+    // jsdom không tính bố cục: giả lập mục hôm nay nằm 600px dưới đầu khung.
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+      // Khung danh sách nằm 900px dưới đầu trang: phải bị bỏ qua (mục đo từ đầu khung, khung là offsetParent).
+      if (this.dataset.testid === "schedule-agenda") return 900;
+      return this.hasAttribute("data-agenda-today") ? 600 : 0;
+    });
+    const events = [ev("Thứ Hai", "2026-11-30", "08:00", "09:00"), ev("Thứ Tư", "2026-12-02", "08:00", "09:00")];
+    const { rerender } = render(<ScheduleAgendaList start={START} end={END} now={NOW} events={events} scrollTodaySignal={0} />);
+    const scroller = screen.getByTestId("schedule-agenda");
+    expect(scroller.scrollTop).toBe(600);
+
+    scroller.scrollTop = 0;
+    rerender(<ScheduleAgendaList start={START} end={END} now={NOW} events={events} scrollTodaySignal={1} />);
+    expect(scroller.scrollTop).toBe(600);
+  });
+
+  it("khoảng không chứa hôm nay: không cuộn", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(600);
+    render(<ScheduleAgendaList start={START} end={END} now={new Date("2026-12-20T10:00:00")} events={[ev("Lớp", "2026-12-02", "08:00", "09:00")]} />);
+    expect(screen.getByTestId("schedule-agenda").scrollTop).toBe(0);
   });
 });
