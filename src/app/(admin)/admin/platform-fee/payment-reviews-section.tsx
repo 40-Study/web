@@ -108,9 +108,12 @@ export function PaymentReviewsSection() {
                         <Button size="sm" variant="outline" onClick={() => setPending({ review: rv, action: "REFUND" })}>
                           Đã hoàn tiền
                         </Button>
-                        <Button size="sm" onClick={() => setPending({ review: rv, action: "EXTEND" })}>
-                          Gia hạn
-                        </Button>
+                        {/* Khoản chuyển trùng của hoá đơn đã trả: không cộng hạn lần nữa, chỉ hoàn tiền. */}
+                        {rv.reason !== "DUPLICATE" && (
+                          <Button size="sm" onClick={() => setPending({ review: rv, action: "EXTEND" })}>
+                            Gia hạn
+                          </Button>
+                        )}
                       </div>
                     ) : (
                       <Badge variant="outline">{rv.resolution === "EXTEND" ? "Đã gia hạn" : "Đã hoàn tiền"}</Badge>

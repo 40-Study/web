@@ -123,7 +123,7 @@ export const PLATFORM_INVOICE_CANCEL_LABELS: Record<PlatformInvoiceCancelReason,
   EXPIRED: "Quá hạn thanh toán",
 };
 
-export type PaymentReviewReason = "INVOICE_CANCELLED" | "AMOUNT_MISMATCH" | "NO_SUBSCRIPTION";
+export type PaymentReviewReason = "INVOICE_CANCELLED" | "AMOUNT_MISMATCH" | "NO_SUBSCRIPTION" | "DUPLICATE";
 export type PaymentReviewStatus = "OPEN" | "RESOLVED";
 export type PaymentReviewAction = "EXTEND" | "REFUND";
 
@@ -131,6 +131,7 @@ export const PAYMENT_REVIEW_REASON_LABELS: Record<PaymentReviewReason, string> =
   INVOICE_CANCELLED: "Hoá đơn đã huỷ / hết hạn",
   AMOUNT_MISMATCH: "Sai số tiền",
   NO_SUBSCRIPTION: "Không còn áp phí",
+  DUPLICATE: "Chuyển trùng (hoá đơn đã trả)",
 };
 
 export interface PlatformFeePaymentReview {
