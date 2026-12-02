@@ -34,10 +34,13 @@ export function ChildOrderDetail({
   childId,
   initialOrder,
   onBack,
+  childName,
 }: {
   childId: string;
   initialOrder: ParentChildOrder;
   onBack: () => void;
+  /** Tên con (từ trang của con): hiện ngay khi chi tiết đơn còn đang tải (dòng danh sách không có tên người mua/học viên). */
+  childName?: string;
 }) {
   const { data, isError, refetch } = useChildOrder(childId, initialOrder.id);
   const order = data ?? initialOrder;
@@ -117,10 +120,14 @@ export function ChildOrderDetail({
           <>
             <dt className="text-muted-foreground dark:text-gray-400">Người mua</dt>
             <dd className="text-right text-foreground dark:text-gray-100">
-              {order.purchased_by?.full_name ? `${order.purchased_by.full_name} (phụ huynh)` : "Phụ huynh"}
+              {order.purchased_by?.full_name
+                ? `${order.purchased_by.full_name} (phụ huynh)`
+                : order.purchaser_id && order.purchaser_id === myId
+                  ? "Bạn (phụ huynh)"
+                  : "Phụ huynh"}
             </dd>
             <dt className="text-muted-foreground dark:text-gray-400">Học viên</dt>
-            <dd className="text-right text-foreground dark:text-gray-100">{order.buyer?.full_name || "Con"}</dd>
+            <dd className="text-right text-foreground dark:text-gray-100">{order.buyer?.full_name || childName || "Con"}</dd>
           </>
         )}
         <dt className="font-medium text-foreground dark:text-gray-100">Tổng cộng</dt>

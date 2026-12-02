@@ -30,7 +30,7 @@ export function ChildTuitionTab({ childId, childName }: { childId: string; child
   const { data, isLoading, isError, error, refetch } = useChildOrders(childId, { status, page, limit: PAGE_SIZE });
 
   if (selected) {
-    return <ChildOrderDetail childId={childId} initialOrder={selected} onBack={() => setSelected(null)} />;
+    return <ChildOrderDetail childId={childId} childName={childName} initialOrder={selected} onBack={() => setSelected(null)} />;
   }
 
   if (isChildPaymentPermissionDenied(error)) {
