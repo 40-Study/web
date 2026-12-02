@@ -9,58 +9,12 @@ import { liveGameErrorMessage } from "@/lib/live-game-errors";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { cn } from "@/lib/utils";
 import { isPlayableRecordingUrl } from "@/lib/recording-playback-url";
-import {
-  recordingSource,
-  type LivestreamRecording,
-  type RecordingStatus,
-} from "@/services/livestream-recording.service";
+import { recordingSource, type LivestreamRecording } from "@/services/livestream-recording.service";
+import { formatRecordingDuration, sortRecordingParts, statusChip } from "./recording-list-format";
 
-/** Bản ghi đã xong thì chip nói nguồn phát (link ngoài hay file trên hệ thống) thay cho "Đã lưu" chung chung. */
-function statusChip(rec: LivestreamRecording): { label: string; className: string } {
-  if (rec.status === "completed" && recordingSource(rec) === "external") {
-    return { label: "Link ngoài", className: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" };
-  }
-  if (rec.status === "completed") return { label: "Đã lưu trên hệ thống", className: STATUS_CLASS.completed };
-  return { label: STATUS_LABEL[rec.status] ?? rec.status, className: STATUS_CLASS[rec.status] ?? STATUS_CLASS.failed };
-}
+export { formatRecordingDuration, sortRecordingParts } from "./recording-list-format";
 
 const EXTERNAL_LINK_DEAD = "Link bản ghi đã hết hạn hoặc không còn truy cập được.";
-
-const STATUS_LABEL: Record<RecordingStatus, string> = {
-  active: "Đang ghi",
-  completed: "Đã lưu",
-  failed: "Lỗi",
-};
-
-const STATUS_CLASS: Record<RecordingStatus, string> = {
-  active: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300",
-  completed: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-  failed: "bg-muted text-muted-foreground dark:bg-white/10 dark:text-gray-300",
-};
-
-/** "1 giờ 05 phút" / "12 phút 30 giây"; null khi backend chưa có thời lượng. */
-export function formatRecordingDuration(seconds: number | null): string | null {
-  if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return null;
-  const total = Math.round(seconds);
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  if (h > 0) return `${h} giờ ${String(m).padStart(2, "0")} phút`;
-  if (m > 0) return `${m} phút ${String(s).padStart(2, "0")} giây`;
-  return `${s} giây`;
-}
-
-/**
- * Thứ tự phần, cùng luật với backend: số phần GV nhập (`part`) tăng dần, bản không có số phần xuống sau; rồi giờ bắt đầu
- * tăng dần (thiếu giờ xuống cuối); bằng nhau giữ thứ tự gốc. Sắp lại ở client để đúng dù backend trả theo thứ tự nào.
- */
-export function sortRecordingParts<T extends { started_at?: string | null; part?: number | null }>(recordings: readonly T[]): T[] {
-  const key = (v: number) => (Number.isNaN(v) ? Number.POSITIVE_INFINITY : v);
-  const partOf = (r: T) => key(typeof r.part === "number" ? r.part : Number.NaN);
-  const at = (r: T) => key(r.started_at ? Date.parse(r.started_at) : Number.NaN);
-  const cmp = (x: number, y: number) => (x === y ? 0 : x < y ? -1 : 1);
-  return [...recordings].sort((a, b) => cmp(partOf(a), partOf(b)) || cmp(at(a), at(b)));
-}
 
 /**
  * Danh sách bản ghi xem lại của một phiên live (GET /livestream/:id/recordings). `playback_url` là presigned MinIO hạn
@@ -142,6 +96,10 @@ export function RecordingList({
   // Thứ tự thời gian (cũ trước) để "Phần 1" là đoạn ghi đầu tiên, dù backend trả theo thứ tự nào.
   const recordings = sortRecordingParts(query.data ?? []);
   const multiPart = recordings.length > 1;
+  // Link ngoài thường không có giờ bắt đầu thật (backend để trống hoặc gán chung giờ buổi): ngày giờ trùng nhau không giúp
+  // phân biệt các phần, nên khi đó dòng tiêu đề ghi thời lượng thay cho ngày giờ.
+  const startCounts = new Map<string, number>();
+  for (const r of recordings) if (r.started_at) startCounts.set(r.started_at, (startCounts.get(r.started_at) ?? 0) + 1);
   if (recordings.length === 0) {
     return <p className={cn("text-sm text-muted-foreground dark:text-gray-400", className)}>Buổi học này chưa có bản ghi nào.</p>;
   }
@@ -153,7 +111,10 @@ export function RecordingList({
     <ul className="space-y-3 focus:outline-none" aria-label="Bản ghi buổi học" tabIndex={-1} data-recording-list>
       {recordings.map((rec, index) => {
         const duration = formatRecordingDuration(rec.duration_seconds);
+        const durationText = duration ? `Thời lượng ${duration}` : rec.status === "active" ? "Đang ghi…" : "Chưa có thời lượng";
         const external = recordingSource(rec) === "external";
+        const startUnhelpful = !rec.started_at || (startCounts.get(rec.started_at) ?? 0) > 1;
+        const titleByDuration = external && startUnhelpful;
         const canPlay = rec.status === "completed" && isPlayableRecordingUrl(rec.playback_url, external);
         const isPlaying = playing?.id === rec.id;
         const partLabel = multiPart ? `phần ${index + 1}/${recordings.length}` : "bản ghi";
@@ -170,11 +131,9 @@ export function RecordingList({
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground dark:text-gray-100">
                   {multiPart && <span data-testid="recording-part">{`Phần ${index + 1}/${recordings.length} · `}</span>}
-                  {formatVnDateTime(rec.started_at)}
+                  {titleByDuration ? (duration ?? "Chưa có thời lượng") : formatVnDateTime(rec.started_at)}
                 </p>
-                <p className="text-xs text-muted-foreground dark:text-gray-400">
-                  {duration ? `Thời lượng ${duration}` : rec.status === "active" ? "Đang ghi…" : "Chưa có thời lượng"}
-                </p>
+                {!titleByDuration && <p className="text-xs text-muted-foreground dark:text-gray-400">{durationText}</p>}
               </div>
               <div className="flex items-center gap-2">
                 <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", chip.className)}>{chip.label}</span>
@@ -206,7 +165,7 @@ export function RecordingList({
             {canPlay && isPlaying && !failed && (
               <video
                 id={videoId}
-                aria-label={`Video ${partLabel}, bắt đầu ${formatVnDateTime(rec.started_at)}`}
+                aria-label={titleByDuration ? `Video ${partLabel}` : `Video ${partLabel}, bắt đầu ${formatVnDateTime(rec.started_at)}`}
                 key={rec.id}
                 src={playing?.src}
                 controls
