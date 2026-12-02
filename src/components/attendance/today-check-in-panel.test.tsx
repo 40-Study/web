@@ -76,9 +76,17 @@ describe("TodayCheckInPanel", () => {
     expect(checkIn).toHaveBeenCalledWith("s1");
   });
 
-  it("qua giờ kết thúc mà chưa check-in: 'Đã hết giờ check-in', không có nút", () => {
+  it("qua giờ kết thúc mà chưa check-in, vẫn trong ngày: nút 'Check-in (muộn)' (backend vẫn nhận)", () => {
     vi.setSystemTime(new Date("2026-11-29T14:30:00Z")); // 21:30 VN
     timetable.mockReturnValue({ data: { entries: [entry({ session_id: "s1", date: "2026-11-29" })] }, isLoading: false, isError: false });
+    render(<TodayCheckInPanel attendances={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Check-in (muộn)" }));
+    expect(checkIn).toHaveBeenCalledWith("s1");
+  });
+
+  it("buổi giảng viên đã đóng (completed): 'Đã hết giờ check-in', không có nút", () => {
+    vi.setSystemTime(new Date("2026-11-29T14:30:00Z"));
+    timetable.mockReturnValue({ data: { entries: [entry({ session_id: "s1", date: "2026-11-29", status: "completed" })] }, isLoading: false, isError: false });
     render(<TodayCheckInPanel attendances={[]} />);
     expect(screen.getByText("Đã hết giờ check-in")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();

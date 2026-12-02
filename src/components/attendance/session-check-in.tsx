@@ -17,11 +17,14 @@ export function SessionCheckIn({
   checkedInAt,
   checkedOutAt,
   className,
+  checkInLabel = "Check-in",
 }: {
   sessionId: string;
   checkedInAt?: string;
   checkedOutAt?: string;
   className?: string;
+  /** Nhãn nút check-in, vd. "Check-in (muộn)" khi đã qua giờ kết thúc. */
+  checkInLabel?: string;
 }) {
   const checkIn = useCheckIn(sessionId);
   const checkOut = useCheckOut(sessionId);
@@ -44,7 +47,7 @@ export function SessionCheckIn({
           onClick={() => checkIn.mutate()}
           className="rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
         >
-          {checkIn.isPending ? "Đang check-in…" : "Check-in"}
+          {checkIn.isPending ? "Đang check-in…" : checkInLabel}
         </button>
       ) : (
         <button

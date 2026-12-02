@@ -48,6 +48,12 @@ describe("StudentTodayWidget", () => {
     expect(button.parentElement?.className).toContain("[&_button]:min-h-[44px]");
   });
 
+  it("qua giờ kết thúc, chưa check-in: nút 'Check-in (muộn)' (cùng cửa sổ với trang Chuyên cần)", () => {
+    vi.setSystemTime(new Date("2026-12-02T14:30:00Z")); // 21:30 VN
+    render(<StudentTodayWidget showEmpty />);
+    expect(screen.getByRole("button", { name: "Check-in (muộn)" })).toBeTruthy();
+  });
+
   it("đã check-in: nút Check-out", () => {
     vi.setSystemTime(new Date("2026-12-02T12:30:00Z")); // 19:30 VN
     attendances = { data: { attendances: [{ session_id: "s36", check_in_time: "2026-12-02T12:01:00Z" }] } };

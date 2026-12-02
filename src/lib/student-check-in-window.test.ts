@@ -12,11 +12,13 @@ describe("checkInWindow", () => {
     expect(state).toEqual({ kind: "not-yet", opensAt: new Date(start.getTime() - CHECK_IN_OPENS_BEFORE_MINUTES * 60_000) });
   });
 
-  it("mở đúng 30 phút trước giờ học và đóng lúc kết thúc", () => {
+  it("mở đúng 30 phút trước giờ học; sau giờ kết thúc vẫn check-in muộn tới hết ngày; sang ngày sau thì đóng", () => {
     expect(checkInWindow({ start, end }, at(18, 29)).kind).toBe("not-yet");
     expect(checkInWindow({ start, end }, at(18, 30)).kind).toBe("open");
     expect(checkInWindow({ start, end }, at(20, 59)).kind).toBe("open");
-    expect(checkInWindow({ start, end }, at(21, 0)).kind).toBe("closed");
+    expect(checkInWindow({ start, end }, at(21, 0)).kind).toBe("late");
+    expect(checkInWindow({ start, end }, at(23, 59)).kind).toBe("late");
+    expect(checkInWindow({ start, end }, new Date(2026, 11, 3, 0, 0)).kind).toBe("closed");
   });
 
   it("đã check-in thì mời check-out, đã check-out thì xong (kể cả sau giờ học)", () => {
@@ -36,6 +38,7 @@ describe("checkInHint / vnWallClockAt", () => {
     expect(checkInHint({ kind: "done" })).toBe("Đã điểm danh");
     expect(checkInHint({ kind: "closed" })).toBe("Đã hết giờ check-in");
     expect(checkInHint({ kind: "open" })).toBeNull();
+    expect(checkInHint({ kind: "late" })).toBeNull();
     expect(checkInHint({ kind: "checked-in" })).toBeNull();
   });
 
