@@ -95,7 +95,7 @@ describe("AddExternalRecordingForm", () => {
 
   it("không có câu tiếng Việt trong body: dịch theo mã", () => {
     expect(externalRecordingErrorMessage(new ApiError(400, "RECORDING_URL_INVALID", "RECORDING_URL_INVALID"), "x")).toBe(
-      "Link bản ghi không hợp lệ: cần link https của nền tảng ghi hình được phép."
+      "Link không hợp lệ: chỉ nhận link https từ nguồn được phép (playback.eeo.cn)."
     );
     expect(externalRecordingErrorMessage(new ApiError(409, "RECORDING_NO_SOURCE", "RECORDING_NO_SOURCE"), "x")).toBe(
       "Bản ghi này không có link ngoài để lưu về."
