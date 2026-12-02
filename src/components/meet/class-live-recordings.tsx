@@ -93,7 +93,8 @@ export function ClassLiveRecordings({ classId }: { classId: string }) {
             <Link
               href={liveRecordingsHref(s) as string}
               prefetch={false}
-              className="shrink-0 text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
+              // Link chữ nhỏ: vùng chạm 44px ở mobile, ≥ 32px từ sm.
+              className="inline-flex min-h-[44px] shrink-0 items-center text-sm font-medium text-primary-600 hover:underline dark:text-primary-400 sm:min-h-8"
             >
               Xem bản ghi
             </Link>

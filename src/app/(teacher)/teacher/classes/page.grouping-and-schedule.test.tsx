@@ -138,3 +138,34 @@ describe("/teacher/classes — bố cục mới", () => {
     expect(within(dialog).getByRole("link", { name: /React \+ Next\.js/ }).getAttribute("href")).toBe("/teacher/courses/crs-react");
   });
 });
+
+describe("/teacher/classes — tiêu đề nhóm dồn hàng và link chạm được", () => {
+  it("nhóm 1 lớp dồn chung hàng: tiêu đề cao cố định (tên 1 dòng, link dòng dưới); link 'Mở khoá học' ≥ 32px (44px mobile)", async () => {
+    mockApi.get.mockImplementation(async (url: string) => {
+      if (url === "/classes/me")
+        return envelope({
+          classes: [
+            { id: "a", name: "Lớp A", status: "active", course_id: "crs-a" },
+            { id: "b", name: "Lớp B", status: "active", course_id: "crs-b" },
+          ],
+        });
+      if (url === "/courses/mine")
+        return envelope({ courses: [{ id: "crs-a", title: "Một khoá có tên rất dài để xuống dòng ở cột hẹp" }, { id: "crs-b", title: "Ngắn" }], total: 2 });
+      if (url === "/me/timetable") return envelope({ entries: [], cancelled_occurrences: [] });
+      return envelope({});
+    });
+    renderWithProviders(<TeacherClassesPage />);
+    await screen.findByRole("link", { name: "Lớp A" });
+    const headers = screen.getAllByTestId("class-group-header");
+    expect(headers).toHaveLength(2);
+    for (const h of headers) {
+      expect(h.className).toContain("min-h-[4.75rem]");
+      expect(h.className).toContain("sm:min-h-[3.75rem]");
+      expect(h.querySelector("h2")?.className).toContain("truncate");
+    }
+    for (const link of screen.getAllByRole("link", { name: /Mở khoá học/ })) {
+      expect(link.className).toContain("min-h-[44px]");
+      expect(link.className).toContain("sm:min-h-8");
+    }
+  });
+});

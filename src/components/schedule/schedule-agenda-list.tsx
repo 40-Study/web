@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addDays, format, isSameDay, startOfDay } from "date-fns";
 import { vi } from "date-fns/locale";
 import { ChevronRight, MapPin } from "lucide-react";
@@ -26,11 +26,13 @@ const startMs = (e: ScheduleEvent) => new Date(e.startTime).getTime();
 /**
  * Lịch dạng danh sách cho màn hình hẹp: các buổi trong khoảng đang xem, nhóm theo ngày, mỗi buổi một thẻ (giờ, tên,
  * phòng/nhãn) với nút "Chi tiết" ≥ 44px mở đúng hộp như bấm trên lưới. Không dùng plugin list của FullCalendar.
- * Danh sách cuộn trong khung riêng (cao bằng lưới) và tự cuộn tới hôm nay khi khoảng chứa hôm nay, trang không nhảy.
+ * Trang cuộn bình thường (không có khung cuộn lồng). Khoảng chứa hôm nay thì danh sách mở từ hôm nay, các ngày đã qua
+ * của khoảng gộp sau nút "Hiện N ngày đã qua"; bấm "Hôm nay" thì cuộn trang tới mục hôm nay.
  * Mục lịch lặp chưa trải theo ngày (`weekly`) bị bỏ: trang gọi luôn truyền sự kiện đã trải theo khoảng.
  */
 export function ScheduleAgendaList({ events, start, end, now, onEventClick, loading = false, scrollTodaySignal = 0 }: ScheduleAgendaListProps) {
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const todayRef = useRef<HTMLElement | null>(null);
+  const [showPast, setShowPast] = useState(false);
   const inRange = events
     .filter((e) => !e.weekly)
     .filter((e) => startMs(e) >= start.getTime() && startMs(e) < end.getTime())
@@ -41,18 +43,31 @@ export function ScheduleAgendaList({ events, start, end, now, onEventClick, load
     const items = inRange.filter((e) => isSameDay(new Date(e.startTime), d));
     if (items.length > 0) days.push({ day: d, items });
   }
-  const hasToday = days.some(({ day }) => isSameDay(day, now));
+  // Khoảng chứa hôm nay: các ngày trước hôm nay (đã qua) ẩn tới khi bấm hiện. Khoảng khác thì hiện đủ.
+  const containsToday = now.getTime() >= start.getTime() && now.getTime() < end.getTime();
+  const pastDays = containsToday ? days.filter(({ day }) => day < startOfDay(now)) : [];
+  const shownDays = showPast ? days : days.filter((d) => !pastDays.includes(d));
+  // Đích của "Hôm nay": mục hôm nay, hoặc ngày gần nhất sau hôm nay khi hôm nay không có buổi.
+  const anchorDay = days.find(({ day }) => day >= startOfDay(now))?.day;
 
-  // Cuộn khung danh sách (không cuộn trang) tới mục hôm nay: lúc mở, khi đổi khoảng, khi bấm "Hôm nay".
+  // Đổi khoảng thì gộp lại các ngày đã qua.
   const rangeKey = start.getTime();
+  useEffect(() => setShowPast(false), [rangeKey]);
+
+  // Bấm "Hôm nay" (tín hiệu đổi, không tính lần mở đầu): cuộn TRANG tới mục hôm nay. Nếu tuần đó còn đang tải thì giữ
+  // yêu cầu tới khi mục hiện ra.
+  const lastSignal = useRef(scrollTodaySignal);
+  const pendingScroll = useRef(false);
+  if (lastSignal.current !== scrollTodaySignal) {
+    lastSignal.current = scrollTodaySignal;
+    pendingScroll.current = true;
+  }
+  const anchorKey = anchorDay?.getTime();
   useEffect(() => {
-    if (loading || !hasToday) return;
-    const scroller = scrollerRef.current;
-    const target = scroller?.querySelector<HTMLElement>("[data-agenda-today]");
-    if (!scroller || !target) return;
-    // Khung là `relative` nên là offsetParent của mục: offsetTop của mục đã tính từ đầu khung.
-    scroller.scrollTop = target.offsetTop;
-  }, [rangeKey, scrollTodaySignal, loading, hasToday]);
+    if (!pendingScroll.current || loading || !todayRef.current) return;
+    pendingScroll.current = false;
+    todayRef.current.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  }, [scrollTodaySignal, loading, anchorKey]);
 
   if (loading) {
     return (
@@ -62,17 +77,27 @@ export function ScheduleAgendaList({ events, start, end, now, onEventClick, load
       </div>
     );
   }
-  if (days.length === 0) {
+  if (days.length === 0 || (shownDays.length === 0 && pastDays.length === 0)) {
     return <p className="px-4 py-10 text-center text-sm text-muted-foreground">Không có buổi nào trong khoảng này.</p>;
   }
 
   return (
-    <div ref={scrollerRef} className="relative max-h-[540px] space-y-5 overflow-y-auto p-3 sm:p-4" data-testid="schedule-agenda">
-      {days.map(({ day, items }) => {
+    <div className="space-y-5 p-3 sm:p-4" data-testid="schedule-agenda">
+      {pastDays.length > 0 && !showPast && (
+        <button
+          type="button"
+          onClick={() => setShowPast(true)}
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-dashed text-sm font-medium text-muted-foreground hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          Hiện {pastDays.length} ngày đã qua
+        </button>
+      )}
+      {shownDays.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Từ hôm nay tới cuối khoảng này không còn buổi nào.</p>}
+      {shownDays.map(({ day, items }) => {
         const today = isSameDay(day, now);
         const label = format(day, "EEEE, dd/MM", { locale: vi });
         return (
-          <section key={day.toISOString()} aria-label={label} {...(today ? { "data-agenda-today": "" } : {})}>
+          <section key={day.toISOString()} aria-label={label} ref={anchorDay && isSameDay(day, anchorDay) ? todayRef : undefined} className="scroll-mt-20">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold capitalize text-foreground">
               {label}
               {today && (

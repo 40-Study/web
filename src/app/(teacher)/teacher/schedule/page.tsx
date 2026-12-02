@@ -97,12 +97,14 @@ export default function TeacherSchedulePage() {
       {
         key: "teaching-hours",
         label: "Giờ dạy trong khoảng đang xem",
+        shortLabel: "Giờ dạy",
         value: `${visibleSummary.hours.toLocaleString("vi-VN")} giờ`,
         icon: <Clock className="h-5 w-5 text-primary-500" />,
       },
       {
         key: "sessions",
         label: "Số buổi trong khoảng đang xem",
+        shortLabel: "Số buổi",
         value: `${visibleSummary.sessions} buổi`,
         icon: <CalendarCheck className="h-5 w-5 text-green-500" />,
       },
