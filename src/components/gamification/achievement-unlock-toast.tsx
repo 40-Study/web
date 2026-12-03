@@ -3,6 +3,7 @@
 import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 import type { Achievement, AchievementRarity } from "./achievement-card";
+import { Badge } from "@/components/ui/badge";
 
 const rarityColors: Record<AchievementRarity, string> = {
   common: "bg-muted-foreground",
@@ -33,9 +34,7 @@ function AchievementToastContent({ achievement }: AchievementToastContentProps) 
           <span className="font-semibold text-foreground">
             {achievement.name}
           </span>
-          <span className="text-xs px-1.5 py-0.5 bg-green-100 text-green-700 rounded-full dark:bg-green-500/15 dark:text-green-300">
-            +{achievement.xpReward} XP
-          </span>
+          <Badge variant="xp">+{achievement.xpReward} XP</Badge>
         </div>
         <p className="text-sm text-muted-foreground">
           {achievement.description}

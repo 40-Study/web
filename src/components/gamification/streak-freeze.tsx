@@ -163,13 +163,16 @@ export function StreakAtRiskWarning({
               )}
             </div>
           </div>
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             onClick={onDismiss}
-            className="text-orange-400 hover:text-orange-600 dark:hover:text-orange-200 transition-colors"
+            className="h-6 w-6 shrink-0 text-orange-400 hover:bg-transparent hover:text-orange-600 dark:hover:text-orange-200"
             aria-label="Đóng cảnh báo"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
       </Card>
     </div>
