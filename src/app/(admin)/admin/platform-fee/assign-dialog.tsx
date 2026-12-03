@@ -171,7 +171,7 @@ export function AssignDialog({
           <Input label="Hạn đóng phí (tuỳ chọn)" type="date" value={paidUntil} onChange={(e) => setPaidUntil(e.target.value)} />
           {short && (
             <Label className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm dark:border-amber-700 dark:bg-amber-950/40 leading-normal font-normal">
-              <Checkbox className="mt-1" checked={forceShort} onCheckedChange={setForceShort} />
+              <Checkbox className="mt-1" checked={forceShort} onCheckedChange={(checked) => setForceShort(checked === true)} />
               <span>
                 Hạn còn dưới 30 ngày. Đối tác phải được báo trước ít nhất 30 ngày; chỉ chọn cho phép hạn ngắn khi thật sự
                 cần (được ghi nhật ký quản trị). Gia hạn thêm cho đối tác thì không bị giới hạn.

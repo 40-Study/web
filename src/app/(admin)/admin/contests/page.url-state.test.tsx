@@ -60,7 +60,8 @@ describe("AdminContestsPage — QA7-A08 bộ lọc trên URL", () => {
 
   it("bấm tab 'Tất cả' ghi ?tab=all lên URL (replace, không đẩy history)", () => {
     render(<AdminContestsPage />);
-    fireEvent.click(screen.getByTestId("tab-all"));
+    // Radix Tabs kích hoạt ở mousedown (không phải click).
+    fireEvent.mouseDown(screen.getByTestId("tab-all"), { button: 0 });
 
     expect(replace).toHaveBeenCalledWith("/admin/contests?tab=all", { scroll: false });
   });
@@ -68,7 +69,7 @@ describe("AdminContestsPage — QA7-A08 bộ lọc trên URL", () => {
   it("về tab 'Chờ duyệt' xoá tab, status và page khỏi URL nhưng giữ từ khoá", () => {
     mockSearch = "tab=all&status=PUBLISHED&page=3&q=toan";
     render(<AdminContestsPage />);
-    fireEvent.click(screen.getByTestId("tab-pending"));
+    fireEvent.mouseDown(screen.getByTestId("tab-pending"), { button: 0 });
 
     expect(replace).toHaveBeenCalledWith("/admin/contests?q=toan", { scroll: false });
   });

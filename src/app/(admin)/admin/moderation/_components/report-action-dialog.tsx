@@ -68,7 +68,7 @@ export function ReportActionDialog({ report, action, onClose }: ReportActionDial
           />
         )}
         <Label className="flex items-center gap-2 text-sm leading-normal font-normal">
-          <Checkbox checked={resolve} onCheckedChange={setResolve} />
+          <Checkbox checked={resolve} onCheckedChange={(checked) => setResolve(checked === true)} />
           Đồng thời đánh dấu báo cáo đã xử lý
         </Label>
         <DialogFooter>

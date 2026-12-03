@@ -276,7 +276,7 @@ export default function AdminVouchersPage() {
           </div>
 
           <Label className="flex items-center gap-2 text-sm text-foreground leading-normal font-normal">
-            <Checkbox checked={form.is_active} onCheckedChange={(checked) => set("is_active", checked)} />
+            <Checkbox checked={form.is_active} onCheckedChange={(checked) => set("is_active", checked === true)} />
             Đang bật
           </Label>
 
@@ -285,7 +285,7 @@ export default function AdminVouchersPage() {
               <Checkbox
                 className="mt-0.5"
                 checked={form.holders_only}
-                onCheckedChange={(checked) => set("holders_only", checked)}
+                onCheckedChange={(checked) => set("holders_only", checked === true)}
                 aria-describedby="holders-only-hint"
               />
               <span>Voucher {HOLDERS_ONLY_LABEL.toLowerCase()}</span>
@@ -302,7 +302,7 @@ export default function AdminVouchersPage() {
           <Label className="flex items-center gap-2 text-sm text-foreground leading-normal font-normal">
             <Checkbox
               checked={form.first_order_only}
-              onCheckedChange={(checked) => set("first_order_only", checked)}
+              onCheckedChange={(checked) => set("first_order_only", checked === true)}
             />
             {FIRST_ORDER_ONLY_LABEL}
           </Label>

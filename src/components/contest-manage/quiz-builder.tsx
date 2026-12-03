@@ -141,7 +141,7 @@ export function QuizBuilder({ onCreated, onCancel }: QuizBuilderProps) {
                 <Checkbox
                   checked={a.correct}
                   disabled={locked}
-                  onCheckedChange={(checked) => setCorrect(qi, ai, checked)}
+                  onCheckedChange={(checked) => setCorrect(qi, ai, checked === true)}
                   aria-label={`Câu ${qi + 1} đáp án ${ai + 1} đúng`}
                 />
               ))}

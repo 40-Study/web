@@ -122,7 +122,7 @@ export function CoinRewardFormDialog({
           </div>
           {!creating && (
             <Label className="flex items-center gap-2 text-sm leading-normal font-normal">
-              <Checkbox checked={values.is_active} onCheckedChange={(checked) => set("is_active", checked)} />
+              <Checkbox checked={values.is_active} onCheckedChange={(checked) => set("is_active", checked === true)} />
               Đang bật (học viên thấy và đổi được)
             </Label>
           )}

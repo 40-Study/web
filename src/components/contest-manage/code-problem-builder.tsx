@@ -110,7 +110,7 @@ export function CodeProblemBuilder({
                     onCheckedChange={(checked) =>
                       update(i, {
                         tests: p.tests.map((test, n) =>
-                          n === j ? { ...test, hidden: checked } : test
+                          n === j ? { ...test, hidden: checked === true } : test
                         ),
                       })
                     }

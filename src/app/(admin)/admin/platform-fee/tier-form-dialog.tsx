@@ -147,7 +147,7 @@ export function TierFormDialog({
             <Input label="Giá 12 tháng (đ)" inputMode="decimal" value={draft.yearly} error={errors.yearly} onChange={(e) => set("yearly", e.target.value)} />
           </div>
           <Label className="flex items-center gap-2 text-sm leading-normal font-normal">
-            <Checkbox checked={draft.active} onCheckedChange={(checked) => set("active", checked)} />
+            <Checkbox checked={draft.active} onCheckedChange={(checked) => set("active", checked === true)} />
             Đang dùng (mức tắt không gán thêm được)
           </Label>
         </div>

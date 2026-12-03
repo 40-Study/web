@@ -100,7 +100,7 @@ export function PrizeEditor({
               <Checkbox
                 checked={prize.grant_certificate}
                 disabled={disabled}
-                onCheckedChange={(checked) => update(index, { grant_certificate: checked })}
+                onCheckedChange={(checked) => update(index, { grant_certificate: checked === true })}
               />
               Trao chứng nhận
             </Label>
