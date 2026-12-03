@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TeacherTodaySessions, type TodaySessionItem } from "@/components/classes/teacher-today-sessions";
 import type { ScheduleEvent, ScheduleStat } from "@/components/schedule/week-calendar-grid";
 import type { TeacherScheduleToday } from "@/hooks/queries/use-teacher-schedule-today";
-import { canJoinClassRoom, roomHref } from "@/lib/class-session-room";
+import { canJoinClassRoom, ROOM_JOIN_AFTER_MS, ROOM_JOIN_BEFORE_MS, roomHref } from "@/lib/class-session-room";
 import { relativeDayLabel } from "@/lib/teacher-class-date-label";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -23,15 +23,32 @@ interface TeacherScheduleOverviewProps {
 
 const ACTION = cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-[44px] gap-1 sm:min-h-0");
 
-function liveAction(event: ScheduleEvent, onOpenLive: (e: ScheduleEvent) => void) {
+/**
+ * Nút của buổi live lẻ ở "Hôm nay". Phòng đóng cứng ở giờ kết thúc + 15 phút (backend chốt "đã kết thúc"): từ mốc đó không
+ * còn "Mở buổi live"/"Vào phòng live" kể cả khi danh sách chưa tải lại; từ giờ kết thúc tới lúc đóng thì báo số phút còn lại.
+ */
+function liveAction(event: ScheduleEvent, onOpenLive: (e: ScheduleEvent) => void, now: Date) {
+  const end = new Date(event.fullEndTime ?? event.endTime).getTime();
+  const closeAt = end + ROOM_JOIN_AFTER_MS;
+  const open = event.status === "ongoing" || event.status === "upcoming";
+  if (open && now.getTime() >= closeAt) {
+    return <span className="text-sm text-muted-foreground">Phòng đã đóng</span>;
+  }
   if (event.status === "ongoing") {
+    const minutesLeft = Math.max(1, Math.ceil((closeAt - now.getTime()) / 60_000));
     return (
       <Link href={`/rooms/${event.id}`} prefetch={false} className={cn(buttonVariants({ size: "sm" }), "min-h-[44px] gap-1 sm:min-h-0")}>
         <Video className="h-4 w-4" aria-hidden="true" /> Vào phòng live
+        {now.getTime() >= end && <span className="font-normal"> · còn {minutesLeft} phút</span>}
       </Link>
     );
   }
   if (event.status === "upcoming") {
+    // Backend chỉ cho bắt đầu từ 15 phút trước giờ hẹn: trước đó báo giờ mở thay vì nút bấm sẽ bị từ chối.
+    const openAt = new Date(event.startTime).getTime() - ROOM_JOIN_BEFORE_MS;
+    if (now.getTime() < openAt) {
+      return <span className="text-sm text-muted-foreground">Mở từ {format(openAt, "HH:mm")}</span>;
+    }
     return (
       <Button type="button" variant="outline" size="sm" className="min-h-[44px] gap-1 sm:min-h-0" onClick={() => onOpenLive(event)}>
         <PlayCircle className="h-4 w-4" aria-hidden="true" /> Mở buổi live
@@ -74,7 +91,7 @@ export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenL
       end: new Date(e.endTime),
       title: e.title,
       detail: e.location ? `Live · ${e.location}` : "Live",
-      action: liveAction(e, onOpenLive),
+      action: liveAction(e, onOpenLive, today.now),
     })),
   ].sort((a, b) => a.start.getTime() - b.start.getTime());
 

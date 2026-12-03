@@ -22,11 +22,11 @@ const read = (): VnNow => {
  * "Bây giờ" cho các khối theo ngày (Hôm nay, Bài tập cần làm): tính lại mỗi phút và khi tab hiện lại, để tab mở lâu
  * vẫn mở nút Check-in đúng giờ và qua nửa đêm thì buổi hôm qua biến khỏi "Hôm nay".
  */
-export function useVnNow(): VnNow {
+export function useVnNow(tickMs: number = VN_NOW_TICK_MS): VnNow {
   const [now, setNow] = useState<VnNow>(read);
   useEffect(() => {
     const tick = () => setNow(read());
-    const id = setInterval(tick, VN_NOW_TICK_MS);
+    const id = setInterval(tick, tickMs);
     const onVisible = () => {
       if (document.visibilityState === "visible") tick();
     };
@@ -35,6 +35,6 @@ export function useVnNow(): VnNow {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, []);
+  }, [tickMs]);
   return now;
 }
