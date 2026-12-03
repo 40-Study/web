@@ -231,6 +231,7 @@ export function SlideSheet({
               ) : slide.layout === "cards" && items.length > 0 ? (
                 <div
                   className="od-slide-cards"
+                  data-count={items.length}
                   data-cols={items.length <= 2 ? "2" : items.length === 3 ? "3" : items.length === 4 ? "2" : "3"}
                 >
                   {items.map((item, i) => (
