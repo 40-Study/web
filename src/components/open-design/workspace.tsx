@@ -105,7 +105,8 @@ export function OpenDesignWorkspace() {
   const runRef = useRef<Run | null>(null);
   const uploadRef = useRef<AbortController | null>(null);
   const [customSkills, setCustomSkills] = useState<TeachingSkill[]>([]);
-  const [selectedSkillID, setSelectedSkillID] = useState("slides");
+  // Mặc định không gắn skill: hỏi đáp tự do, AI tự suy ra loại học liệu khi giáo viên bảo soạn.
+  const [selectedSkillID, setSelectedSkillID] = useState<string | null>(null);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileView, setMobileView] = useState<"chat" | "result">("chat");
@@ -127,9 +128,7 @@ export function OpenDesignWorkspace() {
   const theme = project?.theme ?? "blue";
   const locked = busy || uploading;
   const selectedSkill =
-    [...BUILTIN_SKILLS, ...customSkills].find((skill) => skill.id === selectedSkillID) ??
-    BUILTIN_SKILLS.find((skill) => skill.output === kind) ??
-    BUILTIN_SKILLS[0];
+    [...BUILTIN_SKILLS, ...customSkills].find((skill) => skill.id === selectedSkillID) ?? null;
   // Bản nháp đã qua schema (bỏ dòng trống đang gõ dở); đây là bản được gửi cho AI và lưu vào bài giảng.
   const checkedDraft = draft ? artifactSchema.safeParse(draft) : null;
   const cleanDraft = checkedDraft?.success ? checkedDraft.data : null;
@@ -183,7 +182,7 @@ export function OpenDesignWorkspace() {
     setSelectedID(selected.id);
     setDraft(activeArtifact(selected));
     setLoadedFor(userID);
-    setSelectedSkillID(selected.skillID ?? selected.kind);
+    setSelectedSkillID(selected.skillID ?? null);
     setCount(selected.kind === "quiz" ? 5 : 8);
     setDirty(false);
     setDocs(selected.documents);
@@ -279,7 +278,7 @@ export function OpenDesignWorkspace() {
     setQuizKey((k) => k + 1);
     setTab("preview");
     setCount(next.kind === "quiz" ? 5 : 8);
-    setSelectedSkillID(next.skillID ?? next.kind);
+    setSelectedSkillID(next.skillID ?? null);
     setSidebarOpen(false);
     setMobileView("chat");
     liveStepsRef.current = [];
@@ -307,6 +306,12 @@ export function OpenDesignWorkspace() {
     setCount(skill.output === "quiz" ? 5 : 8);
     setSkillsOpen(false);
   }
+  function removeSkill() {
+    if (locked || !project) return;
+    const current = projectsRef.current.find((p) => p.id === project.id) ?? project;
+    persist(projectsRef.current.map((p) => (p.id === project.id ? { ...current, skillID: undefined } : p)));
+    setSelectedSkillID(null);
+  }
   function saveSkill(skill: TeachingSkill) {
     if (!userID) return;
     const next = [...customSkills, skill];
@@ -324,7 +329,7 @@ export function OpenDesignWorkspace() {
     try {
       saveCustomSkills(userID, next);
       setCustomSkills(next);
-      if (selectedSkillID === id) setSelectedSkillID(kind);
+      if (selectedSkillID === id) setSelectedSkillID(null);
     } catch {
       setError("Không xoá được skill trên trình duyệt.");
     }
@@ -443,10 +448,10 @@ export function OpenDesignWorkspace() {
       return;
     }
     // Số lượng chỉ có nghĩa với slide và trắc nghiệm; các loại khác gửi số mặc định và máy chủ bỏ qua.
-    const counted = selectedSkill.output === "slides" || selectedSkill.output === "quiz";
+    const counted = selectedSkill?.output === "slides" || selectedSkill?.output === "quiz";
     const requested = counted
       ? prompt.match(
-          selectedSkill.output === "slides"
+          selectedSkill?.output === "slides"
             ? /(\d+)\s*slides?(?!\p{L})/iu
             : /(\d+)\s*câu(?:\s*hỏi)?(?!\p{L})/iu
         )
@@ -455,7 +460,7 @@ export function OpenDesignWorkspace() {
     if (
       !Number.isInteger(requestedCount) ||
       requestedCount < 1 ||
-      requestedCount > (selectedSkill.output === "slides" ? 20 : 30)
+      requestedCount > (selectedSkill?.output === "slides" ? 20 : 30)
     ) {
       setError("Mỗi lượt tạo tối đa 20 slide hoặc 30 câu hỏi. Hãy giảm số lượng trong yêu cầu.");
       return;
@@ -480,7 +485,7 @@ export function OpenDesignWorkspace() {
       previousMessage?.role === "user" &&
       previousMessage.text === submitted &&
       JSON.stringify(previousMessage.files) === JSON.stringify(docs.map((d) => d.name)) &&
-      JSON.stringify(previousMessage.skills) === JSON.stringify([selectedSkill.name]);
+      JSON.stringify(previousMessage.skills) === JSON.stringify(selectedSkill ? [selectedSkill.name] : []);
     const history = retryingSamePrompt
       ? currentProject.messages.slice(0, -1)
       : currentProject.messages;
@@ -498,7 +503,7 @@ export function OpenDesignWorkspace() {
                       role: "user" as const,
                       text: submitted,
                       files: docs.map((d) => d.name),
-                      skills: [selectedSkill.name],
+                      skills: selectedSkill ? [selectedSkill.name] : [],
                     },
                   ].slice(-80),
             }
@@ -510,11 +515,16 @@ export function OpenDesignWorkspace() {
       const result = await openDesignService.generate(
         {
           request_id: run.id,
-          output: selectedSkill.output,
-          skills: [{ name: selectedSkill.name, instructions: selectedSkill.instructions }],
+          // Có skill: loại, số lượng và hướng dẫn của skill. Không skill: bỏ trống để AI tự suy ra từ yêu cầu.
+          ...(selectedSkill
+            ? {
+                output: selectedSkill.output,
+                skills: [{ name: selectedSkill.name, instructions: selectedSkill.instructions }],
+                count: requestedCount,
+              }
+            : {}),
           history: history.slice(-10).map((m) => ({ role: m.role, content: m.text })),
           prompt: prompt.trim(),
-          count: requestedCount,
           documents: docs.map(({ name, text }) => ({ name, text })),
           ...(cleanDraft ? { current: cleanDraft } : {}),
           ...(contextLessons(currentProject).length
@@ -628,14 +638,22 @@ export function OpenDesignWorkspace() {
       setNotice("Đã xoá bản lưu trên trình duyệt.");
     } else {
       const restored = project.versions.find((v) => v.id === action.id)?.artifact;
-      const next = { ...project, activeVersion: action.id, kind: restored?.kind ?? project.kind };
+      const nextKind = restored?.kind ?? project.kind;
+      // Skill đang gắn khác loại với phiên bản khôi phục thì gỡ ra để AI không bị ép sai loại.
+      const dropSkill = !!selectedSkill && selectedSkill.output !== nextKind;
+      const next = {
+        ...project,
+        activeVersion: action.id,
+        kind: nextKind,
+        ...(dropSkill ? { skillID: undefined } : {}),
+      };
       persist(projectsRef.current.map((p) => (p.id === next.id ? next : p)));
       setDraft(activeArtifact(next));
       setDirty(false);
       setSlideIndex(0);
       setQuizKey((k) => k + 1);
       setNotice("Đã khôi phục phiên bản đã chọn.");
-      setSelectedSkillID(next.kind);
+      if (dropSkill) setSelectedSkillID(null);
     }
   }
   async function downloadPptx() {
@@ -769,6 +787,7 @@ export function OpenDesignWorkspace() {
       onUpload={(files) => void upload(files)}
       skill={selectedSkill}
       onSkills={() => setSkillsOpen(true)}
+      onRemoveSkill={removeSkill}
       count={count}
       onCount={setCount}
       busy={busy}
@@ -846,7 +865,7 @@ export function OpenDesignWorkspace() {
           statusError={status.isError}
           isAdmin={isAdmin}
           locked={locked}
-          selectedSkillID={selectedSkill.id}
+          selectedSkillID={selectedSkill?.id ?? null}
           onRecheck={() => void status.refetch()}
           onChooseSkill={(id) => {
             const skill = BUILTIN_SKILLS.find((s) => s.id === id);
@@ -874,7 +893,7 @@ export function OpenDesignWorkspace() {
             <StudioConversation
               messages={project?.messages ?? []}
               draft={draft}
-              skillName={selectedSkill.name}
+              skillName={selectedSkill?.name}
               busy={busy}
               liveSteps={liveSteps}
               runStartedAt={runStartedAt}
@@ -1018,7 +1037,7 @@ export function OpenDesignWorkspace() {
         open={skillsOpen}
         onOpenChange={setSkillsOpen}
         skills={customSkills}
-        selected={selectedSkill.id}
+        selected={selectedSkill?.id}
         onSelect={chooseSkill}
         onSave={saveSkill}
         onDelete={deleteSkill}
