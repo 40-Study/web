@@ -6,6 +6,7 @@ import { ClassSourceBadge } from "@/components/classes/class-source-badge";
 import { ClassInfoEditButton } from "@/components/classes/class-info-edit-button";
 import type { Class } from "@/services/class.service";
 import { getClassDisplayBadge, isClassArchived } from "@/lib/class-status";
+import { isSubstituteOnlyClass } from "@/lib/class-teacher-role";
 import type { ClassOccurrence } from "@/lib/teacher-class-occurrences";
 import { relativeDayLabel, timeRangeLabel } from "@/lib/teacher-class-date-label";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,8 @@ interface TeacherClassCardProps {
  */
 export function TeacherClassCard({ cls, next, weekly, showScheduleHint, scheduleState, now }: TeacherClassCardProps) {
   const badge = getClassDisplayBadge(cls);
+  // Lớp chỉ dạy thay (backend chỉ trả khi cửa sổ dạy thay đang mở): chỉ xem, không quản lý, không điểm danh cả lớp.
+  const substitute = isSubstituteOnlyClass(cls);
   const manageHref = `/teacher/classes/${cls.id}`;
   const students = cls.max_students ? `${cls.student_count ?? 0} / ${cls.max_students}` : `${cls.student_count ?? 0}`;
   const teachers = (cls.teacher_count ?? 0) > 1 ? ` · ${cls.teacher_count} giảng viên` : "";
@@ -44,7 +47,10 @@ export function TeacherClassCard({ cls, next, weekly, showScheduleHint, schedule
         >
           {cls.name}
         </Link>
-        <Badge variant={badge.variant} className="shrink-0">{badge.label}</Badge>
+        <div className="flex shrink-0 gap-1">
+          {substitute && <Badge variant="secondary">Dạy thay</Badge>}
+          <Badge variant={badge.variant}>{badge.label}</Badge>
+        </div>
       </div>
 
       <div className="space-y-1.5 text-sm text-muted-foreground">
@@ -71,7 +77,7 @@ export function TeacherClassCard({ cls, next, weekly, showScheduleHint, schedule
         </p>
       ) : scheduleState === "error" ? (
         <p className="text-sm text-muted-foreground">Không tải được lịch của lớp.</p>
-      ) : scheduleState === "ready" && showScheduleHint ? (
+      ) : scheduleState === "ready" && showScheduleHint && !substitute ? (
         <p className="relative z-10 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           Chưa có buổi học trong 2 tuần tới.
@@ -82,16 +88,24 @@ export function TeacherClassCard({ cls, next, weekly, showScheduleHint, schedule
       ) : null}
 
       <div className="relative z-10 mt-auto flex flex-wrap gap-2">
-        <Link href={manageHref} className={cn(buttonVariants({ size: "sm" }), "min-h-[44px] flex-1 sm:min-h-0 sm:flex-none")}>
-          Quản lý lớp
-        </Link>
-        <Link href={`${manageHref}/attendance`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-[44px] flex-1 gap-1 sm:min-h-0 sm:flex-none")}>
-          <ClipboardCheck className="h-4 w-4" aria-hidden="true" /> Điểm danh
-        </Link>
-        {/* Lớp cá nhân (không thuộc tổ chức) trong danh sách "lớp của tôi" là lớp giảng viên tự quản; lớp tổ chức sửa ở trang lớp
-            (nút chỉ hiện khi backend báo can_manage). Lớp lưu trữ chỉ đọc. */}
-        {!cls.organization_id && !isClassArchived(cls.status) && (
-          <ClassInfoEditButton cls={cls} className="min-h-[44px] flex-1 sm:min-h-0 sm:flex-none" />
+        {substitute ? (
+          <Link href={manageHref} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-[44px] flex-1 sm:min-h-0 sm:flex-none")}>
+            Xem lớp
+          </Link>
+        ) : (
+          <>
+            <Link href={manageHref} className={cn(buttonVariants({ size: "sm" }), "min-h-[44px] flex-1 sm:min-h-0 sm:flex-none")}>
+              Quản lý lớp
+            </Link>
+            <Link href={`${manageHref}/attendance`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-[44px] flex-1 gap-1 sm:min-h-0 sm:flex-none")}>
+              <ClipboardCheck className="h-4 w-4" aria-hidden="true" /> Điểm danh
+            </Link>
+            {/* Lớp cá nhân (không thuộc tổ chức) trong danh sách "lớp của tôi" là lớp giảng viên tự quản; lớp tổ chức sửa ở trang lớp
+                (nút chỉ hiện khi backend báo can_manage). Lớp lưu trữ chỉ đọc. */}
+            {!cls.organization_id && !isClassArchived(cls.status) && (
+              <ClassInfoEditButton cls={cls} className="min-h-[44px] flex-1 sm:min-h-0 sm:flex-none" />
+            )}
+          </>
         )}
       </div>
     </li>

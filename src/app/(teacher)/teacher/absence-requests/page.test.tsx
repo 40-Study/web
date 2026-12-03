@@ -10,7 +10,13 @@ vi.mock("@/lib/api-client", () => ({ api }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("@/services/class.service", () => ({
-  classService: { listMine: vi.fn().mockResolvedValue([{ id: "k1", name: "Toán 9A" }, { id: "k2", name: "Văn 9B" }]) },
+  classService: {
+    listMine: vi.fn().mockResolvedValue([
+      { id: "k1", name: "Toán 9A" },
+      { id: "k2", name: "Văn 9B" },
+      { id: "k3", name: "Lý 9C (dạy thay)", teacher_role: "substitute" },
+    ]),
+  },
 }));
 
 import TeacherAbsenceRequestsPage from "./page";
@@ -41,6 +47,8 @@ describe("TeacherAbsenceRequestsPage", () => {
     await screen.findByTestId("teacher-absence-list");
     expect(api.request.mock.calls[0][0].params).toEqual({ status: "pending", page_size: 50 });
     await screen.findByRole("option", { name: "Văn 9B" });
+    // Lớp chỉ dạy thay: người dạy thay không duyệt đơn của lớp, nên không có trong bộ lọc.
+    expect(screen.queryByRole("option", { name: "Lý 9C (dạy thay)" })).toBeNull();
     fireEvent.change(screen.getByLabelText("Lớp"), { target: { value: "k2" } });
     await waitFor(() =>
       expect(api.request.mock.calls.at(-1)?.[0].params).toEqual({ class_id: "k2", status: "pending", page_size: 50 })
