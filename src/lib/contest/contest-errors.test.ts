@@ -43,4 +43,23 @@ describe("contestErrorMessage", () => {
     expect(contestErrorCode(new ContestApiError(409, "CONTEST_FULL", ""))).toBe("CONTEST_FULL");
     expect(contestErrorCode(new Error("x"))).toBeNull();
   });
+
+  it("lỗi validate: backend mới (ERR_VALIDATION) hiện câu tiếng Việt của từng trường", () => {
+    const err = new ContestApiError(400, "ERR_VALIDATION", "Tiêu đề không được để trống.", undefined, [
+      { field: "title", message: "Tiêu đề không được để trống." },
+      { field: "max_participants", message: "Trường \"max_participants\" phải lớn hơn hoặc bằng 1." },
+      { field: "title", message: "Tiêu đề không được để trống." },
+    ]);
+    expect(contestErrorMessage(err)).toBe(
+      "Tiêu đề không được để trống. Trường \"max_participants\" phải lớn hơn hoặc bằng 1."
+    );
+  });
+
+  it("lỗi validate: backend cũ (VALIDATION_FAILED, câu tiếng Anh) giữ câu chung", () => {
+    const err = new ContestApiError(400, "VALIDATION_FAILED", "Validation failed", undefined, [
+      { field: "title", message: "title is required" },
+    ]);
+    expect(contestErrorMessage(err)).toBe("Dữ liệu gửi lên không hợp lệ.");
+    expect(contestErrorMessage(new ContestApiError(400, "ERR_VALIDATION", ""))).toBe("Dữ liệu gửi lên không hợp lệ.");
+  });
 });

@@ -14,6 +14,12 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+
+  /**
+   * `message` nguyên văn của body lỗi. `.message` của lỗi ưu tiên field `error` (thường là câu tiếng Anh nhiều nơi so khớp),
+   * còn backend viết câu tiếng Việt cho người dùng ở `message`; getErrorMessage dùng câu này khi `error` không có bản dịch.
+   */
+  public serverMessage?: string;
 }
 
 /** Mã ổn định backend trả (429) khi hết hạn mức mời phụ huynh trong ngày (Q10 #148 M1). */

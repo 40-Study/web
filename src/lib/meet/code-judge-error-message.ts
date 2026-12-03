@@ -17,7 +17,7 @@ import {
 export const LANGUAGE_UNSUPPORTED_MESSAGE = "Ngôn ngữ này chưa hỗ trợ chạy thử và chấm tự động.";
 export const JUDGE_UNAVAILABLE_MESSAGE = "Máy chấm đang không sẵn sàng. Bài nộp chưa được tính, hãy thử lại.";
 const RATE_LIMIT_MESSAGE = "Bạn chạy/nộp bài quá nhiều lần, vui lòng đợi một chút rồi thử lại";
-/** 403 của phòng live: mã nằm ở `body.message` (MeetApiError.code), xem lib/meet/forbidden-code.ts. */
+/** 403 của phòng live: mã ở MeetApiError.forbiddenCode (`body.code ?? body.message`), xem lib/meet/forbidden-code.ts. */
 const ROOM_FORBIDDEN_MESSAGES: Record<string, string> = {
   NOT_SESSION_MEMBER: "Bạn không còn trong buổi học này nên không thể chạy hay nộp bài.",
   KICKED: "Bạn đã bị mời ra khỏi buổi học nên không thể chạy hay nộp bài.",
@@ -35,7 +35,7 @@ export function codeJudgeErrorMessage(err: unknown, fallback: string): string {
     // Câu tiếng Việt của máy chủ là lý do thật: ưu tiên `body.message`, rồi `body.error`.
     const serverText = [err.code, err.message].find((t) => t && HAS_VIETNAMESE_DIACRITICS.test(t));
     if (serverText) return serverText;
-    if (err.status === 403) return ROOM_FORBIDDEN_MESSAGES[err.code ?? ""] ?? FORBIDDEN_MESSAGE;
+    if (err.status === 403) return ROOM_FORBIDDEN_MESSAGES[err.forbiddenCode ?? ""] ?? FORBIDDEN_MESSAGE;
     if (err.status === 429) {
       return err.retryAfter
         ? `Bạn chạy/nộp bài quá nhiều lần, vui lòng thử lại sau ${formatWaitDuration(err.retryAfter)}.`

@@ -1565,7 +1565,7 @@
 }
 
 /* Chip bối cảnh bài giảng trên ô nhập */
-.od-context-row { display: flex; padding: 0 0 6px; }
+.od-context-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 6px; }
 .od-context-add,
 .od-context-chip {
   display: inline-flex;
@@ -1616,7 +1616,7 @@
 .od-picker-group-title { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: 11px; font-weight: 600; color: hsl(var(--muted-foreground)); text-transform: none; }
 .od-picker-item { display: flex; width: 100%; align-items: center; gap: 10px; border-radius: 9px; padding: 8px 10px; font-size: 13px; text-align: left; }
 .od-picker-item:hover { background: hsl(var(--muted)); }
-.od-picker-item[aria-selected="true"] { background: hsl(var(--primary) / 0.08); box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.35); }
+.od-picker-item[aria-checked="true"] { background: hsl(var(--primary) / 0.08); box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.35); }
 .od-picker-type { flex-shrink: 0; border-radius: 6px; background: hsl(var(--muted)); padding: 1px 6px; font-size: 10px; color: hsl(var(--muted-foreground)); }
 
 /* ===================== Slide mới ===================== */

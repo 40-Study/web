@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ResourceLoadError } from "@/components/common/resource-unavailable";
 import { useMyClasses } from "@/hooks/queries/use-classes";
+import { assignedClasses } from "@/lib/class-teacher-role";
 import { useTeacherAbsenceRequests } from "@/hooks/queries/use-absence-requests";
 import type { AbsenceRequestStatus } from "@/services/absence-request.service";
 import { AbsenceRequestReviewCard } from "./absence-request-review-card";
@@ -33,7 +34,9 @@ export default function TeacherAbsenceRequestsPage() {
     setUrlRead(true);
   }, []);
 
-  const { data: classes = [] } = useMyClasses();
+  // Đơn xin phép do giảng viên được phân công duyệt: lớp chỉ dạy thay không có trong bộ lọc.
+  const { data: myClasses = [] } = useMyClasses();
+  const classes = assignedClasses(myClasses);
   const { data, isLoading, isError, refetch } = useTeacherAbsenceRequests(
     { class_id: classId, status, page_size: 50 },
     { enabled: urlRead }

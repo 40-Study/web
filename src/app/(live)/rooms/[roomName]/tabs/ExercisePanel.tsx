@@ -678,13 +678,18 @@ export default function ExercisePanel({
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Đóng bài tập"
+            title="Đóng bài tập"
             style={{
               background: COLORS.surfaceHigh,
               border: 'none',
               color: COLORS.textMuted,
               cursor: 'pointer',
               padding: '8px',
+              minWidth: '40px',
+              minHeight: '40px',
               borderRadius: '10px',
               display: 'flex',
               alignItems: 'center',
@@ -2323,9 +2328,10 @@ function DraggableExercisePanel({
       onClick={onFocus}
       style={{
         position: 'fixed',
-        left: position.x,
+        // Màn hẹp: panel không được vượt mép phải viewport (mặc định đặt ở x=100, rộng 480px).
+        left: `min(${position.x}px, max(8px, calc(100vw - 480px)))`,
         top: position.y,
-        width: '480px',
+        width: 'min(480px, calc(100vw - 16px))',
         maxHeight: '80vh',
         background: COLORS.bg,
         borderRadius: '20px',

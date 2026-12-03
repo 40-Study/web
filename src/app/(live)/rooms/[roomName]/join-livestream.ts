@@ -1,4 +1,5 @@
 import { serverApi, HttpError } from "@/lib/server-api";
+import { forbiddenCodeFromBody } from "@/lib/meet/forbidden-code";
 
 export interface JoinLivestreamResult {
   token?: string;
@@ -45,7 +46,7 @@ export async function joinLivestream(sessionId: string): Promise<JoinAttempt> {
     return { result, user: me };
   } catch (err) {
     if (err instanceof HttpError && err.status === 403) {
-      return { result: null, forbiddenCode: err.body?.message };
+      return { result: null, forbiddenCode: forbiddenCodeFromBody(err.body) };
     }
     if (err instanceof HttpError && err.status === 409) {
       // `HttpError.body` là JSON gốc: lỗi nghiệp vụ đã biết có thêm `code` ngoài `message`.

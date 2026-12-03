@@ -6,6 +6,7 @@
  * thì `tsc` báo lỗi ngay, không lặng lẽ rơi về câu chung chung.
  */
 import { ApiError, NetworkError, RateLimitError } from "@/lib/errors";
+import { HAS_VIETNAMESE_DIACRITICS } from "@/lib/error-messages";
 import type { ContestErrorCode } from "@/types/contest";
 
 export const CONTEST_ERROR_MESSAGES: Record<ContestErrorCode, string> = {
@@ -49,6 +50,23 @@ function isKnownCode(code: string): code is ContestErrorCode {
   return Object.prototype.hasOwnProperty.call(CONTEST_ERROR_MESSAGES, code);
 }
 
+/**
+ * Lỗi validate: `VALIDATION_FAILED` là mã web tự đặt khi body 400 có `errors[]` mà không có `code` (backend cũ);
+ * backend mới gửi `code: ERR_VALIDATION`.
+ */
+const VALIDATION_CODES: ReadonlySet<string> = new Set(["VALIDATION_FAILED", "ERR_VALIDATION"]);
+const VALIDATION_MESSAGE = "Dữ liệu gửi lên không hợp lệ.";
+
+/** Câu tiếng Việt của từng trường sai (backend mới), nối lại; backend cũ gửi câu tiếng Anh nên dùng câu chung. */
+function validationMessage(error: ApiError): string {
+  // `fieldErrors` có ở ContestApiError (services/contest.service.ts); đọc theo shape để lib không phụ thuộc tầng service.
+  const fieldErrors = (error as { fieldErrors?: unknown }).fieldErrors;
+  if (!Array.isArray(fieldErrors)) return VALIDATION_MESSAGE;
+  const texts = fieldErrors.map((e) => (e as { message?: unknown } | null)?.message);
+  const messages = [...new Set(texts.filter((m): m is string => typeof m === "string" && HAS_VIETNAMESE_DIACRITICS.test(m)))];
+  return messages.length > 0 ? messages.join(" ") : VALIDATION_MESSAGE;
+}
+
 /** Lỗi bất kỳ → một câu tiếng Việt hiển thị được cho người dùng. */
 export function contestErrorMessage(error: unknown, fallback = GENERIC_MESSAGE): string {
   if (error instanceof RateLimitError) return error.message;
@@ -58,7 +76,7 @@ export function contestErrorMessage(error: unknown, fallback = GENERIC_MESSAGE):
     if (error.status === 401) return "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
     if (error.status === 403) return "Bạn không có quyền thực hiện thao tác này.";
     if (error.status === 404) return "Không tìm thấy dữ liệu.";
-    if (error.code === "VALIDATION_FAILED") return "Dữ liệu gửi lên không hợp lệ.";
+    if (VALIDATION_CODES.has(error.code)) return validationMessage(error);
   }
   return fallback;
 }

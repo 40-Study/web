@@ -124,4 +124,20 @@ describe("MeetApiError (I4)", () => {
       code: "Lớp đã lưu trữ",
     });
   });
+
+  it("403: forbiddenCode đọc body.code trước (backend mới), rồi body.message (backend cũ)", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({ message: "KICKED", error: "removed" }) })
+      .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({ code: "KICKED", message: "KICKED", error: "removed" }) })
+      .mockResolvedValueOnce({
+        ok: false, status: 403,
+        json: async () => ({ code: "NOT_SESSION_MEMBER", message: "Bạn không thuộc buổi học này.", error: "x" }),
+      })
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ code: "CLASS_ARCHIVED", message: "Lớp đã lưu trữ" }) });
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(api.get("/a")).rejects.toMatchObject({ forbiddenCode: "KICKED", code: "KICKED" });
+    await expect(api.get("/b")).rejects.toMatchObject({ forbiddenCode: "KICKED" });
+    await expect(api.post("/c")).rejects.toMatchObject({ forbiddenCode: "NOT_SESSION_MEMBER", code: "Bạn không thuộc buổi học này." });
+    await expect(api.get("/d")).rejects.toMatchObject({ forbiddenCode: undefined, code: "Lớp đã lưu trữ" });
+  });
 });

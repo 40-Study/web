@@ -37,3 +37,5 @@ RETRO.md
 
 # Monaco browser runtime, copied from the installed package
 /public/monaco/
+# Generated vision runtime assets (synced locally when used).
+/public/mediapipe/

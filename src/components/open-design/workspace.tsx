@@ -1,4 +1,5 @@
 "use client";
+import { contextLessons, MAX_CONTEXT_LESSONS } from "@/lib/open-design/project";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -161,7 +162,9 @@ export function OpenDesignWorkspace() {
       setMainUnreadable(true);
       const backedUp = backupUnreadableProjects(userID);
       writesBlocked.current = !backedUp;
-      unreadableNotice.current = backedUp ? UNREADABLE_BACKED_UP_NOTICE : UNREADABLE_NOT_BACKED_UP_NOTICE;
+      unreadableNotice.current = backedUp
+        ? UNREADABLE_BACKED_UP_NOTICE
+        : UNREADABLE_NOT_BACKED_UP_NOTICE;
       setStorageWarning(unreadableNotice.current);
     }
     setHasBackup(unreadableBackupKeys(userID).length > 0);
@@ -256,7 +259,9 @@ export function OpenDesignWorkspace() {
     // Bản lưu hiện không đọc được: sao lưu lại trước khi cho phép lần lưu tiếp theo ghi đè nó.
     const backedUp = backupUnreadableProjects(userID);
     writesBlocked.current = !backedUp;
-    unreadableNotice.current = backedUp ? UNREADABLE_BACKED_UP_NOTICE : UNREADABLE_NOT_BACKED_UP_NOTICE;
+    unreadableNotice.current = backedUp
+      ? UNREADABLE_BACKED_UP_NOTICE
+      : UNREADABLE_NOT_BACKED_UP_NOTICE;
     setStorageWarning(unreadableNotice.current);
     setHasBackup(unreadableBackupKeys(userID).length > 0);
   }
@@ -506,7 +511,9 @@ export function OpenDesignWorkspace() {
           count: requestedCount,
           documents: docs.map(({ name, text }) => ({ name, text })),
           ...(draft ? { current: draft } : {}),
-          ...(currentProject.lesson ? { lesson_id: currentProject.lesson.id } : {}),
+          ...(contextLessons(currentProject).length
+            ? { lesson_ids: contextLessons(currentProject).map((l) => l.id) }
+            : {}),
         },
         run.controller.signal
       );
@@ -636,7 +643,7 @@ export function OpenDesignWorkspace() {
   useEffect(() => {
     messageEnd.current?.scrollIntoView({ block: "end" });
   }, [project?.messages.length, busy]);
-  function setLessonContext(lesson: PickedLesson | null) {
+  function setLessonContext(lessons: Pick<PickedLesson, "id" | "title" | "course_title">[]) {
     if (!project) return;
     const current = projectsRef.current.find((p) => p.id === project.id) ?? project;
     persist(
@@ -644,9 +651,8 @@ export function OpenDesignWorkspace() {
         p.id === project.id
           ? {
               ...current,
-              lesson: lesson
-                ? { id: lesson.id, title: lesson.title, course_title: lesson.course_title }
-                : null,
+              lesson: null,
+              lessons: lessons.map(({ id, title, course_title }) => ({ id, title, course_title })),
             }
           : p
       )
@@ -705,14 +711,16 @@ export function OpenDesignWorkspace() {
   const lastAssistantIndex = project
     ? project.messages.map((m) => m.role).lastIndexOf("assistant")
     : -1;
+  const selectedLessons = contextLessons(project);
+  const soleLesson = selectedLessons.length === 1 ? selectedLessons[0] : undefined;
   const latestTarget: SaveTarget | undefined =
     (lastAssistantIndex >= 0 ? project?.messages[lastAssistantIndex].saveTarget : undefined) ??
-    (project?.lesson
+    (soleLesson
       ? {
-          lesson_id: project.lesson.id,
-          lesson_title: project.lesson.title,
+          lesson_id: soleLesson.id,
+          lesson_title: soleLesson.title,
           course_id: "",
-          course_title: project.lesson.course_title,
+          course_title: soleLesson.course_title,
           section_title: "",
           reason: "Bài giảng đang gắn làm bối cảnh",
         }
@@ -753,34 +761,36 @@ export function OpenDesignWorkspace() {
       isAdmin={isAdmin}
       contextSlot={
         <div className="od-context-row">
-          {project?.lesson ? (
+          {selectedLessons.map((lesson) => (
             <span
+              key={lesson.id}
               className="od-context-chip"
-              title={`${project.lesson.course_title} › ${project.lesson.title}`}
+              title={`${lesson.course_title} › ${lesson.title}`}
             >
               <BookOpen className="h-3.5 w-3.5" />
-              <span className="truncate">{project.lesson.title}</span>
-              <small className="truncate">{project.lesson.course_title}</small>
+              <span className="truncate">{lesson.title}</span>
+              <small className="truncate">{lesson.course_title}</small>
               <button
                 type="button"
-                aria-label="Bỏ gắn bài giảng"
+                aria-label={`Bỏ gắn bài giảng ${lesson.title}`}
                 disabled={locked}
-                onClick={() => setLessonContext(null)}
+                onClick={() => setLessonContext(selectedLessons.filter((l) => l.id !== lesson.id))}
               >
                 <X className="h-3 w-3" />
               </button>
             </span>
-          ) : (
-            <button
-              type="button"
-              className="od-context-add"
-              disabled={locked || !project}
-              onClick={() => setPicker("context")}
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              Gắn bài giảng để AI đọc
-            </button>
-          )}
+          ))}
+          <button
+            type="button"
+            className="od-context-add"
+            disabled={locked || !project}
+            onClick={() => setPicker("context")}
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            {selectedLessons.length
+              ? `Chọn bài giảng (${selectedLessons.length}/${MAX_CONTEXT_LESSONS})`
+              : "Gắn bài giảng để AI đọc"}
+          </button>
         </div>
       }
     />
@@ -1135,7 +1145,9 @@ export function OpenDesignWorkspace() {
                         <Loader2 className="h-3 w-3 animate-spin" />
                         Đang xử lý yêu cầu
                         {docs.length ? ` · ${docs.length} tài liệu` : ""}
-                        {project?.lesson ? ` · ${project.lesson.title}` : ""}
+                        {selectedLessons.length
+                          ? ` · ${selectedLessons.length} bài giảng làm bối cảnh`
+                          : ""}
                       </span>
                     </div>
                     <ThinkingTimeline steps={liveSteps} running startedAt={runStartedAt} />
@@ -1213,15 +1225,16 @@ export function OpenDesignWorkspace() {
             ? draft?.kind === "quiz"
               ? "Bản nháp sẽ được lưu thành quiz (có đáp án, giải thích) trong bài giảng bạn chọn. Học viên chỉ thấy khi khoá học được xuất bản."
               : "Bộ slide sẽ được lưu thành bài đọc trong bài giảng bạn chọn. Bạn vẫn có thể chỉnh sửa trong trang khoá học."
-            : "AI sẽ đọc nội dung bài giảng này (bài đọc, quiz đã có) để soạn slide/trắc nghiệm bám sát, và đề xuất lưu vào đó."
+            : "Chọn tối đa 10 bài giảng từ các khoá học. AI dùng mô tả, bài đọc và quiz đã có làm bối cảnh chung; video cần có nội dung văn bản để AI đọc được."
         }
         confirmLabel={picker === "save" ? "Lưu vào bài này" : "Gắn bài giảng"}
-        initialLessonId={
-          picker === "save" ? latestTarget?.lesson_id : (project?.lesson?.id ?? undefined)
-        }
+        initialLessonId={picker === "save" ? latestTarget?.lesson_id : undefined}
+        multiple={picker === "context"}
+        initialLessonIds={selectedLessons.map((l) => l.id)}
+        onConfirmMany={setLessonContext}
         busy={saving}
         onConfirm={(lesson) =>
-          picker === "save" ? void saveToLesson(lesson.id) : setLessonContext(lesson)
+          picker === "save" ? void saveToLesson(lesson.id) : setLessonContext([lesson])
         }
       />
       <SkillsDialog
