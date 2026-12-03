@@ -44,6 +44,7 @@ import {
 } from "@/lib/open-design/skills";
 import { buildTeachingHTML, downloadFile, exportPowerPoint } from "@/lib/open-design/preview";
 import { openDesignService } from "@/services/open-design.service";
+import { useSuppressAiAssistant } from "@/components/ai/global/ai-assistant-suppression";
 import { StudioComposer } from "./studio-composer";
 import { SkillsDialog } from "./skills-dialog";
 import { ArtifactPane } from "./artifact-pane";
@@ -72,6 +73,8 @@ const UNREADABLE_NOT_BACKED_UP_NOTICE =
 export function OpenDesignWorkspace() {
   const { user, activeRole, sessionStatus } = useAuthStore();
   const userID = user?.id;
+  // AI Studio đã là bề mặt AI; nút trợ lý nổi chỉ đè lên thumbnail và ghi chú.
+  useSuppressAiAssistant(true);
   const isAdmin = normalizeRole(activeRole) === "SYSTEM_ADMIN";
   const [projects, setProjects] = useState<DesignProject[]>([]);
   const projectsRef = useRef<DesignProject[]>([]);

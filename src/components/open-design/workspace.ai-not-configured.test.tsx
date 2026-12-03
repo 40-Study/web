@@ -3,10 +3,11 @@
  * env backend") cho giảng viên, kèm "Kiểm tra lại" bế tắc. Giảng viên phải đọc câu họ làm được; chỉ quản trị hệ thống
  * thấy chỉ dẫn env. Render workspace thật với /open-design/status trả configured=false.
  */
-import { screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/test-utils/query-wrapper";
 import { useAuthStore } from "@/stores/auth.store";
+import { useAiAssistantSuppressionStore } from "@/components/ai/global/ai-assistant-suppression";
 
 vi.mock("@/services/open-design.service", () => ({
   openDesignService: { status: vi.fn().mockResolvedValue({ configured: false }) },
@@ -53,5 +54,12 @@ describe("OpenDesignWorkspace: AI chưa cấu hình (Q6-T09)", () => {
     vi.mocked(openDesignService.status).mockClear();
     renderAs("SYSTEM_ADMIN");
     await waitFor(() => expect(openDesignService.status).toHaveBeenCalledTimes(1));
+  });
+
+  it("ẩn nút trợ lý AI nổi khi mở Studio và trả lại khi rời trang", async () => {
+    renderAs("TEACHER");
+    expect(useAiAssistantSuppressionStore.getState().count).toBe(1);
+    cleanup();
+    expect(useAiAssistantSuppressionStore.getState().count).toBe(0);
   });
 });

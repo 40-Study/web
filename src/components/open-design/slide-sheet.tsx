@@ -66,7 +66,6 @@ function isAgenda(items: NonNullable<TeachingSlide["items"]>) {
 function slideDensity(slide: TeachingSlide): "normal" | "dense" {
   const chars =
     slide.bullets.join("").length +
-    (slide.highlight?.length ?? 0) +
     (slide.items ?? []).reduce((n, item) => n + item.title.length + item.text.length, 0);
   return chars > 300 || slide.bullets.length > 4 ? "dense" : "normal";
 }
@@ -261,11 +260,13 @@ export function SlideSheet({
                   {slide.code ? (
                     <>
                       <div className="od-slide-col">
-                        {slide.bullets.map((bullet, i) => (
-                          <p key={i} className="slide-bullet">
-                            {bulletText(bullet, i)}
-                          </p>
-                        ))}
+                        <ul className="od-slide-bullets">
+                          {slide.bullets.map((bullet, i) => (
+                            <li key={i} className="slide-bullet">
+                              {bulletText(bullet, i)}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                       <div className="od-slide-code">
                         {(slide.code.language || slide.code.caption) && (
@@ -290,11 +291,13 @@ export function SlideSheet({
                   ) : (
                     [slide.bullets.slice(0, half), slide.bullets.slice(half)].map((col, c) => (
                       <div key={c} className="od-slide-col">
-                        {col.map((bullet, i) => (
-                          <p key={i} className="slide-bullet">
-                            {bulletText(bullet, c * half + i)}
-                          </p>
-                        ))}
+                        <ul className="od-slide-bullets">
+                          {col.map((bullet, i) => (
+                            <li key={i} className="slide-bullet">
+                              {bulletText(bullet, c * half + i)}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     ))
                   )}

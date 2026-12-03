@@ -67,7 +67,7 @@
 /* Slide nhiều chữ: giảm cỡ chữ thay vì để tràn khung. */
 .od-slide[data-density="dense"] .slide-bullet { font-size: clamp(9px, 2cqw, 26px); line-height: 1.4; }
 .od-slide[data-density="dense"] .slide-title { font-size: clamp(13px, 3.8cqw, 52px); }
-.od-slide[data-density="dense"] .od-slide-list { gap: 0.9cqw; }
+.od-slide[data-density="dense"] .od-slide-list { gap: 1.2cqw; }
 
 /* Trang trí: vòng sáng góc phải + thanh tiến độ ở đáy */
 .od-slide-deco {
@@ -138,7 +138,7 @@
 }
 
 /* Danh sách ý chính */
-.od-slide-list { display: grid; gap: 1.5cqw; min-height: 0; }
+.od-slide-list { flex: 1; align-content: center; display: grid; gap: 2cqw; min-height: 0; }
 .od-slide-list li { display: flex; align-items: flex-start; gap: 1.5cqw; }
 .od-slide-num {
   display: grid;
@@ -169,6 +169,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 1cqw;
   border-radius: 1.4cqw;
   border: 1px solid var(--slide-line);
@@ -179,26 +180,40 @@
   border-color: hsl(var(--tool-accent) / 0.25);
   background: hsl(var(--tool-accent) / 0.07);
 }
-.od-slide-col .slide-bullet { font-size: clamp(9px, 2.1cqw, 28px); line-height: 1.45; }
+.od-slide-col .slide-bullet { font-size: clamp(9px, 2.4cqw, 32px); line-height: 1.4; }
+.od-slide-bullets { display: grid; gap: 1.8cqw; margin: 0; padding: 0; list-style: none; }
+.od-slide-bullets > li { position: relative; padding-left: 2.4cqw; }
+.od-slide-bullets > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 0.9cqw;
+  height: 0.9cqw;
+  border-radius: 999px;
+  background: linear-gradient(135deg, hsl(var(--tool-accent)), hsl(var(--tool-accent-2)));
+}
+.od-slide[data-density="dense"] .od-slide-col .slide-bullet { font-size: clamp(9px, 2cqw, 26px); }
+.od-slide[data-density="dense"] .od-slide-bullets { gap: 1.2cqw; }
 
 /* Tổng kết */
-.od-slide-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4cqw; }
+.od-slide-summary { flex: 1; align-content: center; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8cqw; }
 .od-slide-summary li {
   display: flex;
   gap: 1.3cqw;
   align-items: flex-start;
   border: 1px solid var(--slide-line);
   border-radius: 1.3cqw;
-  padding: 1.6cqw 1.8cqw;
+  padding: 2.2cqw 2.2cqw;
   background: hsl(var(--slide-ink) / 0.03);
 }
-.od-slide-summary .slide-bullet { font-size: clamp(9px, 2.2cqw, 28px); }
+.od-slide-summary .slide-bullet { font-size: clamp(9px, 2.5cqw, 32px); }
 .od-slide-check {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 3.2cqw;
-  height: 3.2cqw;
+  width: 3.6cqw;
+  height: 3.6cqw;
   border-radius: 999px;
   background: hsl(var(--tool-accent));
   color: hsl(var(--tool-accent-foreground));
@@ -358,21 +373,21 @@
   border: 1px solid var(--slide-line);
   border-top: 0.45cqw solid hsl(var(--tool-accent));
   background: hsl(var(--slide-ink) / 0.03);
-  padding: 1.9cqw 2cqw;
+  padding: 2.8cqw 2.6cqw;
 }
 .od-slide-card-label {
   align-self: flex-start;
   border-radius: 999px;
   background: hsl(var(--tool-accent) / 0.14);
   color: hsl(var(--tool-accent));
-  padding: 0.3cqw 1.1cqw;
-  font-size: clamp(7px, 1.2cqw, 15px);
+  padding: 0.4cqw 1.3cqw;
+  font-size: clamp(7px, 1.35cqw, 17px);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.od-slide-card-title { font-size: clamp(10px, 2.35cqw, 30px); font-weight: 700; line-height: 1.25; }
-.od-slide-card-text { font-size: clamp(8px, 1.85cqw, 24px); line-height: 1.45; color: hsl(var(--slide-ink) / 0.78); }
+.od-slide-card-title { font-size: clamp(10px, 2.9cqw, 38px); font-weight: 700; line-height: 1.25; }
+.od-slide-card-text { font-size: clamp(8px, 2.2cqw, 28px); line-height: 1.45; color: hsl(var(--slide-ink) / 0.78); }
 
 /* Mục lục */
 .od-slide-agenda { flex: 1; align-content: center; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3cqw 3cqw; list-style: none; padding: 0; margin: 0; }
@@ -395,18 +410,18 @@
   border-radius: 1.5cqw;
   border: 1px solid hsl(var(--tool-accent) / 0.22);
   background: hsl(var(--tool-accent) / 0.08);
-  padding: 2.4cqw 2cqw;
+  padding: 3.4cqw 2.6cqw;
 }
 .od-slide-kpi-val {
-  font-size: clamp(18px, 5.6cqw, 76px);
+  font-size: clamp(18px, 7cqw, 92px);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.03em;
   color: hsl(var(--tool-accent));
   font-variant-numeric: tabular-nums;
 }
-.od-slide-kpi-label { font-size: clamp(9px, 2.05cqw, 26px); font-weight: 600; line-height: 1.3; }
-.od-slide-kpi-note { font-size: clamp(7px, 1.5cqw, 20px); line-height: 1.4; color: hsl(var(--slide-subtle)); }
+.od-slide-kpi-label { font-size: clamp(9px, 2.4cqw, 30px); font-weight: 600; line-height: 1.3; }
+.od-slide-kpi-note { font-size: clamp(7px, 1.8cqw, 22px); line-height: 1.4; color: hsl(var(--slide-subtle)); }
 
 /* Khối code */
 .od-slide-code {
