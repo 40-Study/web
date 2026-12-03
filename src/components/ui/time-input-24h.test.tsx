@@ -58,30 +58,82 @@ describe("TimeInput24h", () => {
     expect(field().getAttribute("aria-invalid")).toBe("true");
   });
 
-  it("rời ô thì hoàn thiện bản nháp ngắn: 9 → 09:00, 11:5 → 11:05", async () => {
+  it("rời ô KHÔNG tự đổi bản nháp ngắn thành giờ khác: '2' và '11:5' giữ nguyên, báo lỗi, giá trị ''", async () => {
     render(<Harness />);
-    await userEvent.type(field(), "9");
+    await userEvent.type(field(), "2");
     await userEvent.tab();
-    expect(field().value).toBe("09:00");
-    expect(screen.getByTestId("value").textContent).toBe("09:00");
+    expect(field().value).toBe("2");
+    expect(screen.getByTestId("value").textContent).toBe("");
+    expect(field().getAttribute("aria-invalid")).toBe("true");
 
     await userEvent.clear(field());
     await userEvent.type(field(), "11:5");
     await userEvent.tab();
-    expect(field().value).toBe("11:05");
-    expect(screen.getByTestId("value").textContent).toBe("11:05");
+    expect(field().value).toBe("11:5");
+    expect(screen.getByTestId("value").textContent).toBe("");
+    expect(field().getAttribute("aria-invalid")).toBe("true");
   });
 
-  it("rời ô với bản nháp sai thì báo aria-invalid, sửa lại thì hết", async () => {
+  it("giờ ngoài khoảng (25:30) hiện trạng thái lỗi bằng token destructive, sửa lại thì hết", async () => {
     render(<Harness />);
-    await userEvent.type(field(), "9");
-    await userEvent.clear(field());
-    await userEvent.type(field(), "24");
-    await userEvent.tab();
+    await userEvent.type(field(), "2530");
     expect(field().getAttribute("aria-invalid")).toBe("true");
+    expect(field().className).toContain("aria-[invalid=true]:border-destructive");
     await userEvent.clear(field());
     await userEvent.type(field(), "2359");
     expect(field().getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("xoá số '1' đầu của 11:50 ra '1:50' (không âm thầm thành 01:50); gõ lại '1' ở đầu thì về 11:50", async () => {
+    render(<Harness initial="11:50" />);
+    field().focus();
+    field().setSelectionRange(1, 1);
+    await userEvent.keyboard("{Backspace}");
+    expect(field().value).toBe("1:50");
+    expect(screen.getByTestId("value").textContent).toBe("");
+    await userEvent.tab();
+    expect(field().getAttribute("aria-invalid")).toBe("true");
+
+    field().focus();
+    field().setSelectionRange(0, 0);
+    await userEvent.keyboard("1");
+    expect(field().value).toBe("11:50");
+    expect(screen.getByTestId("value").textContent).toBe("11:50");
+    expect(field().getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("gõ chèn giữa chuỗi giữ nguyên vị trí con trỏ sau khi định dạng", async () => {
+    render(<Harness initial="11:50" />);
+    field().focus();
+    field().setSelectionRange(1, 1);
+    await userEvent.keyboard("{Backspace}");
+    field().setSelectionRange(1, 1);
+    await userEvent.keyboard("2");
+    expect(field().value).toBe("12:50");
+    expect(field().selectionStart).toBe(2);
+  });
+
+  it("dán giờ 12 giờ được đổi sang 24 giờ", async () => {
+    render(<Harness />);
+    field().focus();
+    await userEvent.paste("12:50 SA");
+    expect(field().value).toBe("00:50");
+    expect(screen.getByTestId("value").textContent).toBe("00:50");
+    await userEvent.clear(field());
+    await userEvent.paste("1:30 CH");
+    expect(screen.getByTestId("value").textContent).toBe("13:30");
+  });
+
+  it("dán văn bản lạ bị từ chối: ô trống, báo lỗi, giá trị ''", async () => {
+    render(<Harness initial="10:00" />);
+    field().focus();
+    await userEvent.paste("sáng nay");
+    expect(field().value).toBe("");
+    expect(screen.getByTestId("value").textContent).toBe("");
+    expect(field().getAttribute("aria-invalid")).toBe("true");
+    await userEvent.type(field(), "0900");
+    expect(field().getAttribute("aria-invalid")).toBeNull();
+    expect(screen.getByTestId("value").textContent).toBe("09:00");
   });
 
   it("đồng bộ lại khi cha đặt giá trị mới (đặt lại form)", async () => {

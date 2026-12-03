@@ -36,6 +36,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
+import { isValidTime24h, timeRequiredMessage } from "@/lib/time-of-day-24h";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -272,6 +273,7 @@ export function AddContentModal({
   const [liveDesc, setLiveDesc] = useState("");
   const [liveDate, setLiveDate] = useState("");
   const [liveTime, setLiveTime] = useState("20:00");
+  const liveTimeInvalid = !isValidTime24h(liveTime);
   const [liveClassId, setLiveClassId] = useState("");
   const [liveRecording, setLiveRecording] = useState(true);
   const [liveDocs, setLiveDocs] = useState<File[]>([]);
@@ -438,6 +440,7 @@ export function AddContentModal({
       };
     } else if (contentType === "livestream") {
       if (!effectiveClassId) return; // chưa xác định được lớp — nút gửi đã bị vô hiệu hoá kèm lý do
+      if (!isValidTime24h(liveTime)) return; // giờ trống/sai — nút gửi đã bị vô hiệu hoá kèm lý do; không bao giờ tạo buổi live không có giờ
       data = {
         type: "livestream",
         title: liveTitle,
@@ -783,9 +786,15 @@ export function AddContentModal({
                         aria-label="Giờ bắt đầu"
                         value={liveTime}
                         onValueChange={setLiveTime}
+                        aria-describedby={liveTimeInvalid ? "live-time-error" : undefined}
                         className="pl-10"
                       />
                     </div>
+                    {liveTimeInvalid && (
+                      <p id="live-time-error" role="alert" className="mt-1 text-xs text-destructive">
+                        {timeRequiredMessage("bắt đầu")}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -1110,7 +1119,7 @@ export function AddContentModal({
               <Button
                 onClick={handleSubmit}
                 isLoading={isLoading || submitting}
-                disabled={(contentType === "livestream" && !effectiveClassId) || durationInvalid}
+                disabled={(contentType === "livestream" && (!effectiveClassId || liveTimeInvalid)) || durationInvalid}
               >
                 {contentType === "video" ? "Thêm video" : contentType === "livestream" ? "Tạo buổi học trực tiếp" : isQuizExercise ? "Lưu bài trắc nghiệm" : "Lưu bài tập"}
               </Button>

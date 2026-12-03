@@ -265,6 +265,8 @@ export default function ScheduleEventFormDialog({
               <Label htmlFor="event-start">Bắt đầu *</Label>
               <TimeInput24h
                 id="event-start"
+                aria-invalid={timeErrorShown ? true : undefined}
+                aria-describedby={timeErrorShown && error ? "event-form-error" : undefined}
                 value={startTime}
                 onValueChange={setStartTime}
                 disabled={!canEditTime}
@@ -275,6 +277,8 @@ export default function ScheduleEventFormDialog({
               <Label htmlFor="event-end">Kết thúc *</Label>
               <TimeInput24h
                 id="event-end"
+                aria-invalid={timeErrorShown ? true : undefined}
+                aria-describedby={timeErrorShown && error ? "event-form-error" : undefined}
                 value={endTime}
                 onValueChange={setEndTime}
                 disabled={!canEditTime}
@@ -288,7 +292,7 @@ export default function ScheduleEventFormDialog({
             </p>
           )}
           {error && (
-            <p role="alert" className="-mt-2 text-sm text-red-600 dark:text-red-400">
+            <p id="event-form-error" role="alert" className="-mt-2 text-sm text-red-600 dark:text-red-400">
               {error}
             </p>
           )}

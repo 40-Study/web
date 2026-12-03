@@ -49,23 +49,19 @@ export function ClassScheduleForm({
   onClose: () => void;
 }) {
   const [values, setValues] = useState(() => initialValues(schedule));
-  const [errors, setErrors] = useState<ReturnType<typeof validateScheduleForm>>({});
+  // Sau lần bấm lưu đầu tiên, lỗi được tính lại theo giá trị hiện tại ở mỗi lần render nên tự biến mất khi đã hợp lệ.
+  const [submitted, setSubmitted] = useState(false);
+  const errors: ReturnType<typeof validateScheduleForm> = submitted ? validateScheduleForm(values) : {};
   const create = useCreateSchedule(classId);
   const update = useUpdateSchedule(classId);
   const pending = create.isPending || update.isPending;
 
-  // Sau lần bấm lưu đầu tiên, mỗi lần sửa kiểm lại ngay để lỗi cũ biến mất khi giá trị đã hợp lệ.
-  const setField = (field: keyof ScheduleFormValues, value: string) => {
-    const next = { ...values, [field]: value };
-    setValues(next);
-    if (Object.keys(errors).length > 0) setErrors(validateScheduleForm(next));
-  };
+  const setField = (field: keyof ScheduleFormValues, value: string) => setValues((prev) => ({ ...prev, [field]: value }));
   const set = (field: keyof ScheduleFormValues) => (e: { target: { value: string } }) => setField(field, e.target.value);
 
   const submit = () => {
-    const found = validateScheduleForm(values);
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    setSubmitted(true);
+    if (Object.keys(validateScheduleForm(values)).length > 0) return;
 
     const common = {
       start_time: values.startTime,
@@ -105,10 +101,10 @@ export function ClassScheduleForm({
           </ScheduleField>
           <div className="grid grid-cols-2 gap-3">
             <ScheduleField id="schedule-start" label="Giờ bắt đầu" error={errors.startTime}>
-              <TimeInput24h id="schedule-start" value={values.startTime} onValueChange={(v) => setField("startTime", v)} />
+              <TimeInput24h id="schedule-start" aria-invalid={Boolean(errors.startTime)} aria-describedby={errors.startTime ? "schedule-start-error" : undefined} value={values.startTime} onValueChange={(v) => setField("startTime", v)} />
             </ScheduleField>
             <ScheduleField id="schedule-end" label="Giờ kết thúc" error={errors.endTime}>
-              <TimeInput24h id="schedule-end" value={values.endTime} onValueChange={(v) => setField("endTime", v)} />
+              <TimeInput24h id="schedule-end" aria-invalid={Boolean(errors.endTime)} aria-describedby={errors.endTime ? "schedule-end-error" : undefined} value={values.endTime} onValueChange={(v) => setField("endTime", v)} />
             </ScheduleField>
           </div>
           <ScheduleField id="schedule-room" label="Phòng học (không bắt buộc)">

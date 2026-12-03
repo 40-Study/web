@@ -111,10 +111,14 @@ describe("ClassScheduleSection", () => {
     await userEvent.type(screen.getByLabelText("Áp dụng từ ngày"), "2026-11-02");
     await userEvent.click(screen.getByRole("button", { name: "Thêm lịch" }));
     expect(await screen.findByText(/Giờ kết thúc 00:50 phải sau giờ bắt đầu 11:50/)).toBeTruthy();
+    // Lỗi gắn vào ô: đọc được bằng trình đọc màn hình và ô có trạng thái lỗi.
+    expect(screen.getByLabelText("Giờ kết thúc").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByLabelText("Giờ kết thúc").getAttribute("aria-describedby")).toBe("schedule-end-error");
 
     await userEvent.clear(screen.getByLabelText("Giờ kết thúc"));
     await userEvent.type(screen.getByLabelText("Giờ kết thúc"), "1250");
     expect(screen.queryByText(/phải sau giờ bắt đầu/)).toBeNull();
+    expect(screen.getByLabelText("Giờ kết thúc").getAttribute("aria-invalid")).toBe("false");
     expect(mockApi.post).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button", { name: "Thêm lịch" }));

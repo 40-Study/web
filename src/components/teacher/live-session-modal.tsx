@@ -13,6 +13,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
+import { isValidTime24h, timeRequiredMessage } from "@/lib/time-of-day-24h";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -138,7 +139,10 @@ export function LiveSessionModal({
     onSaveDraft?.(form);
   }, [form, onSaveDraft]);
 
+  const timeInvalid = !isValidTime24h(form.startTime);
+
   const handleSubmit = useCallback(() => {
+    if (!isValidTime24h(form.startTime)) return; // nút gửi đã bị vô hiệu hoá; không bao giờ tạo buổi live không có giờ
     onSubmit(form);
   }, [form, onSubmit]);
 
@@ -261,9 +265,15 @@ export function LiveSessionModal({
                     aria-label="Giờ bắt đầu"
                     value={form.startTime}
                     onValueChange={(v) => updateForm("startTime", v)}
+                    aria-describedby={timeInvalid ? "live-session-time-error" : undefined}
                     className="pl-10"
                   />
                 </div>
+                {timeInvalid && (
+                  <p id="live-session-time-error" role="alert" className="mt-1 text-xs text-destructive">
+                    {timeRequiredMessage("bắt đầu")}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -380,7 +390,12 @@ export function LiveSessionModal({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Huỷ bỏ
           </Button>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
+            {timeInvalid && activeTab === "settings" && (
+              <p role="status" className="text-xs text-destructive">
+                {timeRequiredMessage("bắt đầu")} (tab Lịch học)
+              </p>
+            )}
             {onSaveDraft && (
               <Button variant="outline" onClick={handleSaveDraft} disabled={isLoading}>
                 Lưu nháp
@@ -389,7 +404,7 @@ export function LiveSessionModal({
             {activeTab !== "settings" ? (
               <Button onClick={handleNext}>Tiếp theo</Button>
             ) : (
-              <Button onClick={handleSubmit} isLoading={isLoading}>
+              <Button onClick={handleSubmit} isLoading={isLoading} disabled={timeInvalid}>
                 Tạo buổi học trực tiếp
               </Button>
             )}
