@@ -1,7 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ApiError } from "@/lib/errors";
 import { roomAiNotesService } from "@/services/study-attention.service";
+
+/** 404 (backend not deployed yet) and 403 (not the teacher/host) mean the switch is not available. */
+const unavailable = (error: unknown) =>
+  error instanceof ApiError && (error.status === 404 || error.status === 403);
 
 /**
  * Teacher switch for room-wide AI note-taking. The server note-taker bot records every student and the
@@ -18,13 +23,17 @@ export function RoomAiNotesToggle({
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [hidden, setHidden] = useState(false);
+  const fromRoom = useRef(enabledFromRoom);
+  fromRoom.current = enabledFromRoom;
 
   useEffect(() => {
     let alive = true;
     roomAiNotesService
       .get(roomName)
-      .then((value) => alive && setEnabled(value))
-      .catch(() => {});
+      // The room metadata is authoritative: a slow GET must not switch off what it already reported.
+      .then((value) => alive && setEnabled(value || fromRoom.current))
+      .catch((e) => alive && unavailable(e) && setHidden(true));
     return () => {
       alive = false;
     };
@@ -37,13 +46,18 @@ export function RoomAiNotesToggle({
     setError("");
     try {
       setEnabled(await roomAiNotesService.set(roomName, next));
-    } catch {
+    } catch (e) {
+      if (unavailable(e)) {
+        setHidden(true);
+        return;
+      }
       setError("Chưa đổi được chế độ ghi chép cả phòng. Vui lòng thử lại.");
     } finally {
       setBusy(false);
     }
   };
 
+  if (hidden) return null;
   return (
     <div className="space-y-1">
       <label className="flex items-center justify-between gap-3 text-sm font-medium">

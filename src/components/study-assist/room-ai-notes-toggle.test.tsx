@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/errors";
 import { roomAiNotesService } from "@/services/study-attention.service";
 import { RoomAiNotesToggle } from "./room-ai-notes-toggle";
 
@@ -36,5 +37,19 @@ describe("RoomAiNotesToggle", () => {
     fireEvent.click(screen.getByRole("switch"));
     expect((await screen.findByRole("alert")).textContent).toContain("Chưa đổi được");
     expect((screen.getByRole("switch") as HTMLInputElement).checked).toBe(false);
+  });
+
+  it.each([404, 403])("hides the switch when loading it fails with %s", async (status) => {
+    vi.spyOn(roomAiNotesService, "get").mockRejectedValue(new ApiError(status, "X", "no"));
+    render(<RoomAiNotesToggle roomName="r" enabledFromRoom={false} />);
+    await waitFor(() => expect(screen.queryByRole("switch")).toBeNull());
+  });
+
+  it("hides the switch when the change is rejected with 403, but shows an error for other failures", async () => {
+    vi.spyOn(roomAiNotesService, "set").mockRejectedValue(new ApiError(403, "FORBIDDEN", "no"));
+    render(<RoomAiNotesToggle roomName="r" enabledFromRoom={false} />);
+    fireEvent.click(screen.getByRole("switch"));
+    await waitFor(() => expect(screen.queryByRole("switch")).toBeNull());
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
