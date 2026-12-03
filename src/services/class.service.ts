@@ -33,6 +33,13 @@ export interface Class {
   can_assign_teachers?: boolean;
   /** Chỉ GET /classes/me: vai của người gọi trong lớp (primary / assistant), hoặc "substitute" khi chỉ dạy thay một buổi. */
   teacher_role?: string;
+  /** Chỉ GET /classes/me: tên khoá của lớp. */
+  course_name?: string;
+  /**
+   * Chỉ GET /classes/me, dòng dạy thay mà cửa sổ truy cập CHƯA mở: lúc mở (RFC3339). Dòng như vậy là dòng tối giản (id, tên,
+   * khoá, vai, hai cờ false), không có trạng thái/sĩ số; chi tiết lớp còn 404 tới lúc đó nên không được dẫn link vào lớp.
+   */
+  access_opens_at?: string;
   created_at?: string;
   updated_at?: string;
 }
