@@ -70,6 +70,28 @@ describe("AddContentModal — chọn lớp cho buổi học trực tiếp (findi
     expect(isSubmitDisabled(getSubmitButton())).toBe(false);
   });
 
+  it("giờ bắt đầu trống hoặc sai (25:30): nút gửi bị chặn kèm lý do, không bao giờ gửi buổi live thiếu giờ", async () => {
+    const onSubmit = vi.fn();
+    renderModal({ courseClasses: ONE_CLASS, onSubmit });
+    await openLivestreamForm();
+    const time = screen.getByLabelText("Giờ bắt đầu") as HTMLInputElement;
+
+    await act(async () => { fireEvent.change(time, { target: { value: "" } }); });
+    expect(isSubmitDisabled(getSubmitButton())).toBe(true);
+    expect(screen.getByText(/Nhập giờ bắt đầu dạng 24 giờ/)).toBeTruthy();
+
+    await act(async () => { fireEvent.change(time, { target: { value: "2530" } }); });
+    expect(time.value).toBe("25:30");
+    expect(time.getAttribute("aria-invalid")).toBe("true");
+    expect(isSubmitDisabled(getSubmitButton())).toBe(true);
+    await act(async () => { fireEvent.click(getSubmitButton()); });
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await act(async () => { fireEvent.change(time, { target: { value: "1950" } }); });
+    expect(isSubmitDisabled(getSubmitButton())).toBe(false);
+    expect(screen.queryByText(/Nhập giờ bắt đầu dạng 24 giờ/)).toBeNull();
+  });
+
   it("khoá ≥2 lớp: hiện ô chọn lớp và CHẶN gửi khi chưa chọn", async () => {
     const onSubmit = vi.fn();
     renderModal({ courseClasses: TWO_CLASSES, onSubmit });

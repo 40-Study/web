@@ -96,8 +96,34 @@ describe("ClassScheduleSection", () => {
     await userEvent.type(screen.getByLabelText("Áp dụng từ ngày"), "2026-11-02");
     await userEvent.click(screen.getByRole("button", { name: "Thêm lịch" }));
 
-    expect(await screen.findByText("Giờ kết thúc phải sau giờ bắt đầu")).toBeTruthy();
+    expect(await screen.findByText("Giờ kết thúc 17:00 phải sau giờ bắt đầu 18:00 (tính theo 24 giờ)")).toBeTruthy();
     expect(mockApi.post).not.toHaveBeenCalled();
+  });
+
+  it("lỗi giờ tự biến mất ngay khi sửa giờ kết thúc thành hợp lệ (không cần bấm lưu lại)", async () => {
+    serve();
+    renderWithProviders(<ClassScheduleSection classId={CLASS_ID} canWrite />);
+    await userEvent.click(await screen.findByRole("button", { name: /Thêm lịch học/ }));
+
+    await userEvent.selectOptions(screen.getByLabelText("Thứ trong tuần"), "1");
+    await userEvent.type(screen.getByLabelText("Giờ bắt đầu"), "1150");
+    await userEvent.type(screen.getByLabelText("Giờ kết thúc"), "0050");
+    await userEvent.type(screen.getByLabelText("Áp dụng từ ngày"), "2026-11-02");
+    await userEvent.click(screen.getByRole("button", { name: "Thêm lịch" }));
+    expect(await screen.findByText(/Giờ kết thúc 00:50 phải sau giờ bắt đầu 11:50/)).toBeTruthy();
+    // Lỗi gắn vào ô: đọc được bằng trình đọc màn hình và ô có trạng thái lỗi.
+    expect(screen.getByLabelText("Giờ kết thúc").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByLabelText("Giờ kết thúc").getAttribute("aria-describedby")).toBe("schedule-end-error");
+
+    await userEvent.clear(screen.getByLabelText("Giờ kết thúc"));
+    await userEvent.type(screen.getByLabelText("Giờ kết thúc"), "1250");
+    expect(screen.queryByText(/phải sau giờ bắt đầu/)).toBeNull();
+    expect(screen.getByLabelText("Giờ kết thúc").getAttribute("aria-invalid")).toBe("false");
+    expect(mockApi.post).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Thêm lịch" }));
+    await waitFor(() => expect(mockApi.post).toHaveBeenCalledTimes(1));
+    expect(mockApi.post.mock.calls[0][1]).toMatchObject({ start_time: "11:50", end_time: "12:50" });
   });
 
   it("tạo lịch Chủ nhật: gửi day_of_week=0 và đúng tên field backend", async () => {

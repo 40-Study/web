@@ -4,6 +4,7 @@ import { useId } from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 import { SELECT_CLASS_NAME } from "@/components/classes/class-schedule-field";
 import type { PlanRow } from "@/lib/schedule-plan-draft";
 import type { ProposedLesson } from "@/services/schedule-plan.service";
@@ -60,15 +61,15 @@ export function ClassSchedulePlanTable({
                 <td className="px-2 py-1.5">
                   <div className="flex items-center gap-1">
                     <div className="w-24 shrink-0">
-                      <Input type="time" aria-label={`Giờ bắt đầu buổi ${i + 1}`} value={row.start_time} className="h-8"
+                      <TimeInput24h aria-label={`Giờ bắt đầu buổi ${i + 1}`} value={row.start_time} className="h-8"
                         aria-invalid={invalid} aria-describedby={describedBy}
-                        onChange={(e) => onChange(i, { start_time: e.target.value })} />
+                        onValueChange={(v) => onChange(i, { start_time: v })} />
                     </div>
                     <span aria-hidden="true">–</span>
                     <div className="w-24 shrink-0">
-                      <Input type="time" aria-label={`Giờ kết thúc buổi ${i + 1}`} value={row.end_time} className="h-8"
+                      <TimeInput24h aria-label={`Giờ kết thúc buổi ${i + 1}`} value={row.end_time} className="h-8"
                         aria-invalid={invalid} aria-describedby={describedBy}
-                        onChange={(e) => onChange(i, { end_time: e.target.value })} />
+                        onValueChange={(v) => onChange(i, { end_time: v })} />
                     </div>
                   </div>
                   {errors[i] && (

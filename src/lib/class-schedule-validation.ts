@@ -3,6 +3,8 @@
  * (ErrSessionTimeOrder), thứ 0-6 với 0 = Chủ nhật (Go time.Weekday), khoảng sinh buổi tối đa 366 ngày.
  */
 
+import { timeOrderMessage, timeRequiredMessage } from "@/lib/time-of-day-24h";
+
 /** Hiển thị thứ Hai → Chủ nhật; `value` là day_of_week của backend (0 = Chủ nhật). */
 export const WEEKDAY_OPTIONS = [
   { value: 1, label: "Thứ hai" },
@@ -26,7 +28,7 @@ export function toDateOnly(value?: string | null): string {
   return value ? value.slice(0, 10) : "";
 }
 
-/** "HH:MM" (cắt giây nếu có) cho input type=time. */
+/** "HH:MM" (cắt giây nếu có) cho ô nhập giờ 24 giờ (TimeInput24h). */
 export function toTimeOfDay(value?: string | null): string {
   return value ? value.slice(0, 5) : "";
 }
@@ -35,10 +37,10 @@ export type FieldErrors<K extends string> = Partial<Record<K, string>>;
 
 function validateTimeRange(start: string, end: string): { startTime?: string; endTime?: string } {
   const errors: { startTime?: string; endTime?: string } = {};
-  if (!start) errors.startTime = "Chọn giờ bắt đầu";
-  if (!end) errors.endTime = "Chọn giờ kết thúc";
+  if (!start) errors.startTime = timeRequiredMessage("bắt đầu");
+  if (!end) errors.endTime = timeRequiredMessage("kết thúc");
   // "HH:MM" luôn đủ 2 chữ số nên so chuỗi cũng là so giờ.
-  else if (start && end <= start) errors.endTime = "Giờ kết thúc phải sau giờ bắt đầu";
+  else if (start && end <= start) errors.endTime = timeOrderMessage(start, end);
   return errors;
 }
 
