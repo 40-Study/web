@@ -350,6 +350,7 @@ export function OpenDesignWorkspace() {
               text: reply.slice(0, MESSAGE_TEXT_MAX),
               files: [],
               skills: [],
+              hasArtifact: true,
               ...extra,
             },
           ].slice(-80)
@@ -510,20 +511,50 @@ export function OpenDesignWorkspace() {
         run.controller.signal
       );
       if (run.cancelled || runRef.current !== run) return;
+      const finalizedSteps = finalizeThinking(liveStepsRef.current, result.steps, result.thinking);
+      if (!result.artifact) {
+        const latest = projectsRef.current.find((p) => p.id === project.id) ?? project;
+        const replyText = result.message.trim().slice(0, MESSAGE_TEXT_MAX);
+        const nextTitle =
+          latest.messages.filter((m) => m.role === "assistant").length === 0 && !draft
+            ? submitted.slice(0, 80) || latest.title
+            : latest.title;
+        persist(
+          projectsRef.current.map((p) =>
+            p.id === project.id
+              ? {
+                  ...latest,
+                  title: nextTitle,
+                  messages: [
+                    ...latest.messages,
+                    {
+                      id: crypto.randomUUID(),
+                      role: "assistant" as const,
+                      text: replyText,
+                      files: [],
+                      skills: [],
+                      hasArtifact: false,
+                      steps: finalizedSteps,
+                      durationMs: result.durationMs,
+                    },
+                  ].slice(-80),
+                }
+              : p
+          )
+        );
+        setPrompt("");
+        setNotice("");
+        return;
+      }
       const summary =
         result.artifact.kind === "slides"
           ? `Đã tạo ${result.artifact.slides.length} slide. Bạn có thể trình chiếu, chỉnh sửa, tải PowerPoint hoặc lưu vào bài giảng.`
           : `Đã tạo ${result.artifact.questions.length} câu hỏi, kèm đáp án đúng và giải thích. Mở Preview để làm thử, Chỉnh sửa để đổi đáp án, hoặc lưu thẳng vào bài giảng.`;
-      saveVersion(
-        result.artifact,
-        submitted,
-        fitReply(result.message, summary),
-        {
-          steps: finalizeThinking(liveStepsRef.current, result.steps, result.thinking),
-          durationMs: result.durationMs,
-          saveTarget: result.saveTarget,
-        }
-      );
+      saveVersion(result.artifact, submitted, fitReply(result.message, summary), {
+        steps: finalizedSteps,
+        durationMs: result.durationMs,
+        saveTarget: result.saveTarget,
+      });
       setMobileView("result");
       setPrompt("");
       setSlideIndex(0);
@@ -1061,7 +1092,10 @@ export function OpenDesignWorkspace() {
                     message={message}
                     artifact={
                       message.role === "assistant" &&
-                      !project.messages.slice(index + 1).some((next) => next.role === "assistant")
+                      message.hasArtifact !== false &&
+                      !project.messages
+                        .slice(index + 1)
+                        .some((next) => next.role === "assistant" && next.hasArtifact !== false)
                         ? draft
                         : undefined
                     }
@@ -1070,7 +1104,11 @@ export function OpenDesignWorkspace() {
                       setTab("preview");
                     }}
                     save={
-                      index === lastAssistantIndex
+                      message.role === "assistant" &&
+                      message.hasArtifact !== false &&
+                      !project.messages
+                        .slice(index + 1)
+                        .some((next) => next.role === "assistant" && next.hasArtifact !== false)
                         ? {
                             fallbackTarget: latestTarget?.course_id ? latestTarget : undefined,
                             saving,
@@ -1095,10 +1133,7 @@ export function OpenDesignWorkspace() {
                       ForteX AI
                       <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-normal text-muted-foreground">
                         <Loader2 className="h-3 w-3 animate-spin" />
-                        {selectedSkill.output === "slides"
-                          ? "Đang soạn bài giảng"
-                          : "Đang soạn trắc nghiệm"}{" "}
-                        · {count} {selectedSkill.output === "slides" ? "slide" : "câu"}
+                        Đang xử lý yêu cầu
                         {docs.length ? ` · ${docs.length} tài liệu` : ""}
                         {project?.lesson ? ` · ${project.lesson.title}` : ""}
                       </span>

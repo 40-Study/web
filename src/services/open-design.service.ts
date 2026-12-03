@@ -92,11 +92,17 @@ export const openDesignService = {
       }>("/open-design/generate", input, { signal, timeout: 260000 });
       const data = response.data.data;
       const target = saveTargetSchema.safeParse(data.save_target);
-      const artifact = artifactSchema.safeParse(data.artifact);
-      if (!artifact.success) throw new Error(INVALID_ARTIFACT_COPY);
+      let parsedArtifact: TeachingArtifact | null = null;
+      if (data.artifact != null) {
+        const artifact = artifactSchema.safeParse(data.artifact);
+        if (!artifact.success) throw new Error(INVALID_ARTIFACT_COPY);
+        parsedArtifact = artifact.data;
+      } else if (typeof data.message !== "string" || !data.message.trim()) {
+        throw new Error(INVALID_ARTIFACT_COPY);
+      }
       return {
         message: data.message,
-        artifact: artifact.data,
+        artifact: parsedArtifact,
         thinking: data.thinking ?? "",
         steps: Array.isArray(data.steps) ? (data.steps as unknown[]) : [],
         saveTarget: target.success ? (target.data as SaveTarget) : undefined,

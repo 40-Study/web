@@ -130,6 +130,7 @@ export const projectSchema = z.object({
         durationMs: z.number().optional(),
         saveTarget: saveTargetSchema.optional(),
         saved: savedRecordSchema.optional(),
+        hasArtifact: z.boolean().optional(),
       })
     )
     .max(80)

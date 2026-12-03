@@ -101,7 +101,7 @@ export function LessonQuizBuilder({
         },
         task.controller.signal
       );
-      if (task.controller.signal.aborted || result.artifact.kind !== "quiz") return;
+      if (task.controller.signal.aborted || !result.artifact || result.artifact.kind !== "quiz") return;
       const generated = result.artifact.questions.map((q) => {
         const options = q.options.map((text) => ({ id: crypto.randomUUID(), text }));
         return {
