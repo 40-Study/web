@@ -37,16 +37,116 @@ export interface AiHealth {
   models_status: Record<string, string>;
 }
 
+/** Loại màn hình đang mở, suy ra từ route (xem components/ai/global/ai-page-context.ts). */
+export type AiChatPageKind =
+  | "home"
+  | "course"
+  | "lesson"
+  | "video"
+  | "live_session"
+  | "schedule"
+  | "parent"
+  | "parent_child"
+  | "teacher"
+  | "teacher_class"
+  | "studio"
+  | "other";
+
+/** Trang người dùng đang xem khi hỏi. Backend chỉ coi là gợi ý ngữ cảnh và tự kiểm quyền với `id`. */
+export interface AiChatPage {
+  kind: AiChatPageKind;
+  id?: string;
+  path: string;
+}
+
+export type AiChatAttachmentKind = "course" | "lesson" | "video" | "session" | "child" | "class";
+
+/** Đối tượng người dùng đính kèm vào câu hỏi; backend kiểm quyền từng mục, mục không hợp lệ bị bỏ. */
+export interface AiChatAttachment {
+  kind: AiChatAttachmentKind;
+  id: string;
+}
+
+/** Backend nhận tối đa 5 đính kèm mỗi lượt hỏi. */
+export const AI_CHAT_MAX_ATTACHMENTS = 5;
+
+export type AiChatActionKind = "message_teacher" | "message_child" | "open_course" | "open_lesson";
+
+/**
+ * Thẻ hành động AI đề xuất (backend đã kiểm đích hợp lệ). AI không tự ghi gì: `message_*` chỉ gửi sau khi người dùng
+ * bấm xác nhận, `open_*` chỉ điều hướng tới `href`.
+ */
+export interface AiChatAction {
+  kind: AiChatActionKind;
+  target_id: string;
+  label: string;
+  href?: string;
+  text?: string;
+  /** Thẻ `message_*`: tài khoản nhận tin (backend điền sau khi kiểm đích). Vắng thì dùng `target_id`. */
+  recipient_user_id?: string;
+}
+
 export interface AiChatRequest {
   session_id?: string;
   message: string;
   context?: string;
+  page?: AiChatPage;
+  attachments?: AiChatAttachment[];
 }
 
 export interface AiChatResponse {
   session_id: string;
   response: string;
   tokens_used: number;
+  /** Chưa chuẩn hoá: luôn đưa qua `parseAiChatActions` trước khi dùng. */
+  actions?: unknown;
+}
+
+const ACTION_KINDS: readonly AiChatActionKind[] = ["message_teacher", "message_child", "open_course", "open_lesson"];
+
+/**
+ * Chỉ nhận đường dẫn nội bộ cùng origin. Từ chối mọi khoảng trắng/ký tự điều khiển (trình duyệt lặng lẽ bỏ tab,
+ * xuống dòng khi phân giải URL nên "/\t/host" thành "//host"), rồi phân giải thật bằng `URL` và so origin.
+ */
+function safeInternalHref(value: unknown): string | undefined {
+  if (typeof value !== "string" || !value.startsWith("/")) return undefined;
+  // eslint-disable-next-line no-control-regex
+  if (/[\s\u0000-\u001f\u007f-\u009f\\]/.test(value)) return undefined;
+  const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost";
+  try {
+    return new URL(value, origin).origin === origin ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Chuẩn hoá `actions` từ sự kiện SSE cuối hoặc JSON `/ai/chat`: bỏ mục sai kiểu, loại lạ, thiếu đích, hoặc thẻ
+ * `open_*` không có đường dẫn nội bộ hợp lệ. Dữ liệu này do mô hình đề xuất nên không tin bất kỳ trường nào.
+ */
+export function parseAiChatActions(raw: unknown): AiChatAction[] {
+  if (!Array.isArray(raw)) return [];
+  const out: AiChatAction[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const a = item as Record<string, unknown>;
+    const kind = a.kind as AiChatActionKind;
+    if (!ACTION_KINDS.includes(kind)) continue;
+    if (typeof a.target_id !== "string" || !a.target_id.trim()) continue;
+    const href = safeInternalHref(a.href);
+    if ((kind === "open_course" || kind === "open_lesson") && !href) continue;
+    out.push({
+      kind,
+      target_id: a.target_id.trim(),
+      label: typeof a.label === "string" ? a.label.trim() : "",
+      ...(href ? { href } : {}),
+      ...(typeof a.text === "string" && a.text.trim() ? { text: a.text.trim() } : {}),
+      ...(typeof a.recipient_user_id === "string" && a.recipient_user_id.trim()
+        ? { recipient_user_id: a.recipient_user_id.trim() }
+        : {}),
+    });
+  }
+  return out;
 }
 
 export type CodeErrorCategory = "syntax" | "runtime" | "mle" | "tle" | "wrong_answer";

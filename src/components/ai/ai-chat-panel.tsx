@@ -1,119 +1,63 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowUp, MessageSquare, Sparkles, Square, SquarePen } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { MessageSquare, Sparkles, SquarePen } from "lucide-react";
+import { toast } from "sonner";
+import { normalizeRole } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
+import type { AiChatAttachment, AiChatPage } from "@/services/ai.service";
+import { AiChatComposer } from "./ai-chat-composer";
 import { AiChatMessage } from "./ai-chat-message";
 import { AiStatusBanner } from "./ai-status-banner";
+import { AiAttachPicker } from "./global/ai-attach-picker";
+import { attachSourcesForRole } from "./global/ai-attach-sources";
+import {
+  ATTACHMENT_LIMIT_MESSAGE,
+  addAttachment,
+  isSameAttachment,
+  removeAttachment,
+  type AiAttachmentItem,
+} from "./global/ai-attachments";
+import { AiContextChips } from "./global/ai-context-chips";
+import { pageContextTitle, pageHasChip } from "./global/ai-page-context";
 import { replyAnnouncement } from "./reply-announcement";
 import { MESSAGE_MAX_LENGTH, useAiChat } from "./use-ai-chat";
 
-const SUGGESTIONS = [
+const STUDENT_SUGGESTIONS = [
   "Giải thích vòng lặp for trong Python bằng ví dụ ngắn",
   "Cách ôn tập hiệu quả trước kỳ kiểm tra?",
   "Đệ quy là gì và khi nào nên dùng?",
 ];
 
-interface ComposerProps {
-  draft: string;
-  setDraft: (v: string) => void;
-  tooLong: boolean;
-  isSending: boolean;
-  onSubmit: (text?: string) => void;
-  onStop: () => void;
+/** Câu gợi ý mở đầu theo vai trò; vai trò khác (quản trị, tổ chức) dùng bộ của học viên. */
+const SUGGESTIONS_BY_ROLE: Record<string, string[]> = {
+  PARENT: [
+    "Lịch học tuần này của con thế nào?",
+    "Gần đây con học những gì?",
+    "Điểm số của con dạo này ra sao?",
+    "Gợi ý khoá học phù hợp cho con",
+  ],
+  TEACHER: [
+    "Lịch dạy tuần này của tôi",
+    "Lớp nào đang cần chú ý?",
+    "Giúp tôi soạn dàn ý cho bài học sắp tới",
+  ],
+};
+
+export function starterSuggestions(role: string | null | undefined): string[] {
+  return SUGGESTIONS_BY_ROLE[normalizeRole(role) ?? ""] ?? STUDENT_SUGGESTIONS;
 }
 
-/** Khung nhập liệu thẻ trắng nổi kiểu `ChatInput.vue` của AIZ. */
-function ChatComposer({ draft, setDraft, tooLong, isSending, onSubmit, onStop }: ComposerProps) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
-  }, [draft]);
-
-  const canSend = Boolean(draft.trim()) && !tooLong;
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit();
-      }}
-      className="w-full"
-    >
-      <div
-        className={cn(
-          "relative rounded-2xl border bg-card p-3 shadow-sm transition-all duration-150",
-          tooLong
-            ? "border-red-300 ring-1 ring-red-200"
-            : "border-border focus-within:border-gray-300 focus-within:shadow-md"
-        )}
-      >
-        <textarea
-          ref={textareaRef}
-          aria-label="Câu hỏi cho trợ lý AI"
-          rows={2}
-          value={draft}
-          placeholder="Hỏi bất cứ điều gì về bài học, lập trình hay ôn tập…"
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              onSubmit();
-            }
-          }}
-          className="max-h-44 w-full resize-none border-0 bg-transparent px-1 py-0.5 text-[15px] leading-relaxed text-foreground !shadow-none outline-none placeholder:text-gray-400 focus:!shadow-none focus:outline-none focus-visible:!shadow-none focus-visible:outline-none"
-        />
-
-        <div className="mt-2 flex items-center justify-between gap-2 pt-1">
-          <div className="flex min-w-0 items-center gap-2 text-xs text-gray-400">
-            <span className="inline-flex items-center gap-1 rounded-full border border-gray-200/80 bg-muted/50 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-              <Sparkles className="h-3 w-3 text-blue-600" aria-hidden="true" />
-              Trợ lý học tập AI
-            </span>
-            <span className="hidden truncate sm:inline">Enter để gửi · Shift+Enter xuống dòng</span>
-          </div>
-
-          {isSending ? (
-            <button
-              type="button"
-              onClick={onStop}
-              aria-label="Dừng"
-              title="Dừng tạo câu trả lời"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-900 text-white shadow-xs transition-colors hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            >
-              <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={!canSend}
-              aria-label="Gửi"
-              title="Gửi câu hỏi"
-              className={cn(
-                "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
-                canSend
-                  ? "bg-blue-600 text-white shadow-xs hover:bg-blue-700"
-                  : "cursor-not-allowed bg-muted text-gray-400"
-              )}
-            >
-              <ArrowUp className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {tooLong && (
-        <p role="alert" className="mt-1.5 px-1 text-xs text-red-600">
-          Câu hỏi tối đa {MESSAGE_MAX_LENGTH} ký tự ({draft.length}/{MESSAGE_MAX_LENGTH}).
-        </p>
-      )}
-    </form>
-  );
+interface AiChatPanelProps {
+  /** "page": trang /ai-chat toàn màn hình. "drawer": nằm trong ngăn trợ lý mở từ mọi màn hình. */
+  variant?: "page" | "drawer";
+  /** Trang người dùng đang xem (suy từ route), gửi kèm câu hỏi trừ khi người dùng gỡ chip. */
+  page?: AiChatPage;
+  /** Tiêu đề thật của trang đang xem (document.title), dùng cho chip "Đang xem: …". */
+  pageTitle?: string | null;
+  /** Nút phụ ở thanh tiêu đề (nút đóng của ngăn trợ lý). */
+  headerAction?: ReactNode;
 }
 
 /**
@@ -121,10 +65,20 @@ function ChatComposer({ draft, setDraft, tooLong, isSending, onSubmit, onStop }:
  * nền sáng `bg-muted/50`, cột hội thoại căn giữa không khung nặng, khung nhập thẻ trắng nổi,
  * tiến trình suy nghĩ realtime thu gọn được phía trên mỗi câu trả lời.
  */
-export function AiChatPanel() {
+export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }: AiChatPanelProps = {}) {
   const userId = useAuthStore((s) => s.user?.id ?? "");
-  const { messages, isSending, send, retry, stop, reset } = useAiChat(userId);
+  const role = useAuthStore((s) => s.activeRole);
+  const { messages, isSending, send, retry, stop, reset, setActionStatus } = useAiChat(userId);
   const [draft, setDraft] = useState("");
+  const [attachments, setAttachments] = useState<AiAttachmentItem[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  /** Đường dẫn mà người dùng đã gỡ chip "Đang xem"; sang trang khác thì chip hiện lại. */
+  const [dismissedPath, setDismissedPath] = useState<string | null>(null);
+  const attachButtonRef = useRef<HTMLButtonElement>(null);
+  const isDrawer = variant === "drawer";
+  const attachSources = attachSourcesForRole(role);
+  const pageDismissed = !!page && dismissedPath === page.path;
+  const pageChipTitle = page && pageHasChip(page) && !pageDismissed ? pageContextTitle(page, pageTitle) : null;
   const endRef = useRef<HTMLDivElement>(null);
   const tooLong = draft.length > MESSAGE_MAX_LENGTH;
   const last = messages[messages.length - 1];
@@ -134,34 +88,115 @@ export function AiChatPanel() {
     endRef.current?.scrollIntoView?.({ block: "end" });
   }, [messages.length, last?.content, last?.thinkingSteps?.length]);
 
+  // Đổi tài khoản hoặc đổi vai trò: mục đính kèm đang chọn (con, lớp...) thuộc ngữ cảnh cũ, không được đi theo.
+  useEffect(() => {
+    setAttachments([]);
+    setPickerOpen(false);
+    setDismissedPath(null);
+  }, [userId, role]);
+
   const submit = (text = draft) => {
-    if (send(text)) setDraft("");
+    const sent = send(text, { page: pageDismissed ? undefined : page, attachments });
+    if (sent) {
+      setDraft("");
+      setPickerOpen(false);
+    }
   };
+
+  const toggleAttachment = (item: AiAttachmentItem) => {
+    if (attachments.some((a) => isSameAttachment(a, item))) {
+      setAttachments(removeAttachment(attachments, item));
+      return;
+    }
+    const result = addAttachment(attachments, item);
+    if (result.added) setAttachments(result.list);
+    else if (result.reason === "limit") toast.info(ATTACHMENT_LIMIT_MESSAGE);
+  };
+
+  const closePicker = () => {
+    setPickerOpen(false);
+    attachButtonRef.current?.focus();
+  };
+
+  const startNewChat = () => {
+    reset();
+    setAttachments([]);
+    setPickerOpen(false);
+  };
+
+  const composer = (
+    <AiChatComposer
+      draft={draft}
+      setDraft={setDraft}
+      tooLong={tooLong}
+      isSending={isSending}
+      onSubmit={submit}
+      onStop={stop}
+      attach={
+        attachSources.length > 0
+          ? {
+              open: pickerOpen,
+              count: attachments.length,
+              onToggle: () => setPickerOpen((open) => !open),
+              buttonRef: attachButtonRef,
+            }
+          : undefined
+      }
+    >
+      {pickerOpen && attachSources.length > 0 && (
+        <AiAttachPicker
+          userId={userId}
+          role={role}
+          sources={attachSources}
+          selected={attachments}
+          onToggle={toggleAttachment}
+          onClose={closePicker}
+        />
+      )}
+      {(pageChipTitle || attachments.length > 0) && (
+        <div className="mb-2">
+          <AiContextChips
+            pageTitle={pageChipTitle}
+            onRemovePage={() => setDismissedPath(page?.path ?? null)}
+            attachments={attachments}
+            onRemoveAttachment={(item: AiChatAttachment) => setAttachments(removeAttachment(attachments, item))}
+          />
+        </div>
+      )}
+    </AiChatComposer>
+  );
+  const Heading = isDrawer ? "h2" : "h1";
 
   return (
     <section
       aria-label="Trợ lý AI"
-      className="flex h-[calc(100dvh-8.5rem)] min-h-0 flex-col bg-muted/50 text-foreground lg:h-[calc(100dvh-4rem)]"
+      className={cn(
+        "flex min-h-0 flex-col bg-muted/50 text-foreground",
+        isDrawer ? "h-full" : "h-[calc(100dvh-8.5rem)] lg:h-[calc(100dvh-4rem)]"
+      )}
     >
       {/* Thanh tiêu đề tối giản kiểu ChatHeader của AIZ */}
-      <header className="flex shrink-0 items-center justify-between border-b border-gray-200/70 bg-gray-50/90 px-4 py-2.5 backdrop-blur-sm sm:px-6">
+      <header className="flex shrink-0 items-center justify-between border-b border-border bg-card/90 px-4 py-2.5 backdrop-blur-sm sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-blue-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
-          <h1 className="truncate text-sm font-semibold text-foreground">Trợ lý AI</h1>
+          <Heading className="truncate text-sm font-semibold text-foreground">Trợ lý AI</Heading>
           <AiStatusBanner />
         </div>
 
-        <button
-          type="button"
-          onClick={reset}
-          disabled={isEmpty}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          <SquarePen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-          Cuộc trò chuyện mới
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={startNewChat}
+            disabled={isEmpty}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <SquarePen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+            <span className={cn(isDrawer && "sr-only sm:not-sr-only")}>Cuộc trò chuyện mới</span>
+          </button>
+          {headerAction}
+        </div>
       </header>
 
       {isEmpty ? (
@@ -178,22 +213,15 @@ export function AiChatPanel() {
               Hỏi về bài học, gỡ lỗi lập trình hoặc lập kế hoạch ôn tập hiệu quả.
             </p>
 
-            <ChatComposer
-              draft={draft}
-              setDraft={setDraft}
-              tooLong={tooLong}
-              isSending={isSending}
-              onSubmit={submit}
-              onStop={stop}
-            />
+            {composer}
 
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {SUGGESTIONS.map((s) => (
+              {starterSuggestions(role).map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => submit(s)}
-                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-xs text-muted-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-gray-300 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-xs text-muted-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-input hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   {s}
                 </button>
@@ -210,7 +238,13 @@ export function AiChatPanel() {
               className="mx-auto w-full max-w-2xl space-y-6 xl:max-w-3xl"
             >
               {messages.map((m) => (
-                <AiChatMessage key={m.id} message={m} canRetry={!isSending} onRetry={retry} />
+                <AiChatMessage
+                  key={m.id}
+                  message={m}
+                  canRetry={!isSending}
+                  onRetry={retry}
+                  onActionStatus={setActionStatus}
+                />
               ))}
             </ol>
             <p role="status" className="sr-only">
@@ -219,17 +253,10 @@ export function AiChatPanel() {
             <div ref={endRef} />
           </div>
 
-          <div className="shrink-0 bg-gray-50/95 px-4 pt-2 pb-4 backdrop-blur-sm">
+          <div className="shrink-0 bg-background/95 px-4 pt-2 pb-4 backdrop-blur-sm">
             <div className="mx-auto w-full max-w-2xl xl:max-w-3xl">
-              <ChatComposer
-                draft={draft}
-                setDraft={setDraft}
-                tooLong={tooLong}
-                isSending={isSending}
-                onSubmit={submit}
-                onStop={stop}
-              />
-              <p className="mt-2 text-center text-[11px] text-gray-400">
+              {composer}
+              <p className="mt-2 text-center text-[11px] text-muted-foreground">
                 AI có thể sai, hãy kiểm tra lại thông tin quan trọng.
               </p>
             </div>

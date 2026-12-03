@@ -102,4 +102,32 @@ describe("streamChat", () => {
     fetchMock.mockResolvedValueOnce(withHeader(['data: {"chunk":"a","is_final":false}\n\ndata: {"chunk":"","is_final":true,"session_id":"evt-2"}\n\n']));
     expect((await streamChat({ message: "hi" }, () => {}, new AbortController().signal)).sessionId).toBe("evt-2");
   });
+
+  it("trả actions của event cuối; không có thì để trống", async () => {
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        'data: {"chunk":"Em gợi ý nhắn cô.","is_final":false}\n\n',
+        'data: {"chunk":"","is_final":true,"actions":[{"kind":"message_teacher","target_id":"t1","label":"Nhắn cô Lan","text":"Chào cô"},{"kind":"open_lesson","target_id":"l1","label":"Mở bài 1","href":"/learn/py/l1"}]}\n\n',
+      ])
+    );
+    const out = await streamChat({ message: "hi" }, () => {}, new AbortController().signal);
+    expect(out.actions).toEqual([
+      { kind: "message_teacher", target_id: "t1", label: "Nhắn cô Lan", text: "Chào cô" },
+      { kind: "open_lesson", target_id: "l1", label: "Mở bài 1", href: "/learn/py/l1" },
+    ]);
+
+    fetchMock.mockResolvedValueOnce(sse(['data: {"chunk":"a","is_final":true}\n\n']));
+    expect((await streamChat({ message: "hi" }, () => {}, new AbortController().signal)).actions).toBeUndefined();
+  });
+
+  it("gửi page và attachments nguyên vẹn trong body", async () => {
+    fetchMock.mockResolvedValueOnce(sse(['data: {"chunk":"a","is_final":true}\n\n']));
+    const input = {
+      message: "hi",
+      page: { kind: "lesson" as const, id: "l1", path: "/learn/py/l1" },
+      attachments: [{ kind: "course" as const, id: "c1" }],
+    };
+    await streamChat(input, () => {}, new AbortController().signal);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual(input);
+  });
 });

@@ -109,8 +109,23 @@ describe("AiThinkingProcess", () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("Giao cho Trợ giảng lập trình")).toBeTruthy();
-    expect(screen.getByText("tutor_agent")).toBeTruthy();
+    // Tên kỹ thuật của công cụ không được hiện ra giao diện.
+    expect(screen.queryByText("tutor_agent")).toBeNull();
     expect(screen.getByText("Trợ giảng")).toBeTruthy();
     expect(screen.getByText("Nêu cú pháp vòng lặp for")).toBeTruthy();
+  });
+
+  it("một bước công cụ lỗi nhưng câu trả lời vẫn xong: tóm tắt là 'Đã suy nghĩ', không báo 'Dừng lại'", () => {
+    const steps = [
+      { id: "tool:c1", kind: "tool", status: "failed", title: "Tìm khoá học phù hợp", tool: "search_courses", callId: "c1" },
+      { id: "think-2", kind: "thinking", status: "completed", title: "Soạn câu trả lời" },
+    ];
+    const { unmount } = render(<AiThinkingProcess steps={steps} running={false} status="done" durationMs={2400} hasAnswer />);
+    expect(screen.queryByText("Dừng lại khi đang xử lý")).toBeNull();
+    expect(screen.getByText(/Đã suy nghĩ trong/)).toBeTruthy();
+    unmount();
+
+    render(<AiThinkingProcess steps={steps} running={false} status="error" durationMs={2400} />);
+    expect(screen.getByText("Dừng lại khi đang xử lý")).toBeTruthy();
   });
 });

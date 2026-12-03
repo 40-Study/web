@@ -151,7 +151,7 @@ function renderInlineCodeOnly(text: string): ReactNode[] {
     nodes.push(
       <code
         key={n++}
-        className="rounded-md border border-gray-200/80 bg-gray-100/90 px-1.5 py-0.5 font-mono text-[0.85em] font-normal text-foreground"
+        className="rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.85em] font-normal text-foreground"
       >
         {match[1]}
       </code>
@@ -176,7 +176,7 @@ export function renderInline(text: string): ReactNode[] {
       nodes.push(
         <code
           key={n++}
-          className="rounded-md border border-gray-200/80 bg-gray-100/90 px-1.5 py-0.5 font-mono text-[0.85em] text-foreground"
+          className="rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground"
         >
           {token.slice(1, -1)}
         </code>
@@ -217,7 +217,7 @@ export function AiMarkdown({ text, className }: { text: string; className?: stri
               className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
             >
               {block.lang && (
-                <div className="flex items-center justify-between border-b border-border bg-gray-50/80 px-3.5 py-1.5 text-[11px] font-medium text-muted-foreground">
+                <div className="flex items-center justify-between border-b border-border bg-muted/50 px-3.5 py-1.5 text-[11px] font-medium text-muted-foreground">
                   <span className="font-mono lowercase">{block.lang}</span>
                 </div>
               )}
@@ -229,7 +229,7 @@ export function AiMarkdown({ text, className }: { text: string; className?: stri
               </pre>
             </div>
           );
-        if (block.kind === "hr") return <hr key={i} className="my-2 border-gray-200/90" />;
+        if (block.kind === "hr") return <hr key={i} className="my-2 border-border" />;
         if (block.kind === "heading")
           return (
             <p key={i} className="pt-1 text-[15px] font-semibold text-foreground">

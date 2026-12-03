@@ -51,7 +51,57 @@ const AGENT_LABELS: Record<string, string> = {
 
 export function agentDisplayName(agent?: string): string {
   if (!agent) return "";
-  return AGENT_LABELS[agent] ?? agent;
+  // Agent chưa có nhãn: dùng tên chung, không hiện mã kỹ thuật.
+  return AGENT_LABELS[agent] ?? "Trợ lý AI";
+}
+
+/**
+ * Nhãn tiếng Việt cho các công cụ truy vấn nền tảng. Backend đã gửi `title` thân thiện cho công cụ nó biết; bảng này
+ * phủ các công cụ mới để timeline không bao giờ phải hiện tên kỹ thuật.
+ */
+const TOOL_LABELS: Record<string, string> = {
+  get_my_schedule: "Tra cứu lịch của bạn",
+  get_my_recent_learning: "Xem các buổi học gần đây của bạn",
+  get_my_assignments: "Tra cứu bài tập của bạn",
+  get_my_grades: "Tra cứu điểm số của bạn",
+  list_my_children: "Xem danh sách con đã liên kết",
+  get_child_overview: "Xem tổng quan học tập của con",
+  get_child_schedule: "Tra cứu lịch học của con",
+  get_child_recent_learning: "Xem các buổi học gần đây của con",
+  get_child_grades: "Tra cứu điểm số của con",
+  get_child_attendance: "Tra cứu chuyên cần của con",
+  get_child_assignments: "Tra cứu bài tập của con",
+  search_courses: "Tìm khoá học phù hợp",
+  get_course_overview: "Xem thông tin khoá học",
+  get_lesson_content: "Đọc nội dung bài học",
+  get_teacher_profile: "Xem hồ sơ giáo viên",
+  get_my_classes: "Xem các lớp bạn phụ trách",
+  get_class_insights: "Phân tích tình hình lớp học",
+  propose_action: "Chuẩn bị đề xuất hành động",
+};
+
+export const GENERIC_TOOL_LABEL = "Tra cứu thông tin";
+
+/** Chuỗi trông như tên kỹ thuật (snake_case / có dấu chấm, không dấu cách): `get_child_grades`, `mcp.search`. */
+const looksLikeIdentifier = (text: string) => /[a-z0-9]+[_.][a-z0-9_.]+/i.test(text);
+
+/**
+ * Tiêu đề hiển thị của một bước. Bước công cụ: ưu tiên nhãn trong bảng; nếu backend gửi tiêu đề còn lẫn tên kỹ thuật
+ * (mặc định "Dùng công cụ <tên>" cho công cụ nó chưa biết) thì thay bằng câu chung, không bao giờ lộ tên công cụ.
+ */
+export function stepDisplayTitle(step: Pick<ChatThinkingStep, "kind" | "title" | "tool">): string {
+  if (step.kind !== "tool") return step.title;
+  const tool = step.tool?.trim() ?? "";
+  if (tool && TOOL_LABELS[tool]) return TOOL_LABELS[tool];
+  const title = step.title?.trim() ?? "";
+  if (!title || (tool && title.includes(tool)) || looksLikeIdentifier(title)) return GENERIC_TOOL_LABEL;
+  return title;
+}
+
+/** Dòng mô tả của một bước; bỏ khi chỉ là mã kỹ thuật (vd. `stage` của sự kiện lỗi: "tool_dispatch"). */
+export function stepDisplayDetail(step: Pick<ChatThinkingStep, "detail">): string {
+  const detail = step.detail?.trim() ?? "";
+  return /^[a-z0-9]+([_.:-][a-z0-9]+)*$/i.test(detail) ? "" : detail;
 }
 
 export function formatThinkingDuration(ms?: number): string {

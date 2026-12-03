@@ -1,17 +1,18 @@
 /**
  * Bộ tách event SSE cho `POST /api/ai/chat/stream` (contract C2).
  *
- * Mỗi event là `data: {"chunk": string, "is_final": bool}` hoặc `data: {"error": "ai_unavailable"}`, cách nhau bằng
+ * Mỗi event là `data: {"chunk": string, "is_final": bool}` (event cuối có thể kèm `actions`) hoặc `data: {"error": "ai_unavailable"}`, cách nhau bằng
  * một dòng trống. Mạng có thể cắt bytes ở BẤT KỲ đâu (giữa dòng, giữa ký tự UTF-8 nhiều byte), nên parser giữ phần
  * dư chưa trọn event trong `buffer` và chỉ phát event khi đã gặp dòng trống. TextDecoder dùng `stream: true` để ký
  * tự tiếng Việt bị cắt đôi giữa hai chunk không thành ký tự lỗi.
  */
 
+import { parseAiChatActions, type AiChatAction } from "@/services/ai.service";
 import type { ChatThinkingEvent } from "./chat-thinking";
 
 /** `sessionId`: contract C2 (cập nhật 29/11) — event cuối mang `session_id` backend đã dùng. */
 export type ChatStreamEvent =
-  | { kind: "chunk"; chunk: string; isFinal: boolean; sessionId?: string }
+  | { kind: "chunk"; chunk: string; isFinal: boolean; sessionId?: string; actions?: AiChatAction[] }
   | { kind: "thinking"; thinking: ChatThinkingEvent; sessionId?: string }
   | { kind: "error"; error: string };
 
@@ -21,6 +22,7 @@ interface RawEvent {
   error?: unknown;
   session_id?: unknown;
   thinking?: unknown;
+  actions?: unknown;
 }
 
 function isThinkingPayload(value: unknown): value is ChatThinkingEvent {
@@ -43,11 +45,14 @@ function toEvent(data: string): ChatStreamEvent | null {
   if (isThinkingPayload(raw.thinking)) {
     return { kind: "thinking", thinking: raw.thinking, ...sessionPart };
   }
+  // Thẻ hành động chỉ đi kèm sự kiện cuối (sau khi câu trả lời đã qua gate ở backend).
+  const actions = raw.is_final === true ? parseAiChatActions(raw.actions) : [];
   return {
     kind: "chunk",
     chunk: typeof raw.chunk === "string" ? raw.chunk : "",
     isFinal: raw.is_final === true,
     ...sessionPart,
+    ...(actions.length > 0 ? { actions } : {}),
   };
 }
 
