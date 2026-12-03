@@ -150,7 +150,7 @@ export function InviteMembersDialog({ group, open, onOpenChange }: InviteMembers
                           id={id}
                           checked={checked}
                           disabled={inGroup || (!checked && selectedIds.length >= INVITE_MAX)}
-                          onCheckedChange={(c) => toggle(user.user_id, name, c)}
+                          onCheckedChange={(c) => toggle(user.user_id, name, c === true)}
                         />
                         <Avatar src={user.avatar_url} fallback={name} size="sm" />
                         <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer truncate text-sm font-medium">

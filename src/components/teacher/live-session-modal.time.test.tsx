@@ -4,6 +4,7 @@
  */
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { clickTab } from "@/test/utils";
 import { describe, expect, it, vi } from "vitest";
 import { LiveSessionModal } from "./live-session-modal";
 
@@ -13,7 +14,7 @@ describe("LiveSessionModal — giờ bắt đầu 24 giờ", () => {
     render(<LiveSessionModal open onOpenChange={vi.fn()} onSubmit={onSubmit} initialData={{ title: "Buổi 1", date: "2026-12-10" }} />);
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: /Lịch/ }), { button: 0 });
-    fireEvent.click(screen.getByRole("tab", { name: /Lịch/ }));
+    clickTab(screen.getByRole("tab", { name: /Lịch/ }));
     const time = screen.getByLabelText("Giờ bắt đầu") as HTMLInputElement;
     expect(time.value).toBe("20:00");
 
@@ -22,17 +23,17 @@ describe("LiveSessionModal — giờ bắt đầu 24 giờ", () => {
     expect(screen.getByText(/Nhập giờ bắt đầu dạng 24 giờ/)).toBeTruthy();
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: /Cài đặt/ }), { button: 0 });
-    fireEvent.click(screen.getByRole("tab", { name: /Cài đặt/ }));
+    clickTab(screen.getByRole("tab", { name: /Cài đặt/ }));
     const submit = screen.getByRole("button", { name: "Tạo buổi học trực tiếp" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
     fireEvent.click(submit);
     expect(onSubmit).not.toHaveBeenCalled();
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: /Lịch/ }), { button: 0 });
-    fireEvent.click(screen.getByRole("tab", { name: /Lịch/ }));
+    clickTab(screen.getByRole("tab", { name: /Lịch/ }));
     fireEvent.change(screen.getByLabelText("Giờ bắt đầu"), { target: { value: "0050" } });
     fireEvent.mouseDown(screen.getByRole("tab", { name: /Cài đặt/ }), { button: 0 });
-    fireEvent.click(screen.getByRole("tab", { name: /Cài đặt/ }));
+    clickTab(screen.getByRole("tab", { name: /Cài đặt/ }));
     fireEvent.click(screen.getByRole("button", { name: "Tạo buổi học trực tiếp" }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ startTime: "00:50" });

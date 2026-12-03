@@ -6,7 +6,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, type RenderOptions } from "@testing-library/react";
+import { fireEvent, render, type RenderOptions } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 
 export function createTestQueryClient() {
@@ -37,3 +37,12 @@ export function renderWithProviders(
 }
 
 export * from "@testing-library/react";
+
+/**
+ * Chọn tab: Radix Tabs kích hoạt ở mousedown (không phải click), còn tab dựng tay (role=tab trên button) kích hoạt ở
+ * click. Gửi cả hai để dùng được cho cả hai loại.
+ */
+export function clickTab(tab: HTMLElement) {
+  fireEvent.mouseDown(tab, { button: 0 });
+  fireEvent.click(tab);
+}

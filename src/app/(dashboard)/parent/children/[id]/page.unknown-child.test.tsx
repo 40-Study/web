@@ -6,7 +6,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, ForbiddenError } from "@/lib/errors";
-import { renderWithProviders } from "@/test/utils";
+import { renderWithProviders, clickTab } from "@/test/utils";
 
 const svc = vi.hoisted(() => ({
   getChildOverview: vi.fn(),
@@ -96,7 +96,7 @@ describe("ChildDetailPage — id học sinh không thuộc phụ huynh", () => {
     svc.getChildTimetable.mockResolvedValue({ entries: [] });
     // Q7-PG-07: bốn thẻ thống kê hiện ở các tab khác nhưng ẩn ở tab Lịch học để lịch lên trên màn hình đầu.
     expect(screen.getByText("Chuỗi ngày học")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Lịch học" }));
+    clickTab(screen.getByRole("tab", { name: "Lịch học" }));
     expect(screen.queryByText("Chuỗi ngày học")).toBeNull();
     await waitFor(() => expect(svc.getChildTimetable).toHaveBeenCalledTimes(1));
     // Q6-PG-08: tên con là h1 duy nhất; tiêu đề "Lịch học" của lịch là h2.

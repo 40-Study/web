@@ -1,5 +1,6 @@
 /** Q6-PG-11: tab trạng thái của /contests nằm trên URL (?tab=), tải lại / Back không mất. */
 import { fireEvent, render, screen } from "@testing-library/react";
+import { clickTab } from "@/test/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let currentParams = new URLSearchParams();
@@ -32,14 +33,14 @@ beforeEach(() => {
 describe("ContestsPage — tab trên URL", () => {
   it("bấm tab 'Đang diễn ra' ghi ?tab=ACTIVE bằng router.replace", () => {
     render(<ContestsPage />);
-    fireEvent.click(screen.getByRole("tab", { name: "Đang diễn ra" }));
+    clickTab(screen.getByRole("tab", { name: "Đang diễn ra" }));
     expect(replace).toHaveBeenCalledWith("/contests?tab=ACTIVE", { scroll: false });
   });
 
   it("bấm 'Tất cả' về /contests sạch", () => {
     currentParams = new URLSearchParams("tab=ACTIVE");
     render(<ContestsPage />);
-    fireEvent.click(screen.getByRole("tab", { name: "Tất cả" }));
+    clickTab(screen.getByRole("tab", { name: "Tất cả" }));
     expect(replace).toHaveBeenCalledWith("/contests", { scroll: false });
   });
 

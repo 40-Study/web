@@ -163,7 +163,7 @@ export default function LoginPage() {
 
         <div className="flex items-center justify-between">
           <div className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground">
-            <Checkbox id="remember-me" checked={rememberMe} onCheckedChange={setRememberMe} />
+            <Checkbox id="remember-me" checked={rememberMe} onCheckedChange={(checked) => setRememberMe(checked === true)} />
             <label htmlFor="remember-me" className="cursor-pointer">Nhớ mật khẩu</label>
           </div>
           <Link

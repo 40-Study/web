@@ -4,6 +4,7 @@
  */
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { clickTab } from "@/test/utils";
 import { describe, expect, it, vi } from "vitest";
 import { COURSE_STATUS_LABEL } from "@/types/approval";
 
@@ -30,7 +31,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 import TeacherCoursesPage from "./page";
 
 function openTab(status: "pending_review" | "draft") {
-  fireEvent.click(screen.getByText(new RegExp(`^${COURSE_STATUS_LABEL[status]} \\(1\\)`)));
+  clickTab(screen.getByText(new RegExp(`^${COURSE_STATUS_LABEL[status]} \\(1\\)`)));
 }
 
 describe("/teacher/courses — nút xoá theo trạng thái", () => {

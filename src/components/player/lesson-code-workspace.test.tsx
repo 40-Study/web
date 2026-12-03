@@ -5,6 +5,7 @@
  * - lỗi máy chấm không để bảng kết quả hiện verdict cũ cạnh thông báo lỗi.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { clickTab } from "@/test/utils";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestCodeResult } from "@/types/contest";
@@ -322,7 +323,7 @@ describe("LessonCodeWorkspace — chấm bài", () => {
     const { container } = renderWorkspace();
     await screen.findByLabelText("Mã nguồn bài tập");
     fireEvent.change(editor(), { target: { value: "print(3)" } });
-    fireEvent.click(screen.getByRole("tab", { name: /Kết quả/ }));
+    clickTab(screen.getByRole("tab", { name: /Kết quả/ }));
     const panel = container.querySelector(".code-panel-body") as HTMLElement;
     expect(within(panel).getByText("Chấp nhận")).toBeTruthy();
 

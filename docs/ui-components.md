@@ -28,7 +28,7 @@ chạy `npm run design:sync`.
 | Ô nhập | `Input`, `Textarea` | Có sẵn `label`, `error`, `helperText`; `Input type="password"` tự có nút hiện/ẩn. `TimeInput24h` cho giờ 24h. |
 | Nhãn | `Label` | Radix Label. |
 | Chọn một | `Select` (`SelectTrigger` `SelectValue` `SelectContent` `SelectItem` `SelectGroup` `SelectLabel`) | Radix. `SelectItem value` không được rỗng; giá trị rỗng hiện placeholder. Gõ chữ không dấu nhảy tới mục có dấu. |
-| Chọn nhiều/bật tắt | `Checkbox`, `Switch`, `RadioGroup`, `Toggle`, `ToggleGroup` | `onCheckedChange(boolean)`; trạng thái nằm ở `aria-checked`/`data-state`. |
+| Chọn nhiều/bật tắt | `Checkbox`, `Switch`, `RadioGroup`, `Toggle`, `ToggleGroup` | `onCheckedChange` của Checkbox nhận `CheckedState` (so `=== true`), của Switch nhận boolean; trạng thái nằm ở `aria-checked`/`data-state`. |
 | Khoảng giá trị | `Slider` | `value: number[]`, `onValueChange`; hai giá trị = hai thumb. |
 | Tab | `Tabs` `TabsList` `TabsTrigger` `TabsContent` | Điều khiển bằng `value`/`onValueChange` hoặc `defaultValue`. |
 | Hộp thoại | `Dialog` (+`DialogContent` `DialogHeader` `DialogTitle` `DialogDescription` `DialogFooter`), `AlertDialog`, `Sheet` | Luôn có `DialogTitle` (dùng `className="sr-only"` nếu ẩn). `Dialog` điều khiển bằng `open` tự trả focus về nút đã mở. Xác nhận xoá: `ConfirmDialog` (`components/common`). |
@@ -40,24 +40,23 @@ chạy `npm run design:sync`.
 
 Radix chỉ dựng mục của `Select`/`DropdownMenu` khi mở và đặt `aria-hidden` lên phần còn lại của trang khi có hộp thoại/danh sách
 mở. Test: mở trigger trước rồi mới tìm `option`/`menuitem` (trên `screen`, không phải `within(dialog)` vì popup nằm trong portal);
-trigger của `Select` là `role="combobox"`; query phần trang phía sau hộp thoại dùng `{ hidden: true }`. `vitest.setup.ts` đã
+trigger của `Select` là `role="combobox"`; `TabsTrigger` Radix kích hoạt ở mousedown nên dùng `clickTab` (`@/test/utils`) hoặc `userEvent.click`; query phần trang phía sau hộp thoại dùng `{ hidden: true }`. `vitest.setup.ts` đã
 bổ sung `ResizeObserver`, pointer capture, `scrollIntoView` cho jsdom.
 
 ## Ngoại lệ so với shadcn gốc (mở rộng ForteX trên nền shadcn)
 
-Mọi primitive lấy nguồn shadcn new-york; chỉ các chỗ sau có thêm hành vi mà shadcn không có và 275+ chỗ gọi đang dùng:
+Mọi primitive lấy nguồn shadcn new-york (Tabs, Checkbox, Switch, Table nguyên bản; chỉ đổi token/kích thước). Chỉ các chỗ sau có thêm hành vi mà shadcn không có và 275+ chỗ gọi đang dùng:
 
 | Primitive | Phần thêm | Lý do |
 |-----------|-----------|-------|
 | `Button` | variant `destructiveGhost`, `isLoading`/`loadingText`, cảnh báo icon thiếu `aria-label`, asChild gộp class bằng tailwind-merge | Chỗ gọi hiện hữu; Radix Slot chỉ nối chuỗi class |
 | `Input`, `Textarea` | `label`, `error`, `helperText`, nút hiện/ẩn mật khẩu, class dùng chung `field-styles.ts` | Một chuẩn nhãn + lỗi + `aria-describedby` cho ~100 form; không có tương đương trong shadcn (shadcn dùng `Form`) |
-| `Checkbox` | `onCheckedChange(boolean)` (bỏ `"indeterminate"`) | Chỗ gọi truyền thẳng `setState` boolean |
 | `Select` | `textValue` bỏ dấu cho gõ-để-nhảy | Gõ "tat" phải khớp "Tất cả" như `<select>` gốc |
-| `Tabs` | thêm đường click khi tab chưa chọn | Radix chỉ kích hoạt ở mousedown/focus |
-| `Dialog` | cấu trúc khung ngoài + khối `p-6`, nút X là con trực tiếp, trả focus về nút mở khi không có `DialogTrigger`, overlay cuộn | Giữ class của ~120 chỗ gọi; Radix chỉ trả focus về `DialogTrigger` |
+| `Dialog` | trả focus về nút mở khi không có `DialogTrigger` (lắng nghe focusin lúc đóng); chỉ nối `aria-describedby` khi có `DialogDescription`; `max-h` + cuộn mặc định; bo/nền/bóng ForteX | Radix chỉ trả focus về `DialogTrigger`; tránh cảnh báo thiếu mô tả. Cấu trúc (Overlay + Content, `p-6 gap-4` trên Content) là bản gốc |
 | `Card` | prop `hoverable` | 2 chỗ gọi |
 | `Badge` | variant gamification/giải đấu, `BadgeRemoveButton` | Thiết kế ForteX |
 | `Skeleton` | prop `variant` | 3 chỗ gọi |
+| `Slider` | `aria-label`/`aria-labelledby` của Root chuyển xuống từng Thumb | Radix đặt `role=slider` trên Thumb |
 | `Avatar` | bản dựng sẵn (chữ viết tắt, trạng thái, SafeImage) cùng `AvatarRoot/AvatarImage/AvatarFallback` gốc | 29 chỗ gọi; test ghim DOM |
 | `ProgressBar` | màu theo ngữ cảnh, dựng trên `Progress` gốc | 12 chỗ gọi |
 | `EmptyState`, `LoadingScreen`, `SafeImage`, `SkipLink`, `VisuallyHidden`, `TimeInput24h` | không có trong shadcn | Thành phần riêng của app |

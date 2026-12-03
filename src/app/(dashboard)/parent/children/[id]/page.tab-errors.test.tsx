@@ -4,6 +4,7 @@
  * Mỗi tab phải nói "Không tải được ..." kèm "Thử lại" gọi lại đúng query của tab đó.
  */
 import { fireEvent, render, screen } from "@testing-library/react";
+import { clickTab } from "@/test/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -56,7 +57,7 @@ const cases: Array<[string, RegExp, RegExp, keyof typeof refetch]> = [
 describe("ChildDetailPage — tab lỗi API (Q8-PG-05)", () => {
   it.each(cases)("tab %s: hiện lỗi + Thử lại, không hiện trạng thái rỗng", (tab, errorText, emptyText, key) => {
     render(<ChildDetailPage />);
-    fireEvent.click(screen.getByRole("tab", { name: new RegExp(tab) }));
+    clickTab(screen.getByRole("tab", { name: new RegExp(tab) }));
 
     expect(screen.getByRole("alert").textContent).toMatch(errorText);
     expect(screen.queryByText(emptyText)).toBeNull();

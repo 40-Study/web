@@ -31,6 +31,8 @@ function renderModal(onSubmit: (d: unknown) => ContentSubmitResult | Promise<Con
 
 async function click(el: HTMLElement) {
   await act(async () => {
+    // Radix Tabs kích hoạt ở mousedown nên gửi cả mousedown lẫn click.
+    fireEvent.mouseDown(el, { button: 0 });
     fireEvent.click(el);
   });
 }

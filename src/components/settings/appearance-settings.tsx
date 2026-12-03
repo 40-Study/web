@@ -129,7 +129,7 @@ export function AppearanceSettings({
             {fontSize}%
           </span>
         </div>
-        <Slider value={[fontSize]} onValueChange={handleFontSizeChange} min={FONT_MIN} max={FONT_MAX} step={10} />
+        <Slider aria-label="Cỡ chữ" value={[fontSize]} onValueChange={handleFontSizeChange} min={FONT_MIN} max={FONT_MAX} step={10} />
         <div className="relative mt-2 h-4 px-1 text-xs text-muted-foreground" data-testid="font-scale-labels">
           <span className="absolute left-1">Nhỏ</span>
           <span

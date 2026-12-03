@@ -4,6 +4,7 @@
  * undefined) vẫn do hộp lỗi riêng của tab xử lý (page.tab-errors.test.tsx).
  */
 import { fireEvent, render, screen } from "@testing-library/react";
+import { clickTab } from "@/test/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -54,7 +55,7 @@ beforeEach(() => {
 describe("ChildDetailPage — refetch nền lỗi mà còn cache (Q10 #148)", () => {
   it.each(["Khoá học", "Điểm số", "Lịch học", "Bài tập"])("tab %s: nội dung còn, đúng MỘT thông báo, không hộp lỗi", (tab) => {
     render(<ChildDetailPage />);
-    fireEvent.click(screen.getByRole("tab", { name: new RegExp(tab) }));
+    clickTab(screen.getByRole("tab", { name: new RegExp(tab) }));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Thử lại" })).toHaveLength(1);
@@ -63,7 +64,7 @@ describe("ChildDetailPage — refetch nền lỗi mà còn cache (Q10 #148)", ()
 
   it("tab khoá học vẫn hiện khoá học đã cache", () => {
     render(<ChildDetailPage />);
-    fireEvent.click(screen.getByRole("tab", { name: /Khoá học/ }));
+    clickTab(screen.getByRole("tab", { name: /Khoá học/ }));
     expect(screen.getByText("Khoá Toán")).toBeTruthy();
   });
 

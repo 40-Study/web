@@ -3,6 +3,7 @@
  * theo (privacy, vai trò) đúng như ma trận phase 03.
  */
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { clickTab } from "@/test/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, NotFoundError } from "@/lib/errors";
 import { useAuthStore } from "@/stores/auth.store";
@@ -107,7 +108,7 @@ describe("GroupDetailView", () => {
     await screen.findByRole("heading", { name: "Nhóm React" });
     expect(tabNames()).toEqual(["Tổng quan", "Thành viên", "Trò chuyện"]);
 
-    fireEvent.click(screen.getByRole("tab", { name: "Trò chuyện" }));
+    clickTab(screen.getByRole("tab", { name: "Trò chuyện" }));
     expect(screen.getByText("chat-stub:conv-9")).toBeTruthy();
   });
 
@@ -146,12 +147,12 @@ describe("GroupDetailView", () => {
     renderWithQuery(<GroupDetailView slug="nhom-react" />);
 
     await screen.findByRole("heading", { name: "Nhóm React" });
-    fireEvent.click(await screen.findByRole("tab", { name: /Quản lý/ }));
+    clickTab(await screen.findByRole("tab", { name: /Quản lý/ }));
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(
       expect.arrayContaining(["Yêu cầu tham gia (2)", "Thành viên", "Bị cấm", "Cài đặt"])
     );
 
-    fireEvent.click(screen.getByRole("tab", { name: "Cài đặt" }));
+    clickTab(screen.getByRole("tab", { name: "Cài đặt" }));
     expect(screen.getByRole("button", { name: "Xoá nhóm" })).toBeTruthy();
   });
 
@@ -160,8 +161,8 @@ describe("GroupDetailView", () => {
     renderWithQuery(<GroupDetailView slug="nhom-react" />);
 
     await screen.findByRole("heading", { name: "Nhóm React" });
-    fireEvent.click(await screen.findByRole("tab", { name: /Quản lý/ }));
-    fireEvent.click(screen.getByRole("tab", { name: "Cài đặt" }));
+    clickTab(await screen.findByRole("tab", { name: /Quản lý/ }));
+    clickTab(screen.getByRole("tab", { name: "Cài đặt" }));
 
     expect(screen.getByRole("button", { name: "Lưu thay đổi" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Xoá nhóm" })).toBeNull();

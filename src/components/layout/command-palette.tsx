@@ -124,7 +124,7 @@ export function CommandPalette({ items, areaLabel }: CommandPaletteProps) {
 
       <Dialog open={open} onOpenChange={setOpen}>
         {/* Đặt sát phía trên (không giữa màn) để danh sách dài ra không đẩy ô nhập chạy theo. */}
-        <DialogContent showCloseButton={false} className="mt-[10vh] max-w-xl self-start overflow-hidden [&>div]:p-0">
+        <DialogContent showCloseButton={false} className="top-[10vh] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 data-[state=closed]:slide-out-to-top-[10vh] data-[state=open]:slide-in-from-top-[10vh]">
           <DialogTitle className="sr-only">Tìm chức năng trong {areaLabel}</DialogTitle>
           <div className="flex items-center gap-2 border-b border-border px-4">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />

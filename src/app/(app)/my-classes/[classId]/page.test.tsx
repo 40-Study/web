@@ -4,7 +4,7 @@
  */
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "@/test/utils";
+import { renderWithProviders, clickTab } from "@/test/utils";
 
 const replace = vi.fn();
 const nav = vi.hoisted(() => ({ search: "", classId: "K2" }));
@@ -93,7 +93,7 @@ describe("/my-classes/[classId]", () => {
   it("bấm tab hoặc ô số liệu ghi ?tab= vào URL", async () => {
     nav.search = "from=menu";
     renderWithProviders(<MyClassDetailPage />);
-    fireEvent.click(await screen.findByRole("tab", { name: "Lịch" }));
+    clickTab(await screen.findByRole("tab", { name: "Lịch" }));
     expect(replace).toHaveBeenCalledWith("/my-classes/K2?from=menu&tab=schedule", { scroll: false });
     fireEvent.click(screen.getByRole("button", { name: /Bài cần làm/ }));
     expect(replace).toHaveBeenLastCalledWith("/my-classes/K2?from=menu&tab=assignments", { scroll: false });
