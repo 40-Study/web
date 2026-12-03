@@ -53,7 +53,7 @@ export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenL
       end: o.end,
       // Cùng câu dự phòng với lịch bên dưới khi backend thiếu tên lớp.
       title: o.className || "Lịch học của lớp",
-      detail: o.room,
+      detail: [o.room, o.notes].filter(Boolean).join(" · ") || undefined,
       action: (
         <div className="flex flex-wrap items-center justify-end gap-2">
           {/* Phòng live do backend tự tạo từ T-15: vào được từ 15 phút trước giờ học tới 15 phút sau giờ kết thúc. */}

@@ -15,6 +15,7 @@ export function LiveRoomEntryAction({
   buttonClassName,
   noteClassName,
   showNote = true,
+  waitingNote,
 }: {
   entry: LiveRoomEntry;
   href: string;
@@ -24,9 +25,11 @@ export function LiveRoomEntryAction({
   noteClassName?: string;
   /** Tắt dòng trạng thái khi nơi dùng đã có nhãn thời gian riêng (thẻ buổi live có đếm ngược). */
   showNote?: boolean;
+  /** Thay dòng "Chờ giáo viên bắt đầu" (vd. người xem là giảng viên: phòng chưa chạy nghĩa là chưa mở được). */
+  waitingNote?: string;
 }) {
   if (entry.kind === "none") return null;
-  const note = showNote ? liveRoomEntryNote(entry, now) : null;
+  const note = !showNote ? null : entry.kind === "join" && entry.waitingForHost && waitingNote ? waitingNote : liveRoomEntryNote(entry, now);
   return (
     <>
       {entry.kind === "join" && (

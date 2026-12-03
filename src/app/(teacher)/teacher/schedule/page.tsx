@@ -231,6 +231,7 @@ export default function TeacherSchedulePage() {
         onOpenChange={open => { if (!open) setDetail(null); }}
         onCancelSession={(event) => { setDetail(null); setCancelling(event); }}
         onDeleteLiveSession={(event) => { setDetail(null); setDeletingLive(event); }}
+        viewer="teacher"
       />
       <ConfirmDialog
         open={deletingLive !== null}

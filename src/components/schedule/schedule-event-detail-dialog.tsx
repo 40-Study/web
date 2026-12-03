@@ -29,7 +29,15 @@ interface ScheduleEventDetailDialogProps {
    * sửa); trước đây form sửa có nút xoá nên vẫn phải xoá được từ đây.
    */
   onDeleteLiveSession?: (event: ScheduleEvent) => void;
+  /**
+   * "teacher": người xem là giảng viên dạy buổi. Phòng gắn buổi còn chưa chạy sau T-15 nghĩa là hệ thống chưa mở được phòng
+   * (LiveKit lỗi), nên không ghi "Chờ giáo viên bắt đầu".
+   */
+  viewer?: "teacher";
 }
+
+/** Giảng viên thấy phòng chưa chạy trong khung giờ: hệ thống chưa mở được phòng (không phải chờ chính họ). */
+export const TEACHER_ROOM_NOT_OPEN = "Phòng chưa mở được (LiveKit), hãy thử lại sau ít phút";
 
 const STATUS_CONFIG = {
   completed: { label: "ĐÃ HOÀN THÀNH", className: "bg-green-100 text-green-700" },
@@ -61,6 +69,7 @@ export default function ScheduleEventDetailDialog({
   onOpenChange,
   onCancelSession,
   onDeleteLiveSession,
+  viewer,
 }: ScheduleEventDetailDialogProps) {
   if (!event) return null;
 
@@ -172,6 +181,7 @@ export default function ScheduleEventDetailDialog({
                 now={vnNow}
                 buttonClassName="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white sm:min-h-0"
                 noteClassName="text-sm"
+                waitingNote={viewer === "teacher" ? TEACHER_ROOM_NOT_OPEN : undefined}
               />
             </div>
           )}

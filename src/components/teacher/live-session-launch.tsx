@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Loader2, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStartLiveSession } from "@/hooks/queries/use-live-sessions";
+import { PERMISSIONS } from "@/lib/permissions";
+import { useAuthStore } from "@/stores/auth.store";
 import { liveStartErrorMessage, type LiveStartErrorMessage } from "@/lib/live-start-error-message";
 import type { LiveSessionStatus } from "@/services/live-session.service";
 
@@ -15,6 +17,8 @@ export function LiveSessionLaunch({ id, status }: { id: string; status: LiveSess
   const active = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<LiveStartErrorMessage | null>(null);
+  // Gợi ý cấu hình LiveKit chỉ dành cho quản trị viên hệ thống; giảng viên chỉ thấy câu báo lỗi thân thiện.
+  const isSystemAdmin = useAuthStore((s) => s.permissions.includes(PERMISSIONS.SYSTEM_SETTINGS_MANAGE));
   async function launch() {
     if (active.current) return;
     active.current = true;
@@ -63,7 +67,7 @@ export function LiveSessionLaunch({ id, status }: { id: string; status: LiveSess
       {error && (
         <div role="alert" className="space-y-1">
           <p className="text-sm text-destructive">{error.message}</p>
-          {error.adminHint && <p className="text-xs text-muted-foreground">{error.adminHint}</p>}
+          {isSystemAdmin && error.adminHint && <p className="text-xs text-muted-foreground">{error.adminHint}</p>}
         </div>
       )}
     </div>

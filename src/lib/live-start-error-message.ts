@@ -1,7 +1,8 @@
 /**
  * Câu báo lỗi khi giảng viên "Bắt đầu và vào phòng" thất bại, theo LÝ DO backend gửi trong `reason` (503
  * ERR_LIVE_UNAVAILABLE / 502 ERR_LIVE_ROOM_FAILED), thay cho câu chung "Dịch vụ học trực tuyến hiện chưa sẵn sàng".
- * `adminHint` là gợi ý cho quản trị viên (biến môi trường cần kiểm tra), hiển thị tách dòng, không lộ giá trị cấu hình.
+ * `adminHint` là gợi ý cho quản trị viên (biến môi trường cần kiểm tra), CHỈ hiện cho quản trị viên hệ thống, không lộ
+ * giá trị cấu hình.
  */
 import { ApiError } from "@/lib/errors";
 import { getErrorMessage } from "@/lib/error-messages";

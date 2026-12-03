@@ -4,7 +4,7 @@
  */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import ScheduleEventDetailDialog from "./schedule-event-detail-dialog";
+import ScheduleEventDetailDialog, { TEACHER_ROOM_NOT_OPEN } from "./schedule-event-detail-dialog";
 import type { ScheduleEvent } from "./week-calendar-grid";
 
 const event = (over: Partial<ScheduleEvent> = {}): ScheduleEvent => ({
@@ -157,6 +157,19 @@ describe("Vào phòng (phòng live gắn với buổi lớp)", () => {
     show(room({ room: { sessionId: "room-1", status: "live" } }));
     expect(screen.getByRole("link", { name: "Vào phòng" })).toBeTruthy();
     expect(screen.queryByText(/Chờ giáo viên|Phòng mở lúc/)).toBeNull();
+  });
+
+  it("giảng viên xem: phòng chưa chạy trong khung là chưa mở được, không ghi 'Chờ giáo viên bắt đầu'", () => {
+    vi.setSystemTime(new Date("2026-12-02T11:50:00Z")); // 18:50 VN
+    render(<ScheduleEventDetailDialog event={room()} open onOpenChange={() => {}} viewer="teacher" />);
+    expect(screen.getByText(TEACHER_ROOM_NOT_OPEN)).toBeTruthy();
+    expect(screen.queryByText("Chờ giáo viên bắt đầu")).toBeNull();
+  });
+
+  it("ghi chú của buổi (địa điểm buổi bù) hiện trong hộp chi tiết", () => {
+    vi.setSystemTime(new Date("2026-12-02T11:00:00Z"));
+    show(room({ description: "Địa điểm: Phòng A101" }));
+    expect(screen.getByText("Địa điểm: Phòng A101")).toBeTruthy();
   });
 
   it("buổi lớp chưa được gắn phòng (trước T-15): vẫn báo giờ mở phòng", () => {
