@@ -91,14 +91,6 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
     setMySubmission(final);
     setVerdictStale(false);
   }, []);
-  // C11: bài chấm thủ công giữ `pending` tới khi giảng viên chấm, không có verdict tự động để chờ.
-  const manualGrading = assignment?.auto_grade === false;
-  const { timedOut: verdictPollTimedOut } = useLiveSubmissionVerdictPoll(manualGrading ? null : mySubmission, onVerdictFinal);
-  // `system_error` = máy chấm không chấm được, bài KHÔNG được tính: không coi là "Đã nộp".
-  const submissionCounted = !!mySubmission && !isJudgeUnavailableVerdict(mySubmission.verdict);
-  // Bài trước còn đang chấm thì backend trả 409 JUDGE_BUSY: khoá nút thay vì gửi một request chắc chắn bị từ chối.
-  // Hết thời gian theo dõi (bài kẹt `pending`) thì mở lại để học viên không bị khoá vĩnh viễn; backend vẫn là chốt chặn.
-  const previousStillGrading = !manualGrading && !!mySubmission && isGradingVerdict(mySubmission.verdict) && !verdictPollTimedOut;
 
   // Check time status (waiting for start_time, active)
   // Note: We don't auto-expire assignments - schedule time is just for opening
@@ -158,6 +150,19 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
     }
     return 'code';
   }, [assignment?.starter_code, code]);
+
+  // C11: bài chấm thủ công giữ `pending` tới khi giảng viên chấm, không có verdict tự động để chờ.
+  // Chỉ áp dụng cho bài code: trắc nghiệm/tự luận luôn được backend chấm/ghi nhận nền nên vẫn phải hỏi lại.
+  const manualGrading = assignment?.auto_grade === false && assignmentType === 'code';
+  const { timedOut: verdictPollTimedOut } = useLiveSubmissionVerdictPoll(manualGrading ? null : mySubmission, onVerdictFinal);
+  // `system_error` = máy chấm không chấm được, bài KHÔNG được tính: không coi là "Đã nộp".
+  const submissionCounted = !!mySubmission && !isJudgeUnavailableVerdict(mySubmission.verdict);
+  // Bài trước còn đang chấm thì backend trả 409 JUDGE_BUSY: khoá nút thay vì gửi một request chắc chắn bị từ chối.
+  // Hết thời gian theo dõi (bài kẹt `pending`) thì mở lại để học viên không bị khoá vĩnh viễn; backend vẫn là chốt chặn.
+  const previousStillGrading = !manualGrading && !!mySubmission && isGradingVerdict(mySubmission.verdict) && !verdictPollTimedOut;
+  // Đang chấm (dòng `pending`/`running`): chưa có điểm, cột `score` lúc này là 0 chứ không phải điểm thật.
+  const mySubmissionGrading = !!mySubmission && isGradingVerdict(mySubmission.verdict);
+  const showScore = mySubmission?.score !== undefined && mySubmission?.score !== null && !mySubmissionGrading;
 
   // Sau khi đã nộp, sửa bài mà chưa nộp lại: đóng màn sẽ mất phần sửa nên cũng phải hỏi xác nhận.
   const hasUnsubmitted = submissionCounted && hasUnsubmittedChanges(savedContent, { type: assignmentType, code, essayAnswer, mcAnswers });
@@ -345,13 +350,14 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
     }
     setSubmitting(true);
     try {
-      const res = await api.post('/submissions', {
+      // Như bài code: body là `{ message, data }`, bài nộp nằm trong `data` (verdict đến sau, do poll hỏi lại).
+      const res = await api.post<{ data: SubmissionResponseDTO }>('/submissions', {
         assignment_id: assignmentId,
         user_id: userId,
         language: 'text',
         code: essayAnswer,
       });
-      setMySubmission(res);
+      if (res?.data) setMySubmission(res.data);
       setSavedContent((prev) => ({ ...prev, essay: essayAnswer }));
       onSubmitted?.();
     } catch (err: any) {
@@ -377,31 +383,18 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
 
     setSubmitting(true);
     try {
-      // Send only answers to backend - backend will calculate score
-      const res = await api.post<any>('/submissions', {
+      // Send only answers to backend - backend will calculate score.
+      // 201 + dòng `pending`: điểm đến sau, do useLiveSubmissionVerdictPoll hỏi lại (không đoán thời gian chấm).
+      const res = await api.post<{ data: SubmissionResponseDTO }>('/submissions', {
         assignment_id: assignmentId,
         user_id: userId,
         language: 'json',
         code: JSON.stringify({ answers: mcAnswers }),
       });
+      if (res?.data) setMySubmission(res.data);
 
       setSavedContent((prev) => ({ ...prev, mc: JSON.stringify(mcAnswers) }));
       onSubmitted?.();
-
-      // Wait a bit for backend to process and calculate score
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      // Fetch the updated submission to get the score
-      const subRes = await api.get<{ data: any[] }>(`/submissions/my/${assignmentId}?user_id=${userId}`);
-      if (subRes.data && subRes.data.length > 0) {
-        const latestSub = subRes.data[0];
-        try {
-          const resultData = JSON.parse(latestSub.code);
-          setMySubmission({ score: resultData.score });
-        } catch {
-          setMySubmission({ score: latestSub.test_cases_passed * 100 / (latestSub.total_test_cases || 1) });
-        }
-      }
     } catch (err: any) {
       setAlertModal({ title: 'Lỗi', message: meetErrorMessage(err, 'Lỗi khi nộp bài') });
     } finally {
@@ -559,7 +552,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
             }}>
               Đã nộp
             </div>
-            {mySubmission?.score !== undefined && (
+            {showScore && (
               <div style={{
                 fontSize: '0.7rem',
                 color: mySubmission.score >= 80 ? '#00c864' : mySubmission.score >= 50 ? '#ffb020' : '#ff6352',
@@ -760,8 +753,22 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                 <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>{assignment?.title}</h2>
                 <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)' }}>
                   {mcConfig?.questions?.length || 0} câu hỏi
-                  {mySubmission?.score !== undefined && (
-                    <span style={{
+                  {/* Vùng live luôn gắn sẵn để trình đọc màn hình đọc cả lúc "đang chấm" lẫn điểm cuối. */}
+                  <span role="status" aria-live="polite">
+                  {submissionCounted && mySubmissionGrading && (
+                    <span data-testid="mc-grading" style={{
+                      marginLeft: '12px',
+                      padding: '2px 8px',
+                      borderRadius: '4px',
+                      background: 'rgba(255,255,255,0.05)',
+                      color: 'rgba(255,255,255,0.75)',
+                      fontWeight: 600,
+                    }}>
+                      {verdictPollTimedOut ? 'Đang chấm, kiểm tra lại sau.' : 'Đang chấm bài...'}
+                    </span>
+                  )}
+                  {submissionCounted && showScore && (
+                    <span data-testid="mc-score" style={{
                       marginLeft: '12px',
                       padding: '2px 8px',
                       borderRadius: '4px',
@@ -770,22 +777,25 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                       fontWeight: 700,
                     }}>
                       Điểm: {mySubmission.score}
+                      {mySubmission.total_test_cases > 0 && ` · Đúng ${mySubmission.test_cases_passed ?? 0}/${mySubmission.total_test_cases} câu`}
                     </span>
                   )}
+                  </span>
                 </p>
               </div>
               <button
                 onClick={handleSubmitMC}
-                disabled={submitting}
+                disabled={submitting || previousStillGrading}
+                title={previousStillGrading ? 'Bài nộp trước đang được chấm' : undefined}
                 style={{
-                  background: submitting ? 'rgba(255,99,82,0.4)' : '#ff6352',
+                  background: submitting || previousStillGrading ? 'rgba(255,99,82,0.4)' : '#ff6352',
                   border: 'none',
                   borderRadius: '8px',
                   padding: '0.5rem 1.5rem',
                   color: '#fff',
                   fontSize: '0.85rem',
                   fontWeight: 700,
-                  cursor: submitting ? 'not-allowed' : 'pointer',
+                  cursor: submitting || previousStillGrading ? 'not-allowed' : 'pointer',
                 }}
               >
                 {submitting ? 'Đang nộp...' : 'Nộp bài'}
@@ -837,8 +847,11 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingLeft: '40px' }}>
                     {q.answers.map((answer: string, aIdx: number) => {
                       const isSelected = mcAnswers[qIdx] === aIdx;
-                      const isCorrect = mySubmission && q.correctIndex === aIdx;
-                      const isWrong = mySubmission && isSelected && q.correctIndex !== aIdx;
+                      // Học viên không nhận `correctIndex` (backend ẩn đáp án đúng): khi đó chỉ hiện lựa chọn của mình,
+                      // kết quả lấy từ bài nộp (điểm, số câu đúng). Có `correctIndex` (giảng viên xem thử) thì tô đúng/sai.
+                      const knowsCorrect = typeof q.correctIndex === 'number' && showScore;
+                      const isCorrect = knowsCorrect && q.correctIndex === aIdx;
+                      const isWrong = knowsCorrect && isSelected && q.correctIndex !== aIdx;
 
                       return (
                         <button
