@@ -10,7 +10,7 @@ import { KindIcon } from "./kind-icon";
 
 const STARTER =
   "group flex flex-col overflow-hidden rounded-card border bg-card text-left shadow-card transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-input hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-60 motion-reduce:transform-none";
-const STARTER_VISUAL = "relative grid aspect-[16/7] place-items-center overflow-hidden px-4";
+const STARTER_VISUAL = "relative grid h-36 place-items-center overflow-hidden px-4";
 
 /** Màn hình đầu của AI Studio: ô nhập, chọn loại học liệu và ba gợi ý bắt đầu nhanh. */
 export function StudioHome({

@@ -374,6 +374,14 @@
 .od-slide-card-title { font-size: clamp(10px, 2.35cqw, 30px); font-weight: 700; line-height: 1.25; }
 .od-slide-card-text { font-size: clamp(8px, 1.85cqw, 24px); line-height: 1.45; color: hsl(var(--slide-ink) / 0.78); }
 
+/* Mục lục */
+.od-slide-agenda { flex: 1; align-content: center; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3cqw 3cqw; list-style: none; padding: 0; margin: 0; }
+.od-slide-agenda[data-count="2"], .od-slide-agenda[data-count="3"] { grid-template-columns: 1fr; }
+.od-slide-agenda li { display: flex; align-items: flex-start; gap: 1.6cqw; }
+.od-slide-agenda-num { flex-shrink: 0; min-width: 4.6cqw; font-size: clamp(14px, 3.6cqw, 48px); font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: hsl(var(--tool-accent)); font-variant-numeric: tabular-nums; }
+.od-slide-agenda strong { display: block; font-size: clamp(10px, 2.2cqw, 28px); font-weight: 700; line-height: 1.25; }
+.od-slide-agenda small { display: block; margin-top: 0.4cqw; font-size: clamp(8px, 1.7cqw, 22px); line-height: 1.4; color: hsl(var(--slide-subtle)); }
+
 /* Số liệu */
 .od-slide-kpi { flex: 1; align-content: center; display: grid; gap: 2cqw; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .od-slide-kpi[data-count="1"] { grid-template-columns: 1fr; max-width: 55%; margin: 0 auto; }

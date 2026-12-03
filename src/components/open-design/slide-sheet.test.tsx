@@ -51,4 +51,25 @@ describe("AI Studio: slide 16:9", () => {
     rerender(<SlideSheet slide={{ ...base, layout: "summary" }} index={2} total={3} />);
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
+
+  it("thẻ có nhãn số thứ tự hiện như mục lục đánh số, thẻ thường vẫn là thẻ", () => {
+    const items = [
+      { label: "01", title: "Mở đầu", text: "Mục tiêu", value: "", note: "" },
+      { label: "02", title: "Thực hành", text: "", value: "", note: "" },
+    ];
+    const { container, rerender } = render(
+      <SlideSheet slide={{ ...base, layout: "cards", bullets: [], items }} index={1} total={5} />
+    );
+    expect(container.querySelector(".od-slide-agenda")).toBeTruthy();
+    expect(screen.getByText("01")).toBeTruthy();
+    rerender(
+      <SlideSheet
+        slide={{ ...base, layout: "cards", bullets: [], items: items.map((i) => ({ ...i, label: "Mới" })) }}
+        index={1}
+        total={5}
+      />
+    );
+    expect(container.querySelector(".od-slide-agenda")).toBeNull();
+    expect(container.querySelector(".od-slide-cards")).toBeTruthy();
+  });
 });

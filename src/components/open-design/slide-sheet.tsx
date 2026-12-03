@@ -57,6 +57,11 @@ function VisualSlideFrame({ html, title }: { html: string; title: string }) {
   );
 }
 
+/** Slide mục lục do AI soạn: thẻ có nhãn là số thứ tự (01, 02, ...) thì hiện như danh sách đánh số. */
+function isAgenda(items: NonNullable<TeachingSlide["items"]>) {
+  return items.length >= 2 && items.every((item) => /^\d{1,2}$/.test(item.label) && item.title);
+}
+
 /** Slide nhiều chữ thì thu nhỏ cỡ chữ để không tràn khung 16:9. */
 function slideDensity(slide: TeachingSlide): "normal" | "dense" {
   const chars =
@@ -212,7 +217,19 @@ export function SlideSheet({
               )}
             </header>
             <div className="od-slide-body">
-              {slide.layout === "cards" && items.length > 0 ? (
+              {slide.layout === "cards" && items.length > 0 && isAgenda(items) ? (
+                <ol className="od-slide-agenda" data-count={Math.min(items.length, 6)}>
+                  {items.map((item, i) => (
+                    <li key={i}>
+                      <span className="od-slide-agenda-num">{item.label}</span>
+                      <span className="min-w-0">
+                        <strong>{item.title}</strong>
+                        {item.text && <small>{item.text}</small>}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : slide.layout === "cards" && items.length > 0 ? (
                 <div
                   className="od-slide-cards"
                   data-cols={items.length <= 2 ? "2" : items.length === 3 ? "3" : items.length === 4 ? "2" : "3"}
