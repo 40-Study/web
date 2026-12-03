@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, CircleHelp, Loader2, MessageSquareText, Send } from "lucide-react";
+import { ArrowUpRight, Check, CircleHelp, MessageSquareText, Send } from "lucide-react";
+import { Button, Textarea } from "@/components/ui";
 import { getErrorMessage } from "@/lib/error-messages";
 import { ApiError } from "@/lib/errors";
 import { showError, showSuccess } from "@/lib/toast-helpers";
@@ -149,38 +150,32 @@ function MessageActionCard({ action, status, onStatus }: CardProps) {
       <p className="mt-0.5 text-xs text-muted-foreground">
         Trợ lý chỉ soạn giúp. Tin nhắn chỉ được gửi khi bạn bấm xác nhận.
       </p>
-      <textarea
+      <Textarea
         aria-label={`Nội dung tin nhắn: ${label}`}
         rows={3}
         maxLength={MESSAGE_MAX_LENGTH}
         value={text}
         disabled={sending}
         onChange={(e) => setText(e.target.value)}
-        className="mt-2 w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60"
+        className="mt-2 min-h-0 resize-y rounded-xl px-3 py-2 text-sm"
         placeholder="Nhập nội dung tin nhắn…"
       />
       <div className="mt-2 flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          disabled={sending}
-          onClick={() => onStatus("dismissed")}
-          className={`inline-flex h-9 items-center rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 ${RING}`}
-        >
+        <Button type="button" variant="outline" size="sm" disabled={sending} onClick={() => onStatus("dismissed")}>
           Huỷ
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          size="sm"
           disabled={!content || sending}
+          isLoading={sending}
+          loadingText="Đang gửi…"
           onClick={() => void confirm()}
-          className={`inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 ${RING}`}
+          className="gap-1.5"
         >
-          {sending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <Send className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-          {sending ? "Đang gửi…" : "Xác nhận gửi"}
-        </button>
+          <Send className="h-3.5 w-3.5" aria-hidden="true" />
+          Xác nhận gửi
+        </Button>
       </div>
     </li>
   );
@@ -191,13 +186,12 @@ function OpenActionCard({ action }: { action: AiChatAction }) {
   if (!action.href) return null;
   return (
     <li>
-      <Link
-        href={action.href}
-        className={`inline-flex max-w-full items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium text-blue-700 shadow-xs transition-colors hover:bg-muted ${RING}`}
-      >
-        <span className="truncate">{action.label || FALLBACK_LABELS[action.kind]}</span>
-        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      </Link>
+      <Button asChild variant="outline" className="h-auto max-w-full gap-1.5 rounded-xl px-3 py-2 text-sm text-blue-700 dark:bg-card">
+        <Link href={action.href}>
+          <span className="truncate">{action.label || FALLBACK_LABELS[action.kind]}</span>
+          <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        </Link>
+      </Button>
     </li>
   );
 }

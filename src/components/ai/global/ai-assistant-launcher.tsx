@@ -4,6 +4,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
 import { usePathname } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { detectPlatform, modifierLabel, type ShortcutPlatform } from "@/lib/keyboard-shortcut-label";
+import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
 import { clearAllAiChats } from "../chat-storage";
@@ -142,9 +143,10 @@ export function AiAssistantLauncher() {
   return (
     <>
       {!suppressed && (
-      <button
+      <Button
         ref={buttonRef}
         type="button"
+        size="icon"
         onClick={toggle}
         aria-label="Mở trợ lý AI"
         aria-haspopup="dialog"
@@ -152,7 +154,7 @@ export function AiAssistantLauncher() {
         aria-keyshortcuts={platform === "mac" ? "Meta+J" : "Control+J"}
         title={`Trợ lý AI (${shortcut})`}
         className={cn(
-          "fixed z-40 flex items-center justify-center rounded-full bg-blue-600 text-white shadow-raised transition-transform hover:scale-105 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:scale-100 print:hidden",
+          "fixed z-40 rounded-full bg-blue-600 text-white shadow-raised transition-transform hover:scale-105 hover:bg-blue-700 motion-reduce:transition-none motion-reduce:hover:scale-100 print:hidden",
           inLiveRoom
             ? // Phòng học trực tuyến: nút gọn ở góc dưới trái. Máy tính: nằm trong dải thanh điều khiển (các nút của
               // thanh căn giữa nên mép trái trống). Điện thoại: thanh điều khiển cuộn ngang sát mép nên nút nằm ngay
@@ -163,7 +165,7 @@ export function AiAssistantLauncher() {
         )}
       >
         <Sparkles className={inLiveRoom ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
-      </button>
+      </Button>
       )}
 
       {mounted && (

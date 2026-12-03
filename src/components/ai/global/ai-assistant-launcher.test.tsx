@@ -149,15 +149,52 @@ describe("AiAssistantLauncher", () => {
     expect(launcher()).toBeTruthy();
   });
 
-  it("khi ngăn mở, phần còn lại của trang bị inert; đóng thì hết", async () => {
+  it("khi ngăn mở, phần còn lại của trang bị ẩn khỏi trình đọc màn hình; đóng thì hết", async () => {
     signIn("STUDENT");
     const { container } = renderLauncher();
     fireEvent.click(launcher()!);
     await screen.findByRole("dialog");
-    await waitFor(() => expect(container.inert).toBe(true));
+    await waitFor(() => expect(container.getAttribute("aria-hidden")).toBe("true"));
     expect(screen.getByTestId("ai-assistant-drawer").parentElement).toBe(document.body);
     fireEvent.keyDown(screen.getByLabelText("Câu hỏi cho trợ lý AI"), { key: "Escape" });
-    await waitFor(() => expect(container.inert).toBe(false));
+    await waitFor(() => expect(container.getAttribute("aria-hidden")).toBeNull());
+  });
+
+  it("Esc khi bảng đính kèm đang mở chỉ đóng bảng đó, ngăn trợ lý vẫn mở", async () => {
+    signIn("STUDENT");
+    renderLauncher();
+    fireEvent.click(launcher()!);
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: /^Đính kèm/ }));
+    const picker = await screen.findByRole("group", { name: "Chọn mục đính kèm" });
+    fireEvent.keyDown(picker.querySelector("button")!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Chọn mục đính kèm" })).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeTruthy();
+  });
+
+  it("đóng rồi mở lại ngăn: bản nháp đang gõ vẫn còn (khung chat không bị dựng lại)", async () => {
+    signIn("STUDENT");
+    renderLauncher();
+    fireEvent.click(launcher()!);
+    await screen.findByRole("dialog");
+    fireEvent.change(screen.getByLabelText("Câu hỏi cho trợ lý AI"), { target: { value: "nháp dở" } });
+    fireEvent.click(screen.getByRole("button", { name: "Đóng trợ lý AI" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(launcher()!);
+    await screen.findByRole("dialog");
+    expect((screen.getByLabelText("Câu hỏi cho trợ lý AI") as HTMLTextAreaElement).value).toBe("nháp dở");
+  });
+
+  it("bấm vào khung chat không đóng ngăn", async () => {
+    signIn("STUDENT");
+    renderLauncher();
+    fireEvent.click(launcher()!);
+    await screen.findByRole("dialog");
+    const input = screen.getByLabelText("Câu hỏi cho trợ lý AI");
+    fireEvent.pointerDown(input);
+    fireEvent.mouseDown(input);
+    fireEvent.click(input);
+    expect(screen.queryByRole("dialog")).toBeTruthy();
   });
 
   it("Esc khi đang gõ bằng bộ gõ (IME) không đóng ngăn", async () => {
@@ -187,7 +224,9 @@ describe("AiAssistantLauncher", () => {
     renderLauncher();
     fireEvent.click(launcher()!);
     const dialog = await screen.findByRole("dialog");
-    const focusables = dialog.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), textarea:not([disabled])");
+    // Nút X dựng sẵn của Sheet bị ẩn bằng CSS; vòng Tab chạy trong khung chat của ngăn.
+    const panel = dialog.querySelector("section")!;
+    const focusables = panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), textarea:not([disabled])");
     const last = focusables[focusables.length - 1];
     last.focus();
     fireEvent.keyDown(last, { key: "Tab" });

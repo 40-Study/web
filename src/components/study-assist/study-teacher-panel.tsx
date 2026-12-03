@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Download, FileText, Loader2, Mic, Sparkles, Square, Upload, X } from "lucide-react";
+import { Button, Textarea } from "@/components/ui";
 import { useStudyMicrophone } from "@/hooks/use-study-microphone";
 import { readTranscript, transcriptVtt, transcribeMediaFile } from "@/lib/study-transcript";
 import { studyTimestamp } from "@/lib/study-assist";
@@ -46,6 +47,8 @@ export function StudyTeacherPanel({
   const [reportTruncated, setReportTruncated] = useState(false);
   const [reportBusy, setReportBusy] = useState(false);
   const controller = useRef<AbortController | null>(null);
+  const transcriptInputRef = useRef<HTMLInputElement>(null);
+  const materialsInputRef = useRef<HTMLInputElement>(null);
   const mounted = useRef(true);
   const source = useRef(segments);
   source.current = segments;
@@ -289,17 +292,18 @@ export function StudyTeacherPanel({
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const button =
-    "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50";
+  const button = "h-auto min-h-10 gap-2 rounded-xl px-3 py-2 text-sm";
   return (
     <section
       aria-label="Trợ giảng AI"
       className="overflow-hidden rounded-2xl border border-border/70 bg-card text-foreground shadow-sm"
     >
-      <button
+      <Button
+        type="button"
+        variant="ghost"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center gap-3 bg-gradient-to-r from-primary/5 to-transparent p-5 text-left"
+        className="h-auto w-full justify-start gap-3 whitespace-normal rounded-none bg-gradient-to-r from-primary/5 to-transparent p-5 text-left font-normal text-[inherit] active:scale-100"
       >
         <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-primary/10 bg-primary/10 text-primary">
           <Sparkles size={21} />
@@ -311,18 +315,20 @@ export function StudyTeacherPanel({
           </span>
         </span>
         {open ? <X size={18} /> : <FileText size={18} />}
-      </button>
+      </Button>
       {open && (
         <div className="space-y-5 border-t border-border/60 p-4 sm:p-5">
           {live && (
             <div className="space-y-2">
-              <button
+              <Button
+                type="button"
+                variant="outline"
                 onClick={() => (microphone.recording ? microphone.stop() : void microphone.start())}
                 className={button}
               >
                 {microphone.recording ? <Square size={16} /> : <Mic size={16} />}
                 {microphone.recording ? "Dừng mic AI" : "Bật mic cho chép lời AI"}
-              </button>
+              </Button>
               <p className="text-sm text-muted-foreground">
                 {microphone.recording
                   ? "Mic AI đang gửi âm thanh để chép lời, độc lập với nút tắt mic trong lớp. Câu hỏi được tạo nền mỗi 3 phút."
@@ -336,49 +342,72 @@ export function StudyTeacherPanel({
             </div>
           )}
           <div className="flex flex-wrap gap-2">
-            <label className={button}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy || microphone.recording}
+              onClick={() => transcriptInputRef.current?.click()}
+              className={button}
+            >
               <Upload size={16} />
               {progress !== null ? `Đang chép lời ${progress}%` : "Nhập video, audio hoặc VTT/SRT"}
-              <input
-                disabled={busy || microphone.recording}
-                type="file"
-                className="sr-only"
-                accept="audio/*,video/*,.vtt,.srt"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (file) void loadFile(file);
-                }}
-              />
-            </label>
+            </Button>
+            {/* eslint-disable-next-line react/forbid-elements -- input file ẩn, được nút "Nhập video, audio hoặc VTT/SRT" mở */}
+            <input
+              ref={transcriptInputRef}
+              disabled={busy || microphone.recording}
+              type="file"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              accept="audio/*,video/*,.vtt,.srt"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void loadFile(file);
+              }}
+            />
             {segments.length > 0 && (
-              <button disabled={busy} onClick={download} className={button}>
+              <Button type="button" variant="outline" disabled={busy} onClick={download} className={button}>
                 <Download size={16} />
                 Tải bản chép lời VTT
-              </button>
+              </Button>
             )}
           </div>
           {progress !== null && (
-            <button onClick={() => controller.current?.abort()} className={button}>
+            <Button type="button" variant="outline" onClick={() => controller.current?.abort()} className={button}>
               Huỷ chép lời
-            </button>
+            </Button>
           )}
           {!live && segments.length > 0 && onTranscriptReady && (
-            <button
+            <Button
+              type="button"
+              variant="outline"
               disabled={saving || saved}
               onClick={() => void saveTranscript()}
               className={button}
             >
               {saving && <Loader2 size={16} className="animate-spin" />}
               {saved ? "Đã lưu phụ đề cho học sinh" : "Lưu bản chép lời vào bài học"}
-            </button>
+            </Button>
           )}
-          <label className={button}>
-            <Upload size={16} />
-            Thêm nội dung học liệu
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => materialsInputRef.current?.click()}
+              className={button}
+            >
+              <Upload size={16} />
+              Thêm nội dung học liệu
+            </Button>
+            {/* eslint-disable-next-line react/forbid-elements -- input file ẩn, được nút "Thêm nội dung học liệu" mở */}
             <input
+              ref={materialsInputRef}
               type="file"
               className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
               accept=".pdf,.docx,.pptx,.txt,.md"
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -395,7 +424,7 @@ export function StudyTeacherPanel({
                 }
               }}
             />
-          </label>
+          </div>
           {segments.length > 0 && (
             <p role="status" className="text-sm text-muted-foreground">
               Đã nhận {segments.length} đoạn · đến {studyTimestamp(segments.at(-1)?.end ?? 0)}. Hãy
@@ -406,36 +435,40 @@ export function StudyTeacherPanel({
             <span className="text-sm font-medium">
               {live ? "Lời giảng bổ sung" : "Nội dung bài giảng bổ sung"}
             </span>
-            <textarea
+            <Textarea
               value={text}
               maxLength={11000}
               onChange={(e) => setText(e.target.value)}
               rows={3}
               placeholder="Nhập nội dung kiến thức để tạo câu hỏi…"
-              className="w-full rounded-xl border border-border/70 bg-muted/20 p-3 text-sm leading-relaxed outline-none transition-colors focus:border-primary/50"
+              className="min-h-0 resize-y rounded-xl border-border/70 bg-muted/20 p-3 text-sm leading-relaxed"
             />
           </label>
           <label className="block space-y-2">
             <span className="text-sm font-medium">Nội dung học liệu liên quan</span>
-            <textarea
+            <Textarea
               value={materials}
               maxLength={11000}
               onChange={(e) => setMaterials(e.target.value)}
               rows={3}
               placeholder="Dán nội dung slide, tài liệu hoặc định nghĩa cần đối chiếu…"
-              className="w-full rounded-xl border border-border/70 bg-muted/20 p-3 text-sm leading-relaxed outline-none transition-colors focus:border-primary/50"
+              className="min-h-0 resize-y rounded-xl border-border/70 bg-muted/20 p-3 text-sm leading-relaxed"
             />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
+              type="button"
+              variant="outline"
               disabled={busy || progress !== null}
               onClick={() => void generate()}
               className={button}
             >
               {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
               {live ? "Chuẩn bị pool 3 câu hỏi" : "Tạo 5 câu ôn tập"}
-            </button>
-            <button
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
               disabled={syncingContext || (!segments.length && !text.trim() && !materials.trim())}
               onClick={() => {
                 const extra: StudySegment[] = text.trim()
@@ -454,10 +487,16 @@ export function StudyTeacherPanel({
             >
               {syncingContext && <Loader2 size={16} className="animate-spin" />}
               Cập nhật cho AI hỏi đáp
-            </button>
-            <button disabled={reportBusy} onClick={() => void refreshReport()} className={button}>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={reportBusy}
+              onClick={() => void refreshReport()}
+              className={button}
+            >
               {reportBusy && <Loader2 size={16} className="animate-spin" />}Xem kết quả quiz
-            </button>
+            </Button>
           </div>
           {syncedCount > 0 && (
             <p role="status" className="text-xs text-emerald-700">
@@ -487,10 +526,10 @@ export function StudyTeacherPanel({
             <div className="space-y-4 border-t pt-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="font-semibold">Tổng quan nhịp học của lớp</h3>
-                <button onClick={exportReport} className={button}>
+                <Button type="button" variant="outline" onClick={exportReport} className={button}>
                   <Download size={16} />
                   Xuất kết quả
-                </button>
+                </Button>
               </div>
               {reportTruncated && (
                 <p role="note" className="text-sm text-muted-foreground">

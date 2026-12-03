@@ -30,7 +30,8 @@ async function openAndGenerate() {
   fireEvent.click(screen.getByRole("button", { name: /AI tạo câu hỏi/ }));
   fireEvent.change(screen.getByLabelText("Nội dung để AI tạo câu hỏi"), { target: { value: "Vòng lặp trong Python" } });
   fireEvent.change(screen.getByLabelText("Số câu hỏi"), { target: { value: "3" } });
-  fireEvent.change(screen.getByLabelText("Độ khó"), { target: { value: "hard" } });
+  fireEvent.click(screen.getByRole("combobox", { name: "Độ khó" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Khó" }));
   fireEvent.click(screen.getByRole("button", { name: "Tạo câu hỏi" }));
 }
 
@@ -56,10 +57,10 @@ describe("AiQuizGenerator", () => {
     expect(generateQuiz.mock.calls[0][0]).toEqual({ content: "Vòng lặp trong Python", num_questions: 3, difficulty: "hard", language: "vi" });
 
     // Câu không xác định được đáp án đúng: không chọn được.
-    expect((screen.getByLabelText("Chọn câu AI 3") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("checkbox", { name: "Chọn câu AI 3" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Không xác định được đáp án đúng/)).toBeTruthy();
     // Bỏ chọn câu 2 -> chỉ thêm câu 1.
-    fireEvent.click(screen.getByLabelText("Chọn câu AI 2"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Chọn câu AI 2" }));
     fireEvent.click(screen.getByRole("button", { name: "Thêm 1 câu đã chọn vào quiz" }));
 
     await waitFor(() => expect(createQuestion).toHaveBeenCalledTimes(1));

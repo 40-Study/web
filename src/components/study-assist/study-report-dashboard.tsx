@@ -20,6 +20,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Button, Input, ToggleGroup, ToggleGroupItem } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { studyTimestamp } from "@/lib/study-assist";
 import { summarizeStudyReports } from "@/lib/study-report-summary";
@@ -295,9 +296,9 @@ export function StudyReportDashboard({
               Tương tác và mức nắm bài được đánh giá riêng
             </p>
           </div>
-          <label className="relative min-w-0">
-            <Search size={16} className="absolute left-3 top-3 text-muted-foreground" />
-            <input
+          <label className="relative block min-w-0 sm:w-56">
+            <Search size={16} className="absolute left-3 top-3 z-10 text-muted-foreground" />
+            <Input
               aria-label="Tìm học viên trong báo cáo"
               placeholder="Tìm tên học viên…"
               value={search}
@@ -305,34 +306,36 @@ export function StudyReportDashboard({
                 setSearch(e.target.value);
                 setPage(0);
               }}
-              className="h-10 w-full rounded-xl border bg-background pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary/50 sm:w-56"
+              className="rounded-xl bg-background pl-9 pr-3"
             />
           </label>
         </div>
-        <div className="flex flex-wrap gap-1 border-b px-4 pb-3 sm:px-6">
+        <ToggleGroup
+          type="single"
+          value={filter}
+          onValueChange={(next) => {
+            // Bấm lại bộ lọc đang chọn thì Radix trả chuỗi rỗng: giữ nguyên bộ lọc.
+            if (!next) return;
+            setFilter(next);
+            setPage(0);
+          }}
+          aria-label="Lọc học viên"
+          className="flex-wrap justify-start border-b px-4 pb-3 sm:px-6"
+        >
           {[
             { id: "all", label: "Tất cả" },
             { id: "review", label: "Cần ôn thêm" },
             { id: "late", label: "Có câu hết giờ" },
           ].map((tab) => (
-            <button
+            <ToggleGroupItem
               key={tab.id}
-              aria-pressed={filter === tab.id}
-              onClick={() => {
-                setFilter(tab.id);
-                setPage(0);
-              }}
-              className={cn(
-                "min-h-9 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                filter === tab.id
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted"
-              )}
+              value={tab.id}
+              className="h-auto min-h-9 rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
             >
               {tab.label}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[580px] text-left text-sm">
             <caption className="sr-only">Kết quả ôn tập và tương tác từng học viên</caption>
@@ -378,23 +381,27 @@ export function StudyReportDashboard({
             {Math.min((currentPage + 1) * 8, rows.length)} / {rows.length} học viên
           </span>
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              type="button"
+              variant="outline"
               disabled={currentPage === 0}
               onClick={() => setPage(currentPage - 1)}
-              className="rounded-lg border px-3 py-1.5 font-medium text-foreground disabled:opacity-40"
+              className="h-auto px-3 py-1.5 text-sm"
             >
               Trước
-            </button>
+            </Button>
             <span>
               {currentPage + 1}/{pageCount}
             </span>
-            <button
+            <Button
+              type="button"
+              variant="outline"
               disabled={currentPage >= pageCount - 1}
               onClick={() => setPage(currentPage + 1)}
-              className="rounded-lg border px-3 py-1.5 font-medium text-foreground disabled:opacity-40"
+              className="h-auto px-3 py-1.5 text-sm"
             >
               Tiếp
-            </button>
+            </Button>
           </div>
         </div>
       </section>
@@ -477,17 +484,20 @@ function StudyReportRow({
           </span>
         </td>
         <td className="pr-3">
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             aria-label={`Chi tiết kết quả ${name}`}
             aria-expanded={expanded}
             onClick={onToggle}
-            className="rounded-lg p-2 hover:bg-muted"
+            className="h-auto w-auto p-2"
           >
             <ChevronDown
               size={16}
               className={cn("transition-transform", expanded && "rotate-180")}
             />
-          </button>
+          </Button>
         </td>
       </tr>
       {expanded && (

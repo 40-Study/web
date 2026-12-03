@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Badge, Button, Checkbox } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { AiQuizQuestion } from "@/services/ai.service";
 import { AI_QUESTION_TYPE_LABELS, type MappedQuestion } from "./ai-quiz-mapping";
@@ -43,18 +43,17 @@ export function AiQuizPreview({
               )}
             >
               <label className="flex items-start gap-2">
-                <input
-                  type="checkbox"
+                <Checkbox
                   className="mt-1"
                   checked={it.selected && it.mapped.ok}
                   disabled={!it.mapped.ok || adding}
-                  onChange={() => onToggle(it.key)}
+                  onCheckedChange={() => onToggle(it.key)}
                   aria-label={`Chọn câu AI ${i + 1}`}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="mr-2 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                  <Badge variant="outline" className="mr-2 border-0 bg-muted px-1.5 text-[11px] text-muted-foreground">
                     {AI_QUESTION_TYPE_LABELS[it.source.type] ?? it.source.type}
-                  </span>
+                  </Badge>
                   <span className="whitespace-pre-wrap font-medium text-foreground">{it.source.question}</span>
                 </span>
               </label>

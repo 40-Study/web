@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea } from "@/components/ui";
 import { quizKeys, useQuizQuestions } from "@/hooks/queries/use-quiz";
 import { useAiGenerateQuiz } from "@/hooks/queries/use-ai";
 import { getErrorMessage } from "@/lib/error-messages";
@@ -15,7 +14,7 @@ import { mapAiQuestion, type MappedQuestion } from "./ai-quiz-mapping";
 import { AiQuizPreview, type PreviewItem } from "./ai-quiz-preview";
 
 const CONTENT_MAX = 20000;
-const selectClass = "rounded-lg border border-border bg-background p-2 text-sm text-foreground";
+const fieldClass = "h-9 text-sm";
 
 /**
  * "AI tạo câu hỏi" trong trình soạn quiz của giảng viên (G32): dán nội dung bài → AI sinh câu nháp → xem trước, chọn
@@ -110,24 +109,36 @@ export function AiQuizGenerator({ quizId }: { quizId: string }) {
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
           Số câu
-          <input type="number" min={1} max={20} value={count} aria-label="Số câu hỏi" className={`${selectClass} w-20`}
-            onChange={(e) => setCount(Math.trunc(Number(e.target.value)) || 0)} />
+          <div className="w-20">
+            <Input type="number" min={1} max={20} value={count} aria-label="Số câu hỏi" className={fieldClass}
+              onChange={(e) => setCount(Math.trunc(Number(e.target.value)) || 0)} />
+          </div>
         </label>
-        <label className="flex flex-col gap-1">
-          Độ khó
-          <select aria-label="Độ khó" className={selectClass} value={difficulty} onChange={(e) => setDifficulty(e.target.value as AiQuizDifficulty)}>
-            <option value="easy">Dễ</option>
-            <option value="medium">Trung bình</option>
-            <option value="hard">Khó</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          Ngôn ngữ câu hỏi
-          <select aria-label="Ngôn ngữ câu hỏi" className={selectClass} value={language} onChange={(e) => setLanguage(e.target.value as AiQuizLanguage)}>
-            <option value="vi">Tiếng Việt</option>
-            <option value="en">Tiếng Anh</option>
-          </select>
-        </label>
+        <div className="flex flex-col gap-1">
+          <span>Độ khó</span>
+          <Select value={difficulty} onValueChange={(v) => setDifficulty(v as AiQuizDifficulty)}>
+            <SelectTrigger aria-label="Độ khó" className={`${fieldClass} w-36`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="easy">Dễ</SelectItem>
+              <SelectItem value="medium">Trung bình</SelectItem>
+              <SelectItem value="hard">Khó</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <span>Ngôn ngữ câu hỏi</span>
+          <Select value={language} onValueChange={(v) => setLanguage(v as AiQuizLanguage)}>
+            <SelectTrigger aria-label="Ngôn ngữ câu hỏi" className={`${fieldClass} w-36`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="vi">Tiếng Việt</SelectItem>
+              <SelectItem value="en">Tiếng Anh</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         <Button type="button" size="sm" onClick={run} disabled={invalid || generate.isPending}>
           {generate.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
           {generate.isPending ? "AI đang tạo…" : "Tạo câu hỏi"}

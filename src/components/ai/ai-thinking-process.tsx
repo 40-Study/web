@@ -20,6 +20,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { Badge, Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import {
   agentDisplayName,
@@ -149,21 +150,21 @@ function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean
           </span>
 
           {step.agent && (
-            <span className="inline-flex items-center gap-1 rounded-md border border-blue-200/80 bg-blue-50 px-1.5 py-0 text-[11px] font-medium text-blue-700">
+            <Badge className="gap-1 rounded-md border border-blue-200/80 bg-blue-50 px-1.5 py-0 text-[11px] text-blue-700">
               <Bot className="h-2.5 w-2.5" aria-hidden="true" />
               {agentDisplayName(step.agent)}
-            </span>
+            </Badge>
           )}
 
           {isRunning ? (
-            <span className="inline-flex items-center rounded-full bg-blue-50 px-1.5 py-0 text-[10px] font-medium text-blue-600">
+            <Badge className="bg-blue-50 px-1.5 py-0 text-[10px] text-blue-600">
               Đang chạy…
-            </span>
+            </Badge>
           ) : isFailed ? (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-red-50 px-1.5 py-0 text-[10px] font-medium text-red-600">
+            <Badge variant="destructive" className="gap-0.5 bg-red-50 px-1.5 py-0 text-[10px] text-red-600">
               <X className="h-2.5 w-2.5" aria-hidden="true" />
               Lỗi
-            </span>
+            </Badge>
           ) : latency ? (
             <span className="text-[11px] tabular-nums text-muted-foreground">{latency}</span>
           ) : null}
@@ -281,12 +282,13 @@ export function AiThinkingProcess({
       data-thinking-active={running ? "true" : "false"}
       className="mb-2.5 min-w-0 max-w-full"
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
         aria-expanded={isExpanded}
         aria-controls={panelId}
         onClick={() => setManualExpanded(!isExpanded)}
-        className="group inline-flex min-h-[24px] max-w-full items-center gap-1.5 rounded-md py-0.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="group h-auto min-h-[24px] max-w-full justify-start gap-1.5 rounded-md px-0 py-0.5 text-left text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
       >
         <SummaryStatusIcon running={running} failed={failed} stopped={stopped} waiting={waiting} />
 
@@ -312,7 +314,7 @@ export function AiThinkingProcess({
           )}
           aria-hidden="true"
         />
-      </button>
+      </Button>
 
       {isExpanded && (
         <div

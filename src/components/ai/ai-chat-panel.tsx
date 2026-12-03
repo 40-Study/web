@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MessageSquare, Sparkles, SquarePen } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui";
 import { normalizeRole } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
@@ -186,15 +187,16 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={startNewChat}
             disabled={isEmpty}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45"
+            className="h-auto gap-1.5 px-2.5 py-1.5 text-xs"
           >
             <SquarePen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             <span className={cn(isDrawer && "sr-only sm:not-sr-only")}>Cuộc trò chuyện mới</span>
-          </button>
+          </Button>
           {headerAction}
         </div>
       </header>
@@ -217,14 +219,15 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
 
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {starterSuggestions(role).map((s) => (
-                <button
+                <Button
                   key={s}
                   type="button"
+                  variant="outline"
                   onClick={() => submit(s)}
-                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-xs text-muted-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-input hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="h-auto whitespace-normal rounded-full px-3.5 py-1.5 text-xs font-normal text-muted-foreground hover:text-foreground"
                 >
                   {s}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
