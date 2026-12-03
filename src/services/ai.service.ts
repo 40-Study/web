@@ -104,11 +104,20 @@ export interface AiChatResponse {
 
 const ACTION_KINDS: readonly AiChatActionKind[] = ["message_teacher", "message_child", "open_course", "open_lesson"];
 
-/** Chỉ nhận đường dẫn nội bộ ("/..."), chặn "//host" và "/\\host" để thẻ điều hướng không dẫn ra ngoài. */
+/**
+ * Chỉ nhận đường dẫn nội bộ cùng origin. Từ chối mọi khoảng trắng/ký tự điều khiển (trình duyệt lặng lẽ bỏ tab,
+ * xuống dòng khi phân giải URL nên "/\t/host" thành "//host"), rồi phân giải thật bằng `URL` và so origin.
+ */
 function safeInternalHref(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const href = value.trim();
-  return /^\/(?![\/\\])/.test(href) ? href : undefined;
+  if (typeof value !== "string" || !value.startsWith("/")) return undefined;
+  // eslint-disable-next-line no-control-regex
+  if (/[\s\u0000-\u001f\u007f-\u009f\\]/.test(value)) return undefined;
+  const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost";
+  try {
+    return new URL(value, origin).origin === origin ? value : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

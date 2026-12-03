@@ -13,7 +13,7 @@ export function AiStatusBanner() {
 
   if (health.isLoading) {
     return (
-      <span role="status" className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+      <span role="status" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
         <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
         Đang kiểm tra…
       </span>

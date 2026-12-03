@@ -25,6 +25,7 @@ import {
   agentDisplayName,
   formatLatencyCompact,
   formatThinkingDuration,
+  stepDisplayDetail,
   stepDisplayTitle,
   type ChatThinkingStep,
 } from "./chat-thinking";
@@ -81,7 +82,7 @@ function SummaryStatusIcon({
     return <X className="h-3.5 w-3.5 shrink-0 text-red-600" aria-hidden="true" />;
   }
   if (stopped) {
-    return <Square className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />;
+    return <Square className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />;
   }
   if (waiting) {
     return <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />;
@@ -164,18 +165,18 @@ function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean
               Lỗi
             </span>
           ) : latency ? (
-            <span className="text-[11px] tabular-nums text-slate-400">{latency}</span>
+            <span className="text-[11px] tabular-nums text-muted-foreground">{latency}</span>
           ) : null}
         </div>
 
-        {step.detail && (
+        {stepDisplayDetail(step) && (
           <p className="mt-0.5 break-words text-[11px] leading-relaxed text-muted-foreground">
-            {step.detail}
+            {stepDisplayDetail(step)}
           </p>
         )}
 
         {step.kind === "todo" && step.todos && step.todos.length > 0 && (
-          <ul className="mt-1.5 space-y-1 rounded-lg border border-gray-200/80 bg-gray-50/80 p-2">
+          <ul className="mt-1.5 space-y-1 rounded-lg border border-border bg-muted/50 p-2">
             {step.todos.map((todo, idx) => {
               const done = todo.status === "completed";
               const active = todo.status === "in_progress";
@@ -189,9 +190,9 @@ function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean
                   ) : active ? (
                     <Loader2 className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-blue-600" aria-hidden="true" />
                   ) : (
-                    <Circle className="mt-0.5 h-3 w-3 shrink-0 text-slate-300" aria-hidden="true" />
+                    <Circle className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground/60" aria-hidden="true" />
                   )}
-                  <span className={cn(done ? "text-slate-400 line-through" : "text-foreground")}>
+                  <span className={cn(done ? "text-muted-foreground line-through" : "text-foreground")}>
                     {todo.content}
                   </span>
                 </li>
@@ -295,14 +296,14 @@ export function AiThinkingProcess({
         </span>
 
         {metaParts.length > 0 && (
-          <span className="shrink-0 text-[11px] tabular-nums text-slate-400">
+          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
             · {metaParts.join(" · ")}
           </span>
         )}
 
         <ChevronRight
           className={cn(
-            "h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-150 group-hover:text-slate-600",
+            "h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-foreground",
             isExpanded && "rotate-90"
           )}
           aria-hidden="true"
@@ -312,7 +313,7 @@ export function AiThinkingProcess({
       {isExpanded && (
         <div
           id={panelId}
-          className="mt-2 rounded-xl border border-gray-200/80 bg-card px-3.5 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+          className="mt-2 rounded-xl border border-border bg-card px-3.5 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
         >
           {steps.length === 0 ? (
             <div className="grid grid-cols-[20px_minmax(0,1fr)] items-center gap-x-2.5 text-xs text-muted-foreground">

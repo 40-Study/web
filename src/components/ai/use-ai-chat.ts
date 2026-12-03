@@ -57,9 +57,35 @@ export function useAiChat(userId: string) {
   const [chat, setChat] = useState<StoredChat>({ sessionId: "", messages: [] });
   const [isSending, setIsSending] = useState(false);
   const controller = useRef<AbortController | null>(null);
+  /** Bản mới nhất của cuộc trò chuyện, để mọi lần ghi xuống localStorage diễn ra ĐỒNG BỘ (không chờ React render). */
+  const chatRef = useRef<StoredChat>(chat);
 
   useEffect(() => {
-    setChat(readChat(key));
+    const stored = readChat(key);
+    chatRef.current = stored;
+    setChat(stored);
+  }, [key]);
+
+  // Tab khác cùng người dùng vừa đổi trạng thái thẻ hành động (đang gửi / đã gửi / đã huỷ): nhận theo để không gửi trùng.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== key || !e.newValue) return;
+      const other = new Map(readChat(key).messages.map((m) => [m.id, m.actionStatuses]));
+      const prev = chatRef.current;
+      let changed = false;
+      const messages = prev.messages.map((m) => {
+        const incoming = other.get(m.id);
+        if (!m.actions || !incoming || JSON.stringify(incoming) === JSON.stringify(m.actionStatuses)) return m;
+        changed = true;
+        return { ...m, actionStatuses: incoming };
+      });
+      if (!changed) return;
+      const next = { ...prev, messages };
+      chatRef.current = next;
+      setChat(next);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, [key]);
 
   // Huỷ luồng đang chạy khi rời trang để không ghi chữ vào component đã gỡ.
@@ -67,11 +93,10 @@ export function useAiChat(userId: string) {
 
   const update = useCallback(
     (fn: (prev: StoredChat) => StoredChat) => {
-      setChat((prev) => {
-        const next = fn(prev);
-        writeChat(key, next);
-        return next;
-      });
+      const next = fn(chatRef.current);
+      chatRef.current = next;
+      writeChat(key, next);
+      setChat(next);
     },
     [key]
   );
@@ -182,7 +207,7 @@ export function useAiChat(userId: string) {
       const text = raw.trim();
       if (!text || text.length > MESSAGE_MAX_LENGTH || controller.current) return false;
       const replyId = newId();
-      const sessionId = chat.sessionId || newSessionId();
+      const sessionId = chatRef.current.sessionId || newSessionId();
       const now = Date.now();
       update((prev) => ({
         sessionId,
@@ -202,7 +227,7 @@ export function useAiChat(userId: string) {
       void ask(text, sessionId, replyId, context);
       return true;
     },
-    [ask, chat.sessionId, update]
+    [ask, update]
   );
 
   /** Thử lại câu trả lời lỗi: sinh lại vào chính tin đó, dùng câu hỏi ngay trước nó. */
@@ -238,13 +263,33 @@ export function useAiChat(userId: string) {
     update(() => ({ sessionId: newSessionId(), messages: [] }));
   }, [update]);
 
-  /** Ghi lại quyết định của người dùng trên một thẻ hành động (đã gửi / đã huỷ). */
+  /**
+   * Ghi trạng thái một thẻ hành động xuống bộ nhớ ngay lập tức. Với "sending" đây là bước GIỮ CHỖ trước khi gọi API:
+   * đọc lại bộ nhớ trước, nếu thẻ đã được gửi/đang gửi ở nơi khác (tab khác, lần mở trước) thì trả false và nơi gọi
+   * không được gửi nữa.
+   */
   const setActionStatus = useCallback(
-    (messageId: string, index: number, status: ChatActionStatus) =>
+    (messageId: string, index: number, status: ChatActionStatus): boolean => {
+      if (status === "sending") {
+        const stored = readChat(key).messages.find((m) => m.id === messageId)?.actionStatuses?.[index];
+        const local = chatRef.current.messages.find((m) => m.id === messageId)?.actionStatuses?.[index];
+        const taken = [stored, local].find((s) => s === "sending" || s === "sent");
+        if (taken) {
+          if (local !== taken) {
+            patchMessage(messageId, (m) => ({
+              actionStatuses: (m.actions ?? []).map((_, i) => (i === index ? taken : (m.actionStatuses?.[i] ?? "pending"))),
+            }));
+          }
+          return false;
+        }
+      }
       patchMessage(messageId, (m) => ({
         actionStatuses: (m.actions ?? []).map((_, i) => (i === index ? status : (m.actionStatuses?.[i] ?? "pending"))),
-      })),
-    [patchMessage]
+      }));
+      return true;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key, patchMessage]
   );
 
   return { messages: chat.messages, isSending, send, retry, stop, reset, setActionStatus };

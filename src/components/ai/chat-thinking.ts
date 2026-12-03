@@ -51,7 +51,8 @@ const AGENT_LABELS: Record<string, string> = {
 
 export function agentDisplayName(agent?: string): string {
   if (!agent) return "";
-  return AGENT_LABELS[agent] ?? agent;
+  // Agent chưa có nhãn: dùng tên chung, không hiện mã kỹ thuật.
+  return AGENT_LABELS[agent] ?? "Trợ lý AI";
 }
 
 /**
@@ -95,6 +96,12 @@ export function stepDisplayTitle(step: Pick<ChatThinkingStep, "kind" | "title" |
   const title = step.title?.trim() ?? "";
   if (!title || (tool && title.includes(tool)) || looksLikeIdentifier(title)) return GENERIC_TOOL_LABEL;
   return title;
+}
+
+/** Dòng mô tả của một bước; bỏ khi chỉ là mã kỹ thuật (vd. `stage` của sự kiện lỗi: "tool_dispatch"). */
+export function stepDisplayDetail(step: Pick<ChatThinkingStep, "detail">): string {
+  const detail = step.detail?.trim() ?? "";
+  return /^[a-z0-9]+([_.:-][a-z0-9]+)*$/i.test(detail) ? "" : detail;
 }
 
 export function formatThinkingDuration(ms?: number): string {

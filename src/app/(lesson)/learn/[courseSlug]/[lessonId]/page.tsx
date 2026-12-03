@@ -29,6 +29,7 @@ import { ArticleContentView } from "@/components/lesson/article-content-view";
 import { LessonSessionFeedback } from "@/components/player/lesson-session-feedback";
 import { FocusModeExitButton } from "@/components/player/focus-mode-exit-button";
 import { FOCUS_MODE_SHORTCUT_ROW, useFocusMode } from "@/components/player/use-focus-mode";
+import { useSuppressAiAssistant } from "@/components/ai/global/ai-assistant-suppression";
 import { useEngagementTracker } from "@/hooks/use-engagement-tracker";
 import { lessonDurationLabel } from "@/components/player/lesson-duration-label";
 import { resolveLivestreamRoomHref } from "@/lib/lesson-content-link";
@@ -442,6 +443,8 @@ export default function CourseLessonPage() {
   // client. Sau khi nộp chỉ giữ `attempt_id`, kết quả thật đọc qua
   // `useQuizAttemptDetail` (GET /quizzes/:id/attempts/:attemptId, contract §6).
   const [submittedAttemptId, setSubmittedAttemptId] = useState<string | null>(null);
+  // Đang làm bài kiểm tra của bài học (đã bắt đầu, chưa nộp): ẩn trợ lý AI nổi và tắt phím tắt của nó.
+  useSuppressAiAssistant(!!activeQuiz && !submittedAttemptId);
   const [quizError, setQuizError] = useState<string | null>(null);
 
   const {

@@ -18,6 +18,7 @@ import { RecordingControls } from './recording-controls';
 import { canManageLiveRecording } from './recording-state';
 import { livestreamService } from '@/services/livestream.service';
 import { useAuthStore } from '@/stores/auth.store';
+import { useSuppressAiAssistant } from '@/components/ai/global/ai-assistant-suppression';
 import { resolveRoleAwareHref } from '@/lib/routes';
 import { mapOrgRoleToSystemRole } from '@/lib/role-resolution';
 import { StudyTeacherPanel } from "@/components/study-assist/study-teacher-panel";
@@ -172,6 +173,8 @@ export default function RoomClient({
   const isHost = currentUserId !== null && hostId !== null && currentUserId === hostId;
   // Ghi hình (C3): backend cho host, GV lớp, instructor khoá và admin (ManageableSession). Web không biết chắc ai là GV
   // lớp/instructor, nên hiện nút cho host + vai TEACHER/SYSTEM_ADMIN; người không đủ quyền nhận 403 có câu riêng.
+  // Học viên đang mở bài tập/trắc nghiệm được giao trong phòng: ẩn trợ lý AI nổi cho tới khi đóng bài.
+  useSuppressAiAssistant(!!activeAssignment && !isHost);
   const canManageRecording = canManageLiveRecording(isHost, mapOrgRoleToSystemRole(activeRole, roles) ?? activeRole);
 
   useEffect(() => {

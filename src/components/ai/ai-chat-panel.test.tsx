@@ -298,6 +298,93 @@ describe("AiChatPanel", () => {
       expect(stored.messages[1].actionStatuses).toEqual(["sent"]);
     });
 
+    const proposeMessage = () =>
+      stream.mockImplementation(async (_input: unknown, onChunk: (s: string) => void) => {
+        onChunk("Em đã soạn sẵn tin nhắn.");
+        return {
+          outcome: "completed",
+          actions: [{ kind: "message_teacher", target_id: "t1", label: "Nhắn cô Lan", text: "Chào cô ạ" }],
+        };
+      });
+    const storedStatuses = () => JSON.parse(localStorage.getItem(chatStorageKey("u1"))!).messages[1].actionStatuses;
+
+    it("tải lại trang giữa lúc gửi: 'sending' đã nằm trong bộ nhớ trước khi API trả về, mở lại không còn nút gửi", async () => {
+      createDirect.mockReturnValue(new Promise(() => {})); // không bao giờ trả về
+      proposeMessage();
+      const first = renderPanel();
+      sendText("nhắn cô giúp em");
+      fireEvent.click(await screen.findByRole("button", { name: "Xác nhận gửi" }));
+      // Đồng bộ: ngay sau cú bấm, chưa chờ gì.
+      expect(storedStatuses()).toEqual(["sending"]);
+      expect(createDirect).toHaveBeenCalledTimes(1);
+
+      first.unmount(); // "tải lại trang"
+      renderPanel();
+      await screen.findByText(/Có thể đã gửi — kiểm tra cuộc trò chuyện/);
+      expect(screen.queryByRole("button", { name: "Xác nhận gửi" })).toBeNull();
+      expect(createDirect).toHaveBeenCalledTimes(1);
+      expect(sendMessage).not.toHaveBeenCalled();
+    });
+
+    it("đóng khung chat giữa lúc gửi: yêu cầu vẫn chạy xong và 'sent' được ghi, mở lại thấy đã gửi", async () => {
+      let release!: (v: { id: string }) => void;
+      createDirect.mockReturnValue(new Promise((resolve) => (release = resolve)));
+      sendMessage.mockResolvedValue({ id: "m1" });
+      proposeMessage();
+      const first = renderPanel();
+      sendText("nhắn cô giúp em");
+      fireEvent.click(await screen.findByRole("button", { name: "Xác nhận gửi" }));
+      first.unmount();
+      expect(storedStatuses()).toEqual(["sending"]);
+
+      await act(async () => {
+        release({ id: "conv-9" });
+        await Promise.resolve();
+      });
+      await waitFor(() => expect(storedStatuses()).toEqual(["sent"]));
+      expect(sendMessage).toHaveBeenCalledTimes(1);
+
+      renderPanel();
+      await screen.findByText(/Đã gửi tin nhắn · Nhắn cô Lan/);
+      expect(screen.queryByRole("button", { name: "Xác nhận gửi" })).toBeNull();
+    });
+
+    it("tab khác đã gửi thẻ này (sự kiện storage): tab này hết nút gửi; bấm khi tab khác đang gửi cũng không gửi", async () => {
+      proposeMessage();
+      renderPanel();
+      sendText("nhắn cô giúp em");
+      const confirm = await screen.findByRole("button", { name: "Xác nhận gửi" });
+
+      // Tab khác ghi "sending" nhưng sự kiện storage chưa tới: cú bấm ở tab này phải đọc lại bộ nhớ và dừng.
+      const key = chatStorageKey("u1");
+      const other = JSON.parse(localStorage.getItem(key)!);
+      other.messages[1].actionStatuses = ["sending"];
+      localStorage.setItem(key, JSON.stringify(other));
+      fireEvent.click(confirm);
+      expect(createDirect).not.toHaveBeenCalled();
+      await screen.findByText(/Có thể đã gửi — kiểm tra cuộc trò chuyện/);
+
+      other.messages[1].actionStatuses = ["sent"];
+      const newValue = JSON.stringify(other);
+      localStorage.setItem(key, newValue);
+      act(() => {
+        window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
+      });
+      await screen.findByText(/Đã gửi tin nhắn · Nhắn cô Lan/);
+      expect(createDirect).not.toHaveBeenCalled();
+    });
+
+    it("đổi vai trò: mục đính kèm của vai trò cũ bị xoá", async () => {
+      useAuthStore.setState({ user: { id: "parent-1" } as never, activeRole: "PARENT" });
+      getChildren.mockResolvedValue({ children: [{ id: "kid-1", username: "an", full_name: "Bé An", relationship: "parent" }] });
+      renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: "Đính kèm" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Bé An" }));
+      expect(screen.getByText("Con: Bé An")).toBeTruthy();
+      act(() => useAuthStore.setState({ activeRole: "SYSTEM_ADMIN" }));
+      await waitFor(() => expect(screen.queryByText("Con: Bé An")).toBeNull());
+    });
+
     it("đường dự phòng POST /ai/chat cũng nhận page/attachments và trả actions", async () => {
       stream.mockRejectedValue(new StreamNotSupportedError());
       chat.mockResolvedValue({

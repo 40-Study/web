@@ -11,6 +11,7 @@ vi.mock("@/services/conversation.service", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: toastError, info: vi.fn() } }));
 
+import { ApiError, NetworkError } from "@/lib/errors";
 import type { AiChatAction } from "@/services/ai.service";
 import type { ChatActionStatus } from "../chat-storage";
 import { AiActionCards } from "./ai-action-cards";
@@ -22,7 +23,13 @@ const messageAction: AiChatAction = {
   text: "Chào cô, con em tuần này học thế nào ạ?",
 };
 
-function Harness({ actions, onStatus }: { actions: AiChatAction[]; onStatus: (i: number, s: ChatActionStatus) => void }) {
+function Harness({
+  actions,
+  onStatus,
+}: {
+  actions: AiChatAction[];
+  onStatus: (i: number, s: ChatActionStatus) => boolean | void;
+}) {
   return <AiActionCards actions={actions} onStatus={onStatus} />;
 }
 
@@ -49,6 +56,9 @@ describe("AiActionCards", () => {
     expect(createDirect).toHaveBeenCalledWith("teacher-1");
     expect(sendMessage).toHaveBeenCalledWith("conv-1", { content: "Chào cô, em muốn hỏi về bài tập." });
     await waitFor(() => expect(onStatus).toHaveBeenCalledWith(0, "sent"));
+    // "Đang gửi" được ghi TRƯỚC khi gọi API, "đã gửi" sau khi API trả về.
+    expect(onStatus.mock.calls.map((c) => c[1])).toEqual(["sending", "sent"]);
+    expect(onStatus.mock.invocationCallOrder[0]).toBeLessThan(createDirect.mock.invocationCallOrder[0]);
     expect(toastSuccess).toHaveBeenCalledWith("Đã gửi tin nhắn", expect.anything());
   });
 
@@ -76,15 +86,67 @@ describe("AiActionCards", () => {
     expect(createDirect).not.toHaveBeenCalled();
   });
 
-  it("gửi lỗi: báo toast lỗi, giữ thẻ để thử lại, không đánh dấu đã gửi", async () => {
-    sendMessage.mockRejectedValueOnce(new Error("boom"));
+  it("máy chủ từ chối dứt khoát (4xx): báo lỗi, trả thẻ về chờ để thử lại, không đánh dấu đã gửi", async () => {
+    sendMessage.mockRejectedValueOnce(new ApiError(403, "ERR_CONVERSATION_BLOCKED", "Bạn không thể nhắn cho người này"));
     const onStatus = vi.fn();
     render(<Harness actions={[messageAction]} onStatus={onStatus} />);
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận gửi" }));
     await waitFor(() => expect(toastError).toHaveBeenCalled());
     expect(toastError.mock.calls[0][0]).toBe("Không gửi được tin nhắn");
-    expect(onStatus).not.toHaveBeenCalled();
+    expect(onStatus.mock.calls.map((c) => c[1])).toEqual(["sending", "pending"]);
     expect((screen.getByRole("button", { name: "Xác nhận gửi" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("không mở được hội thoại: chưa gửi gì nên trả về chờ", async () => {
+    createDirect.mockRejectedValueOnce(new NetworkError());
+    const onStatus = vi.fn();
+    render(<Harness actions={[messageAction]} onStatus={onStatus} />);
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận gửi" }));
+    await waitFor(() => expect(onStatus).toHaveBeenCalledWith(0, "pending"));
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("mất mạng / hết giờ khi gửi: không rõ kết cục nên KHÔNG trả về chờ (không cho gửi lần hai)", async () => {
+    sendMessage.mockRejectedValueOnce(new NetworkError());
+    const onStatus = vi.fn();
+    render(<Harness actions={[messageAction]} onStatus={onStatus} />);
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận gửi" }));
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    expect(toastError.mock.calls[0][0]).toBe("Chưa rõ tin nhắn đã gửi hay chưa");
+    expect(onStatus.mock.calls.map((c) => c[1])).toEqual(["sending"]);
+  });
+
+  it("bấm đúp Xác nhận gửi chỉ gửi một lần", async () => {
+    let release!: (v: { id: string }) => void;
+    createDirect.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    render(<Harness actions={[messageAction]} onStatus={vi.fn()} />);
+    const confirm = screen.getByRole("button", { name: "Xác nhận gửi" });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    release({ id: "conv-1" });
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
+    expect(createDirect).toHaveBeenCalledTimes(1);
+  });
+
+  it("thẻ đã được giữ chỗ ở nơi khác (onStatus trả false): không gọi API", () => {
+    const onStatus = vi.fn().mockReturnValue(false);
+    render(<Harness actions={[messageAction]} onStatus={onStatus} />);
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận gửi" }));
+    expect(onStatus).toHaveBeenCalledWith(0, "sending");
+    expect(createDirect).not.toHaveBeenCalled();
+  });
+
+  it("tải lại trang giữa lúc gửi (trạng thái 'sending' đọc từ bộ nhớ): báo có thể đã gửi, có liên kết, không có nút gửi", () => {
+    render(<AiActionCards actions={[messageAction]} statuses={["sending"]} onStatus={vi.fn()} />);
+    expect(screen.getByText(/Có thể đã gửi — kiểm tra cuộc trò chuyện/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Mở tin nhắn để kiểm tra/ }).getAttribute("href")).toBe("/messages");
+    expect(screen.queryByRole("button", { name: "Xác nhận gửi" })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("nội dung AI soạn dài quá giới hạn thì bị cắt ngay từ đầu", () => {
+    render(<Harness actions={[{ ...messageAction, text: "a".repeat(5000) }]} onStatus={vi.fn()} />);
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toHaveLength(2000);
   });
 
   it("thẻ đã gửi / đã huỷ không còn nút gửi (tải lại trang không gửi trùng)", () => {

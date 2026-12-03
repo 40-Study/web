@@ -54,7 +54,7 @@ export function AiChatComposer({
           "relative rounded-2xl border bg-card p-3 shadow-sm transition-all duration-150",
           tooLong
             ? "border-red-300 ring-1 ring-red-200"
-            : "border-border focus-within:border-gray-300 focus-within:shadow-md"
+            : "border-border focus-within:border-input focus-within:shadow-md"
         )}
       >
         <textarea
@@ -70,11 +70,11 @@ export function AiChatComposer({
               onSubmit();
             }
           }}
-          className="max-h-44 w-full resize-none border-0 bg-transparent px-1 py-0.5 text-[15px] leading-relaxed text-foreground !shadow-none outline-none placeholder:text-gray-400 focus:!shadow-none focus:outline-none focus-visible:!shadow-none focus-visible:outline-none"
+          className="max-h-44 w-full resize-none border-0 bg-transparent px-1 py-0.5 text-[15px] leading-relaxed text-foreground !shadow-none outline-none placeholder:text-muted-foreground focus:!shadow-none focus:outline-none focus-visible:!shadow-none focus-visible:outline-none"
         />
 
         <div className="mt-2 flex items-center justify-between gap-2 pt-1">
-          <div className="flex min-w-0 items-center gap-2 text-xs text-gray-400">
+          <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
             {attach && (
               <button
                 ref={attach.buttonRef}
@@ -93,7 +93,7 @@ export function AiChatComposer({
                 Đính kèm{attach.count > 0 ? ` (${attach.count})` : ""}
               </button>
             )}
-            <span className="inline-flex items-center gap-1 rounded-full border border-gray-200/80 bg-muted/50 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
               <Sparkles className="h-3 w-3 text-blue-600" aria-hidden="true" />
               Trợ lý học tập AI
             </span>
@@ -106,7 +106,7 @@ export function AiChatComposer({
               onClick={onStop}
               aria-label="Dừng"
               title="Dừng tạo câu trả lời"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-900 text-white shadow-xs transition-colors hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background shadow-xs transition-colors hover:bg-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
             </button>
@@ -120,7 +120,7 @@ export function AiChatComposer({
                 "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
                 canSend
                   ? "bg-blue-600 text-white shadow-xs hover:bg-blue-700"
-                  : "cursor-not-allowed bg-muted text-gray-400"
+                  : "cursor-not-allowed bg-muted text-muted-foreground"
               )}
             >
               <ArrowUp className="h-4 w-4" aria-hidden="true" />

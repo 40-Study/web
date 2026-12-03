@@ -22,7 +22,7 @@ interface Props {
   canRetry: boolean;
   onRetry: (id: string) => void;
   /** Ghi quyết định của người dùng trên thẻ hành động; không truyền thì không hiện thẻ. */
-  onActionStatus?: (messageId: string, index: number, status: ChatActionStatus) => void;
+  onActionStatus?: (messageId: string, index: number, status: ChatActionStatus) => boolean | void;
 }
 
 function RetryRow({
@@ -82,7 +82,7 @@ function AgentActionBar({
           "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
           copied
             ? "bg-emerald-50 text-emerald-600"
-            : "text-gray-400 hover:bg-muted hover:text-foreground"
+            : "text-muted-foreground hover:bg-muted hover:text-foreground"
         )}
       >
         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -94,7 +94,7 @@ function AgentActionBar({
         onClick={onRetry}
         aria-label="Tạo lại câu trả lời"
         title="Tạo lại câu trả lời"
-        className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
       >
         <RefreshCw className="h-4 w-4" />
       </button>
@@ -107,7 +107,7 @@ function AgentActionBar({
         onClick={() => setReaction((prev) => (prev === "like" ? null : "like"))}
         className={cn(
           "flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-muted",
-          reaction === "like" ? "text-blue-600" : "text-gray-400 hover:text-foreground"
+          reaction === "like" ? "text-blue-600" : "text-muted-foreground hover:text-foreground"
         )}
       >
         <ThumbsUp className="h-4 w-4" />
@@ -121,7 +121,7 @@ function AgentActionBar({
         onClick={() => setReaction((prev) => (prev === "dislike" ? null : "dislike"))}
         className={cn(
           "flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-muted",
-          reaction === "dislike" ? "text-red-600" : "text-gray-400 hover:text-foreground"
+          reaction === "dislike" ? "text-red-600" : "text-muted-foreground hover:text-foreground"
         )}
       >
         <ThumbsDown className="h-4 w-4" />
@@ -196,7 +196,7 @@ export function AiChatMessage({ message, canRetry, onRetry, onActionStatus }: Pr
         )}
 
         {message.status === "stopped" && (
-          <p className="mt-2 text-xs text-slate-400">Đã dừng tạo câu trả lời.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Đã dừng tạo câu trả lời.</p>
         )}
         {message.status === "unavailable" && (
           <RetryRow id={message.id} text={AI_UNAVAILABLE_MESSAGE} canRetry={canRetry} onRetry={onRetry} />

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, Loader2, MessageSquareText, Send } from "lucide-react";
+import { ArrowUpRight, Check, CircleHelp, Loader2, MessageSquareText, Send } from "lucide-react";
 import { getErrorMessage } from "@/lib/error-messages";
+import { ApiError } from "@/lib/errors";
 import { showError, showSuccess } from "@/lib/toast-helpers";
 import type { AiChatAction } from "@/services/ai.service";
 import { conversationService } from "@/services/conversation.service";
@@ -21,8 +22,13 @@ const FALLBACK_LABELS: Record<AiChatAction["kind"], string> = {
 interface CardProps {
   action: AiChatAction;
   status: ChatActionStatus;
-  onStatus: (status: ChatActionStatus) => void;
+  /** Ghi trạng thái xuống bộ nhớ ngay. Với "sending": false = thẻ đã được gửi ở nơi khác, không được gửi nữa. */
+  onStatus: (status: ChatActionStatus) => boolean | void;
 }
+
+/** Máy chủ đã trả lời dứt khoát là từ chối (4xx): chắc chắn chưa gửi. Mọi lỗi khác (mất mạng, hết giờ, 5xx) là chưa rõ. */
+const isDefiniteFailure = (error: unknown) =>
+  error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 408;
 
 const CARD = "rounded-2xl border border-border bg-card p-3 shadow-xs";
 const RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
@@ -32,28 +38,76 @@ const RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring
  * web mới gọi API nhắn tin sẵn có (mở/tạo hội thoại 1-1 rồi gửi). Backend nhắn tin vẫn tự kiểm quyền với người nhận.
  */
 function MessageActionCard({ action, status, onStatus }: CardProps) {
-  const [text, setText] = useState(action.text ?? "");
+  const [text, setText] = useState(() => (action.text ?? "").slice(0, MESSAGE_MAX_LENGTH));
+  /** Yêu cầu gửi đang chạy TRONG lần hiển thị này (khác với "sending" đọc lại từ bộ nhớ: không biết kết cục). */
   const [sending, setSending] = useState(false);
+  const inFlight = useRef(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const label = action.label || FALLBACK_LABELS[action.kind];
   const content = text.trim();
 
   const confirm = async () => {
-    if (!content || sending) return;
+    // Chặn bấm đúp trước khi React kịp vô hiệu hoá nút.
+    if (!content || inFlight.current) return;
+    inFlight.current = true;
+    // Giữ chỗ "đang gửi" xuống bộ nhớ trước khi gọi API: tải lại trang / tab khác giữa chừng sẽ không gửi lần hai.
+    if (onStatus("sending") === false) {
+      inFlight.current = false;
+      return;
+    }
     setSending(true);
     try {
-      const conversation = await conversationService.createDirect(action.recipient_user_id ?? action.target_id);
-      await conversationService.sendMessage(conversation.id, { content });
+      let conversation;
+      try {
+        conversation = await conversationService.createDirect(action.recipient_user_id ?? action.target_id);
+      } catch (error) {
+        // Chưa có tin nào được gửi (mở hội thoại không tạo tin): cho thử lại.
+        onStatus("pending");
+        showError("Không gửi được tin nhắn", getErrorMessage(error));
+        return;
+      }
       setConversationId(conversation.id);
+      try {
+        await conversationService.sendMessage(conversation.id, { content });
+      } catch (error) {
+        if (isDefiniteFailure(error)) {
+          onStatus("pending");
+          showError("Không gửi được tin nhắn", getErrorMessage(error));
+        } else {
+          // Không nhận được câu trả lời: máy chủ có thể đã gửi. Giữ "sending" để không gửi trùng.
+          showError("Chưa rõ tin nhắn đã gửi hay chưa", "Hãy mở cuộc trò chuyện để kiểm tra trước khi gửi lại.");
+        }
+        return;
+      }
       onStatus("sent");
       showSuccess("Đã gửi tin nhắn");
-    } catch (error) {
-      showError("Không gửi được tin nhắn", getErrorMessage(error));
     } finally {
+      inFlight.current = false;
       setSending(false);
     }
   };
 
+  const conversationHref = conversationId
+    ? `/messages?conversation=${encodeURIComponent(conversationId)}`
+    : "/messages";
+
+  if (status === "sending" && !sending) {
+    return (
+      <li className={CARD}>
+        <p className="flex items-center gap-1.5 text-sm text-foreground">
+          <CircleHelp className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+          Có thể đã gửi — kiểm tra cuộc trò chuyện · {label}
+        </p>
+        <Link
+          href={conversationHref}
+          className={`mt-1 inline-flex items-center gap-1 rounded-md text-xs font-medium text-blue-700 hover:underline ${RING}`}
+        >
+          Mở tin nhắn để kiểm tra
+          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+        </Link>
+      </li>
+    );
+  }
   if (status === "sent") {
     return (
       <li className={CARD}>
@@ -62,7 +116,7 @@ function MessageActionCard({ action, status, onStatus }: CardProps) {
           Đã gửi tin nhắn · {label}
         </p>
         <Link
-          href={conversationId ? `/messages?conversation=${encodeURIComponent(conversationId)}` : "/messages"}
+          href={conversationHref}
           className={`mt-1 inline-flex items-center gap-1 rounded-md text-xs font-medium text-blue-700 hover:underline ${RING}`}
         >
           Mở cuộc trò chuyện
@@ -144,7 +198,7 @@ function OpenActionCard({ action }: { action: AiChatAction }) {
 interface Props {
   actions: AiChatAction[];
   statuses?: ChatActionStatus[];
-  onStatus: (index: number, status: ChatActionStatus) => void;
+  onStatus: (index: number, status: ChatActionStatus) => boolean | void;
 }
 
 /** Các thẻ hành động AI đề xuất dưới câu trả lời. */

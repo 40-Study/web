@@ -68,12 +68,12 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
     endRef.current?.scrollIntoView?.({ block: "end" });
   }, [messages.length, last?.content, last?.thinkingSteps?.length]);
 
-  // Đổi tài khoản trên cùng trình duyệt: mục đính kèm đang chọn của người trước không được đi theo người sau.
+  // Đổi tài khoản hoặc đổi vai trò: mục đính kèm đang chọn (con, lớp...) thuộc ngữ cảnh cũ, không được đi theo.
   useEffect(() => {
     setAttachments([]);
     setPickerOpen(false);
     setDismissedPath(null);
-  }, [userId]);
+  }, [userId, role]);
 
   const submit = (text = draft) => {
     const sent = send(text, { page: pageDismissed ? undefined : page, attachments });
@@ -156,7 +156,7 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
       )}
     >
       {/* Thanh tiêu đề tối giản kiểu ChatHeader của AIZ */}
-      <header className="flex shrink-0 items-center justify-between border-b border-gray-200/70 bg-gray-50/90 px-4 py-2.5 backdrop-blur-sm sm:px-6">
+      <header className="flex shrink-0 items-center justify-between border-b border-border bg-card/90 px-4 py-2.5 backdrop-blur-sm sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-blue-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -201,7 +201,7 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
                   key={s}
                   type="button"
                   onClick={() => submit(s)}
-                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-xs text-muted-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-gray-300 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-xs text-muted-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-input hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   {s}
                 </button>
@@ -233,10 +233,10 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
             <div ref={endRef} />
           </div>
 
-          <div className="shrink-0 bg-gray-50/95 px-4 pt-2 pb-4 backdrop-blur-sm">
+          <div className="shrink-0 bg-background/95 px-4 pt-2 pb-4 backdrop-blur-sm">
             <div className="mx-auto w-full max-w-2xl xl:max-w-3xl">
               {composer}
-              <p className="mt-2 text-center text-[11px] text-gray-400">
+              <p className="mt-2 text-center text-[11px] text-muted-foreground">
                 AI có thể sai, hãy kiểm tra lại thông tin quan trọng.
               </p>
             </div>

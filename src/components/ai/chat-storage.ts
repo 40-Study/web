@@ -7,8 +7,12 @@ import { parseAiChatActions, type AiChatAction, type AiChatPage } from "@/servic
 import { finalizeThinkingSteps, type ChatThinkingStep } from "./chat-thinking";
 import type { AiAttachmentItem } from "./global/ai-attachments";
 
-/** pending: chờ người dùng quyết định; sent: đã xác nhận gửi; dismissed: người dùng huỷ. */
-export type ChatActionStatus = "pending" | "sent" | "dismissed";
+/**
+ * pending: chờ người dùng quyết định; sending: đã bấm xác nhận, yêu cầu gửi đang (hoặc đã từng) chạy; sent: đã gửi
+ * xong; dismissed: người dùng huỷ. "sending" được ghi xuống bộ nhớ TRƯỚC khi gọi API: tải lại trang, đóng ngăn hay
+ * mở tab khác giữa chừng đều thấy trạng thái này và không cho gửi lần hai.
+ */
+export type ChatActionStatus = "pending" | "sending" | "sent" | "dismissed";
 
 export type ChatRole = "user" | "assistant";
 /** streaming: đang nhận chữ; stopped: người dùng bấm dừng; unavailable: AI 503; error: lỗi khác. */
@@ -40,7 +44,27 @@ export interface StoredChat {
 
 export const MAX_STORED = 50;
 
-export const chatStorageKey = (userId: string) => `fortex:ai-chat:${userId || "anon"}`;
+export const CHAT_STORAGE_PREFIX = "fortex:ai-chat:";
+
+export const chatStorageKey = (userId: string) => `${CHAT_STORAGE_PREFIX}${userId || "anon"}`;
+
+/**
+ * Xoá mọi cuộc trò chuyện AI trong trình duyệt (mọi người dùng). Gọi khi đăng xuất hoặc mất phiên: nội dung chat có
+ * thể chứa điểm số, lịch học của con... nên không được nằm lại cho người dùng sau trên cùng máy.
+ */
+export function clearAllAiChats(): void {
+  try {
+    const storage = window.localStorage;
+    const keys: string[] = [];
+    for (let i = 0; i < storage.length; i += 1) {
+      const k = storage.key(i);
+      if (k?.startsWith(CHAT_STORAGE_PREFIX)) keys.push(k);
+    }
+    keys.forEach((k) => storage.removeItem(k));
+  } catch {
+    /* không đụng được storage: đăng xuất vẫn phải thành công */
+  }
+}
 
 export function newSessionId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto

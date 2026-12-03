@@ -309,7 +309,7 @@
 | Chat history | Lịch sử hội thoại | API riêng |
 
 ### 10.2 Trợ lý AI trên mọi màn hình
-Nút nổi (phím tắt `Ctrl/⌘ + J`) gắn ở gốc ứng dụng (`components/providers`), có cho mọi vai trò đã đăng nhập; mở ngăn bên phải (điện thoại: toàn màn hình) dùng chung khung chat với `/ai-chat`. Ẩn khi chưa đăng nhập, ở luồng đăng nhập/đăng ký, ở `/ai-chat` và khi đang làm bài thi/bài kiểm tra.
+Nút nổi (phím tắt `⌘J` trên macOS, `Ctrl+J` ở hệ khác) gắn ở gốc ứng dụng (`components/providers`), có cho mọi vai trò đã đăng nhập; mở ngăn bên phải (điện thoại: toàn màn hình) dùng chung khung chat với `/ai-chat`. Ẩn khi chưa đăng nhập, ở luồng đăng nhập/đăng ký, ở `/ai-chat` và khi đang làm bài có chấm điểm: trang thi/kiểm tra, bài kiểm tra đang làm trong trình phát bài học, bài tập đang mở trong phòng học trực tuyến (màn hình làm bài báo qua `useSuppressAiAssistant`). Cuộc trò chuyện lưu ở localStorage theo người dùng và bị xoá khi đăng xuất hoặc mất phiên.
 
 | Chức năng | Mô tả | API |
 |-----------|-------|-----|
