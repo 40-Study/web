@@ -8,8 +8,12 @@ import type { LinkedParent } from "@/services/parent-link.service";
 import { ConfirmUnlinkDialog } from "./confirm-unlink-dialog";
 import { RELATIONSHIP_OPTIONS } from "./link-child-form";
 import { FamilyLoadError } from "./family-load-error";
+import { LinkedParentViewPermissions } from "./linked-parent-view-permissions";
 
-/** Học sinh xem phụ huynh đang liên kết (nguồn thật: quan hệ active) và có thể huỷ liên kết. */
+/**
+ * Học sinh xem phụ huynh đang liên kết (nguồn thật: quan hệ active), bật/tắt từng quyền xem của mỗi
+ * người và có thể huỷ liên kết.
+ */
 export function LinkedParentsList({ className }: { className?: string }) {
   const { data: parents = [], isError, refetch } = useLinkedParents();
   const unlink = useUnlinkParent();
@@ -41,6 +45,7 @@ export function LinkedParentsList({ className }: { className?: string }) {
               <Button size="sm" variant="destructiveGhost" onClick={() => setTarget(p)}>
                 Huỷ liên kết
               </Button>
+              <LinkedParentViewPermissions parent={p} />
             </li>
           ))}
         </ul>
