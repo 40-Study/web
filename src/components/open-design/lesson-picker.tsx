@@ -16,7 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { MAX_CONTEXT_LESSONS } from "@/lib/open-design/project";
+import { KIND_META, MAX_CONTEXT_LESSONS } from "@/lib/open-design/project";
+import { KindIcon } from "./kind-icon";
 import type { OutputKind, SaveTarget, SavedRecord } from "@/lib/open-design/project";
 import { openDesignService } from "@/services/open-design.service";
 
@@ -226,7 +227,6 @@ export function SaveToLessonCard({
   onSave: (target: SaveTarget) => void;
   onChoose: () => void;
 }) {
-  const KindIcon = kind === "slides" ? Presentation : ListChecks;
   if (saved)
     return (
       <div className="od-save-card od-save-card--done">
@@ -247,16 +247,14 @@ export function SaveToLessonCard({
   return (
     <div className={cn("od-save-card", !target && "od-save-card--muted")}>
       <span className="od-save-icon">
-        {target ? <BookmarkPlus className="h-4 w-4" /> : <KindIcon className="h-4 w-4" />}
+        {target ? <BookmarkPlus className="h-4 w-4" /> : <KindIcon kind={kind} className="h-4 w-4" />}
       </span>
       <span className="min-w-0 flex-1">
         <strong>{target ? "Lưu vào bài giảng đề xuất" : "Đưa bản nháp vào bài giảng"}</strong>
         <small className="truncate">
           {target
             ? `${target.course_title} › ${target.lesson_title}${target.reason ? ` · ${target.reason}` : ""}`
-            : kind === "slides"
-              ? "Lưu thành bài đọc trong một bài giảng của bạn"
-              : "Lưu thành quiz có đáp án trong một bài giảng của bạn"}
+            : `Lưu thành ${KIND_META[kind].savedAs} trong một bài giảng của bạn`}
         </small>
       </span>
       {target && (

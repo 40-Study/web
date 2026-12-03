@@ -75,7 +75,10 @@ function renderSlideHTML(slide: TeachingSlide, index: number, total: number): st
   return `<article class="${cls}"><small>ForteX · ${index + 1}/${total}</small><h2>${escapeHTML(slide.title)}</h2>${slide.subtitle ? `<p>${escapeHTML(slide.subtitle)}</p>` : ""}${body}${slide.highlight ? `<blockquote>${escapeHTML(slide.highlight)}</blockquote>` : ""}</article>`;
 }
 
-export function buildTeachingHTML(artifact: TeachingArtifact, theme: SlideTheme = "blue"): string {
+export function buildTeachingHTML(
+  artifact: Extract<TeachingArtifact, { kind: "slides" | "quiz" }>,
+  theme: SlideTheme = "blue"
+): string {
   const title = escapeHTML(artifact.title);
   const pal = SLIDE_PALETTES[theme] ?? SLIDE_PALETTES.blue;
   const color = `#${pal.accent}`;

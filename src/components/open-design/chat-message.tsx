@@ -9,7 +9,14 @@ import {
   ArrowUpRight,
   Sparkles,
 } from "lucide-react";
-import type { DesignProject, SaveTarget, TeachingArtifact } from "@/lib/open-design/project";
+import {
+  KIND_META,
+  artifactSummary,
+  type DesignProject,
+  type SaveTarget,
+  type TeachingArtifact,
+} from "@/lib/open-design/project";
+import { KindIcon } from "./kind-icon";
 import { AiMarkdown } from "@/components/ai/ai-markdown";
 import { ThinkingTimeline } from "./thinking-timeline";
 import { SaveToLessonCard } from "./lesson-picker";
@@ -78,18 +85,16 @@ export function StudioChatMessage({
       {message.role === "assistant" && artifact && (
         <button className="od-chat-artifact" onClick={onOpen}>
           <span className="od-chat-artifact-icon">
-            {artifact.kind === "slides" ? (
-              <Presentation className="h-5 w-5" />
-            ) : (
-              <ListChecks className="h-5 w-5" />
-            )}
+            <KindIcon kind={artifact.kind} className="h-5 w-5" />
           </span>
           <span>
             <strong>{artifact.title}</strong>
             <small>
               {artifact.kind === "slides"
                 ? `${artifact.slides.length} slide · Bản trình bày`
-                : `${artifact.questions.length} câu hỏi · Có đáp án và chấm thử`}
+                : artifact.kind === "quiz"
+                  ? `${artifact.questions.length} câu hỏi · Có đáp án và chấm thử`
+                  : `${KIND_META[artifact.kind].label} · ${artifactSummary(artifact)}`}
             </small>
           </span>
           <ArrowUpRight className="h-4 w-4" />

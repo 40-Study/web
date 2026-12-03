@@ -25,6 +25,9 @@ import { cn } from "@/lib/utils";
 import { SlideSheet } from "./slide-sheet";
 import { ArtifactEditor } from "./artifact-editor";
 import { QuizPreview } from "./quiz-preview";
+import { LessonPartPreview } from "./lesson-part-preview";
+import { LessonPartEditor } from "./lesson-part-editor";
+import { KIND_META } from "@/lib/open-design/project";
 export function ArtifactPane({
   project,
   draft,
@@ -71,6 +74,11 @@ export function ArtifactPane({
   const [presenting, setPresenting] = useState(false);
   const selected =
     draft.kind === "slides" ? draft.slides[Math.min(slideIndex, draft.slides.length - 1)] : null;
+  // Dàn ý, bài đọc và bài tập lập trình: xem trước / sửa bằng form riêng, tải về dạng JSON.
+  const lessonPart =
+    draft.kind === "outline" || draft.kind === "reading" || draft.kind === "exercise"
+      ? draft
+      : null;
   return (
     <section
       className="od-artifact-pane"
@@ -108,10 +116,16 @@ export function ArtifactPane({
         <Button
           size="sm"
           disabled={!valid || exporting}
-          onClick={draft.kind === "slides" ? onPowerPoint : onHTML}
+          onClick={draft.kind === "slides" ? onPowerPoint : lessonPart ? onJSON : onHTML}
         >
           <Download className="mr-1.5 h-3.5 w-3.5" />
-          {exporting ? "Đang xuất…" : draft.kind === "slides" ? "PowerPoint" : "Tải form"}
+          {exporting
+            ? "Đang xuất…"
+            : draft.kind === "slides"
+              ? "PowerPoint"
+              : lessonPart
+                ? "Tải JSON"
+                : "Tải form"}
         </Button>
       </div>
       <div className="od-artifact-toolbar">
@@ -136,7 +150,7 @@ export function ArtifactPane({
           <SelectContent>
             {project.versions.map((v, i) => (
               <SelectItem value={v.id} key={v.id}>
-                {`v${i + 1}${v.artifact.kind === "slides" ? " · Slide" : " · Trắc nghiệm"}`}
+                {`v${i + 1} · ${v.artifact.kind === "slides" ? "Slide" : KIND_META[v.artifact.kind].label}`}
               </SelectItem>
             ))}
           </SelectContent>
@@ -174,7 +188,11 @@ export function ArtifactPane({
         </p>
       )}
       <div className="od-artifact-body">
-        {draft.kind === "quiz" && tab === "edit" ? (
+        {lessonPart && tab === "edit" ? (
+          <LessonPartEditor artifact={lessonPart} onChange={onChange} disabled={busy} />
+        ) : lessonPart ? (
+          <LessonPartPreview artifact={lessonPart} />
+        ) : draft.kind === "quiz" && tab === "edit" ? (
           <ArtifactEditor
             artifact={draft}
             onChange={onChange}
@@ -184,7 +202,7 @@ export function ArtifactPane({
           />
         ) : draft.kind === "quiz" ? (
           <QuizPreview key={quizKey} title={draft.title} questions={draft.questions} />
-        ) : selected ? (
+        ) : draft.kind === "slides" && selected ? (
           <div className="od-deck-layout">
             <nav className="od-slide-rail" aria-label="Danh sách slide">
               {draft.slides.map((slide, i) => (
@@ -268,9 +286,11 @@ export function ArtifactPane({
       </div>
       <footer className="od-artifact-bottom">
         <span>Bản nháp · chưa xuất bản</span>
-        <button disabled={!valid} onClick={draft.kind === "slides" ? onHTML : onJSON}>
-          {draft.kind === "slides" ? "Xuất HTML" : "Câu hỏi & đáp án JSON"}
-        </button>
+        {!lessonPart && (
+          <button disabled={!valid} onClick={draft.kind === "slides" ? onHTML : onJSON}>
+            {draft.kind === "slides" ? "Xuất HTML" : "Câu hỏi & đáp án JSON"}
+          </button>
+        )}
       </footer>
       <Dialog open={presenting} onOpenChange={setPresenting}>
         <DialogContent className="teaching-tools w-[95vw] max-w-[1400px] bg-background p-4">

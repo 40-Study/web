@@ -17,7 +17,8 @@ export function ArtifactEditor({
   onSlideIndexChange,
   disabled = false,
 }: {
-  artifact: TeachingArtifact;
+  /** Slide và trắc nghiệm; dàn ý, bài đọc, bài tập lập trình dùng LessonPartEditor. */
+  artifact: Extract<TeachingArtifact, { kind: "slides" | "quiz" }>;
   onChange: (a: TeachingArtifact) => void;
   slideIndex: number;
   onSlideIndexChange: (i: number) => void;
