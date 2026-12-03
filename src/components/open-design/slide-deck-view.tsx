@@ -11,8 +11,8 @@ import { SlideThumbnail } from "./slide-thumbnail";
 type Deck = Extract<TeachingArtifact, { kind: "slides" }>;
 
 // Slide luôn vừa khung hình: bị giới hạn theo cả bề rộng lẫn chiều cao còn lại của màn hình.
-const FIT_PANE = "min(100%, calc((100dvh - 24rem) * 16 / 9))";
-const FIT_PRESENT = "min(100%, calc((100dvh - 11rem) * 16 / 9))";
+const FIT_PANE = "min(100%, max(18rem, calc((100dvh - 24rem) * 16 / 9)))";
+const FIT_PRESENT = "min(100%, max(18rem, calc((100dvh - 11rem) * 16 / 9)))";
 
 function onArrowKeys(
   event: React.KeyboardEvent,
@@ -24,9 +24,11 @@ function onArrowKeys(
   if ((event.target as HTMLElement).closest("[contenteditable], input, textarea, select")) return;
   if (event.key === "ArrowRight") {
     event.preventDefault();
+    event.stopPropagation();
     go(Math.min(total - 1, index + 1));
   } else if (event.key === "ArrowLeft") {
     event.preventDefault();
+    event.stopPropagation();
     go(Math.max(0, index - 1));
   }
 }
@@ -54,7 +56,7 @@ export function SlideDeckView({
   const slide = deck.slides[index];
   return (
     <div
-      className="flex flex-col gap-3 p-4 outline-none sm:p-5"
+      className="flex flex-col gap-3 p-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:p-5"
       tabIndex={0}
       aria-label="Trình xem slide"
       onKeyDown={(event) => onArrowKeys(event, index, total, onSlideIndex)}
@@ -104,16 +106,10 @@ export function SlideDeckView({
         className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-2 pt-1"
       >
         {deck.slides.map((item, i) => (
-          <button
+          <div
             key={i}
-            type="button"
-            aria-label={`Chọn slide ${i + 1}`}
-            aria-current={index === i ? "true" : undefined}
-            title={`${i + 1}. ${item.title}`}
-            onClick={() => onSlideIndex(i)}
             className={cn(
               "relative w-28 shrink-0 rounded-lg p-0.5 transition-shadow sm:w-32",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
               index === i
                 ? "ring-2 ring-primary"
                 : "opacity-80 ring-1 ring-border hover:opacity-100 hover:ring-input"
@@ -122,14 +118,22 @@ export function SlideDeckView({
             <SlideThumbnail slide={item} index={i} total={total} />
             <span
               className={cn(
-                "absolute left-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded-md px-1 text-xs font-semibold tabular-nums",
+                "pointer-events-none absolute left-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded-md px-1 text-xs font-semibold tabular-nums",
                 index === i ? "bg-primary text-primary-foreground" : "bg-background/90 text-foreground shadow-xs"
               )}
               aria-hidden
             >
               {i + 1}
             </span>
-          </button>
+            <button
+              type="button"
+              aria-label={`Chọn slide ${i + 1}`}
+              aria-current={index === i ? "true" : undefined}
+              title={`${i + 1}. ${item.title}`}
+              onClick={() => onSlideIndex(i)}
+              className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+            />
+          </div>
         ))}
       </nav>
       <details className="group rounded-xl border bg-card">
@@ -148,7 +152,7 @@ export function SlideDeckView({
           <div
             data-slide-theme={theme}
             tabIndex={0}
-            className="outline-none"
+            className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary"
             onKeyDown={(event) => onArrowKeys(event, index, total, onSlideIndex)}
           >
             <div className="mx-auto w-full" style={{ maxWidth: FIT_PRESENT }}>

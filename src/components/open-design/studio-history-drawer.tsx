@@ -1,8 +1,11 @@
 "use client";
+import { useEffect, useRef } from "react";
 import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { DesignProject } from "@/lib/open-design/project";
+
+export const HISTORY_DRAWER_ID = "studio-history-drawer";
 
 /** Ngăn lịch sử hội thoại trượt từ trái, phủ lên vùng làm việc (mọi cỡ màn hình). */
 export function StudioHistoryDrawer({
@@ -28,6 +31,15 @@ export function StudioHistoryDrawer({
   onSelect: (project: DesignProject) => void;
   onDelete: () => void;
 }) {
+  const drawer = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    // Mở ngăn: nhớ nút đã mở, chuyển tiêu điểm vào ngăn; đóng ngăn: trả tiêu điểm về nút đó.
+    opener.current = document.activeElement as HTMLElement | null;
+    drawer.current?.focus();
+    return () => opener.current?.focus?.();
+  }, [open]);
   return (
     <>
       {open && (
@@ -39,9 +51,18 @@ export function StudioHistoryDrawer({
         />
       )}
       <aside
+        ref={drawer}
+        id={HISTORY_DRAWER_ID}
+        tabIndex={-1}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            onClose();
+          }
+        }}
         aria-label="Hội thoại AI"
         className={cn(
-          "absolute inset-y-0 left-0 z-40 flex w-72 max-w-[88%] flex-col rounded-card border bg-card shadow-overlay transition-transform duration-200 motion-reduce:transition-none",
+          "absolute inset-y-0 left-0 z-40 flex w-72 outline-none max-w-[88%] flex-col rounded-card border bg-card shadow-overlay transition-transform duration-200 motion-reduce:transition-none",
           open ? "translate-x-0" : "pointer-events-none invisible -translate-x-[110%]"
         )}
       >

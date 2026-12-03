@@ -15,7 +15,7 @@ const deck: Deck = {
   ],
 };
 
-function Harness() {
+function Harness({ editable = false }: { editable?: boolean }) {
   const [index, setIndex] = useState(0);
   return (
     <SlideDeckView
@@ -23,7 +23,7 @@ function Harness() {
       theme="blue"
       slideIndex={index}
       onSlideIndex={setIndex}
-      editable={false}
+      editable={editable}
       onPatch={() => {}}
     />
   );
@@ -65,5 +65,31 @@ describe("AI Studio: khung xem slide", () => {
     expect(screen.getByText("Chưa có ghi chú cho slide này.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Slide tiếp" }));
     expect(screen.getByText("Giao bài")).toBeTruthy();
+  });
+
+  it("phím mũi tên trong ô sửa chữ trên slide không đổi slide", () => {
+    render(<Harness editable />);
+    const title = screen.getByRole("textbox", { name: "Sửa tiêu đề trên slide" });
+    fireEvent.keyDown(title, { key: "ArrowRight" });
+    expect(screen.getByText("1 / 3")).toBeTruthy();
+  });
+
+  it("slide HTML/SVG nội tuyến chỉ hiện ảnh giữ chỗ trong dải thumbnail, không dựng iframe", () => {
+    const visualDeck: Deck = {
+      ...deck,
+      slides: [{ ...deck.slides[1], layout: "visual", visual_html: "<svg></svg>" }, deck.slides[0]],
+    };
+    const { container } = render(
+      <SlideDeckView
+        deck={visualDeck}
+        theme="blue"
+        slideIndex={1}
+        onSlideIndex={() => {}}
+        editable={false}
+        onPatch={() => {}}
+      />
+    );
+    const strip = container.querySelector("nav")!;
+    expect(strip.querySelector("iframe")).toBeNull();
   });
 });

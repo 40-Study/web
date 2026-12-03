@@ -22,7 +22,7 @@ type LessonPart = Extract<TeachingArtifact, { kind: "outline" | "reading" | "exe
 /** Xem trước dàn ý, bài đọc và bài tập lập trình đúng như nội dung sẽ lưu vào bài giảng. */
 export function LessonPartPreview({ artifact }: { artifact: LessonPart }) {
   return (
-    <article className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
+    <article className="teaching-tools mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
       <PreviewHero
         eyebrow={
           artifact.kind === "outline"

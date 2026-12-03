@@ -199,13 +199,13 @@ export function ThinkingTimeline({
         onClick={() => setExpanded(!expanded)}
       >
         {running ? (
-          <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-primary" />
+          <span className="h-2.5 w-2.5 shrink-0 animate-pulse motion-reduce:animate-none rounded-full bg-primary" />
         ) : failed ? (
           <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
         ) : (
           <Brain className="h-3.5 w-3.5" />
         )}
-        <span className={cn("min-w-0 truncate font-semibold", running && "animate-pulse")}>
+        <span className={cn("min-w-0 truncate font-semibold", running && "animate-pulse motion-reduce:animate-none")}>
           {running
             ? current?.title
               ? stepTitle(current)

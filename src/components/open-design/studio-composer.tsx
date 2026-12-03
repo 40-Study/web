@@ -75,7 +75,7 @@ export function StudioComposer({
     <form
       className={cn(
         "relative w-full rounded-2xl border bg-card p-3 shadow-sm transition-shadow",
-        "focus-within:border-input focus-within:shadow-md",
+        "focus-within:border-primary/50 focus-within:shadow-md focus-within:ring-2 focus-within:ring-primary/20",
         !compact && "sm:p-4"
       )}
       onSubmit={(e) => {

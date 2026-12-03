@@ -42,7 +42,7 @@ export function QuizPreview({
   );
   return (
     <form
-      className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6"
+      className="teaching-tools mx-auto max-w-3xl space-y-4 p-4 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         if (answered !== questions.length) {

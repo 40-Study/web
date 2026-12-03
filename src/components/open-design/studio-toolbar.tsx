@@ -2,6 +2,7 @@
 import { History, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { HISTORY_DRAWER_ID } from "./studio-history-drawer";
 
 /** Đầu trang AI Studio: tiêu đề cùng kiểu các trang giảng viên khác, nút lịch sử / tạo mới / skills, trạng thái AI. */
 export function StudioToolbar({
@@ -37,6 +38,7 @@ export function StudioToolbar({
         size="icon"
         aria-label="Lịch sử hội thoại"
         aria-expanded={historyOpen}
+        aria-controls={HISTORY_DRAWER_ID}
         onClick={onHistory}
       >
         <History className="h-5 w-5" />
