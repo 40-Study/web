@@ -1,0 +1,69 @@
+"use client";
+
+import { useId } from "react";
+import { Switch } from "@/components/ui/switch";
+import { useUpdateParentPermissions } from "@/hooks/queries/use-parent-link";
+import type { LinkedParent, ParentViewPermissions } from "@/services/parent-link.service";
+
+/** Ba quyền xem học sinh tự quyết cho từng phụ huynh; thứ tự hiển thị cố định. */
+export const PARENT_VIEW_PERMISSIONS: { key: keyof ParentViewPermissions; label: string; description: string }[] = [
+  {
+    key: "can_view_progress",
+    label: "Xem tiến độ học",
+    description: "Khoá học, bài tập và mức độ hoàn thành của bạn.",
+  },
+  {
+    key: "can_view_grades",
+    label: "Xem điểm số",
+    description: "Điểm bài tập, bài kiểm tra và nhận xét sau buổi học.",
+  },
+  {
+    key: "can_view_attendance",
+    label: "Xem chuyên cần",
+    description: "Lịch học và điểm danh các buổi học của bạn.",
+  },
+];
+
+/**
+ * Công tắc bật/tắt từng quyền xem của MỘT phụ huynh đang liên kết (trang /settings/family của học sinh).
+ * Đổi ngay trên giao diện, backend từ chối thì tự trả về trạng thái cũ (xem useUpdateParentPermissions).
+ */
+export function LinkedParentViewPermissions({ parent }: { parent: LinkedParent }) {
+  const update = useUpdateParentPermissions();
+  const baseId = useId();
+  const parentName = parent.full_name || parent.username;
+  // Đang gửi một thay đổi của phụ huynh này: bỏ qua lần bấm tiếp theo để hai yêu cầu không về lệch thứ
+  // tự. Không dùng `disabled`: công tắc đang được focus mà bị vô hiệu thì người dùng bàn phím mất chỗ đứng.
+  const isSaving = update.isPending;
+
+  return (
+    <fieldset className="mt-3 w-full rounded-xl border border-border bg-muted/40 px-3 py-1">
+      <legend className="px-1 text-xs font-medium text-muted-foreground">Quyền xem của {parentName}</legend>
+      <ul className="divide-y divide-border">
+        {PARENT_VIEW_PERMISSIONS.map(({ key, label, description }) => {
+          const descriptionId = `${baseId}-${key}`;
+          return (
+            <li key={key} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground">{label}</p>
+                <p id={descriptionId} className="text-xs text-muted-foreground">
+                  {description}
+                </p>
+              </div>
+              <Switch
+                role="switch"
+                checked={parent[key]}
+                aria-busy={isSaving}
+                aria-label={`${label} - ${parentName}`}
+                aria-describedby={descriptionId}
+                onCheckedChange={(checked) => {
+                  if (!isSaving) update.mutate({ parentId: parent.id, permissions: { [key]: checked } });
+                }}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
+  );
+}

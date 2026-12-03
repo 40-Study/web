@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { parentLinkService, type CreateLinkRequestDTO } from "@/services/parent-link.service";
+import {
+  parentLinkService,
+  type CreateLinkRequestDTO,
+  type LinkedParent,
+  type ParentViewPermissions,
+} from "@/services/parent-link.service";
 import { authKeys } from "@/hooks/queries/use-auth";
 import { parentDashboardKeys } from "@/hooks/queries/use-parent-dashboard";
 import { invitationKeys } from "@/hooks/queries/use-invitation";
@@ -114,5 +119,42 @@ export function useUnlinkParent() {
       qc.invalidateQueries({ queryKey: parentLinkKeys.incoming() });
     },
     onError: (e) => toast.error(parentLinkErrorMessage(e, "Không huỷ được liên kết, vui lòng thử lại.")),
+  });
+}
+
+/**
+ * Học sinh bật/tắt quyền xem của một phụ huynh. Cập nhật lạc quan: công tắc đổi ngay trong cache
+ * danh sách phụ huynh; backend từ chối thì trả ĐÚNG các quyền vừa đổi về giá trị cũ (không ghi đè
+ * cả dòng, để một lần bật/tắt khác đang chạy của cùng phụ huynh không bị mất) và báo lỗi.
+ */
+export function useUpdateParentPermissions() {
+  const qc = useQueryClient();
+  const patchParent = (parentId: string, permissions: Partial<ParentViewPermissions>) =>
+    qc.setQueryData<LinkedParent[]>(parentLinkKeys.parents(), (list) =>
+      list?.map((p) => (p.id === parentId ? { ...p, ...permissions } : p)),
+    );
+
+  return useMutation({
+    mutationFn: ({ parentId, permissions }: { parentId: string; permissions: Partial<ParentViewPermissions> }) =>
+      parentLinkService.updateParentPermissions(parentId, permissions),
+    onMutate: async ({ parentId, permissions }) => {
+      await qc.cancelQueries({ queryKey: parentLinkKeys.parents() });
+      const current = qc.getQueryData<LinkedParent[]>(parentLinkKeys.parents())?.find((p) => p.id === parentId);
+      const previous: Partial<ParentViewPermissions> = {};
+      if (current) {
+        for (const key of Object.keys(permissions) as (keyof ParentViewPermissions)[]) previous[key] = current[key];
+      }
+      patchParent(parentId, permissions);
+      return { previous };
+    },
+    onSuccess: () => {
+      toast.success("Đã cập nhật quyền xem của phụ huynh.");
+    },
+    onError: (e, { parentId }, context) => {
+      if (context) patchParent(parentId, context.previous);
+      toast.error(parentLinkErrorMessage(e, "Không cập nhật được quyền xem, vui lòng thử lại."));
+      // Lấy lại trạng thái thật từ backend (vd liên kết đã bị huỷ ở thiết bị khác).
+      qc.invalidateQueries({ queryKey: parentLinkKeys.parents() });
+    },
   });
 }

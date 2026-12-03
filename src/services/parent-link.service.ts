@@ -36,7 +36,17 @@ export interface ParentLinkRequest {
   student?: LinkUser;
 }
 
-export interface LinkedParent extends LinkUser {
+/** Ba quyền xem học sinh tự bật/tắt cho từng phụ huynh đang liên kết. */
+export interface ParentViewPermissions {
+  /** Khoá học, bài tập, tiến độ học tập. */
+  can_view_progress: boolean;
+  /** Điểm số và nhận xét. */
+  can_view_grades: boolean;
+  /** Lịch học và điểm danh. */
+  can_view_attendance: boolean;
+}
+
+export interface LinkedParent extends LinkUser, ParentViewPermissions {
   relationship: LinkRelationship;
   linked_at?: string;
 }
@@ -73,6 +83,12 @@ export const parentLinkService = {
   /** Học sinh xem phụ huynh đang liên kết. */
   listLinkedParents: () =>
     api.get<Envelope<LinkedParent[]>>("/family/parents").then((r) => r.data.data ?? []),
+
+  /** Học sinh bật/tắt quyền xem của một phụ huynh đang liên kết; quyền không gửi thì giữ nguyên. */
+  updateParentPermissions: (parentId: string, permissions: Partial<ParentViewPermissions>) =>
+    api
+      .patch<Envelope<LinkedParent>>(`/family/parents/${parentId}/permissions`, permissions)
+      .then((r) => r.data.data),
 
   /** Phụ huynh huỷ liên kết với con. */
   unlinkChild: (childId: string) =>
