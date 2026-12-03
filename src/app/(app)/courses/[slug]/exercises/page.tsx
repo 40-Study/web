@@ -23,6 +23,7 @@ import { lessonContentService, type LessonContent } from "@/services/lesson-cont
 import { quizService, type Quiz, type QuizAttempt } from "@/services/quiz.service";
 import { courseTaskHref, mapSectionsToExercises } from "@/lib/course-exercises";
 import type { Section } from "@/types/section";
+import { Button } from "@/components/ui/button";
 
 const KIND_BADGE = {
   exercise: { label: "Bài tập code", icon: Code2, iconBg: "bg-blue-100 dark:bg-blue-500/15", iconFg: "text-blue-600 dark:text-blue-400", badge: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" },
@@ -118,13 +119,12 @@ export default function CourseExercisesPage() {
     return (
       <div className="min-h-screen bg-muted/50">
         <div className="max-w-4xl mx-auto px-6 py-8">
-          <Link
-            href={`/courses/${slug}`}
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-gray-700 mb-6"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            Quay lại khoá học
-          </Link>
+          <Button asChild size="sm" className="mt-5">
+            <Link href={`/courses/${slug}`}>
+              <ChevronLeft className="w-4 h-4" />
+              Quay lại khoá học
+            </Link>
+          </Button>
           <div className="rounded-xl border border-border bg-card px-6 py-12 text-center">
             <Lock className="mx-auto mb-3 h-8 w-8 text-gray-400" aria-hidden="true" />
             <h1 className="text-xl font-bold text-foreground">Đăng ký khoá học để xem bài tập</h1>
@@ -245,12 +245,11 @@ export default function CourseExercisesPage() {
                         </Link>
                       </div>
                     ) : (
-                      <Link
-                        href={href}
-                        className="inline-flex px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors"
-                      >
-                        Làm bài
-                      </Link>
+                      <Button asChild size="sm">
+                        <Link href={href}>
+                          Làm bài
+                        </Link>
+                      </Button>
                     )}
                   </div>
                 </div>

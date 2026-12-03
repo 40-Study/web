@@ -17,6 +17,7 @@ import { useQuiz, useQuizAttemptDetail, useQuizQuestions } from "@/hooks/queries
 import { buildAnswerTextMap } from "@/lib/quiz-answer-text";
 import { summarizeAttempt } from "@/lib/quiz-attempt-summary";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 function formatTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -69,9 +70,11 @@ export default function QuizResultPage() {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
         <p className="text-sm text-muted-foreground">Thiếu thông tin lần làm bài.</p>
-        <Link href={`/quizzes/${quizId}`} className="mt-4 inline-block text-sm text-primary-600 hover:underline dark:text-primary-400">
-          Làm bài kiểm tra
-        </Link>
+        <Button asChild size="sm">
+          <Link href={`/quizzes/${quizId}`}>
+            Làm bài kiểm tra
+          </Link>
+        </Button>
       </div>
     );
   }

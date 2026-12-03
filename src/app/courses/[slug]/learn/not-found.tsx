@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function CourseNotFound() {
   return (
@@ -10,15 +11,14 @@ export default function CourseNotFound() {
         <p className="text-muted-foreground mb-6">
           Khoá học này không tồn tại hoặc bạn không có quyền truy cập.
         </p>
-        <Link
-          href="/courses"
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary-600 text-white rounded-xl font-medium hover:bg-primary-700 transition-colors"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          Quay lại danh sách khoá học
-        </Link>
+        <Button asChild className="h-auto gap-2 rounded-xl px-5 py-2.5 font-medium">
+          <Link href="/courses">
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            Quay lại danh sách khoá học
+          </Link>
+        </Button>
       </div>
     </div>
   );

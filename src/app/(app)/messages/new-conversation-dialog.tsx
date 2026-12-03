@@ -73,19 +73,20 @@ function ContactsBody({
   return (
     <div className="space-y-1 py-2 max-h-80 overflow-y-auto">
       {query.result.contacts.map((t) => (
-        <button
+        <Button
           key={t.id}
           type="button"
+          variant="ghost"
           disabled={isCreating}
           onClick={() => onPick(t.id)}
-          className="w-full flex items-center gap-3 p-2.5 rounded-lg hover:bg-muted/50 text-left transition-colors disabled:opacity-50"
+          className="h-auto w-full justify-start gap-3 whitespace-normal p-2.5 text-left font-normal hover:bg-muted/50"
         >
           <Avatar src={t.avatar} fallback={t.name[0] ?? "?"} size="sm" />
           <span className="min-w-0">
             <span className="block text-sm font-medium truncate">{t.name}</span>
             <span className="block text-xs text-muted-foreground truncate">{t.contexts.join(" · ")}</span>
           </span>
-        </button>
+        </Button>
       ))}
     </div>
   );

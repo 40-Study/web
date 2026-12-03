@@ -14,12 +14,13 @@ import {
 } from "@/lib/contest/contest-format";
 import { cn } from "@/lib/utils";
 import type { ContestPhase, ContestSummary, MyParticipation } from "@/types/contest";
+import { Badge } from "@/components/ui/badge";
 
 export function ContestPhaseBadge({ phase, className }: { phase: ContestPhase; className?: string }) {
   return (
-    <span className={cn("inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", CONTEST_PHASE_BADGE[phase], className)}>
+    <Badge className={cn("inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", CONTEST_PHASE_BADGE[phase], className)}>
       {CONTEST_PHASE_LABELS[phase]}
-    </span>
+    </Badge>
   );
 }
 
@@ -53,22 +54,22 @@ export function ContestCard({ contest, participation }: ContestCardProps) {
 
       <div className="flex flex-wrap gap-1.5">
         {contest.course && (
-          <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+          <Badge className="inline-flex max-w-full items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
             <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span className="truncate">Học viên khoá {contest.course.title}</span>
-          </span>
+          </Badge>
         )}
         {hasCertificatePrize && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+          <Badge className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
             <Award className="h-3 w-3" aria-hidden="true" />
             Chứng nhận
-          </span>
+          </Badge>
         )}
         {contest.has_voucher_prize && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+          <Badge className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
             <Ticket className="h-3 w-3" aria-hidden="true" />
             Voucher
-          </span>
+          </Badge>
         )}
       </div>
 

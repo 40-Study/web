@@ -13,6 +13,7 @@ import { sanitizeHtml } from "@/lib/sanitize-html";
 import { DiscussionDeleteButton } from "./discussion-delete-button";
 import { formatVnDate } from "@/lib/vn-datetime";
 import { getInitials } from "@/lib/initials";
+import { Button } from "@/components/ui/button";
 
 interface DiscussionCommentProps {
   comment: ForumComment;
@@ -91,25 +92,27 @@ export function DiscussionComment({
 
           {/* Actions */}
           <div className="flex items-center gap-3 mt-2">
-            <button
+            <Button
+              variant="ghost"
               onClick={() => onVote(comment.id, hasVoted)}
               className={cn(
-                "flex items-center gap-1 text-xs transition-colors",
-                hasVoted ? "text-rose-500" : "text-muted-foreground hover:text-rose-400"
+                "h-auto gap-1 p-0 text-xs font-normal hover:bg-transparent",
+                hasVoted ? "text-rose-500 hover:text-rose-500" : "text-muted-foreground hover:text-rose-400"
               )}
             >
               <Heart className={cn("w-3.5 h-3.5", hasVoted && "fill-rose-500")} />
               <span>{comment.upvote_count}</span>
-            </button>
+            </Button>
 
             {canReply && depth < 2 && (
-              <button
+              <Button
+                variant="ghost"
                 onClick={() => setShowReplyBox(!showReplyBox)}
-                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary-500 transition-colors"
+                className="h-auto gap-1 p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-primary-500"
               >
                 <CornerDownRight className="w-3.5 h-3.5" />
                 Trả lời
-              </button>
+              </Button>
             )}
 
             {isAuthor && onDelete && (
@@ -131,19 +134,17 @@ export function DiscussionComment({
                 minHeight={80}
               />
               <div className="flex justify-end gap-2">
-                <button
-                  onClick={() => setShowReplyBox(false)}
-                  className="text-xs text-muted-foreground hover:text-slate-600 px-3 py-1.5"
-                >
+                <Button variant="ghost" size="sm" onClick={() => setShowReplyBox(false)} className="h-8 px-3 text-xs font-normal text-muted-foreground">
                   Huỷ
-                </button>
-                <button
+                </Button>
+                <Button
+                  size="sm"
                   onClick={handleReplySubmit}
                   disabled={!replyContent.trim() || isReplying}
-                  className="text-xs font-medium px-3 py-1.5 rounded-lg bg-primary-500 text-white hover:bg-primary-600 disabled:opacity-50"
+                  className="h-8 px-3 text-xs"
                 >
                   {isReplying ? "Đang gửi..." : "Gửi"}
-                </button>
+                </Button>
               </div>
             </div>
           )}

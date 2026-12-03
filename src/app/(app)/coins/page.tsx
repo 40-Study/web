@@ -351,10 +351,11 @@ export default function CoinsPage() {
                 </p>
                 <div className="coin-package-grid">
                   {packages.data?.map((pkg) => (
-                    <button
+                    <Button
                       key={pkg.id}
                       type="button"
-                      className="coin-package-choice"
+                      variant="ghost"
+                      className="coin-package-choice block h-auto w-full whitespace-normal text-base font-normal hover:bg-white"
                       aria-pressed={selected?.id === pkg.id}
                       disabled={purchaseCoins.isPending}
                       onClick={() => setSelectedID(pkg.id)}
@@ -380,7 +381,7 @@ export default function CoinsPage() {
                           </span>
                         )}
                       </div>
-                    </button>
+                    </Button>
                   ))}
                 </div>
                 {packages.data?.length === 0 && (

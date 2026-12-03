@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { SafeImage } from "@/components/ui/safe-image";
+import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -55,6 +56,8 @@ import { ChildPermissionDeniedNote, isChildPermissionDenied } from "@/components
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
 import { formatScoreOutOf } from "@/lib/format-score-vi";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type TabType =
   | "overview"
@@ -166,9 +169,9 @@ export default function ChildDetailPage() {
     return (
       <div className="text-center py-12">
         <h1 className="text-base font-normal text-muted-foreground">Không tìm thấy thông tin học sinh</h1>
-        <button onClick={() => router.back()} className="mt-4 text-primary-600 hover:underline">
+        <Button variant="link" onClick={() => router.back()} className="mt-4">
           Quay lại
-        </button>
+        </Button>
       </div>
     );
   }
@@ -210,9 +213,9 @@ export default function ChildDetailPage() {
 
             {/* E4: `relationship` là quan hệ của NGƯỜI XEM với con (parent/guardian/...), gắn
                 "Phụ huynh" dưới tên con đọc như thể con là phụ huynh. Nhãn đúng: "Con của bạn". */}
-            <span className="inline-block mt-1 px-2 py-0.5 text-xs font-medium bg-primary-100 text-primary-700 rounded-full dark:bg-primary-500/15 dark:text-primary-300">
+            <Badge className="inline-block mt-1 px-2 py-0.5 text-xs font-medium bg-primary-100 text-primary-700 rounded-full dark:bg-primary-500/15 dark:text-primary-300">
               Con của bạn
-            </span>
+            </Badge>
           </div>
         </div>
       </div>
@@ -261,25 +264,25 @@ export default function ChildDetailPage() {
         {/* E6: 390px chỉ thấy 3/6 tab và không có dấu hiệu cuộn: mobile cho tab xuống dòng để thấy đủ, từ sm trở lên giữ
             một hàng như cũ. Lưới 4 cột cố định từng làm nhãn dài ("Xin phép vắng", "Bản ghi buổi học") tràn ô và dính
             vào nhau, nên mobile dùng flex-wrap: mỗi tab rộng theo nhãn của nó. */}
-        <div role="tablist" className="flex flex-wrap gap-1 p-2 sm:flex-nowrap sm:gap-0 sm:p-0 border-b dark:border-gray-800 sm:overflow-x-auto">
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => selectTab(tab.id)}
-              className={cn(
-                "flex shrink-0 items-center justify-center sm:justify-start gap-1.5 sm:gap-2 rounded-md sm:rounded-none px-2.5 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors",
-                activeTab === tab.id
-                  ? "text-primary-600 border-b-2 border-primary-600 bg-primary-50 dark:bg-primary-950/30 dark:text-primary-400"
-                  : "text-muted-foreground hover:text-foreground hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900"
-              )}
-            >
-              <tab.icon className="w-4 h-4" />
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <Tabs value={activeTab} onValueChange={(value) => selectTab(value as typeof activeTab)}>
+          <TabsList
+            className="h-auto w-full flex-wrap justify-start gap-1 rounded-none border-b bg-transparent p-2 text-foreground dark:border-gray-800 sm:flex-nowrap sm:gap-0 sm:overflow-x-auto sm:p-0"
+          >
+            {TABS.map((tab) => (
+              <TabsTrigger
+                key={tab.id}
+                value={tab.id}
+                className={cn(
+                  "shrink-0 gap-1.5 rounded-md px-2.5 py-2 text-xs font-medium text-muted-foreground shadow-none hover:bg-gray-50 hover:text-foreground dark:text-gray-400 dark:hover:bg-gray-900 sm:justify-start sm:gap-2 sm:rounded-none sm:px-4 sm:py-3 sm:text-sm",
+                  "data-[state=active]:border-b-2 data-[state=active]:border-primary-600 data-[state=active]:bg-primary-50 data-[state=active]:text-primary-600 data-[state=active]:shadow-none dark:data-[state=active]:bg-primary-950/30 dark:data-[state=active]:text-primary-400"
+                )}
+              >
+                <tab.icon className="w-4 h-4" />
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
         <div className="p-4">
           {/* Overview Tab */}

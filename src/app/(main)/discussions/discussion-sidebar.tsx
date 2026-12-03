@@ -10,6 +10,7 @@ import { useLeaderboard } from "@/hooks/queries/use-leaderboard";
 import { leaderboardEntryKey, leaderboardEntryName } from "@/lib/leaderboard-display";
 import { DISCUSSION_CATEGORIES, GENERAL_DISCUSSION_CATEGORY, generalDiscussionCount } from "./discussion-categories";
 import { getInitials } from "@/lib/initials";
+import { Button } from "@/components/ui/button";
 
 interface DiscussionSidebarProps {
   /** Tổng số bài theo API (không phải số bài đã tải). */
@@ -39,34 +40,36 @@ export function DiscussionSidebar({ total, categoryCounts = {}, countsUnavailabl
           <h2 className="text-sm font-semibold text-foreground">Chủ đề nổi bật</h2>
         </div>
         <div className="space-y-1">
-          <button
+          <Button
+            variant="ghost"
             onClick={() => onCategoryChange(undefined)}
             className={cn(
-              "w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-colors",
+              "h-auto w-full justify-between rounded-xl px-3 py-2 text-sm",
               !activeCategory
-                ? "bg-primary-50 text-primary-700 font-medium dark:bg-primary-500/10 dark:text-primary-300"
-                : "text-muted-foreground hover:bg-muted/50"
+                ? "bg-primary-50 font-medium text-primary-700 hover:bg-primary-50 dark:bg-primary-500/10 dark:text-primary-300"
+                : "font-normal text-muted-foreground hover:bg-muted/50"
             )}
           >
             <span>Tất cả</span>
             {!countsUnavailable && <span className="text-xs text-muted-foreground">{total ?? "–"}</span>}
-          </button>
+          </Button>
           {categoryRows.map((cat) => (
-            <button
+            <Button
               key={cat.value}
+              variant="ghost"
               onClick={() => onCategoryChange(cat.value === activeCategory ? undefined : cat.value)}
               className={cn(
-                "w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-colors",
+                "h-auto w-full justify-between rounded-xl px-3 py-2 text-sm",
                 activeCategory === cat.value
-                  ? "bg-primary-50 text-primary-700 font-medium dark:bg-primary-500/10 dark:text-primary-300"
-                  : "text-muted-foreground hover:bg-muted/50"
+                  ? "bg-primary-50 font-medium text-primary-700 hover:bg-primary-50 dark:bg-primary-500/10 dark:text-primary-300"
+                  : "font-normal text-muted-foreground hover:bg-muted/50"
               )}
             >
               <span>
                 {cat.emoji} {cat.label}
               </span>
               {!countsUnavailable && <span className="text-xs text-muted-foreground">{cat.count ?? "–"}</span>}
-            </button>
+            </Button>
           ))}
         </div>
       </div>

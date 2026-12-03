@@ -16,6 +16,7 @@ import { useAllMyAttendances, useMyAttendances } from "@/hooks/queries/use-sessi
 import { PageHeader } from "@/components/common/page-header";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
+import { Button } from "@/components/ui/button";
 
 /** Backend ép page_size tối đa 50 (schedule_service.go GetMyAttendances) */
 const PAGE_SIZE = 20;
@@ -83,13 +84,9 @@ export default function MyAttendancePage() {
           </QueryState>
           {page > 1 && (
             <div className="mt-4 flex items-center justify-between text-sm">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-md border border-border px-3 py-1.5 hover:bg-gray-50"
-              >
+              <Button type="button" variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))}>
                 Trước
-              </button>
+              </Button>
               <span className="text-muted-foreground">Trang {page}</span>
             </div>
           )}
@@ -168,25 +165,27 @@ export default function MyAttendancePage() {
 
           {totalPages > 1 && (
             <div className="mt-4 flex items-center justify-between text-sm">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className="rounded-md border border-border px-3 py-1.5 hover:bg-muted/50 disabled:opacity-50"
               >
                 Trước
-              </button>
+              </Button>
               <span className="text-muted-foreground">
                 Trang {page}/{totalPages}
               </span>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="rounded-md border border-border px-3 py-1.5 hover:bg-muted/50 disabled:opacity-50"
               >
                 Sau
-              </button>
+              </Button>
             </div>
           )}
         </>

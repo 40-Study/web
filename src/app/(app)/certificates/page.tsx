@@ -7,6 +7,7 @@ import { QueryState } from "@/components/common/query-state";
 import { useMyCertificates } from "@/hooks/queries/use-certificates";
 import { useRoleAwareHref } from "@/hooks/use-role-aware-href";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { Button } from "@/components/ui/button";
 
 const PAGE_SIZE = 12;
 
@@ -33,12 +34,11 @@ export default function MyCertificatesPage() {
             Chứng chỉ nhận được sau khi hoàn thành khoá học.
           </p>
         </div>
-        <Link
-          href="/certificates/verify"
-          className="rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted/50"
-        >
-          Tra cứu chứng chỉ
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/certificates/verify">
+            Tra cứu chứng chỉ
+          </Link>
+        </Button>
       </header>
 
       {/* Q10 #148 H1: refetch nền lỗi mà còn dữ liệu cache (kể cả danh sách rỗng) thì giữ nội dung + báo "Thử lại". */}
@@ -57,13 +57,9 @@ export default function MyCertificatesPage() {
           </QueryState>
           {page > 1 && (
             <div className="mt-4 flex items-center justify-between text-sm">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-md border border-border px-3 py-1.5 hover:bg-gray-50"
-              >
+              <Button type="button" variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))}>
                 Trước
-              </button>
+              </Button>
               <span className="text-muted-foreground">Trang {page}</span>
             </div>
           )}
@@ -74,12 +70,11 @@ export default function MyCertificatesPage() {
             Bạn chưa có chứng chỉ nào. Hoàn thành một khoá học để nhận chứng
             chỉ đầu tiên.
           </p>
-          <Link
-            href={roleAwareHref("/my-courses")}
-            className="mt-4 inline-block rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
-          >
-            Tới khoá học của tôi
-          </Link>
+          <Button asChild size="sm" className="mt-4">
+            <Link href={roleAwareHref("/my-courses")}>
+              Tới khoá học của tôi
+            </Link>
+          </Button>
         </div>
       ) : (
         <>
@@ -91,25 +86,27 @@ export default function MyCertificatesPage() {
 
           {totalPages > 1 && (
             <div className="mt-5 flex items-center justify-between text-sm">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className="rounded-md border border-border px-3 py-1.5 hover:bg-muted/50 disabled:opacity-50"
               >
                 Trước
-              </button>
+              </Button>
               <span className="text-muted-foreground">
                 Trang {page}/{totalPages}
               </span>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="rounded-md border border-border px-3 py-1.5 hover:bg-muted/50 disabled:opacity-50"
               >
                 Sau
-              </button>
+              </Button>
             </div>
           )}
         </>

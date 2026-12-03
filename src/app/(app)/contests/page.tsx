@@ -16,12 +16,12 @@ import { useMyContests, usePublicContests } from "@/hooks/queries/use-contests";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { CONTEST_PHASE_LABELS } from "@/lib/contest/contest-format";
 import { normalizeRole } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
 import type { ContestPage, ContestSummary, MyParticipation, PublicContestPhase } from "@/types/contest";
 import { PUBLIC_CONTEST_PHASES } from "@/types/contest";
 import { ContestCard } from "./_components/contest-card";
 import { ContestErrorState, ContestLoading } from "./_components/contest-states";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type TabValue = "ALL" | PublicContestPhase | "MINE";
 const PAGE_SIZE = 12;
@@ -82,22 +82,22 @@ export default function ContestsPage() {
       </header>
 
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div role="tablist" aria-label="Lọc theo trạng thái" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
-          {tabs.map((t) => (
-            <button
-              key={t.value}
-              role="tab"
-              aria-selected={tab === t.value}
-              onClick={() => selectTab(t.value)}
-              className={cn(
-                "shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition",
-                tab === t.value ? "border-primary-600 bg-primary-600 text-white" : "border-border bg-card text-foreground hover:bg-muted/50"
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <Tabs value={tab} onValueChange={(value) => selectTab(value as TabValue)} className="w-auto min-w-0">
+          <TabsList
+            aria-label="Lọc theo trạng thái"
+            className="-mx-4 h-auto w-auto justify-start gap-1.5 overflow-x-auto rounded-none bg-transparent px-4 pb-1 pt-0 md:mx-0 md:px-0"
+          >
+            {tabs.map((t) => (
+              <TabsTrigger
+                key={t.value}
+                value={t.value}
+                className="shrink-0 border border-border bg-card text-foreground hover:bg-muted/50 data-[state=active]:border-primary-600 data-[state=active]:bg-primary-600 data-[state=active]:text-white data-[state=active]:shadow-none"
+              >
+                {t.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         {!isMine && (
           <label className="relative block w-full md:w-72">
             <span className="sr-only">Tìm cuộc thi</span>

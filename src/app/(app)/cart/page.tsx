@@ -246,15 +246,16 @@ export default function CartPage() {
                       <p className="text-lg font-bold text-primary-600 dark:text-primary-400">
                         <CartItemPrice item={item} />
                       </p>
-                      <button
+                      <Button
+                        variant="ghost"
                         className={cn(
-                          "mt-2 text-sm text-muted-foreground hover:text-red-500 transition-colors",
+                          "mt-2 h-auto p-0 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-red-500",
                           removeFromCart.isPending && "opacity-50 pointer-events-none"
                         )}
                         onClick={() => removeFromCart.mutate(item.course_id)}
                       >
                         Xoá
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   <CartItemClassPicker
