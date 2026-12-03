@@ -19,7 +19,9 @@ import { cn } from "@/lib/utils";
 import { KIND_META, MAX_CONTEXT_LESSONS } from "@/lib/open-design/project";
 import { KindIcon } from "./kind-icon";
 import type { OutputKind, SaveTarget, SavedRecord } from "@/lib/open-design/project";
+import { normalizeRole } from "@/lib/routes";
 import { openDesignService } from "@/services/open-design.service";
+import { useAuthStore } from "@/stores/auth.store";
 
 export interface PickedLesson {
   id: string;
@@ -227,6 +229,7 @@ export function SaveToLessonCard({
   onSave: (target: SaveTarget) => void;
   onChoose: () => void;
 }) {
+  const isAdmin = useAuthStore((s) => normalizeRole(s.activeRole) === "SYSTEM_ADMIN");
   if (saved)
     return (
       <div className="od-save-card od-save-card--done">
@@ -239,9 +242,12 @@ export function SaveToLessonCard({
             {saved.course_title} › {saved.lesson_title}
           </small>
         </span>
-        <Link className="od-save-link" href={`/teacher/courses/${saved.course_id}/edit`}>
-          Mở khoá học <ExternalLink className="h-3 w-3" />
-        </Link>
+        {/* Trang sửa khoá học thuộc khu giảng viên, quản trị viên không vào được. */}
+        {!isAdmin && (
+          <Link className="od-save-link" href={`/teacher/courses/${saved.course_id}/edit`}>
+            Mở khoá học <ExternalLink className="h-3 w-3" />
+          </Link>
+        )}
       </div>
     );
   return (

@@ -24,6 +24,16 @@ vi.mock("@/services/open-design.service", () => ({
 }));
 
 import { OpenDesignWorkspace } from "./workspace";
+import { learnerVisibilityNote } from "./save-to-lesson-confirm-dialog";
+
+const outlineWith = (status: string) => [
+  {
+    id: "course-1",
+    title: "Python cơ bản",
+    status,
+    sections: [{ id: "s1", title: "Chương 1", lessons: [{ id: "lesson-1", title: "Bài 3: vòng lặp", content_types: [] }] }],
+  },
+];
 
 const USER = "u-teacher";
 const project: DesignProject = {
@@ -68,6 +78,7 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
     localStorage.setItem(projectStorageKey(USER), JSON.stringify([project]));
     localStorage.setItem(selectedProjectStorageKey(USER), project.id);
     vi.mocked(openDesignService.save).mockReset();
+    vi.mocked(openDesignService.context).mockResolvedValue([]);
     useAuthStore.setState({
       isAuthenticated: true,
       hasHydrated: true,
@@ -115,5 +126,45 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
     await waitFor(() => expect(openDesignService.save).toHaveBeenCalledTimes(1));
     expect(openDesignService.save).toHaveBeenCalledWith("lesson-1", exerciseArtifact);
     expect(await screen.findByText("Đã lưu vào bài giảng")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Mở khoá học/ })).toBeTruthy();
+  }, 20_000);
+
+  it("khoá học đã xuất bản: hộp duyệt báo học viên thấy ngay sau khi lưu", async () => {
+    vi.mocked(openDesignService.context).mockResolvedValue(outlineWith("published"));
+    renderWithQuery(<OpenDesignWorkspace />);
+    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest(".od-save-card");
+    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText(/học viên sẽ thấy nội dung ngay sau khi lưu/)).toBeTruthy();
+    expect(openDesignService.save).not.toHaveBeenCalled();
+  }, 20_000);
+
+  it("ghi chú hiển thị theo trạng thái khoá học chứa bài giảng", () => {
+    expect(learnerVisibilityNote(outlineWith("published"), "lesson-1")).toContain("ngay sau khi lưu");
+    expect(learnerVisibilityNote(outlineWith("draft"), "lesson-1")).toContain("chưa xuất bản");
+    // Chưa tải được danh sách hoặc bài giảng không có trong danh sách: không khẳng định sai trạng thái.
+    expect(learnerVisibilityNote(undefined, "lesson-1")).toContain("nếu khoá học đã xuất bản");
+    expect(learnerVisibilityNote(outlineWith("published"), "lesson-khac")).toContain("nếu khoá học đã xuất bản");
+  });
+
+  it("quản trị viên lưu được như giáo viên nhưng không có lối vào trang sửa khoá học của khu giảng viên", async () => {
+    useAuthStore.setState({ activeRole: "SYSTEM_ADMIN" });
+    vi.mocked(openDesignService.save).mockResolvedValue({
+      kind: "exercise",
+      lesson_id: "lesson-1",
+      lesson_title: "Bài 3: vòng lặp",
+      course_id: "course-1",
+      course_title: "Python cơ bản",
+      content_id: "content-1",
+    });
+    renderWithQuery(<OpenDesignWorkspace />);
+    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest(".od-save-card");
+    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Xác nhận lưu" })
+    );
+    await waitFor(() => expect(openDesignService.save).toHaveBeenCalledWith("lesson-1", exerciseArtifact));
+    expect(await screen.findByText("Đã lưu vào bài giảng")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Mở khoá học/ })).toBeNull();
   }, 20_000);
 });

@@ -14,6 +14,7 @@ import {
   Settings,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Tags,
   Ticket,
   Trophy,
@@ -61,6 +62,8 @@ export const adminMenu: readonly AdminMenuItem[] = [
   { label: "Cấu hình hệ thống", href: "/admin/settings", icon: SlidersHorizontal, description: "Thiết lập chung của hệ thống", permission: PERMISSIONS.SYSTEM_SETTINGS_MANAGE, keywords: ["settings", "cai dat"] },
   { label: "Duyệt khoá học", href: "/admin/courses", icon: BookCheck, description: "Duyệt hoặc từ chối khoá học chờ xuất bản", keywords: ["course", "phe duyet"] },
   { label: "Duyệt giáo viên", href: "/admin/teacher-applications", icon: UserCheck, description: "Xét duyệt đơn đăng ký làm giảng viên", keywords: ["teacher", "giang vien"] },
+  // AI Studio của giáo viên, mở cho quản trị viên: soạn và lưu học liệu vào bài giảng của mọi khoá học.
+  { label: "AI Studio", href: "/admin/ai", icon: Sparkles, description: "Soạn dàn ý, bài đọc, slide, quiz và bài tập cùng AI", keywords: ["ai", "studio", "soan bai", "tro ly"] },
   // Cuộc thi (contract contest-feature §7): duyệt, gắn voucher, huỷ và CHỐT kết quả — chỉ admin chốt.
   { label: "Cuộc thi", href: "/admin/contests", icon: Trophy, description: "Duyệt cuộc thi, gắn voucher và chốt kết quả", keywords: ["contest"] },
   // Voucher (L1): tạo/sửa mã giảm giá, gồm công tắc voucher "dành riêng" (holders_only).

@@ -718,10 +718,15 @@ export function OpenDesignWorkspace() {
       setPendingSave(null);
       toast.success("Đã lưu vào bài giảng", {
         description: `${result.course_title} › ${result.lesson_title}`,
-        action: {
-          label: "Mở khoá học",
-          onClick: () => window.open(`/teacher/courses/${result.course_id}/edit`, "_self"),
-        },
+        // Trang sửa khoá học thuộc khu giảng viên, quản trị viên không vào được.
+        ...(isAdmin
+          ? {}
+          : {
+              action: {
+                label: "Mở khoá học",
+                onClick: () => window.open(`/teacher/courses/${result.course_id}/edit`, "_self"),
+              },
+            }),
       });
     } catch (failure) {
       toast.error(failure instanceof Error ? failure.message : "Không lưu được vào bài giảng.");
@@ -1246,7 +1251,7 @@ export function OpenDesignWorkspace() {
         title={picker === "save" ? "Lưu vào bài giảng" : "Gắn bài giảng làm bối cảnh"}
         description={
           picker === "save"
-            ? `Bản nháp sẽ được lưu thành ${draft ? KIND_META[draft.kind].savedAs : "nội dung"} trong bài giảng bạn chọn, sau khi bạn xác nhận ở bước kế tiếp. Học viên chỉ thấy khi khoá học được xuất bản.`
+            ? `Bản nháp sẽ được lưu thành ${draft ? KIND_META[draft.kind].savedAs : "nội dung"} trong bài giảng bạn chọn, sau khi bạn xác nhận ở bước kế tiếp. Học viên thấy ngay nếu khoá học đã xuất bản.`
             : "Chọn tối đa 10 bài giảng từ các khoá học. AI đọc mô tả, bài đọc, quiz, bài tập và lời thoại video (khi video có phụ đề) của các bài này, cùng buổi live đã dạy và tình hình lớp của khoá học."
         }
         confirmLabel={picker === "save" ? "Chọn bài này" : "Gắn bài giảng"}
