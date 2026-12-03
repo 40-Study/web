@@ -12,11 +12,12 @@ import { StudyQuizModal } from "./study-quiz-modal";
 
 const NOW = new Date("2026-12-03T03:00:00Z");
 
-function makeQuizSet(deadlineOffsetMs = 120_000): StudyQuizSet {
+function makeQuizSet(durationMs = 120_000, issuedOffsetMs = 0): StudyQuizSet {
+  const issued = NOW.getTime() + issuedOffsetMs;
   return {
     id: "qs-1",
-    issued_at: NOW.toISOString(),
-    deadline: new Date(NOW.getTime() + deadlineOffsetMs).toISOString(),
+    issued_at: new Date(issued).toISOString(),
+    deadline: new Date(issued + durationMs).toISOString(),
     window_start: 60,
     window_end: 360,
     questions: [
@@ -117,11 +118,36 @@ describe("StudyQuizModal", () => {
     expect(props.onSubmitted).toHaveBeenCalledTimes(1);
   });
 
-  it("hạn chót đã qua thì tự nộp ngay khi mở", async () => {
-    setup({ quizSet: makeQuizSet(-5_000) });
-    expect(screen.getByRole("timer").textContent).toBe("00:00");
+  it("đồng hồ tính từ lúc nhận quiz, không lấy mốc deadline tuyệt đối: lệch đồng hồ hay trễ sinh câu hỏi không ăn vào 2 phút", async () => {
+    // server stamp 1 giờ trước (đồng hồ máy học viên chạy nhanh) hoặc 40 giây trước (sinh câu hỏi chậm)
+    for (const issuedOffsetMs of [-3_600_000, -40_000, 3_600_000]) {
+      const { unmount } = render(
+        <StudyQuizModal
+          quizSet={makeQuizSet(120_000, issuedOffsetMs)}
+          onSubmitted={vi.fn()}
+          onClose={vi.fn()}
+          onActiveInteraction={vi.fn()}
+        />
+      );
+      expect(screen.getByRole("timer").textContent).toBe("02:00");
+      await flush(0);
+      expect(submitMock).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
+
+  it("khoảng deadline - issued_at ngắn hơn 2 phút thì đếm theo khoảng đó; khoảng vô lý thì dùng 2 phút", async () => {
+    const { unmount } = render(
+      <StudyQuizModal quizSet={makeQuizSet(45_000)} onSubmitted={vi.fn()} onClose={vi.fn()} onActiveInteraction={vi.fn()} />
+    );
+    expect(screen.getByRole("timer").textContent).toBe("00:45");
+    unmount();
+    render(
+      <StudyQuizModal quizSet={makeQuizSet(-5_000)} onSubmitted={vi.fn()} onClose={vi.fn()} onActiveInteraction={vi.fn()} />
+    );
+    expect(screen.getByRole("timer").textContent).toBe("02:00");
     await flush(0);
-    expect(submitMock).toHaveBeenCalledTimes(1);
+    expect(submitMock).not.toHaveBeenCalled();
   });
 
   it("sau khi nộp hiện điểm, đáp án đúng, giải thích và liên kết [MM:SS] tua video", async () => {
@@ -162,6 +188,45 @@ describe("StudyQuizModal", () => {
     expect(props.onActiveInteraction).toHaveBeenCalledTimes(2);
     fireEvent.keyDown(dialog, { key: "a" });
     expect(props.onActiveInteraction).toHaveBeenCalledTimes(3);
+  });
+
+  it("phím gõ trong modal không lọt tới phím tắt toàn trang (Space/K/mũi tên/B/N/T)", () => {
+    setup();
+    const pageShortcut = vi.fn();
+    window.addEventListener("keydown", pageShortcut);
+    try {
+      const radio = screen.getAllByRole("radio")[0];
+      for (const key of [" ", "k", "ArrowRight", "b", "n", "t"]) fireEvent.keyDown(radio, { key });
+      fireEvent.keyDown(screen.getByRole("button", { name: "Nộp bài" }), { key: " " });
+      fireEvent.keyDown(screen.getByRole("dialog"), { key: "Tab" });
+      expect(pageShortcut).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("keydown", pageShortcut);
+    }
+  });
+
+  it("nộp qua form (Enter trong ô chọn) vẫn hoạt động khi đã chặn phím lọt ra ngoài", async () => {
+    setup();
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    const form = screen.getByRole("dialog").querySelector("form") as HTMLFormElement;
+    fireEvent.submit(form);
+    await flush(0);
+    expect(submitMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("mousemove chỉ báo tối đa một lần mỗi 500ms, chuột bấm và phím báo ngay", async () => {
+    const props = setup();
+    const dialog = screen.getByRole("dialog");
+    fireEvent.mouseMove(dialog);
+    fireEvent.mouseMove(dialog);
+    fireEvent.mouseMove(dialog);
+    expect(props.onActiveInteraction).toHaveBeenCalledTimes(1);
+    await flush(600);
+    fireEvent.mouseMove(dialog);
+    expect(props.onActiveInteraction).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(dialog, { key: "a" });
+    fireEvent.keyDown(dialog, { key: "b" });
+    expect(props.onActiveInteraction).toHaveBeenCalledTimes(4);
   });
 
   it("Escape không đóng khi đang làm bài, chỉ đóng sau khi có kết quả", async () => {

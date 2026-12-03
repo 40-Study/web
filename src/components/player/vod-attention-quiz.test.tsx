@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const signals = vi.hoisted(() => ({ value: { suspicion: 0, position: 312, resetSuspicion: vi.fn() } }));
 const triggerMock = vi.hoisted(() => vi.fn());
@@ -27,13 +27,85 @@ function makeMedia() {
 }
 const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 
+function setTab(visible: boolean, focused = visible) {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (visible ? "visible" : "hidden") });
+  vi.spyOn(document, "hasFocus").mockReturnValue(focused);
+}
+
 beforeEach(() => {
+  setTab(true);
   signals.value = { suspicion: 0, position: 312, resetSuspicion: vi.fn() };
   triggerMock.mockReset();
   submitMock.mockReset();
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("VodAttentionQuiz", () => {
+  it("rời tab (ẩn hoặc mất focus) thì chưa xin quiz; quay lại tab mới xin", async () => {
+    triggerMock.mockResolvedValue(quizSet);
+    setTab(false);
+    signals.value = { suspicion: 100, position: 312, resetSuspicion: vi.fn() };
+    render(<VodAttentionQuiz lessonId="l1" media={makeMedia()} onSeek={vi.fn()} />);
+    await flush();
+    expect(triggerMock).not.toHaveBeenCalled();
+    expect(signals.value.resetSuspicion).not.toHaveBeenCalled();
+
+    setTab(true, false); // tab hiện nhưng cửa sổ mất focus
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(triggerMock).not.toHaveBeenCalled();
+
+    setTab(true);
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    await flush();
+    expect(triggerMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("quiz về đúng lúc học viên vừa rời tab: chưa mở modal (chưa chạy 2 phút) tới khi quay lại", async () => {
+    let resolve!: (v: typeof quizSet) => void;
+    triggerMock.mockReturnValue(new Promise((r) => { resolve = r; }));
+    signals.value = { suspicion: 90, position: 312, resetSuspicion: vi.fn() };
+    render(<VodAttentionQuiz lessonId="l1" media={makeMedia()} onSeek={vi.fn()} />);
+    await flush();
+    setTab(false);
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    await act(async () => { resolve(quizSet); });
+    await flush();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    setTab(true);
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("đã mở modal thì rời tab giữa chừng không làm mất bài đang làm", async () => {
+    triggerMock.mockResolvedValue(quizSet);
+    signals.value = { suspicion: 90, position: 312, resetSuspicion: vi.fn() };
+    render(<VodAttentionQuiz lessonId="l1" media={makeMedia()} onSeek={vi.fn()} />);
+    await flush();
+    fireEvent.click(screen.getAllByRole("radio")[2]);
+    setTab(false);
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect((screen.getAllByRole("radio")[2] as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("đổi bài khi đang chờ quiz: không pause video element dùng chung và không mở modal", async () => {
+    let resolve!: (v: typeof quizSet) => void;
+    triggerMock.mockReturnValue(new Promise((r) => { resolve = r; }));
+    signals.value = { suspicion: 90, position: 312, resetSuspicion: vi.fn() };
+    const media = makeMedia();
+    const { unmount } = render(<VodAttentionQuiz lessonId="l1" media={media} onSeek={vi.fn()} />);
+    await flush();
+    const signal = triggerMock.mock.calls[0][3] as AbortSignal;
+    unmount();
+    expect(signal.aborted).toBe(true);
+    await act(async () => { resolve(quizSet); });
+    expect(media.pause).not.toHaveBeenCalled();
+  });
+
   it("điểm nghi ngờ thấp: không xin quiz", async () => {
     render(<VodAttentionQuiz lessonId="l1" media={makeMedia()} onSeek={vi.fn()} />);
     await flush();
@@ -47,7 +119,7 @@ describe("VodAttentionQuiz", () => {
     const media = makeMedia();
     render(<VodAttentionQuiz lessonId="l1" media={media} onSeek={vi.fn()} />);
     await flush();
-    expect(triggerMock).toHaveBeenCalledWith({ lesson_id: "l1" }, 312, expect.any(String));
+    expect(triggerMock).toHaveBeenCalledWith({ lesson_id: "l1" }, 312, expect.any(String), expect.any(AbortSignal));
     expect(signals.value.resetSuspicion).toHaveBeenCalled();
     expect(media.pause).toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeTruthy();

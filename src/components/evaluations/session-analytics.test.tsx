@@ -22,7 +22,7 @@ vi.mock("recharts", async (orig) => {
 import { ApiError } from "@/lib/errors";
 import { renderWithQuery } from "@/test-utils/query-wrapper";
 import { SessionAnalyticsReport, SessionAnalyticsView } from "./session-analytics-report";
-import { stateDistribution, stateRuns, weakConcepts } from "./session-analytics-math";
+import { stateDistribution, stateRuns, timelinePoints, weakConcepts } from "./session-analytics-math";
 
 const bin = (start: number, over: Partial<AttentionBin> = {}): AttentionBin => ({
   bin_start_sec: start,
@@ -132,6 +132,13 @@ describe("SessionAnalyticsView", () => {
     expect(screen.getByText("Buổi này chưa có câu hỏi kiểm tra nào được phát.")).toBeTruthy();
   });
 
+  it("chỉ có quiz, chưa có bin: không hiện khối phân bố và huy hiệu độ tin cậy sai", () => {
+    renderWithQuery(<SessionAnalyticsView analytics={analytics({ attention_bins: [] })} />);
+    expect(screen.queryByTestId("calibration-badge")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Phân bố trạng thái tập trung" })).toBeNull();
+    expect(screen.getByTestId("quiz-detail-qi-1")).toBeTruthy();
+  });
+
   it("dữ liệu rỗng: hiện trạng thái trống thay vì biểu đồ", () => {
     renderWithQuery(<SessionAnalyticsView analytics={analytics({ attention_bins: [], quiz_interventions: [], chapters: [] })} />);
     expect(screen.getByRole("status").textContent).toContain("Chưa có dữ liệu tập trung");
@@ -179,6 +186,16 @@ describe("session analytics math", () => {
     ]);
     expect(stateDistribution(bins).map((d) => d.percent)).toEqual([25, 25, 50]);
     expect(stateDistribution([]).map((d) => d.percent)).toEqual([0, 0, 0]);
+  });
+
+  it("chèn điểm null ở chỗ thiếu bin để đường đứt, không nối thẳng", () => {
+    expect(timelinePoints([bin(0), bin(30), bin(120)]).map((p) => [p.t, p.focus_score])).toEqual([
+      [0, 80],
+      [30, 80],
+      [60, null],
+      [120, 80],
+    ]);
+    expect(timelinePoints([])).toEqual([]);
   });
 
   it("khái niệm yếu lấy mốc sớm nhất của câu sai", () => {

@@ -77,3 +77,19 @@ export function weakConcepts(interventions: QuizIntervention[]) {
   }
   return [...concepts].map(([concept, start]) => ({ concept, start }));
 }
+
+/**
+ * Điểm vẽ đường focus_score. Bin vắng (học viên tạm dừng, mất tín hiệu) được chèn một điểm `null`
+ * để đường bị đứt thay vì nối thẳng qua khoảng trống.
+ */
+export function timelinePoints(bins: AttentionBin[]) {
+  const points: { t: number; focus_score: number | null; state: StudyFocusState | null }[] = [];
+  for (const bin of [...bins].sort((a, b) => a.bin_start_sec - b.bin_start_sec)) {
+    const last = points[points.length - 1];
+    if (last && bin.bin_start_sec - last.t > ATTENTION_BIN_SECONDS) {
+      points.push({ t: last.t + ATTENTION_BIN_SECONDS, focus_score: null, state: null });
+    }
+    points.push({ t: bin.bin_start_sec, focus_score: Math.round(bin.focus_score), state: bin.state });
+  }
+  return points;
+}

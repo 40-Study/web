@@ -23,6 +23,19 @@ export interface StudyQuizModalProps {
   onSeek?: (seconds: number) => void;
 }
 
+/** Mousemove bắn rất dày; chỉ báo tối đa một lần mỗi khoảng này (chuột bấm, phím, chạm vẫn báo ngay). */
+export const MOUSE_INTERACTION_THROTTLE_MS = 500;
+
+/**
+ * Thời gian làm bài tính từ lúc modal nhận gói quiz (đồng hồ máy học viên) cộng khoảng `deadline - issued_at`
+ * của server. Không dùng mốc deadline tuyệt đối nên lệch đồng hồ và độ trễ sinh câu hỏi không ăn vào 2 phút.
+ */
+function quizDurationMs(quizSet: StudyQuizSet) {
+  const span = Date.parse(quizSet.deadline) - Date.parse(quizSet.issued_at);
+  const seconds = Number.isFinite(span) && span > 0 ? Math.min(STUDY_QUIZ_SECONDS, span / 1000) : STUDY_QUIZ_SECONDS;
+  return seconds * 1000;
+}
+
 function remainingSeconds(endsAt: number) {
   return Math.max(0, Math.min(STUDY_QUIZ_SECONDS, Math.ceil((endsAt - Date.now()) / 1000)));
 }
@@ -38,11 +51,7 @@ export function StudyQuizModal({
   const titleId = useId();
   const descId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const [endsAt] = useState(() => {
-    const deadline = Date.parse(quizSet.deadline);
-    const cap = Date.now() + STUDY_QUIZ_SECONDS * 1000;
-    return Number.isFinite(deadline) ? Math.min(deadline, cap) : cap;
-  });
+  const [endsAt] = useState(() => Date.now() + quizDurationMs(quizSet));
   const [secondsLeft, setSecondsLeft] = useState(() => remainingSeconds(endsAt));
   const [choices, setChoices] = useState<Record<string, number>>({});
   const [phase, setPhase] = useState<"answering" | "submitting" | "done">("answering");
@@ -94,6 +103,8 @@ export function StudyQuizModal({
   }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Phím gõ trong quiz không được lọt tới phím tắt toàn trang (Space/K phát video, mũi tên tua, B/N/T...).
+    event.stopPropagation();
     callbacks.current.onActiveInteraction();
     if (event.key === "Escape" && phase === "done") {
       event.stopPropagation();
@@ -121,6 +132,13 @@ export function StudyQuizModal({
   const urgent = secondsLeft <= 30;
   const announce = [60, 30, 10].includes(secondsLeft) ? `Còn ${secondsLeft} giây` : "";
   const interact = () => callbacks.current.onActiveInteraction();
+  const lastMove = useRef(0);
+  const interactOnMove = () => {
+    const now = Date.now();
+    if (now - lastMove.current < MOUSE_INTERACTION_THROTTLE_MS) return;
+    lastMove.current = now;
+    interact();
+  };
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3">
@@ -132,7 +150,8 @@ export function StudyQuizModal({
         aria-describedby={descId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        onMouseMove={interact}
+        onKeyUp={(event) => event.stopPropagation()}
+        onMouseMove={interactOnMove}
         onMouseDown={interact}
         onTouchStart={interact}
         className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border bg-card p-5 text-foreground shadow-2xl outline-none sm:p-6"

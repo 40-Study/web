@@ -16,6 +16,8 @@ const BADGE_TONE = {
 
 /** Thanh xếp chồng phân bố thời gian theo trạng thái và huy hiệu độ tin cậy hiệu chuẩn. */
 export function SessionStateDistribution({ bins }: { bins: AttentionBin[] }) {
+  // Chưa có bin nào (chỉ có quiz): không có gì để phân bố, và huy hiệu "độ tin cậy thấp" sẽ gây hiểu lầm.
+  if (bins.length === 0) return null;
   const distribution = stateDistribution(bins);
   const total = distribution.reduce((sum, d) => sum + d.seconds, 0);
   const badge = calibrationBadge(bins, isCameraOff(bins));

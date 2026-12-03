@@ -15,7 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import { studyTimestamp } from "@/lib/study-assist";
 import type { AttentionBin, QuizIntervention, StudyChapter } from "@/types/study-session-analytics";
-import { ATTENTION_BIN_SECONDS, FOCUS_STATE_META, FOCUS_STATE_ORDER, stateRuns } from "./session-analytics-math";
+import { ATTENTION_BIN_SECONDS, FOCUS_STATE_META, FOCUS_STATE_ORDER, stateRuns, timelinePoints } from "./session-analytics-math";
 
 const AXIS_TICK = { fontSize: 12, fill: "hsl(var(--muted-foreground))" };
 
@@ -36,15 +36,13 @@ export function SessionFocusTimeline({
   selectedQuizId?: string | null;
   onSelectQuiz?: (id: string) => void;
 }) {
-  const data = [...bins]
-    .sort((a, b) => a.bin_start_sec - b.bin_start_sec)
-    .map((b) => ({ t: b.bin_start_sec, focus_score: Math.round(b.focus_score), state: b.state }));
+  const data = timelinePoints(bins);
   const end = data.length ? data[data.length - 1].t + ATTENTION_BIN_SECONDS : ATTENTION_BIN_SECONDS;
   const sortedChapters = [...chapters].sort((a, b) => a.start - b.start);
   const sortedQuizzes = [...interventions].sort((a, b) => a.trigger_sec - b.trigger_sec);
   const markerY = (sec: number) => {
-    const bin = [...data].reverse().find((d) => d.t <= sec);
-    return bin ? bin.focus_score : 100;
+    const bin = [...data].reverse().find((d) => d.t <= sec && d.focus_score !== null);
+    return bin?.focus_score ?? 100;
   };
   return (
     <section aria-label="Biểu đồ tập trung theo thời gian" className="min-w-0 rounded-2xl border border-border/70 bg-card p-4 sm:p-6">
@@ -62,7 +60,7 @@ export function SessionFocusTimeline({
           ))}
         </ul>
       </div>
-      <div className="mt-5 h-64 w-full min-w-0" role="img" aria-label={`Điểm tập trung theo từng 30 giây, tổng ${data.length} mốc`}>
+      <div className="mt-5 h-64 w-full min-w-0" role="img" aria-label={`Điểm tập trung theo từng 30 giây, tổng ${bins.length} mốc`}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="4 4" />
@@ -98,8 +96,8 @@ export function SessionFocusTimeline({
             ))}
             <Tooltip
               content={({ active, payload }) => {
-                const p = payload?.[0]?.payload as { t: number; focus_score: number; state: keyof typeof FOCUS_STATE_META } | undefined;
-                return active && p ? (
+                const p = payload?.[0]?.payload as { t: number; focus_score: number | null; state: keyof typeof FOCUS_STATE_META | null } | undefined;
+                return active && p && p.focus_score !== null && p.state ? (
                   <div className="rounded-xl border bg-card p-3 text-sm shadow-lg">
                     <p className="font-semibold">{studyTimestamp(p.t)} · {p.focus_score}/100</p>
                     <p className="text-muted-foreground">{FOCUS_STATE_META[p.state]?.label}</p>
@@ -107,7 +105,7 @@ export function SessionFocusTimeline({
                 ) : null;
               }}
             />
-            <Line type="monotone" dataKey="focus_score" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey="focus_score" connectNulls={false} stroke="hsl(var(--primary))" strokeWidth={2.5} dot={false} isAnimationActive={false} />
             {sortedQuizzes.map((qi) => (
               <ReferenceDot
                 key={qi.id}
