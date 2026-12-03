@@ -2,10 +2,6 @@
 .calendar-toolbar { display: flex; gap: 12px; align-items: center; min-height: 76px; padding: 16px 20px; border-bottom: 1px solid #edf0f4; }
 .calendar-heading { display: flex; align-items: center; gap: 9px; margin-right: 8px; }
 .calendar-heading :is(h1, h2) { font-size: 18px; font-weight: 600; white-space: nowrap; }
-.calendar-icon { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; flex-shrink: 0; }
-.calendar-icon:hover { background: #f1f5f9; }
-.calendar-today, .calendar-view { border: 1px solid #e1e5eb; border-radius: 8px; padding: 8px 12px; font-size: 12px; background: white; white-space: nowrap; }
-.calendar-today:hover { background: #f8fafc; }
 .calendar-title { flex: 1; font-size: 16px; font-weight: 500; }
 .calendar-layout { display: grid; grid-template-columns: 204px minmax(0, 1fr); }
 .calendar-rail { padding: 22px 14px; border-right: 1px solid #edf0f4; }
@@ -20,7 +16,6 @@
 .mini-calendar-days button[data-today="true"] { color: white; background: #2563eb; }
 .calendar-rail-label { font-size: 12px; font-weight: 600; margin: 26px 0 14px 6px; }
 .calendar-filter { display: flex; align-items: center; gap: 9px; font-size: 11px; padding: 8px 6px; cursor: pointer; }
-.calendar-filter input { width: 14px; height: 14px; border-radius: 3px; }
 .calendar-reminder-note { display: flex; gap: 8px; font-size: 10px; line-height: 1.7; color: #57687f; margin-top: 28px; border-top: 1px solid #edf0f4; padding: 18px 4px 0; }
 .calendar-reminder-note span { color: #57687f; font-size: 9px; }
 .calendar-rail-help { font-size: 10px; line-height: 1.7; color: #57687f; padding: 12px 4px; }
@@ -65,8 +60,7 @@
   --fc-now-indicator-color: rgb(248 113 113);
 }
 .dark .calendar-toolbar, .dark .calendar-rail, .dark .calendar-reminder-note, .dark .school-calendar > .grid { border-color: hsl(var(--border)); }
-.dark .calendar-today, .dark .calendar-view { background: hsl(var(--card)); border-color: hsl(var(--border)); color: hsl(var(--foreground)); }
-.dark .calendar-today:hover, .dark .calendar-icon:hover, .dark .mini-calendar-days button:hover { background: hsl(var(--muted)); }
+.dark .mini-calendar-days button:hover { background: hsl(var(--muted)); }
 .dark .mini-calendar-days > span, .dark .mini-calendar-days button[data-outside="true"], .dark .calendar-reminder-note,
 .dark .calendar-reminder-note span, .dark .calendar-rail-help, .dark .calendar-day-heading span,
 .dark .school-calendar .fc-custom-wrap .fc-timegrid-slot-label { color: hsl(var(--muted-foreground)); }
