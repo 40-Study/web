@@ -1349,7 +1349,7 @@ export default function ExercisePanel({
                       }}>
                         <Checkbox
                           checked={tc.is_hidden}
-                          onCheckedChange={(checked) => updateTestCase(i, 'is_hidden', checked)}
+                          onCheckedChange={(checked) => updateTestCase(i, 'is_hidden', checked === true)}
                           className="border-[#ffb020] bg-transparent data-[state=checked]:border-[#ffb020] data-[state=checked]:bg-[#ffb020] data-[state=checked]:text-black"
                         />
                         Ẩn
