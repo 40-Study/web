@@ -16,6 +16,15 @@ export interface ForbiddenFlags {
   isLocked: boolean;
 }
 
+/**
+ * Mã 403 uy quyền từ body lỗi: `code` trước, rồi `message`. Backend cũ chỉ đặt mã ở `message` (`{message: "KICKED", error}`);
+ * backend mới gửi thêm `code` cùng giá trị và có thể đổi `message` thành câu tiếng Việt. Đọc `code` trước nên đúng với cả hai.
+ */
+export function forbiddenCodeFromBody(body?: { code?: unknown; message?: unknown } | null): string | undefined {
+  if (typeof body?.code === "string" && body.code) return body.code;
+  return typeof body?.message === "string" && body.message ? body.message : undefined;
+}
+
 export function forbiddenFlagsFromCode(code?: string | null): ForbiddenFlags {
   return {
     isNotMember: code === "NOT_SESSION_MEMBER",

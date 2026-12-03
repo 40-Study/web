@@ -46,12 +46,31 @@ export class ContestApiError extends ApiError {
    * validate) vì shape khác nhau; nơi dùng tự kiểm shape trước khi đọc.
    */
   public readonly payload?: unknown;
+  /** Lỗi theo từng trường của 400 validate (`errors: [{field, message}]`); rỗng khi body không có. */
+  public readonly fieldErrors: ContestFieldError[];
 
-  constructor(status: number, code: string, message: string, payload?: unknown) {
+  constructor(status: number, code: string, message: string, payload?: unknown, fieldErrors: ContestFieldError[] = []) {
     super(status, code, message);
     this.name = "ContestApiError";
     this.payload = payload;
+    this.fieldErrors = fieldErrors;
   }
+}
+
+export interface ContestFieldError {
+  field: string;
+  message: string;
+}
+
+/** `errors[]` của body lỗi -> các mục có `message` là chuỗi (bỏ qua mục sai dạng). */
+function fieldErrorsOf(body: ErrorBody | undefined): ContestFieldError[] {
+  if (!Array.isArray(body?.errors)) return [];
+  return body.errors.flatMap((item) => {
+    const { field, message } = (item ?? {}) as { field?: unknown; message?: unknown };
+    return typeof message === "string" && message.trim()
+      ? [{ field: typeof field === "string" ? field : "", message: message.trim() }]
+      : [];
+  });
 }
 
 /** Mã thay thế khi body lỗi không có `code` (lỗi validate, 404 route không tồn tại). */
@@ -77,7 +96,8 @@ export async function contestRequest<T>(config: AxiosRequestConfig): Promise<T> 
       res.status,
       body?.code ?? fallbackCode(res.status, body),
       body?.message ?? "",
-      body?.details
+      body?.details,
+      fieldErrorsOf(body)
     );
   }
   return (res.data as Envelope<T>).data;

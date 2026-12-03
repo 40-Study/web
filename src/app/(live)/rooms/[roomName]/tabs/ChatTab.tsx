@@ -68,7 +68,7 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
     } catch (err) {
       if (err instanceof MeetApiError && err.status === 403) {
         setLoadError(
-          err.code === 'NOT_SESSION_MEMBER'
+          err.forbiddenCode === 'NOT_SESSION_MEMBER'
             ? 'Bạn không thuộc lớp này nên không xem được trò chuyện.'
             : 'Bạn không có quyền xem trò chuyện trong buổi học trực tiếp này.'
         );
@@ -149,7 +149,7 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
       setMessages(prev => prev.filter(m => m.id !== tempId));
       if (err instanceof MeetApiError && err.status === 403) {
         alert(
-          err.code === 'NOT_SESSION_MEMBER'
+          err.forbiddenCode === 'NOT_SESSION_MEMBER'
             ? 'Bạn không thuộc lớp này nên không gửi được tin nhắn.'
             : 'Bạn không có quyền gửi tin nhắn trong buổi học trực tiếp này.'
         );
