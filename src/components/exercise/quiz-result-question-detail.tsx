@@ -11,6 +11,7 @@
 
 import { CheckCircle2, XCircle, Lightbulb, ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { QuizQuestion, QuestionStatus, getQuestionStatus } from "./quiz-result-types";
 
 // ---------------------------------------------------------------------------
@@ -171,14 +172,15 @@ export function QuizResultQuestionDetail({
 
             {/* Bottom navigation */}
             <div className="flex items-center justify-between pt-1">
-                <button
+                <Button
+                    variant="ghost"
                     onClick={onPrev}
                     disabled={index === 0}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="h-auto gap-1.5 px-3 py-2 text-sm text-muted-foreground"
                 >
                     <ArrowLeft className="w-4 h-4" />
                     Trước
-                </button>
+                </Button>
 
                 <span className="text-sm text-muted-foreground font-medium">
                     Câu {index + 1} / {total}
@@ -186,22 +188,24 @@ export function QuizResultQuestionDetail({
 
                 <div className="flex items-center gap-2">
                     {nextIncorrectIndex !== -1 && (
-                        <button
+                        <Button
+                            variant="destructiveGhost"
                             onClick={() => onGoTo(nextIncorrectIndex)}
-                            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-colors dark:text-red-400 dark:hover:bg-red-500/10"
+                            className="h-auto gap-1.5 px-3 py-2 text-sm"
                         >
                             Câu sai tiếp theo
                             <ArrowRight className="w-4 h-4" />
-                        </button>
+                        </Button>
                     )}
-                    <button
+                    <Button
+                        variant="ghost"
                         onClick={onNext}
                         disabled={index === total - 1}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                        className="h-auto gap-1.5 px-3 py-2 text-sm text-muted-foreground"
                     >
                         Tiếp
                         <ArrowRight className="w-4 h-4" />
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

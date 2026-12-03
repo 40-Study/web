@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import Toolbar from './Toolbar';
 import { ToolType, ShapeElement } from './types';
 
@@ -89,35 +91,42 @@ export default function Whiteboard({
       {/* Top-right action buttons */}
       <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
         {/* Lock/Unlock button */}
-        <button
-          onClick={handleLockToggle}
-          title={isLocked ? 'Unlock canvas' : 'Lock canvas'}
-          className={`
-            w-10 h-10 flex items-center justify-center rounded-xl
-            transition-all duration-150 ease-out
-            ${isLocked
-              ? 'bg-orange-500/20 text-orange-500 border border-orange-500/30'
-              : 'bg-[#0b0b0b]/90 text-white/50 hover:text-white border border-white/[0.06]'
-            }
-            backdrop-blur-xl shadow-lg
-          `}
-        >
-          {isLocked ? icons.lock : icons.unlock}
-        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleLockToggle}
+              aria-label={isLocked ? 'Unlock canvas' : 'Lock canvas'}
+              className={`
+                h-10 w-10 rounded-xl backdrop-blur-xl shadow-lg
+                ${isLocked
+                  ? 'bg-orange-500/20 text-orange-500 border border-orange-500/30 hover:bg-orange-500/20 hover:text-orange-500'
+                  : 'bg-[#0b0b0b]/90 text-white/50 hover:bg-[#0b0b0b]/90 hover:text-white border border-white/[0.06]'
+                }
+              `}
+            >
+              {isLocked ? icons.lock : icons.unlock}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{isLocked ? 'Unlock canvas' : 'Lock canvas'}</TooltipContent>
+        </Tooltip>
 
         {/* Clear button */}
-        <button
-          onClick={handleClear}
-          title="Xoá bảng"
-          className="
-            w-10 h-10 flex items-center justify-center rounded-xl
-            bg-[#0b0b0b]/90 text-white/50 hover:text-white/80
-            border border-white/[0.06] backdrop-blur-xl shadow-lg
-            transition-all duration-150 ease-out
-          "
-        >
-          {icons.trash}
-        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleClear}
+              aria-label="Xoá bảng"
+              className="h-10 w-10 rounded-xl border border-white/[0.06] bg-[#0b0b0b]/90 text-white/50 shadow-lg backdrop-blur-xl hover:bg-[#0b0b0b]/90 hover:text-white/80"
+            >
+              {icons.trash}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Xoá bảng</TooltipContent>
+        </Tooltip>
       </div>
 
       {/* Lock indicator */}

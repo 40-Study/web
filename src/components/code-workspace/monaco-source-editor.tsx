@@ -5,6 +5,8 @@ import "./workbench.css";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, Code2 } from "lucide-react";
 import { loader, type OnMount } from "@monaco-editor/react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { detectPlatform, modifierLabel } from "@/lib/keyboard-shortcut-label";
 import {
   CODE_EDITOR_THEMES,
@@ -118,17 +120,18 @@ export function MonacoSourceEditor({
           <Check className="h-3 w-3" />
           {readOnly ? "Chỉ đọc" : "Tự lưu bản nháp"}
         </span>
-        <select
-          aria-label="Giao diện trình soạn code"
-          value={theme}
-          onChange={(e) => chooseTheme(e.target.value as CodeEditorTheme)}
-        >
-          {CODE_EDITOR_THEMES.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.label}
-            </option>
-          ))}
-        </select>
+        <Select value={theme} onValueChange={(next) => chooseTheme(next as CodeEditorTheme)}>
+          <SelectTrigger aria-label="Giao diện trình soạn code">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {CODE_EDITOR_THEMES.map((t) => (
+              <SelectItem key={t.id} value={t.id}>
+                {t.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       {loadFailed ? (
         <div
@@ -143,13 +146,9 @@ export function MonacoSourceEditor({
           <p className="text-muted-foreground">
             Kiểm tra kết nối mạng rồi tải lại trang. Bản nháp đã lưu trên trình duyệt vẫn được giữ.
           </p>
-          <button
-            type="button"
-            className="rounded-lg border px-3 py-1.5 font-medium hover:bg-muted"
-            onClick={() => window.location.reload()}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={() => window.location.reload()}>
             Tải lại trang
-          </button>
+          </Button>
         </div>
       ) : (
         <Editor

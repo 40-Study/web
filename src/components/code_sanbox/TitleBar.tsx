@@ -1,6 +1,9 @@
 ﻿"use client";
 import { memo } from "react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LANGUAGES } from "./config/languages";
+import { SandboxIconButton, sandboxPopupStyle } from "./sandbox-controls";
 import type { Theme, Language } from "./types";
 
 interface Props {
@@ -25,23 +28,19 @@ function IconBtn({ title, onClick, active, T, dark, children }: {
   T: Theme; dark: boolean; children: React.ReactNode;
 }) {
   return (
-    <button
-      className="ibtn"
+    <SandboxIconButton
       title={title}
+      aria-label={title}
       onClick={onClick}
       style={{
         background: active ? (dark ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.09)") : "none",
-        border: "none",
         color: active ? T.text : T.textDim,
-        cursor: "pointer",
         padding: "4px 6px",
         borderRadius: 5,
-        display: "flex", alignItems: "center", justifyContent: "center",
-        transition: "background .12s, color .12s",
       }}
     >
       {children}
-    </button>
+    </SandboxIconButton>
   );
 }
 
@@ -89,33 +88,32 @@ const TitleBar = memo(({
     <Sep T={T} />
 
     {/* Language selector */}
-    <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-      <select
-        value={lang.id}
-        onChange={(e) => {
-          const l = LANGUAGES.find((x) => x.id === Number(e.target.value));
-          if (l) setLang(l);
-        }}
+    <Select
+      value={String(lang.id)}
+      onValueChange={(next) => {
+        const l = LANGUAGES.find((x) => x.id === Number(next));
+        if (l) setLang(l);
+      }}
+    >
+      <SelectTrigger
+        aria-label="Ngôn ngữ"
+        className="h-6 w-auto gap-2 rounded-md px-2 py-0 text-xs font-medium hover:border-inherit"
         style={{
-          appearance: "none", WebkitAppearance: "none",
           background: dark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.05)",
           border: `1px solid ${T.border}`,
-          color: T.text, borderRadius: 6, fontSize: 12,
-          padding: "3px 24px 3px 8px",
-          cursor: "pointer", height: 24,
-          fontFamily: "-apple-system, BlinkMacSystemFont, system-ui, sans-serif",
-          outline: "none", fontWeight: 500,
+          color: T.text,
         }}
       >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent style={sandboxPopupStyle(T)}>
         {LANGUAGES.map((l) => (
-          <option key={l.id} value={l.id}>{l.name}</option>
+          <SelectItem key={l.id} value={String(l.id)} className="text-xs">
+            {l.name}
+          </SelectItem>
         ))}
-      </select>
-      {/* Custom chevron */}
-      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ position: "absolute", right: 6, pointerEvents: "none", color: T.textMuted }}>
-        <path d="M2 4l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    </div>
+      </SelectContent>
+    </Select>
 
     <Sep T={T} />
 
@@ -158,18 +156,13 @@ const TitleBar = memo(({
     </IconBtn>
 
     {/* Run */}
-    <button
+    <Button
       onClick={runCode}
       disabled={running}
+      className="ml-0.5 h-auto gap-[5px] rounded-md px-3.5 py-1 text-xs font-semibold text-white hover:shadow-none"
       style={{
-        background: running ? T.runBtn + "99" : T.runBtn,
-        border: "none", color: "#fff", borderRadius: 6,
-        padding: "4px 14px", fontSize: 12, fontWeight: 600,
-        cursor: running ? "not-allowed" : "pointer",
-        display: "flex", alignItems: "center", gap: 5,
+        background: T.runBtn,
         fontFamily: "-apple-system, BlinkMacSystemFont, system-ui, sans-serif",
-        transition: "background .12s",
-        marginLeft: 2,
       }}
       onMouseEnter={(e) => { if (!running) e.currentTarget.style.background = T.runHover; }}
       onMouseLeave={(e) => { if (!running) e.currentTarget.style.background = T.runBtn; }}
@@ -189,7 +182,7 @@ const TitleBar = memo(({
           Run
         </>
       )}
-    </button>
+    </Button>
 
   </div>
 ));

@@ -1,5 +1,7 @@
 "use client";
 import { memo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { Theme } from "./types";
 
 interface Props {
@@ -41,37 +43,28 @@ const CalcInput = memo(({ T }: Props) => {
       }}
     >
       <span style={{ fontSize: 11, color: T.textMuted, flexShrink: 0 }}>calc</span>
-      <input
+      <Input
+        aria-label="Biểu thức cần tính"
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && calc()}
         placeholder="2 + 3 * 4"
+        className="h-6 rounded-sm px-2 py-0 text-xs sm:text-xs"
         style={{
-          flex: 1,
           background: T.inputBg,
           border: `1px solid ${T.border}`,
-          borderRadius: 2,
-          padding: "3px 8px",
           color: T.text,
           fontFamily: "var(--font-mono)",
-          fontSize: 12,
         }}
       />
-      <button
+      <Button
         onClick={calc}
-        style={{
-          background: T.runBtn,
-          border: "none",
-          color: "#fff",
-          borderRadius: 2,
-          padding: "3px 10px",
-          fontSize: 12,
-          cursor: "pointer",
-          flexShrink: 0,
-        }}
+        aria-label="Tính"
+        className="h-6 shrink-0 rounded-sm px-2.5 py-0 text-xs font-normal text-white hover:shadow-none"
+        style={{ background: T.runBtn }}
       >
         =
-      </button>
+      </Button>
       {result && (
         <span style={{ fontSize: 12, color: T.success, fontFamily: "var(--font-mono)", flexShrink: 0 }}>
           {result}

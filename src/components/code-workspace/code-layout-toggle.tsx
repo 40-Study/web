@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   CODE_WORKSPACE_LAYOUTS,
   readWorkspaceLayout,
@@ -28,12 +29,24 @@ export function CodeLayoutToggle({
   onChange: (layout: CodeWorkspaceLayout) => void;
 }) {
   return (
-    <div role="group" aria-label="Bố cục màn hình" className="code-layout-toggle">
+    <ToggleGroup
+      type="single"
+      value={value}
+      // Radix trả "" khi bấm lại mục đang chọn: giữ nguyên bố cục hiện tại như nhóm nút chọn một.
+      onValueChange={(next) => next && onChange(next as CodeWorkspaceLayout)}
+      aria-label="Bố cục màn hình"
+      className="code-layout-toggle gap-0"
+    >
       {CODE_WORKSPACE_LAYOUTS.map((l) => (
-        <button key={l.id} type="button" aria-pressed={value === l.id} onClick={() => onChange(l.id)}>
+        <ToggleGroupItem
+          key={l.id}
+          value={l.id}
+          size="sm"
+          className="h-7 min-w-0 rounded-none px-2 text-[11px] font-normal text-muted-foreground first:border-l-0 [&:not(:first-child)]:border-l [&:not(:first-child)]:border-input data-[state=on]:bg-[#effaf4] data-[state=on]:font-semibold data-[state=on]:text-[#087a50] dark:data-[state=on]:bg-[#12392b] dark:data-[state=on]:text-[#6ee7b7]"
+        >
           {l.label}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

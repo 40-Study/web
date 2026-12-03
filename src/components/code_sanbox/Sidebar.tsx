@@ -1,6 +1,15 @@
 ﻿"use client";
-import { useState, useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useState, useCallback, type ReactNode } from "react";
+import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { fileIconData } from "./lib/fileIcons";
+import { SandboxIconButton, sandboxPopupStyle } from "./sandbox-controls";
 import { useFileTree } from "./hooks/useFileTree";
 import { useFileCRUD } from "./hooks/useFileCRUD";
 import type { Theme, FileEntry } from "./types";
@@ -34,54 +43,38 @@ interface CtxItemDef { label?: string; action?: () => void; danger?: boolean; se
 function ContextMenu({ ctx, items, dark, T, onClose }: {
   ctx: CtxState; items: CtxItemDef[]; dark: boolean; T: Theme; onClose: () => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let active = true;
-    const down = (e: MouseEvent) => {
-      if (!active) return;
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    // slight delay so the right-click that opened the menu doesn't immediately close it
-    const t = setTimeout(() => {
-      window.addEventListener("mousedown", down, true);
-      window.addEventListener("keydown", key);
-    }, 80);
-    return () => { active = false; clearTimeout(t); window.removeEventListener("mousedown", down, true); window.removeEventListener("keydown", key); };
-  }, [onClose]);
-
-  const bg   = dark ? "rgba(40,40,44,0.97)"   : "rgba(248,248,250,0.97)";
-  const bdr  = dark ? "1px solid rgba(255,255,255,0.11)" : "1px solid rgba(0,0,0,0.09)";
   const shad = dark ? "0 10px 40px rgba(0,0,0,0.6),0 2px 10px rgba(0,0,0,0.35)" : "0 10px 40px rgba(0,0,0,0.18),0 2px 10px rgba(0,0,0,0.1)";
 
+  // Menu mở tại toạ độ chuột phải: neo vào một điểm cố định 0x0, Radix lo focus, phím mũi tên, Esc và click ra ngoài.
   return (
-    <div ref={ref} style={{
-      position: "fixed", top: ctx.y, left: ctx.x, zIndex: 99999,
-      minWidth: 196,
-      background: bg, backdropFilter: "blur(24px) saturate(180%)", WebkitBackdropFilter: "blur(24px) saturate(180%)",
-      boxShadow: shad, border: bdr, borderRadius: 10, padding: "4px 0",
-      fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif",
-      fontSize: 13, userSelect: "none",
-    }}>
-      {items.map((item, i) => {
-        if (item.separator) return (
-          <div key={i} style={{ height: 1, margin: "3px 10px", background: dark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)" }} />
-        );
-        const isDanger = item.danger ?? false;
-        const baseColor = isDanger ? (dark ? "#FF6B6B" : "#FF3B30") : (dark ? "#e5e5ea" : "#1c1c1e");
-        return (
-          <div
-            key={i}
-            onClick={() => { item.action?.(); onClose(); }}
-            style={{ padding: "5px 14px", cursor: "default", borderRadius: 6, margin: "1px 4px", color: baseColor }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = T.accent; (e.currentTarget as HTMLElement).style.color = "#fff"; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; (e.currentTarget as HTMLElement).style.color = baseColor; }}
-          >
-            {item.label}
-          </div>
-        );
-      })}
-    </div>
+    <DropdownMenu open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DropdownMenuTrigger asChild>
+        <span aria-hidden="true" style={{ position: "fixed", left: ctx.x, top: ctx.y, width: 0, height: 0 }} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        sideOffset={0}
+        // Ô nhập tạo/đổi tên tự lấy focus sau khi menu đóng: không trả focus về điểm neo.
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        className="min-w-[196px] select-none rounded-[10px] py-1 text-[13px]"
+        style={{ ...sandboxPopupStyle(T), boxShadow: shad, ["--sb-accent" as string]: T.accent }}
+      >
+        {items.map((item, i) => {
+          if (item.separator) return <DropdownMenuSeparator key={i} className="mx-2.5 my-[3px]" />;
+          const isDanger = item.danger ?? false;
+          return (
+            <DropdownMenuItem
+              key={i}
+              onSelect={() => item.action?.()}
+              className="mx-1 rounded-md px-3.5 py-[5px] focus:bg-[var(--sb-accent)] focus:text-white"
+              style={{ color: isDanger ? (dark ? "#FF6B6B" : "#FF3B30") : T.text }}
+            >
+              {item.label}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -107,6 +100,14 @@ export default function Sidebar({
   // ── UI-only state ─────────────────────────────────────────────────────────
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
   const [ctxMenu,     setCtxMenu]     = useState<CtxState | null>(null);
+
+  const inlineInputStyle = {
+    background: dark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.06)",
+    border: `1px solid ${dark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)"}`,
+    boxShadow: `0 0 0 2px ${T.accent}44`,
+    color: T.text,
+    fontFamily: "-apple-system, BlinkMacSystemFont, system-ui, sans-serif",
+  };
 
   const closeCtx = useCallback(() => setCtxMenu(null), []);
   const openCtx  = useCallback((e: React.MouseEvent, item: Omit<CtxState, "x" | "y">) => {
@@ -148,8 +149,9 @@ export default function Sidebar({
             <path d="M4 0h5.293L13 3.707V15a1 1 0 01-1 1H4a1 1 0 01-1-1V1a1 1 0 011-1z" fill={T.accent + "33"} stroke={T.accent + "88"} strokeWidth="1"/>
           </svg>
         )}
-        <input
+        <Input
           ref={createInputRef}
+          aria-label={creating.type === "folder" ? "Tên thư mục mới" : "Tên tệp mới"}
           value={createValue}
           onChange={(e) => setCreateValue(e.target.value)}
           onKeyDown={(e) => {
@@ -158,15 +160,8 @@ export default function Sidebar({
           }}
           onBlur={commitCreate}
           placeholder={creating.type === "folder" ? "folder name" : "file.py"}
-          style={{
-            flex: 1,
-            background: dark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.06)",
-            border: `1px solid ${dark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)"}`,
-            boxShadow: `0 0 0 2px ${T.accent}44`,
-            color: T.text, fontSize: 12.5,
-            padding: "2px 7px", borderRadius: 5,
-            fontFamily: "-apple-system, BlinkMacSystemFont, system-ui, sans-serif",
-          }}
+          className="h-[22px] min-w-0 flex-1 rounded-[5px] px-[7px] py-0 text-[12.5px] sm:text-[12.5px]"
+          style={inlineInputStyle}
         />
       </div>
     ) : null;
@@ -229,8 +224,9 @@ export default function Sidebar({
 
                 {/* Name or rename input */}
                 {isRenaming ? (
-                  <input
+                  <Input
                     ref={renameInputRef}
+                    aria-label="Tên mới"
                     value={renameValue}
                     onChange={(e) => setRenameValue(e.target.value)}
                     onKeyDown={(e) => {
@@ -239,15 +235,8 @@ export default function Sidebar({
                     }}
                     onBlur={commitRename}
                     onClick={(e) => e.stopPropagation()}
-                    style={{
-                      flex: 1,
-                      background: dark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.06)",
-                      border: `1px solid ${dark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)"}`,
-                      boxShadow: `0 0 0 2px ${T.accent}44`,
-                      color: T.text, fontSize: 12.5,
-                      padding: "2px 7px", borderRadius: 5,
-                      fontFamily: "-apple-system, BlinkMacSystemFont, system-ui, sans-serif",
-                    }}
+                    className="h-[22px] min-w-0 flex-1 rounded-[5px] px-[7px] py-0 text-[12.5px] sm:text-[12.5px]"
+                    style={inlineInputStyle}
                   />
                 ) : (
                   <span style={{
@@ -264,25 +253,27 @@ export default function Sidebar({
                 {/* Hover quick-add (folders only) */}
                 {isHov && !isRenaming && f.isFolder && (
                   <span style={{ display: "flex", gap: 1, flexShrink: 0 }}>
-                    <button
+                    <SandboxIconButton
                       title="Tạo tệp tại đây"
+                      aria-label="Tạo tệp tại đây"
                       onClick={(e) => { e.stopPropagation(); startCreate(fullPath, "file"); }}
-                      style={{ background:"none", border:"none", cursor:"pointer", color: T.textDim, padding:"1px 3px", borderRadius:3, display:"flex", alignItems:"center" }}
+                      style={{ color: T.textDim, padding: "1px 3px", borderRadius: 3 }}
                     >
                       <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
                         <path d="M9 7H7V5H6v2H4v1h2v2h1V8h2V7z"/>
                         <path d="M2 2a2 2 0 012-2h6l4 4v10a2 2 0 01-2 2H4a2 2 0 01-2-2V2zm10 0H8v4h4V2z" opacity=".5"/>
                       </svg>
-                    </button>
-                    <button
+                    </SandboxIconButton>
+                    <SandboxIconButton
                       title="Tạo thư mục tại đây"
+                      aria-label="Tạo thư mục tại đây"
                       onClick={(e) => { e.stopPropagation(); startCreate(fullPath, "folder"); }}
-                      style={{ background:"none", border:"none", cursor:"pointer", color: T.textDim, padding:"1px 3px", borderRadius:3, display:"flex", alignItems:"center" }}
+                      style={{ color: T.textDim, padding: "1px 3px", borderRadius: 3 }}
                     >
                       <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
                         <path d="M9.828 3h3.982a2 2 0 011.992 2.181l-.637 7A2 2 0 0113.174 14H2.826a2 2 0 01-1.991-1.819l-.637-7A2 2 0 012.19 3H5v-.5a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0111 2.5V3zm-5-1v1h4V2H4.828zM9 8H7V6H6v2H4v1h2v2h1V9h2V8z"/>
                       </svg>
-                    </button>
+                    </SandboxIconButton>
                   </span>
                 )}
               </div>
@@ -346,16 +337,16 @@ export default function Sidebar({
               { title: "Thư mục mới", icon: <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M9.828 3h3.982a2 2 0 011.992 2.181l-.637 7A2 2 0 0113.174 14H2.826a2 2 0 01-1.991-1.819l-.637-7A2 2 0 012.19 3H5v-.5a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0111 2.5V3zm-5-1v1h4V2H4.828zM9 8H7V6H6v2H4v1h2v2h1V9h2V8z"/></svg>, action: () => startCreate("", "folder") },
               { title: "Làm mới",    icon: <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path fillRule="evenodd" d="M8 3a5 5 0 104.546 2.914.5.5 0 00-.908-.417A4 4 0 118 4v1L6 3l2-2v1z"/></svg>, action: () => loadFolder("", true) },
             ].map((btn) => (
-              <button
+              <SandboxIconButton
                 key={btn.title}
                 title={btn.title}
+                aria-label={btn.title}
                 onClick={btn.action}
-                style={{ background:"none", border:"none", cursor:"pointer", color:T.textDim, padding:"3px 5px", borderRadius:4, display:"flex", alignItems:"center", opacity:0.7 }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.opacity = "1"; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.opacity = "0.7"; }}
+                className="opacity-70 hover:opacity-100"
+                style={{ color: T.textDim, padding: "3px 5px", borderRadius: 4 }}
               >
                 {btn.icon}
-              </button>
+              </SandboxIconButton>
             ))}
           </span>
         </div>
@@ -393,9 +384,6 @@ export default function Sidebar({
         onMouseEnter={(e) => (e.currentTarget.style.background = T.accent)}
         onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
       />
-
-      {/* Context menu backdrop */}
-      {ctxMenu && <div style={{ position: "fixed", inset: 0, zIndex: 99998 }} onMouseDown={closeCtx}/>}
 
       {/* Context menu */}
       {ctxMenu && <ContextMenu ctx={ctxMenu} items={ctxItems} dark={dark} T={T} onClose={closeCtx}/>}
