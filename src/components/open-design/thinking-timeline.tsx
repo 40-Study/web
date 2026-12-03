@@ -50,6 +50,12 @@ export function stepTitle(step: Pick<ThinkingStep, "title">) {
     : title;
 }
 
+/** Chi tiết của bước; mã nội bộ của engine còn lưu trong lịch sử cũ ("max_correction_turns") thì không hiện. */
+export function stepDetail(step: Pick<ThinkingStep, "detail">) {
+  const detail = (step.detail ?? "").trim();
+  return /^[a-z0-9]+([_,][a-z0-9]+)+$/.test(detail) ? "" : detail;
+}
+
 function latency(ms?: number) {
   if (!ms) return "";
   return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
@@ -94,7 +100,7 @@ function StepRow({ step, last }: { step: ThinkingStep; last: boolean }) {
             </span>
           )}
         </div>
-        {step.detail && <p className="od-think-detail">{step.detail}</p>}
+        {stepDetail(step) && <p className="od-think-detail">{stepDetail(step)}</p>}
         {running && step.phase === "drafting" && progress && (
           <span className="od-think-progress" aria-hidden>
             <span
