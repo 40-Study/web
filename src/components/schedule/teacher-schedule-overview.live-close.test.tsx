@@ -33,6 +33,12 @@ describe("TeacherScheduleOverview — đóng phòng live lẻ", () => {
     expect(screen.getByRole("button", { name: /Mở buổi live/ })).toBeTruthy();
   });
 
+  it("trước T-15: chưa có nút, báo giờ mở (backend từ chối bắt đầu sớm hơn)", () => {
+    show(new Date(2026, 11, 3, 18, 44), "upcoming");
+    expect(screen.queryByRole("button", { name: /Mở buổi live/ })).toBeNull();
+    expect(screen.getByText("Mở từ 18:45")).toBeTruthy();
+  });
+
   it("đang live, quá giờ kết thúc: 'Vào phòng live' kèm số phút còn lại tới lúc đóng", () => {
     show(new Date(2026, 11, 3, 20, 14), "ongoing");
     expect(screen.getByRole("link", { name: /Vào phòng live.*còn 1 phút/ }).getAttribute("href")).toBe("/rooms/live-1");

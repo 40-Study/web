@@ -1,13 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { format } from "date-fns";
 import type { ScheduleEvent } from "@/components/schedule/week-calendar-grid";
 import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
 import { classRoomIds } from "@/lib/class-session-room";
-import { toVnWallClock } from "@/lib/teacher-schedule-events";
+import { useVnNow } from "@/hooks/use-vn-now";
 import { buildClassOccurrences, lookaheadRange, type ClassOccurrence } from "@/lib/teacher-class-occurrences";
 import type { TimetableSourceFilter } from "@/types/class-schedule";
+
+export const TODAY_TICK_MS = 30_000;
 
 export interface TeacherScheduleToday {
   /** Giờ VN dạng "giờ tường" (cùng hệ giờ với lịch). */
@@ -27,8 +29,12 @@ export interface TeacherScheduleToday {
  * đúng): thời khoá biểu 14 ngày tới (cùng bộ lọc nguồn với lịch) + buổi live của giảng viên đã tải sẵn.
  */
 export function useTeacherScheduleToday(allLiveEvents: ScheduleEvent[], source?: TimetableSourceFilter): TeacherScheduleToday {
-  const [now] = useState(() => toVnWallClock(new Date()));
-  const range = useMemo(() => lookaheadRange(now), [now]);
+  // "Bây giờ" chạy theo đồng hồ (30 giây) để nút live đổi đúng lúc ("còn N phút", "Phòng đã đóng") khi trang mở lâu.
+  // Khoảng tải thời khoá biểu chỉ đổi khi sang ngày mới nên mỗi nhịp không tải lại.
+  const { vnNow: now } = useVnNow(TODAY_TICK_MS);
+  const dayKey = format(now, "yyyy-MM-dd");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tính lại khi sang ngày mới
+  const range = useMemo(() => lookaheadRange(now), [dayKey]);
   const { data, isPending, isError, refetch } = useMyTimetableEntries(range, source);
 
   const derived = useMemo(() => {

@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TeacherTodaySessions, type TodaySessionItem } from "@/components/classes/teacher-today-sessions";
 import type { ScheduleEvent, ScheduleStat } from "@/components/schedule/week-calendar-grid";
 import type { TeacherScheduleToday } from "@/hooks/queries/use-teacher-schedule-today";
-import { canJoinClassRoom, ROOM_JOIN_AFTER_MS, roomHref } from "@/lib/class-session-room";
+import { canJoinClassRoom, ROOM_JOIN_AFTER_MS, ROOM_JOIN_BEFORE_MS, roomHref } from "@/lib/class-session-room";
 import { relativeDayLabel } from "@/lib/teacher-class-date-label";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -44,6 +44,11 @@ function liveAction(event: ScheduleEvent, onOpenLive: (e: ScheduleEvent) => void
     );
   }
   if (event.status === "upcoming") {
+    // Backend chỉ cho bắt đầu từ 15 phút trước giờ hẹn: trước đó báo giờ mở thay vì nút bấm sẽ bị từ chối.
+    const openAt = new Date(event.startTime).getTime() - ROOM_JOIN_BEFORE_MS;
+    if (now.getTime() < openAt) {
+      return <span className="text-sm text-muted-foreground">Mở từ {format(openAt, "HH:mm")}</span>;
+    }
     return (
       <Button type="button" variant="outline" size="sm" className="min-h-[44px] gap-1 sm:min-h-0" onClick={() => onOpenLive(event)}>
         <PlayCircle className="h-4 w-4" aria-hidden="true" /> Mở buổi live
