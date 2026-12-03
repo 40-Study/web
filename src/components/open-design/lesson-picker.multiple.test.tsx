@@ -93,3 +93,29 @@ describe("Lesson context selection", () => {
     expect(confirmMany).toHaveBeenCalledWith([]);
   });
 });
+
+describe("LessonPickerDialog: chọn nơi lưu", () => {
+  it("bài giảng của khoá đang chờ duyệt bị khoá khi chọn nơi lưu, nhưng vẫn gắn làm bối cảnh được", async () => {
+    vi.mocked(openDesignService.context).mockResolvedValue([
+      { ...outline[0], id: "c2", title: "Docker", status: "pending_review" },
+    ]);
+    const props = {
+      open: true,
+      onOpenChange: () => {},
+      title: "Lưu vào bài giảng",
+      description: "",
+      confirmLabel: "Chọn bài này",
+      onConfirm: () => {},
+    };
+    const { unmount } = renderWithQuery(<LessonPickerDialog {...props} lockReviewCourses />);
+    const locked = (await screen.findByRole("radio", { name: "Bài 1" })) as HTMLButtonElement;
+    expect(locked.disabled).toBe(true);
+    expect(screen.getAllByText("Đang chờ duyệt").length).toBe(11);
+    unmount();
+
+    renderWithQuery(<LessonPickerDialog {...props} multiple onConfirmMany={() => {}} />);
+    const context = (await screen.findByRole("checkbox", { name: "Bài 1" })) as HTMLButtonElement;
+    expect(context.disabled).toBe(false);
+    expect(screen.queryByText("Đang chờ duyệt")).toBeNull();
+  });
+});

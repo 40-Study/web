@@ -1,5 +1,6 @@
 "use client";
 import { Clock, EyeOff, Target } from "lucide-react";
+import { AiMarkdown } from "@/components/ai/ai-markdown";
 import type {
   TeachingArtifact,
   TeachingExercise,
@@ -143,7 +144,8 @@ function ExerciseBody({ exercise }: { exercise: TeachingExercise }) {
       </div>
       <section className="od-quiz-card" aria-label="Đề bài">
         <h3 className="mb-2 text-sm font-semibold">Đề bài</h3>
-        <p className="whitespace-pre-line text-sm leading-relaxed">{exercise.description}</p>
+        {/* Đề bài do AI soạn dùng Markdown (in đậm, `mã`, danh sách); hiện như học viên sẽ đọc. */}
+        <AiMarkdown text={exercise.description} className="space-y-2 break-words text-sm leading-relaxed" />
       </section>
       {exercise.starter_code && (
         <section aria-label="Mã khởi đầu">

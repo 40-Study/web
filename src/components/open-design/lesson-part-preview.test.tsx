@@ -71,6 +71,20 @@ describe("AI Studio: xem trước và sửa dàn ý, bài đọc, bài tập l�
     expect(downloads).toBe(1);
   });
 
+  it("bài tập: đề bài viết bằng Markdown được hiển thị đã định dạng, không lộ ** hay dấu `", () => {
+    const description = "Đọc **n** số nguyên rồi in `tổng`.\n\n- Dòng 1: n\n- Dòng 2: n số";
+    render(
+      <Harness
+        initial={{ ...exerciseArtifact, exercise: { ...exerciseArtifact.exercise, description } }}
+      />
+    );
+    const statement = screen.getByRole("region", { name: "Đề bài" });
+    expect(statement.textContent).not.toMatch(/\*\*|`/);
+    expect(within(statement).getByText("n").tagName).toBe("STRONG");
+    expect(within(statement).getByText("tổng").tagName).toBe("CODE");
+    expect(within(statement).getAllByRole("listitem").length).toBe(2);
+  });
+
   it("sửa tay: đổi kết quả mong đợi và đánh dấu test ẩn cập nhật đúng bản nháp", () => {
     render(<Harness initial={exerciseArtifact} />);
     fireEvent.click(screen.getByRole("button", { name: /Chỉnh sửa/ }));

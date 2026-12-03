@@ -3,7 +3,7 @@
  * env backend") cho giảng viên, kèm "Kiểm tra lại" bế tắc. Giảng viên phải đọc câu họ làm được; chỉ quản trị hệ thống
  * thấy chỉ dẫn env. Render workspace thật với /open-design/status trả configured=false.
  */
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/test-utils/query-wrapper";
 import { useAuthStore } from "@/stores/auth.store";
@@ -12,6 +12,7 @@ vi.mock("@/services/open-design.service", () => ({
   openDesignService: { status: vi.fn().mockResolvedValue({ configured: false }) },
 }));
 
+import { openDesignService } from "@/services/open-design.service";
 import { OpenDesignWorkspace } from "./workspace";
 
 const ENV_HINT = /env backend|API key|base URL/;
@@ -46,5 +47,11 @@ describe("OpenDesignWorkspace: AI chưa cấu hình (Q6-T09)", () => {
     expect(await screen.findByText(/Sau khi quản trị viên bật AI/)).toBeTruthy();
     expect(screen.queryByText(ENV_HINT)).toBeNull();
     expect(screen.queryByText(/Cần hoàn tất cấu hình/)).toBeNull();
+  });
+
+  it("quản trị viên (ở /admin/ai): trạng thái AI được hỏi từ backend chứ không mặc định là chưa cấu hình", async () => {
+    vi.mocked(openDesignService.status).mockClear();
+    renderAs("SYSTEM_ADMIN");
+    await waitFor(() => expect(openDesignService.status).toHaveBeenCalledTimes(1));
   });
 });

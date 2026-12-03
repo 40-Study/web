@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { cn } from "@/lib/utils";
 import { KIND_META, MAX_CONTEXT_LESSONS } from "@/lib/open-design/project";
 import { KindIcon } from "./kind-icon";
+import { COURSE_UNDER_REVIEW } from "./save-to-lesson-confirm-dialog";
 import type { OutputKind, SaveTarget, SavedRecord } from "@/lib/open-design/project";
 import { normalizeRole } from "@/lib/routes";
 import { openDesignService } from "@/services/open-design.service";
@@ -29,6 +30,8 @@ export interface PickedLesson {
   course_id: string;
   course_title: string;
   section_title: string;
+  /** Trạng thái khoá học chứa bài giảng (draft, pending_review, published…). */
+  course_status?: string;
 }
 
 const typeLabel: Record<string, string> = {
@@ -48,6 +51,7 @@ export function LessonPickerDialog({
   confirmLabel,
   initialLessonId,
   multiple = false,
+  lockReviewCourses = false,
   initialLessonIds,
   onConfirmMany,
   busy = false,
@@ -60,6 +64,8 @@ export function LessonPickerDialog({
   confirmLabel: string;
   initialLessonId?: string;
   multiple?: boolean;
+  /** Chọn nơi LƯU: bài giảng của khoá đang chờ duyệt bị khoá (backend từ chối nội dung mới). */
+  lockReviewCourses?: boolean;
   initialLessonIds?: string[];
   onConfirmMany?: (lessons: PickedLesson[]) => void;
   busy?: boolean;
@@ -92,6 +98,7 @@ export function LessonPickerDialog({
             title: lesson.title,
             course_id: course.id,
             course_title: course.title,
+            course_status: course.status,
             section_title: section.title,
             types: lesson.content_types ?? [],
           });
@@ -166,6 +173,7 @@ export function LessonPickerDialog({
                     aria-checked={selected.includes(lesson.id)}
                     disabled={
                       busy ||
+                      (lockReviewCourses && lesson.course_status === COURSE_UNDER_REVIEW) ||
                       (multiple &&
                         selected.length >= MAX_CONTEXT_LESSONS &&
                         !selected.includes(lesson.id))
@@ -175,6 +183,11 @@ export function LessonPickerDialog({
                   >
                     <BookOpen className="h-4 w-4 shrink-0 opacity-60" />
                     <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
+                    {lockReviewCourses && lesson.course_status === COURSE_UNDER_REVIEW && (
+                      <span className="od-picker-type" title="Khoá học đang chờ duyệt nên chưa thể lưu thêm nội dung">
+                        Đang chờ duyệt
+                      </span>
+                    )}
                     {lesson.types.slice(0, 3).map((t) => (
                       <span key={t} className="od-picker-type">
                         {typeLabel[t] ?? t}

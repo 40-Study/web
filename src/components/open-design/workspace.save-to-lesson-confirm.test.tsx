@@ -24,7 +24,8 @@ vi.mock("@/services/open-design.service", () => ({
 }));
 
 import { OpenDesignWorkspace } from "./workspace";
-import { learnerVisibilityNote } from "./save-to-lesson-confirm-dialog";
+import { saveDestinationState } from "./save-to-lesson-confirm-dialog";
+import { stepTitle } from "./thinking-timeline";
 
 const outlineWith = (status: string) => [
   {
@@ -140,11 +141,54 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
   }, 20_000);
 
   it("ghi chú hiển thị theo trạng thái khoá học chứa bài giảng", () => {
-    expect(learnerVisibilityNote(outlineWith("published"), "lesson-1")).toContain("ngay sau khi lưu");
-    expect(learnerVisibilityNote(outlineWith("draft"), "lesson-1")).toContain("chưa xuất bản");
+    expect(saveDestinationState(outlineWith("published"), "lesson-1").note).toContain("ngay sau khi lưu");
+    expect(saveDestinationState(outlineWith("draft"), "lesson-1").note).toContain("chưa xuất bản");
     // Chưa tải được danh sách hoặc bài giảng không có trong danh sách: không khẳng định sai trạng thái.
-    expect(learnerVisibilityNote(undefined, "lesson-1")).toContain("nếu khoá học đã xuất bản");
-    expect(learnerVisibilityNote(outlineWith("published"), "lesson-khac")).toContain("nếu khoá học đã xuất bản");
+    expect(saveDestinationState(undefined, "lesson-1").note).toContain("nếu khoá học đã xuất bản");
+    expect(saveDestinationState(outlineWith("published"), "lesson-khac").note).toContain("nếu khoá học đã xuất bản");
+    // Chờ duyệt không phải "chưa xuất bản": nói rõ là không lưu được.
+    const review = saveDestinationState(outlineWith("pending_review"), "lesson-1");
+    expect(review.locked).toBe(true);
+    expect(review.note).toContain("đang chờ duyệt, không thể lưu");
+    expect(review.note).not.toContain("chưa xuất bản");
+  });
+
+  it("khoá học đang chờ duyệt: hộp duyệt báo không thể lưu và khoá nút xác nhận", async () => {
+    vi.mocked(openDesignService.context).mockResolvedValue(outlineWith("pending_review"));
+    renderWithQuery(<OpenDesignWorkspace />);
+    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest(".od-save-card");
+    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText(/đang chờ duyệt, không thể lưu/)).toBeTruthy();
+    const confirm = within(dialog).getByRole("button", { name: "Xác nhận lưu" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(openDesignService.save).not.toHaveBeenCalled();
+  }, 20_000);
+
+  it("lưu thất bại: lỗi của backend hiện ngay trong hộp duyệt, hộp vẫn mở để thử lại", async () => {
+    vi.mocked(openDesignService.save).mockRejectedValue(
+      new Error("Khoá học đang chờ duyệt nên chưa thể lưu thêm nội dung.")
+    );
+    renderWithQuery(<OpenDesignWorkspace />);
+    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest(".od-save-card");
+    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Xác nhận lưu" }));
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert.textContent).toContain("đang chờ duyệt nên chưa thể lưu");
+    expect((within(dialog).getByRole("button", { name: "Xác nhận lưu" }) as HTMLButtonElement).disabled).toBe(false);
+    // Đóng rồi mở lại: lỗi cũ không còn.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Xem lại" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
+    expect(within(await screen.findByRole("dialog")).queryByRole("alert")).toBeNull();
+  }, 20_000);
+
+  it("dòng thời gian không bao giờ hiện tên kỹ thuật của công cụ", () => {
+    expect(stepTitle({ title: "Soạn dàn ý bài học" })).toBe("Soạn dàn ý bài học");
+    for (const raw of ["Dùng công cụ get_course_outline", "Dùng công cụ", "validate_artifact_schema", "", undefined])
+      expect(stepTitle({ title: raw as string })).toBe("Đang xử lý");
   });
 
   it("quản trị viên lưu được như giáo viên nhưng không có lối vào trang sửa khoá học của khu giảng viên", async () => {

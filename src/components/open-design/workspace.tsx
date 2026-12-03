@@ -131,6 +131,7 @@ export function OpenDesignWorkspace() {
   const [saving, setSaving] = useState(false);
   // Đích lưu đang chờ giáo viên xác nhận; chỉ hộp xác nhận mới gọi saveToLesson.
   const [pendingSave, setPendingSave] = useState<SaveDestination | null>(null);
+  const [saveError, setSaveError] = useState("");
   useAiStudioSocket((event) => {
     if (!runRef.current || runRef.current.id !== event.run_id) return;
     liveStepsRef.current = applyThinkingEvent(liveStepsRef.current, event);
@@ -151,7 +152,11 @@ export function OpenDesignWorkspace() {
   const status = useQuery({
     queryKey: ["teaching-tools-status", userID],
     queryFn: ({ signal }) => openDesignService.status(signal),
-    enabled: !!userID && activeRole === "TEACHER" && sessionStatus === "authenticated",
+    // Giáo viên và quản trị viên hệ thống đều dùng AI Studio (quản trị viên ở /admin/ai).
+    enabled:
+      !!userID &&
+      ["TEACHER", "SYSTEM_ADMIN"].includes(normalizeRole(activeRole) ?? "") &&
+      sessionStatus === "authenticated",
     staleTime: Infinity,
     retry: false,
     refetchOnMount: false,
@@ -686,6 +691,7 @@ export function OpenDesignWorkspace() {
       return;
     }
     setSaving(true);
+    setSaveError("");
     try {
       const result = await openDesignService.save(lessonID, cleanDraft);
       const current = projectsRef.current.find((p) => p.id === project.id) ?? project;
@@ -729,7 +735,12 @@ export function OpenDesignWorkspace() {
             }),
       });
     } catch (failure) {
-      toast.error(failure instanceof Error ? failure.message : "Không lưu được vào bài giảng.");
+      // Lỗi hiện ngay trong hộp xác nhận đang mở, không để hộp đứng im như chưa có gì xảy ra.
+      setSaveError(
+        failure instanceof Error && failure.message
+          ? failure.message
+          : "Không lưu được vào bài giảng. Vui lòng thử lại."
+      );
     } finally {
       setSaving(false);
     }
@@ -1257,12 +1268,14 @@ export function OpenDesignWorkspace() {
         confirmLabel={picker === "save" ? "Chọn bài này" : "Gắn bài giảng"}
         initialLessonId={picker === "save" ? latestTarget?.lesson_id : undefined}
         multiple={picker === "context"}
+        lockReviewCourses={picker === "save"}
         initialLessonIds={selectedLessons.map((l) => l.id)}
         onConfirmMany={setLessonContext}
         busy={saving}
         onConfirm={(lesson) => {
           if (picker !== "save") return setLessonContext([lesson]);
           setPicker(null);
+          setSaveError("");
           setPendingSave({
             lessonID: lesson.id,
             lessonTitle: lesson.title,
@@ -1274,7 +1287,11 @@ export function OpenDesignWorkspace() {
         artifact={cleanDraft}
         destination={pendingSave}
         saving={saving}
-        onCancel={() => setPendingSave(null)}
+        error={saveError}
+        onCancel={() => {
+          setPendingSave(null);
+          setSaveError("");
+        }}
         onConfirm={(destination) => void saveToLesson(destination.lessonID)}
       />
       <SkillsDialog
