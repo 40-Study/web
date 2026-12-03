@@ -70,7 +70,18 @@ export interface AiChatAttachment {
 /** Backend nhận tối đa 5 đính kèm mỗi lượt hỏi. */
 export const AI_CHAT_MAX_ATTACHMENTS = 5;
 
-export type AiChatActionKind = "message_teacher" | "message_child" | "open_course" | "open_lesson";
+export type AiChatActionKind =
+  | "message_teacher"
+  | "message_child"
+  | "open_course"
+  | "open_lesson"
+  // Chỉ giảng viên: nhắn học sinh của lớp mình, duyệt/từ chối đơn xin nghỉ đang chờ, mở trang lớp / chấm bài / đơn xin nghỉ.
+  | "message_student"
+  | "approve_absence_request"
+  | "reject_absence_request"
+  | "open_class"
+  | "open_grading"
+  | "open_absence_requests";
 
 /**
  * Thẻ hành động AI đề xuất (backend đã kiểm đích hợp lệ). AI không tự ghi gì: `message_*` chỉ gửi sau khi người dùng
@@ -102,7 +113,21 @@ export interface AiChatResponse {
   actions?: unknown;
 }
 
-const ACTION_KINDS: readonly AiChatActionKind[] = ["message_teacher", "message_child", "open_course", "open_lesson"];
+const ACTION_KINDS: readonly AiChatActionKind[] = [
+  "message_teacher",
+  "message_child",
+  "open_course",
+  "open_lesson",
+  "message_student",
+  "approve_absence_request",
+  "reject_absence_request",
+  "open_class",
+  "open_grading",
+  "open_absence_requests",
+];
+
+/** Thẻ chỉ điều hướng: luôn cần đường dẫn nội bộ hợp lệ. */
+export const isOpenActionKind = (kind: AiChatActionKind) => kind.startsWith("open_");
 
 /**
  * Chỉ nhận đường dẫn nội bộ cùng origin. Từ chối mọi khoảng trắng/ký tự điều khiển (trình duyệt lặng lẽ bỏ tab,
@@ -134,7 +159,7 @@ export function parseAiChatActions(raw: unknown): AiChatAction[] {
     if (!ACTION_KINDS.includes(kind)) continue;
     if (typeof a.target_id !== "string" || !a.target_id.trim()) continue;
     const href = safeInternalHref(a.href);
-    if ((kind === "open_course" || kind === "open_lesson") && !href) continue;
+    if (isOpenActionKind(kind) && !href) continue;
     out.push({
       kind,
       target_id: a.target_id.trim(),
