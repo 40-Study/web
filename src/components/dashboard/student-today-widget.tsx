@@ -17,7 +17,9 @@ import { useLiveSessions } from "@/hooks/queries/use-live-sessions";
 import { useMyAssignmentList } from "@/hooks/queries/use-my-assignment-list";
 import { useMyAttendances } from "@/hooks/queries/use-sessions";
 import { useVnNow } from "@/hooks/use-vn-now";
-import { canJoinClassRoom, classRoomIds, roomHref } from "@/lib/class-session-room";
+import { classRoomIds, roomHref } from "@/lib/class-session-room";
+import { classRoomEntry, liveRoomEntry } from "@/lib/live-session-countdown";
+import { LiveRoomEntryAction } from "@/components/livestream/live-room-entry-action";
 import { liveRecordingsHref } from "@/lib/live-recordings-link";
 import {
   STUDENT_LIVE_PARAMS,
@@ -36,6 +38,8 @@ export type StudentTodaySource = "timetable" | "live" | "assignments" | "attenda
 /** Mobile: nút hành động cao 44px (vùng chạm); từ sm về cỡ nút nhỏ như khu giảng viên. */
 const TAP = "min-h-[44px] sm:min-h-0";
 const smallButton = (variant: "default" | "outline") => cn(buttonVariants({ variant, size: "sm" }), TAP);
+/** Ô chứa nút "Vào phòng" và dòng trạng thái (Phòng mở lúc… / Chờ giáo viên bắt đầu). */
+const ENTRY_CELL = "flex flex-col items-end gap-1";
 
 interface StudentTodayWidgetProps {
   /** Trang chủ hiện thẻ "Hôm nay bạn không có…" khi trống; trang Lịch học thì ẩn hẳn (trừ thông báo lỗi). */
@@ -61,7 +65,7 @@ export function todaySummary(items: { kind: string }[]): string {
 
 /**
  * Khối "Hôm nay" của học viên (trang chủ, trang Lịch học): buổi lớp có Check-in trong cửa sổ quanh giờ học, buổi live
- * có "Vào lớp live" khi đang diễn ra, bài tập hạn hôm nay hoặc quá hạn còn nộp muộn có "Làm bài". "Bây giờ" tính lại
+ * và buổi lớp có lối vào phòng theo quy tắc chung (`liveRoomEntry`: "Vào phòng" từ T-15, trước đó "Phòng mở lúc HH:mm"), bài tập hạn hôm nay hoặc quá hạn còn nộp muộn có "Làm bài". "Bây giờ" tính lại
  * mỗi phút và khi tab hiện lại (`useVnNow`).
  */
 export function StudentTodayWidget({ showEmpty = false, reportSources = [], collapsibleOnMobile = false }: StudentTodayWidgetProps) {
@@ -211,17 +215,19 @@ function toRow(
   if (item.kind === "live") {
     const liveId = item.id.replace(/^live-/, "");
     const recordings = liveRecordingsHref(liveSessions.find((s) => s.id === liveId) ?? { id: liveId, status: item.liveStatus });
+    const entry = liveRoomEntry({ status: item.liveStatus, start: item.start, end: item.end }, now);
     return {
       id: item.id,
       start: item.start,
       end: item.end,
       title: `Live: ${item.title}`,
       detail: item.detail,
+      // Lối vào phòng theo quy tắc chung (`liveRoomEntry`): live, hoặc scheduled từ T-15; trước đó "Phòng mở lúc HH:mm".
       action:
-        item.liveStatus === "live" ? (
-          <Link href={`/rooms/${encodeURIComponent(liveId)}`} className={smallButton("default")}>
-            Vào lớp live
-          </Link>
+        entry.kind !== "none" ? (
+          <div className={ENTRY_CELL}>
+            <LiveRoomEntryAction entry={entry} href={`/rooms/${encodeURIComponent(liveId)}`} now={now} buttonClassName={smallButton("default")} />
+          </div>
         ) : recordings ? (
           <Link href={recordings} className={smallButton("outline")}>
             Xem bản ghi
@@ -237,14 +243,16 @@ function toRow(
     title: item.title,
     detail: item.detail,
     // Cùng cửa sổ check-in và cùng câu chữ với trang Chuyên cần. Nút của SessionCheckIn nằm trong div bọc: kéo vùng chạm
-    // 44px xuống các nút con. "Vào phòng" hiện từ 15 phút trước giờ học tới 15 phút sau giờ kết thúc khi buổi có phòng live.
+    // 44px xuống các nút con. Lối vào phòng: xem `classRoomEntry`.
     action: item.sessionId ? (
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {canJoinClassRoom(item.room, item.start, item.end, now) && item.room && (
-          <Link href={roomHref(item.room)} prefetch={false} className={smallButton("default")}>
-            Vào phòng
-          </Link>
-        )}
+        {/* Chưa có phòng thì không bao giờ là "join" (backend gắn phòng ở T-15), chỉ có thể là "Phòng mở lúc HH:mm". */}
+        <LiveRoomEntryAction
+          entry={classRoomEntry(item.room, item.start, item.end, now)}
+          href={item.room ? roomHref(item.room) : ""}
+          now={now}
+          buttonClassName={smallButton("default")}
+        />
         <SessionCheckInByWindow
           sessionId={item.sessionId}
           start={item.start}

@@ -144,6 +144,25 @@ export function useCreateSession(classId: string) {
   });
 }
 
+/**
+ * Buổi học lẻ / buổi bù giảng viên thêm từ Lịch giảng dạy: tạo BUỔI HỌC THẬT của lớp (`POST /classes/:classId/sessions`)
+ * thay cho một phiên live trần, để buổi có điểm danh, phòng live tự mở từ T-15 và thông báo "phòng đã mở" như buổi
+ * theo lịch. Lớp chọn trong form nên `classId` nằm trong biến của mutation.
+ */
+export function useCreateOneOffClassSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ classId, data }: { classId: string; data: CreateClassSessionDTO }) => sessionService.createSession(classId, data),
+    onSuccess: (_session, { classId }) => {
+      queryClient.invalidateQueries({ queryKey: sessionKeys.sessions(classId) });
+      // Thời khoá biểu (lịch giảng dạy/học viên) đọc buổi học từ đây.
+      queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });
+      toast.success("Đã thêm buổi học", { description: "Phòng học trực tuyến tự mở 15 phút trước giờ bắt đầu." });
+    },
+    onError: (err) => toast.error("Không thể thêm buổi học", { description: describeScheduleError(err, "session") }),
+  });
+}
+
 export function useGenerateSessions(classId: string) {
   const queryClient = useQueryClient();
   return useMutation({

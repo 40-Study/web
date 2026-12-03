@@ -6,7 +6,8 @@
  */
 
 export const CONTRACT_CODE_MESSAGES: Record<string, string> = {
-  // Livestream chưa cấu hình LiveKit: 503 từ /livestream/:id/start và /join.
+  // LiveKit chưa cấu hình hoặc không kết nối được: 503 từ /livestream/:id/start và /join (lý do ở `reason`, xem
+  // live-start-error-message.ts).
   ERR_LIVE_UNAVAILABLE: "Dịch vụ học trực tuyến hiện chưa sẵn sàng. Vui lòng thử lại sau.",
   // Khoá có phí mà giá <= 0: 400 khi tạo/sửa khoá.
   PAID_COURSE_PRICE_INVALID:
@@ -44,6 +45,8 @@ export const CONTRACT_MESSAGE_FIRST_CODES: readonly string[] = [
  */
 const USER_FACING_SERVER_ERROR_CODES: ReadonlySet<string> = new Set([
   "ERR_LIVE_UNAVAILABLE",
+  // 502 khi LiveKit từ chối mở phòng: message backend là câu tiếng Việt chung, chi tiết chỉ nằm ở `reason`.
+  "ERR_LIVE_ROOM_FAILED",
   "ERR_PAYMENT_PROVIDER_UNAVAILABLE",
 ]);
 

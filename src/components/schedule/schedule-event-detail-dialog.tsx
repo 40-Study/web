@@ -7,7 +7,9 @@ import { Ban, Trash2, Clock, User, MapPin, Building2, FileText, Users, Video, Ra
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { canJoinClassRoom, roomHref } from "@/lib/class-session-room";
+import { roomHref } from "@/lib/class-session-room";
+import { classRoomEntry } from "@/lib/live-session-countdown";
+import { LiveRoomEntryAction } from "@/components/livestream/live-room-entry-action";
 import { toVnWallClock } from "@/lib/teacher-schedule-events";
 import { isVnSessionUpcoming } from "@/lib/vn-datetime";
 import { cn } from "@/lib/utils";
@@ -27,7 +29,15 @@ interface ScheduleEventDetailDialogProps {
    * sửa); trước đây form sửa có nút xoá nên vẫn phải xoá được từ đây.
    */
   onDeleteLiveSession?: (event: ScheduleEvent) => void;
+  /**
+   * "teacher": người xem là giảng viên dạy buổi. Phòng gắn buổi còn chưa chạy sau T-15 nghĩa là hệ thống chưa mở được phòng
+   * (LiveKit lỗi), nên không ghi "Chờ giáo viên bắt đầu".
+   */
+  viewer?: "teacher";
 }
+
+/** Giảng viên thấy phòng chưa chạy trong khung giờ: hệ thống chưa mở được phòng (không phải chờ chính họ). */
+export const TEACHER_ROOM_NOT_OPEN = "Phòng chưa mở được (LiveKit), hãy thử lại sau ít phút";
 
 const STATUS_CONFIG = {
   completed: { label: "ĐÃ HOÀN THÀNH", className: "bg-green-100 text-green-700" },
@@ -59,6 +69,7 @@ export default function ScheduleEventDetailDialog({
   onOpenChange,
   onCancelSession,
   onDeleteLiveSession,
+  viewer,
 }: ScheduleEventDetailDialogProps) {
   if (!event) return null;
 
@@ -71,10 +82,12 @@ export default function ScheduleEventDetailDialog({
   // MINH được buổi còn ở tương lai (cùng quy tắc `isVnSessionUpcoming` với danh sách buổi trong trang lớp).
   const target = event.cancelTarget;
   const canCancel = !!onCancelSession && !!target && isVnSessionUpcoming(target.date, target.startTime);
-  // Phòng live của buổi lớp (backend tự tạo từ T-15): "Vào phòng" từ 15 phút trước giờ học tới 15 phút sau giờ kết thúc.
-  // Giờ của buổi lớp là giờ tường VN nên so với giờ tường VN hiện tại.
+  // Lối vào phòng live (buổi lớp có phòng tự mở từ T-15, buổi live lẻ mang phòng của chính nó): quy tắc chung
+  // `classRoomEntry`. Giờ của sự kiện là giờ tường VN nên so với giờ tường VN hiện tại.
   const room = event.room;
-  const canJoinRoom = !!room && canJoinClassRoom(room, new Date(event.startTime), new Date(event.endTime), toVnWallClock(new Date()));
+  const vnNow = toVnWallClock(new Date());
+  const roomEntry =
+    room || event.kind === "class-session" ? classRoomEntry(room, new Date(event.startTime), new Date(event.endTime), vnNow) : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -160,12 +173,18 @@ export default function ScheduleEventDetailDialog({
               <Trash2 className="mr-1 h-4 w-4" aria-hidden="true" /> Xoá buổi live
             </Button>
           )}
-          {canJoinRoom && room && (
-            <Link href={roomHref(room)} prefetch={false} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white sm:min-h-0">
-              <Radio className="h-4 w-4" aria-hidden="true" />Vào phòng
-            </Link>
+          {roomEntry && (
+            <div className="flex flex-wrap items-center gap-2">
+              <LiveRoomEntryAction
+                entry={roomEntry}
+                href={room ? roomHref(room) : ""}
+                now={vnNow}
+                buttonClassName="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white sm:min-h-0"
+                noteClassName="text-sm"
+                waitingNote={viewer === "teacher" ? TEACHER_ROOM_NOT_OPEN : undefined}
+              />
+            </div>
           )}
-          {event.meetingUrl?.startsWith("/rooms/") && event.status === "ongoing" && <Link href={event.meetingUrl} prefetch={false} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white"><Radio className="h-4 w-4" />Vào lớp học</Link>}
           {event.recordingsUrl && <Link href={event.recordingsUrl} prefetch={false} className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm text-foreground/85 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Xem bản ghi</Link>}
         </div>
       </DialogContent>

@@ -4,7 +4,7 @@
  */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import ScheduleEventDetailDialog from "./schedule-event-detail-dialog";
+import ScheduleEventDetailDialog, { TEACHER_ROOM_NOT_OPEN } from "./schedule-event-detail-dialog";
 import type { ScheduleEvent } from "./week-calendar-grid";
 
 const event = (over: Partial<ScheduleEvent> = {}): ScheduleEvent => ({
@@ -141,6 +141,55 @@ describe("Vào phòng (phòng live gắn với buổi lớp)", () => {
     vi.setSystemTime(new Date("2026-12-02T12:30:00Z")); // 19:30 VN
     show(room({ room: undefined }));
     expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+  });
+
+  it("trạng thái kèm lối vào: trước T-15 'Phòng mở lúc 18:45'; phòng scheduled trong khung 'Chờ giáo viên bắt đầu'; live thì chỉ nút", () => {
+    vi.setSystemTime(new Date("2026-12-02T11:00:00Z")); // 18:00 VN
+    const early = show(room());
+    expect(screen.getByText("Phòng mở lúc 18:45")).toBeTruthy();
+    early.unmount();
+
+    vi.setSystemTime(new Date("2026-12-02T11:50:00Z")); // 18:50 VN
+    const waiting = show(room());
+    expect(screen.getByText("Chờ giáo viên bắt đầu")).toBeTruthy();
+    waiting.unmount();
+
+    show(room({ room: { sessionId: "room-1", status: "live" } }));
+    expect(screen.getByRole("link", { name: "Vào phòng" })).toBeTruthy();
+    expect(screen.queryByText(/Chờ giáo viên|Phòng mở lúc/)).toBeNull();
+  });
+
+  it("giảng viên xem: phòng chưa chạy trong khung là chưa mở được, không ghi 'Chờ giáo viên bắt đầu'", () => {
+    vi.setSystemTime(new Date("2026-12-02T11:50:00Z")); // 18:50 VN
+    render(<ScheduleEventDetailDialog event={room()} open onOpenChange={() => {}} viewer="teacher" />);
+    expect(screen.getByText(TEACHER_ROOM_NOT_OPEN)).toBeTruthy();
+    expect(screen.queryByText("Chờ giáo viên bắt đầu")).toBeNull();
+  });
+
+  it("ghi chú của buổi (địa điểm buổi bù) hiện trong hộp chi tiết", () => {
+    vi.setSystemTime(new Date("2026-12-02T11:00:00Z"));
+    show(room({ description: "Địa điểm: Phòng A101" }));
+    expect(screen.getByText("Địa điểm: Phòng A101")).toBeTruthy();
+  });
+
+  it("buổi lớp chưa được gắn phòng (trước T-15): vẫn báo giờ mở phòng", () => {
+    vi.setSystemTime(new Date("2026-12-02T11:00:00Z")); // 18:00 VN
+    show(room({ room: undefined }));
+    expect(screen.getByText("Phòng mở lúc 18:45")).toBeTruthy();
+  });
+
+  it("buổi live lẻ (lịch học viên): cùng quy tắc với buổi lớp; đã kết thúc hay đã huỷ thì không có lối vào", () => {
+    const live = (status: string) =>
+      room({ kind: "livestream", type: "livestream", room: { sessionId: "live-9", status } });
+    vi.setSystemTime(new Date("2026-12-02T11:50:00Z")); // 18:50 VN, T-10
+    const scheduled = show(live("scheduled"));
+    expect(screen.getByRole("link", { name: "Vào phòng" }).getAttribute("href")).toBe("/rooms/live-9");
+    scheduled.unmount();
+    for (const status of ["ended", "cancelled"]) {
+      const view = show(live(status));
+      expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+      view.unmount();
+    }
   });
 });
 

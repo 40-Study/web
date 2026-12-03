@@ -15,6 +15,8 @@ export interface ClassOccurrence {
   start: Date;
   end: Date;
   room?: string;
+  /** Ghi chú của buổi học cụ thể (mô tả, địa điểm của buổi lẻ/buổi bù). */
+  notes?: string;
   /** Phòng live của buổi (có ở buổi lớp cụ thể khi backend đã tạo phòng). */
   liveRoom?: ClassSessionRoom;
 }
@@ -50,6 +52,7 @@ export function buildClassOccurrences(
         start: new Date(ev.startTime),
         end: new Date(ev.endTime),
         room: ev.location,
+        notes: ev.description,
         liveRoom: ev.room,
       }))
       .sort((a, b) => a.start.getTime() - b.start.getTime());

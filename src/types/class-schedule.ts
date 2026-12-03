@@ -57,6 +57,8 @@ export interface TimetableEntry {
   end_time: string;
   room?: string;
   topic?: string;
+  /** Ghi chú của buổi học cụ thể (mô tả, địa điểm giảng viên nhập khi thêm buổi lẻ/buổi bù); vắng khi không có. */
+  notes?: string | null;
   status: string;
   /** Khoảng ngày hiệu lực của lịch lặp tuần (YYYY-MM-DD); chỉ có ở mục lịch lặp (schedule_id). */
   effective_from?: string;

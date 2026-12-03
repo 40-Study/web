@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Clock, MapPin, Video } from "lucide-react";
+import { Clock, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatLiveDate, formatLiveTimeRange, LIVE_STATUS_LABEL } from "@/lib/live-session-display";
-import { canJoinNow, liveStartLabel } from "@/lib/live-session-countdown";
+import { liveSessionRoomEntry, liveStartLabel } from "@/lib/live-session-countdown";
+import { LiveRoomEntryAction } from "@/components/livestream/live-room-entry-action";
 import { liveRecordingsHref } from "@/lib/live-recordings-link";
 import type { LiveSession } from "@/services/live-session.service";
 
@@ -15,8 +16,8 @@ export type StudentLiveSession = LiveSession & { class_name?: string | null };
 
 /**
  * Thẻ buổi live của học viên. `upcoming` (đang live + sắp diễn ra): tiêu đề, tên lớp, giờ, nhãn đếm ngược "Bắt đầu sau 6
- * giờ 20 phút" / "Bắt đầu T6 04/12 20:30", và nút "Vào lớp" khi vào được phòng (đang live, hoặc buổi đã tới cửa sổ 10 phút
- * trước giờ bắt đầu của backend). `past`: một dòng gọn + "Xem bản ghi".
+ * giờ 20 phút" / "Bắt đầu T6 04/12 20:30", và nút "Vào phòng" theo quy tắc chung `liveRoomEntry` (đang live, hoặc buổi
+ * đã tới cửa sổ 15 phút trước giờ bắt đầu của backend). `past`: một dòng gọn + "Xem bản ghi".
  */
 export function StudentLiveSessionCard({
   session,
@@ -58,7 +59,7 @@ export function StudentLiveSessionCard({
   }
 
   const startLabel = liveStartLabel(session, now);
-  const canJoin = canJoinNow(session, now);
+  const entry = liveSessionRoomEntry(session, now);
   return (
     <li
       className={cn(
@@ -96,16 +97,14 @@ export function StudentLiveSessionCard({
 
       <div className="flex shrink-0 flex-col gap-2 sm:items-end">
         {startLabel && <span className="text-sm font-medium text-primary-700 dark:text-primary-300">{startLabel}</span>}
-        {canJoin && (
-          <Link
-            href={`/rooms/${session.id}`}
-            prefetch={false}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 text-sm font-medium text-white transition-colors hover:bg-red-700 sm:h-10"
-          >
-            <Video className="h-4 w-4" aria-hidden="true" />
-            Vào lớp
-          </Link>
-        )}
+        {/* Nhãn đếm ngược ở trên đã nói giờ bắt đầu / đang chờ giảng viên, nên chỉ cần nút. */}
+        <LiveRoomEntryAction
+          entry={entry}
+          href={`/rooms/${encodeURIComponent(session.id)}`}
+          now={now}
+          showNote={false}
+          buttonClassName="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 text-sm font-medium text-white transition-colors hover:bg-red-700 sm:h-10"
+        />
       </div>
     </li>
   );

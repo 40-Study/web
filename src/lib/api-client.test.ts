@@ -347,6 +347,20 @@ describe("extractErrorMessage — chỉ lộ chi tiết backend khi 4xx", () => 
     ).rejects.toMatchObject({ status: 503, message: "Có lỗi xảy ra, vui lòng thử lại" });
   });
 
+  it("503 ERR_LIVE_UNAVAILABLE: giữ câu tiếng Việt và body (để đọc reason), 5xx khác vẫn không có body", async () => {
+    const body = { code: "ERR_LIVE_UNAVAILABLE", reason: "LIVEKIT_UNREACHABLE", message: "Dịch vụ học trực tuyến hiện chưa sẵn sàng." };
+    await expect(
+      api.post("/livestream/x/start", undefined, {
+        adapter: async (config) => Promise.reject(errorResponse(config, 503, body)),
+      })
+    ).rejects.toMatchObject({ status: 503, code: "ERR_LIVE_UNAVAILABLE", message: body.message, responseBody: body });
+    await expect(
+      api.get("/orders", {
+        adapter: async (config) => Promise.reject(errorResponse(config, 503, { message: "upstream connect error" })),
+      })
+    ).rejects.toMatchObject({ responseBody: undefined });
+  });
+
   it("mất mạng (không có response) -> NetworkError với thông báo chung tiếng Việt", async () => {
     const rejection = api.get("/orders", {
       adapter: async () => Promise.reject(new AxiosError("Network Error", "ERR_NETWORK")),

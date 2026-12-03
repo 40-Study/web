@@ -273,7 +273,10 @@ api.interceptors.response.use(
               ? extractErrorMessage(data, "Something went wrong")
               : GENERIC_SERVER_ERROR_MESSAGE,
             undefined,
-            isClientError && data && typeof data === "object" ? (data as Record<string, unknown>) : undefined
+            // 5xx có mã viết cho người dùng (vd. 503 ERR_LIVE_UNAVAILABLE) giữ body để đọc `reason` (thiếu cấu hình hay không kết nối được).
+            (isClientError || isUserFacingServerErrorCode(data?.code)) && data && typeof data === "object"
+              ? (data as Record<string, unknown>)
+              : undefined
           ),
           data
         );
