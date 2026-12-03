@@ -1,12 +1,37 @@
 import { z } from "zod";
 const text = (max: number) => z.string().trim().min(1).max(max);
+export const slideItemSchema = z.object({
+  title: z.string().max(120).optional().default(""),
+  text: z.string().max(320).optional().default(""),
+  label: z.string().max(60).optional().default(""),
+  value: z.string().max(40).optional().default(""),
+  note: z.string().max(160).optional().default(""),
+});
+export const slideCodeSchema = z.object({
+  language: z.string().max(32).optional().default(""),
+  content: text(2400),
+  caption: z.string().max(160).optional().default(""),
+});
 export const slideSchema = z.object({
   title: text(140),
   subtitle: z.string().max(320),
   bullets: z.array(text(240)).max(6),
   notes: z.string().max(3000),
-  layout: z.enum(["cover", "content", "split", "summary"]),
+  layout: z.enum([
+    "cover",
+    "section",
+    "content",
+    "split",
+    "cards",
+    "kpi",
+    "statement",
+    "visual",
+    "summary",
+  ]),
   highlight: z.string().max(300).optional(),
+  items: z.array(slideItemSchema).max(6).optional(),
+  code: slideCodeSchema.nullable().optional(),
+  visual_html: z.string().max(16000).optional(),
 });
 export const questionSchema = z
   .object({
@@ -35,9 +60,11 @@ export const artifactSchema = z.discriminatedUnion("kind", [
 ]);
 export type TeachingArtifact = z.infer<typeof artifactSchema>;
 export type TeachingSlide = z.infer<typeof slideSchema>;
+export type TeachingSlideItem = z.infer<typeof slideItemSchema>;
+export type TeachingSlideCode = z.infer<typeof slideCodeSchema>;
 export type TeachingQuestion = z.infer<typeof questionSchema>;
 export type OutputKind = TeachingArtifact["kind"];
-export type SlideTheme = "blue" | "ink" | "forest";
+export type SlideTheme = "blue" | "ink" | "forest" | "ocean" | "sunset";
 /** Một bước trong timeline "thinking" của agent (sự kiện ai_studio.thinking từ backend). */
 export const thinkingStepSchema = z.object({
   event_id: z.string(),
@@ -112,7 +139,7 @@ export const projectSchema = z.object({
   kind: z.enum(["slides", "quiz"]),
   versions: z.array(versionSchema).max(10),
   activeVersion: z.string().nullable(),
-  theme: z.enum(["blue", "ink", "forest"]),
+  theme: z.enum(["blue", "ink", "forest", "ocean", "sunset"]),
   /** Bài giảng giáo viên chọn làm bối cảnh cho AI (đọc nội dung + nơi lưu mặc định). */
   lesson: z
     .object({ id: z.string(), title: z.string(), course_title: z.string() })

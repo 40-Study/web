@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { DesignProject, SaveTarget, TeachingArtifact } from "@/lib/open-design/project";
+import { AiMarkdown } from "@/components/ai/ai-markdown";
 import { ThinkingTimeline } from "./thinking-timeline";
 import { SaveToLessonCard } from "./lesson-picker";
 
@@ -66,7 +67,14 @@ export function StudioChatMessage({
       {message.role === "assistant" && message.steps && message.steps.length > 0 && (
         <ThinkingTimeline steps={message.steps} durationMs={message.durationMs} />
       )}
-      <p className="od-message-text">{message.text}</p>
+      {message.role === "assistant" ? (
+        <AiMarkdown
+          text={message.text}
+          className="od-message-text od-message-markdown space-y-2.5 break-words text-[13.5px] leading-[1.65] text-foreground"
+        />
+      ) : (
+        <p className="od-message-text">{message.text}</p>
+      )}
       {message.role === "assistant" && artifact && (
         <button className="od-chat-artifact" onClick={onOpen}>
           <span className="od-chat-artifact-icon">

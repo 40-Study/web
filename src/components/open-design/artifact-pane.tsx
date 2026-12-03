@@ -153,6 +153,8 @@ export function ArtifactPane({
             <SelectItem value="blue">ForteX</SelectItem>
             <SelectItem value="ink">Tối giản</SelectItem>
             <SelectItem value="forest">Học thuật</SelectItem>
+            <SelectItem value="ocean">Đại dương</SelectItem>
+            <SelectItem value="sunset">Ấm áp</SelectItem>
           </SelectContent>
         </Select>
         {draft.kind === "slides" && (

@@ -201,7 +201,7 @@ export function StudioComposer({
         </label>
         <span className="od-model">
           <span className={configured ? "bg-green-500" : "bg-amber-500"} />
-          DeepSeek V4
+          ForteX AI
         </span>
         {busy ? (
           <button

@@ -417,7 +417,7 @@ export function OpenDesignWorkspace() {
           projectsRef.current.map((p) => (p.id === selectedID ? { ...p, documents: next } : p))
         );
       }
-      setNotice("Đã đọc tài liệu. Nội dung sẽ được gửi tới DeepSeek V4 khi bạn bấm tạo.");
+      setNotice("Đã đọc tài liệu. Nội dung sẽ được gửi tới ForteX AI khi bạn bấm tạo.");
     } catch (failure) {
       if (!controller.signal.aborted)
         setError(failure instanceof Error ? failure.message : "Không đọc được tài liệu.");
@@ -862,7 +862,7 @@ export function OpenDesignWorkspace() {
                 status.data?.configured ? "bg-green-500" : "bg-amber-500"
               )}
             />
-            {status.data?.configured ? "DeepSeek V4" : "Chưa cấu hình AI"}
+            {status.data?.configured ? "ForteX AI" : "Chưa cấu hình AI"}
           </span>
           {hasChat && (
             <div className="od-mobile-tabs">

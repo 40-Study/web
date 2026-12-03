@@ -108,6 +108,6 @@ describe("AI chat composer: AI chưa cấu hình (Q6-T09)", () => {
 
   it("quản trị hệ thống: thấy câu cấu hình", () => {
     render(<StudioComposer {...base} isAdmin />);
-    expect(screen.getByText(/Chưa kết nối DeepSeek V4\. Cần hoàn tất cấu hình/)).toBeTruthy();
+    expect(screen.getByText(/Chưa kết nối ForteX AI\. Cần hoàn tất cấu hình/)).toBeTruthy();
   });
 });

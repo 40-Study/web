@@ -139,8 +139,13 @@ export function ArtifactEditor({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="cover">Trang bìa</SelectItem>
+                      <SelectItem value="section">Ngăn phần</SelectItem>
                       <SelectItem value="content">Nội dung</SelectItem>
                       <SelectItem value="split">Hai cột</SelectItem>
+                      <SelectItem value="cards">Thẻ song song</SelectItem>
+                      <SelectItem value="kpi">Chỉ số nổi bật</SelectItem>
+                      <SelectItem value="statement">Phát biểu trọng tâm</SelectItem>
+                      <SelectItem value="visual">Trực quan (HTML/SVG)</SelectItem>
                       <SelectItem value="summary">Tổng kết</SelectItem>
                     </SelectContent>
                   </Select>
@@ -195,6 +200,192 @@ export function ArtifactEditor({
                   className={`${input} mt-2`}
                 />
               </label>
+              {(slide.layout === "cards" || slide.layout === "kpi" || (slide.items && slide.items.length > 0)) && (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">
+                    {slide.layout === "kpi" ? "Các chỉ số nổi bật (tối đa 6)" : "Các thẻ nội dung (tối đa 6)"}
+                  </p>
+                  {(slide.items ?? []).map((item, idx) => (
+                    <div key={idx} className="space-y-2 rounded-lg border border-border p-3">
+                      <div className="flex items-center gap-2">
+                        {slide.layout === "kpi" ? (
+                          <input
+                            aria-label={`Giá trị chỉ số ${idx + 1}`}
+                            maxLength={40}
+                            placeholder="Giá trị (vd: 95%, O(log n))"
+                            value={item.value ?? ""}
+                            onChange={(e) =>
+                              updateSlide({
+                                items: (slide.items ?? []).map((it, j) =>
+                                  j === idx ? { ...it, value: e.target.value } : it
+                                ),
+                              })
+                            }
+                            className={input}
+                          />
+                        ) : (
+                          <input
+                            aria-label={`Tiêu đề thẻ ${idx + 1}`}
+                            maxLength={120}
+                            placeholder="Tiêu đề thẻ"
+                            value={item.title ?? ""}
+                            onChange={(e) =>
+                              updateSlide({
+                                items: (slide.items ?? []).map((it, j) =>
+                                  j === idx ? { ...it, title: e.target.value } : it
+                                ),
+                              })
+                            }
+                            className={input}
+                          />
+                        )}
+                        <input
+                          aria-label={`Nhãn mục ${idx + 1}`}
+                          maxLength={60}
+                          placeholder={slide.layout === "kpi" ? "Tên chỉ số" : "Nhãn (tuỳ chọn)"}
+                          value={item.label ?? ""}
+                          onChange={(e) =>
+                            updateSlide({
+                              items: (slide.items ?? []).map((it, j) =>
+                                j === idx ? { ...it, label: e.target.value } : it
+                              ),
+                            })
+                          }
+                          className={input}
+                        />
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Xoá thẻ ${idx + 1}`}
+                          onClick={() =>
+                            updateSlide({
+                              items: (slide.items ?? []).filter((_, j) => j !== idx),
+                            })
+                          }
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <input
+                        aria-label={`Mô tả mục ${idx + 1}`}
+                        maxLength={320}
+                        placeholder={slide.layout === "kpi" ? "Ghi chú ngắn" : "Nội dung mô tả"}
+                        value={slide.layout === "kpi" ? (item.note ?? "") : (item.text ?? "")}
+                        onChange={(e) =>
+                          updateSlide({
+                            items: (slide.items ?? []).map((it, j) =>
+                              j === idx
+                                ? slide.layout === "kpi"
+                                  ? { ...it, note: e.target.value }
+                                  : { ...it, text: e.target.value }
+                                : it
+                            ),
+                          })
+                        }
+                        className={input}
+                      />
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={(slide.items ?? []).length >= 6}
+                    onClick={() =>
+                      updateSlide({
+                        items: [
+                          ...(slide.items ?? []),
+                          slide.layout === "kpi"
+                            ? { value: "100%", label: "Chỉ số mới", note: "", title: "", text: "" }
+                            : { title: "Thẻ mới", text: "Mô tả ngắn gọn", label: "", value: "", note: "" },
+                        ],
+                      })
+                    }
+                  >
+                    Thêm mục
+                  </Button>
+                </div>
+              )}
+              {(slide.code || slide.layout === "content" || slide.layout === "split") && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Khối mã nguồn minh hoạ (tuỳ chọn)</span>
+                    {slide.code && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => updateSlide({ code: null })}
+                      >
+                        Bỏ khối mã
+                      </Button>
+                    )}
+                  </div>
+                  {slide.code ? (
+                    <div className="space-y-2 rounded-lg border border-border p-3">
+                      <div className="flex gap-2">
+                        <input
+                          aria-label="Ngôn ngữ mã"
+                          maxLength={32}
+                          placeholder="Ngôn ngữ (tsx, python...)"
+                          value={slide.code.language ?? ""}
+                          onChange={(e) =>
+                            updateSlide({ code: { ...slide.code!, language: e.target.value } })
+                          }
+                          className={input}
+                        />
+                        <input
+                          aria-label="Chú thích mã"
+                          maxLength={160}
+                          placeholder="Chú thích ngắn"
+                          value={slide.code.caption ?? ""}
+                          onChange={(e) =>
+                            updateSlide({ code: { ...slide.code!, caption: e.target.value } })
+                          }
+                          className={input}
+                        />
+                      </div>
+                      <textarea
+                        aria-label="Nội dung mã"
+                        maxLength={2400}
+                        rows={5}
+                        value={slide.code.content}
+                        onChange={(e) =>
+                          updateSlide({ code: { ...slide.code!, content: e.target.value } })
+                        }
+                        className={`${input} font-mono text-xs`}
+                      />
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        updateSlide({
+                          code: { language: "tsx", content: "// Ví dụ minh hoạ", caption: "" },
+                        })
+                      }
+                    >
+                      Thêm khối mã
+                    </Button>
+                  )}
+                </div>
+              )}
+              {(slide.layout === "visual" || Boolean(slide.visual_html)) && (
+                <label className="block text-sm">
+                  Mã trực quan HTML/CSS/SVG (1280×720, không script/URL ngoài)
+                  <textarea
+                    aria-label="Mã trực quan HTML/SVG"
+                    maxLength={16000}
+                    value={slide.visual_html ?? ""}
+                    onChange={(e) => updateSlide({ visual_html: e.target.value || undefined })}
+                    className={`${input} mt-2 font-mono text-xs`}
+                    rows={6}
+                  />
+                </label>
+              )}
               <label className="block text-sm">
                 Ghi chú giảng viên
                 <textarea

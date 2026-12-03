@@ -10,6 +10,8 @@ type Block =
   | { kind: "code"; lang: string; text: string }
   | { kind: "heading"; text: string }
   | { kind: "hr" }
+  | { kind: "blockquote"; lines: string[] }
+  | { kind: "table"; headers: string[]; alignments: ("left" | "center" | "right")[]; rows: string[][] }
   | { kind: "list"; ordered: boolean; items: string[] }
   | { kind: "paragraph"; text: string };
 
@@ -20,9 +22,52 @@ const HR = /^\s*[-*_]{3,}\s*$/;
 const HEADING = /^#{1,6}\s+([^\n]*)$/;
 const BULLET = /^\s*[-*]\s+([^\n]*)$/;
 const ORDERED = /^\s*\d+[.)]\s+([^\n]*)$/;
+const BLOCKQUOTE = /^\s*>\s?([^\n]*)$/;
+const TABLE_SEP_CELL = /^:?-{3,}:?$/;
 
-const startsOtherBlock = (line: string) =>
-  FENCE.test(line.trim()) || HR.test(line) || BULLET.test(line) || ORDERED.test(line) || HEADING.test(line);
+function splitTableRow(line: string): string[] {
+  const trimmed = line.trim();
+  const stripped = trimmed.replace(/^\|/, "").replace(/\|$/, "");
+  return stripped.split("|").map((cell) => cell.trim());
+}
+
+function isTableSeparator(line: string): boolean {
+  if (!line.includes("|")) return false;
+  const cells = splitTableRow(line);
+  return cells.length >= 2 && cells.every((c) => TABLE_SEP_CELL.test(c));
+}
+
+function isTableStart(lines: string[], idx: number): boolean {
+  if (idx + 1 >= lines.length) return false;
+  const header = lines[idx];
+  if (!header.includes("|")) return false;
+  const headerCells = splitTableRow(header);
+  if (headerCells.length < 2) return false;
+  return isTableSeparator(lines[idx + 1]);
+}
+
+function parseTableAlignments(line: string): ("left" | "center" | "right")[] {
+  return splitTableRow(line).map((cell) => {
+    const left = cell.startsWith(":");
+    const right = cell.endsWith(":");
+    if (left && right) return "center";
+    if (right) return "right";
+    return "left";
+  });
+}
+
+const startsOtherBlock = (lines: string[], idx: number) => {
+  const line = lines[idx];
+  return (
+    FENCE.test(line.trim()) ||
+    HR.test(line) ||
+    BULLET.test(line) ||
+    ORDERED.test(line) ||
+    HEADING.test(line) ||
+    BLOCKQUOTE.test(line) ||
+    isTableStart(lines, idx)
+  );
+};
 
 export function parseBlocks(source: string): Block[] {
   // Chuẩn hoá mọi kiểu xuống dòng (CRLF, \r lẻ, U+2028, U+2029) về \n trước khi tách dòng.
@@ -56,6 +101,26 @@ export function parseBlocks(source: string): Block[] {
       i += 1;
       continue;
     }
+    if (isTableStart(lines, i)) {
+      const headers = splitTableRow(lines[i]);
+      const alignments = parseTableAlignments(lines[i + 1]);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes("|")) {
+        rows.push(splitTableRow(lines[i]));
+        i += 1;
+      }
+      blocks.push({ kind: "table", headers, alignments, rows });
+      continue;
+    }
+    if (BLOCKQUOTE.test(line)) {
+      const qLines: string[] = [];
+      while (i < lines.length && BLOCKQUOTE.test(lines[i])) {
+        qLines.push(BLOCKQUOTE.exec(lines[i++])![1]);
+      }
+      blocks.push({ kind: "blockquote", lines: qLines });
+      continue;
+    }
     const ordered = ORDERED.test(line);
     if (ordered || BULLET.test(line)) {
       const pattern = ordered ? ORDERED : BULLET;
@@ -65,7 +130,7 @@ export function parseBlocks(source: string): Block[] {
       continue;
     }
     const para: string[] = [];
-    while (i < lines.length && lines[i].trim() && !startsOtherBlock(lines[i])) para.push(lines[i++]);
+    while (i < lines.length && lines[i].trim() && !startsOtherBlock(lines, i)) para.push(lines[i++]);
     if (para.length === 0) {
       // Chốt an toàn: dòng không vào được nhánh nào ở trên thì vẫn hiện như chữ và LUÔN tiến i, không lặp vô hạn.
       para.push(lines[i++]);
@@ -75,39 +140,53 @@ export function parseBlocks(source: string): Block[] {
   return blocks;
 }
 
-/** `code` và **đậm** trong một dòng; phần còn lại là chữ thuần (React tự escape). */
+/** `code`, **đậm**, ~~gạch~~ và *nghiêng* trong một dòng; phần còn lại là chữ thuần (React tự escape). */
 export function renderInline(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
-  const pattern = /(`[^`\n]+`|\*\*[^*\n]+\*\*)/g;
+  const pattern = /(`[^`\n]+`|\*\*[^*\n]+\*\*|~~[^~\n]+~~|\*(?!\s)[^*\n]+?(?<!\s)\*)/g;
   let last = 0;
   let match: RegExpExecArray | null;
   let n = 0;
   while ((match = pattern.exec(text))) {
     if (match.index > last) nodes.push(text.slice(last, match.index));
     const token = match[0];
-    nodes.push(
-      token.startsWith("`") ? (
+    if (token.startsWith("`")) {
+      nodes.push(
         <code
           key={n++}
           className="rounded-md border border-gray-200/80 bg-gray-100/90 px-1.5 py-0.5 font-mono text-[0.85em] text-foreground"
         >
           {token.slice(1, -1)}
         </code>
-      ) : (
+      );
+    } else if (token.startsWith("**")) {
+      nodes.push(
         <strong key={n++} className="font-semibold text-foreground">
           {token.slice(2, -2)}
         </strong>
-      )
-    );
+      );
+    } else if (token.startsWith("~~")) {
+      nodes.push(
+        <del key={n++} className="text-muted-foreground line-through">
+          {token.slice(2, -2)}
+        </del>
+      );
+    } else {
+      nodes.push(
+        <em key={n++} className="italic">
+          {token.slice(1, -1)}
+        </em>
+      );
+    }
     last = match.index + token.length;
   }
   if (last < text.length) nodes.push(text.slice(last));
   return nodes;
 }
 
-export function AiMarkdown({ text }: { text: string }) {
+export function AiMarkdown({ text, className }: { text: string; className?: string }) {
   return (
-    <div className="space-y-3 break-words text-[15px] leading-[1.7] text-foreground">
+    <div className={className ?? "space-y-3 break-words text-[15px] leading-[1.7] text-foreground"}>
       {parseBlocks(text).map((block, i) => {
         if (block.kind === "code")
           return (
@@ -134,6 +213,52 @@ export function AiMarkdown({ text }: { text: string }) {
             <p key={i} className="pt-1 text-[15px] font-semibold text-foreground">
               {renderInline(block.text)}
             </p>
+          );
+        if (block.kind === "blockquote")
+          return (
+            <blockquote
+              key={i}
+              className="border-l-2 border-primary/50 bg-muted/40 py-1.5 pl-3 pr-2 text-[0.95em] text-muted-foreground"
+            >
+              {block.lines.map((line, j) => (
+                <p key={j}>{renderInline(line)}</p>
+              ))}
+            </blockquote>
+          );
+        if (block.kind === "table")
+          return (
+            <div key={i} className="overflow-x-auto rounded-lg border border-border">
+              <table className="w-full border-collapse text-left text-[13px] leading-snug">
+                <thead>
+                  <tr className="border-b border-border bg-muted/50">
+                    {block.headers.map((header, h) => (
+                      <th
+                        key={h}
+                        style={{ textAlign: block.alignments[h] ?? "left" }}
+                        className="px-2.5 py-2 font-semibold text-foreground"
+                      >
+                        {renderInline(header)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/70">
+                  {block.rows.map((row, r) => (
+                    <tr key={r} className="hover:bg-muted/25">
+                      {block.headers.map((_, c) => (
+                        <td
+                          key={c}
+                          style={{ textAlign: block.alignments[c] ?? "left" }}
+                          className="px-2.5 py-1.5 align-top text-foreground"
+                        >
+                          {renderInline(row[c] ?? "")}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           );
         if (block.kind === "list") {
           const List = block.ordered ? "ol" : "ul";

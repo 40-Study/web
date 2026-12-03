@@ -73,4 +73,23 @@ describe("AiMarkdown — hiển thị an toàn", () => {
     expect(blocks[0]).toEqual({ kind: "list", ordered: true, items: ["Bước một", "Bước hai"] });
     expect(blocks[1]).toEqual({ kind: "code", lang: "js", text: "const a = 1" });
   });
+
+  it("bảng Markdown GFM kèm định dạng **đậm**, *nghiêng* và blockquote", () => {
+    const md = [
+      "| Slide | Nội dung | Bố cục |",
+      "| :---: | --- | --- |",
+      "| 7 | **Children Props** — *component bọc ngoài* | `content` |",
+      "| 8 | **Tổng kết** — 5 ý chính | `summary` |",
+      "",
+      "> Mỗi slide đều có **ghi chú giảng dạy**.",
+    ].join("\n");
+    const { container } = render(<AiMarkdown text={md} />);
+    const table = container.querySelector("table");
+    expect(table).not.toBeNull();
+    expect(table?.querySelectorAll("thead th").length).toBe(3);
+    expect(table?.querySelectorAll("tbody tr").length).toBe(2);
+    expect(table?.querySelector("tbody strong")?.textContent).toBe("Children Props");
+    expect(table?.querySelector("tbody em")?.textContent).toBe("component bọc ngoài");
+    expect(container.querySelector("blockquote strong")?.textContent).toBe("ghi chú giảng dạy");
+  });
 });
