@@ -268,6 +268,25 @@ describe("AiChatPanel", () => {
       await waitFor(() => expect(screen.queryByText("Con: Bé An")).toBeNull());
     });
 
+    it("câu gợi ý mở đầu theo vai trò: phụ huynh hỏi về con, giáo viên hỏi về lớp/lịch dạy, học viên giữ như cũ", () => {
+      const first = renderPanel();
+      expect(screen.getByRole("button", { name: "Đệ quy là gì và khi nào nên dùng?" })).toBeTruthy();
+      first.unmount();
+
+      useAuthStore.setState({ activeRole: "PARENT" });
+      const parent = renderPanel();
+      for (const text of ["Lịch học tuần này của con thế nào?", "Gần đây con học những gì?", "Điểm số của con dạo này ra sao?", "Gợi ý khoá học phù hợp cho con"]) {
+        expect(screen.getByRole("button", { name: text })).toBeTruthy();
+      }
+      expect(screen.queryByRole("button", { name: "Đệ quy là gì và khi nào nên dùng?" })).toBeNull();
+      parent.unmount();
+
+      useAuthStore.setState({ activeRole: "TEACHER" });
+      renderPanel();
+      expect(screen.getByRole("button", { name: "Lịch dạy tuần này của tôi" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Lớp nào đang cần chú ý?" })).toBeTruthy();
+    });
+
     it("vai trò không có dữ liệu riêng (quản trị) không có nút Đính kèm", () => {
       useAuthStore.setState({ activeRole: "SYSTEM_ADMIN" });
       renderPanel();

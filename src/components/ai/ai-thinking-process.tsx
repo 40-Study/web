@@ -239,7 +239,11 @@ export function AiThinkingProcess({
   if (!running && steps.length === 0) return null;
 
   const isExpanded = manualExpanded ?? (running || !hasAnswer);
-  const failed = !running && (status === "error" || status === "unavailable" || steps.some((s) => s.status === "failed"));
+  // Chỉ coi là "dừng lại" khi cả lượt trả lời hỏng. Một bước công cụ lỗi mà AI vẫn trả lời xong (status "done") thì
+  // bước đó tự hiện dấu lỗi trong timeline, còn dòng tóm tắt vẫn là "Đã suy nghĩ…".
+  const failed =
+    !running &&
+    (status === "error" || status === "unavailable" || (status !== "done" && steps.some((s) => s.status === "failed")));
   const stopped = !running && status === "stopped";
   const waiting = !running && steps.some((s) => s.status === "waiting");
 

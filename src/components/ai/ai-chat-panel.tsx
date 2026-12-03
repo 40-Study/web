@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MessageSquare, Sparkles, SquarePen } from "lucide-react";
 import { toast } from "sonner";
+import { normalizeRole } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
 import type { AiChatAttachment, AiChatPage } from "@/services/ai.service";
@@ -23,11 +24,30 @@ import { pageContextTitle, pageHasChip } from "./global/ai-page-context";
 import { replyAnnouncement } from "./reply-announcement";
 import { MESSAGE_MAX_LENGTH, useAiChat } from "./use-ai-chat";
 
-const SUGGESTIONS = [
+const STUDENT_SUGGESTIONS = [
   "Giải thích vòng lặp for trong Python bằng ví dụ ngắn",
   "Cách ôn tập hiệu quả trước kỳ kiểm tra?",
   "Đệ quy là gì và khi nào nên dùng?",
 ];
+
+/** Câu gợi ý mở đầu theo vai trò; vai trò khác (quản trị, tổ chức) dùng bộ của học viên. */
+const SUGGESTIONS_BY_ROLE: Record<string, string[]> = {
+  PARENT: [
+    "Lịch học tuần này của con thế nào?",
+    "Gần đây con học những gì?",
+    "Điểm số của con dạo này ra sao?",
+    "Gợi ý khoá học phù hợp cho con",
+  ],
+  TEACHER: [
+    "Lịch dạy tuần này của tôi",
+    "Lớp nào đang cần chú ý?",
+    "Giúp tôi soạn dàn ý cho bài học sắp tới",
+  ],
+};
+
+export function starterSuggestions(role: string | null | undefined): string[] {
+  return SUGGESTIONS_BY_ROLE[normalizeRole(role) ?? ""] ?? STUDENT_SUGGESTIONS;
+}
 
 interface AiChatPanelProps {
   /** "page": trang /ai-chat toàn màn hình. "drawer": nằm trong ngăn trợ lý mở từ mọi màn hình. */
@@ -196,7 +216,7 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
             {composer}
 
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {SUGGESTIONS.map((s) => (
+              {starterSuggestions(role).map((s) => (
                 <button
                   key={s}
                   type="button"
