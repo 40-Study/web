@@ -855,7 +855,7 @@ export default function RoomClient({
   ];
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#0a0a0a', color: '#fff' }}>
+    <div style={{ height: '100dvh', width: '100%', maxWidth: '100vw', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#0a0a0a', color: '#fff' }}>
       <style>{`
         .rc-sidebar-btn {
           opacity: 0.35;
@@ -977,8 +977,9 @@ export default function RoomClient({
                         position: 'absolute',
                         top: '8px',
                         right: '56px',
-                        bottom: '60px',
-                        width: 'min(360px, calc(100vw - 72px))',
+                        bottom: '64px',
+                        width: 'min(360px, calc(100% - 68px))',
+                        maxWidth: 'calc(100% - 68px)',
                         zIndex: 20,
                         background: '#0e0e0e',
                         display: 'flex',
@@ -1006,31 +1007,28 @@ export default function RoomClient({
                   isMobile
                     ? {
                         position: 'absolute',
-                        inset: '8px',
-                        bottom: '60px',
+                        inset: '8px 8px 64px 8px',
                         width: 'auto',
                         zIndex: 25,
                         display: 'flex',
                         flexDirection: 'column',
                         overflow: 'hidden',
-                        borderRadius: '16px',
-                        border: '1px solid rgba(226,232,240,0.9)',
-                        boxShadow: '0 16px 48px rgba(15,23,42,0.35)',
+                        borderRadius: '18px',
+                        boxShadow: '0 20px 50px rgba(0,0,0,0.45)',
                       }
                     : {
                         position: 'absolute',
                         top: '8px',
                         right: '56px',
-                        bottom: '60px',
-                        height: 'calc(100% - 68px)',
-                        width: 'min(400px, calc(100vw - 72px))',
+                        bottom: '64px',
+                        width: 'min(390px, calc(100% - 68px))',
+                        maxWidth: 'calc(100% - 68px)',
                         zIndex: 25,
                         display: 'flex',
                         flexDirection: 'column',
                         overflow: 'hidden',
-                        borderRadius: '16px',
-                        border: '1px solid rgba(226,232,240,0.9)',
-                        boxShadow: '0 16px 48px rgba(15,23,42,0.35)',
+                        borderRadius: '18px',
+                        boxShadow: '0 20px 50px rgba(0,0,0,0.45)',
                       }
                 }
               >

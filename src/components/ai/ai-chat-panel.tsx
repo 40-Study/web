@@ -66,7 +66,7 @@ function ChatComposer({ draft, setDraft, tooLong, isSending, onSubmit, onStop }:
               onSubmit();
             }
           }}
-          className="max-h-44 w-full resize-none border-0 bg-transparent px-1 py-0.5 text-[15px] leading-relaxed text-foreground outline-none placeholder:text-gray-400"
+          className="max-h-44 w-full resize-none border-0 bg-transparent px-1 py-0.5 text-[15px] leading-relaxed text-foreground !shadow-none outline-none placeholder:text-gray-400 focus:!shadow-none focus:outline-none focus-visible:!shadow-none focus-visible:outline-none"
         />
 
         <div className="mt-2 flex items-center justify-between gap-2 pt-1">
