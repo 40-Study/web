@@ -34,6 +34,11 @@ import { BankInfoDialog } from "./bank-info-dialog";
 import { WithdrawalSection } from "./withdrawal-section";
 import { TransactionCardList } from "./transaction-card-list";
 import {
+  entryBalanceEffect,
+  entryDate,
+  entryDirection,
+  entryKey,
+  entryNetAmount,
   formatDate,
   formatMoney,
   getStatusConfig,
@@ -120,14 +125,14 @@ export default function TeacherWalletPage() {
         ["Mã GD", "Ngày", "Khoá học", "Người mua", "Loại", "Giá bán", "Phí nền tảng", "Thực nhận", "Trạng thái"],
         ...exported.map((tx) => [
           tx.order_number,
-          formatDate(tx.occurred_at),
+          formatDate(entryDate(tx)),
           tx.course_name,
           tx.buyer_name,
-          tx.entry_type === "refund" ? "Hoàn tiền" : "Thu nhập",
+          entryDirection(tx) === "out" ? "Hoàn tiền" : "Thu nhập",
           Number(tx.amount),
-          Number(tx.platform_fee),
+          Number(tx.platform_fee ?? 0),
           // Có dấu (hoàn tiền âm): cộng cột ra đúng tổng thu nhập trên thẻ ví.
-          Number(tx.balance_effect),
+          entryBalanceEffect(tx),
           getStatusConfig(tx.status).label,
         ]),
       ];
@@ -349,17 +354,17 @@ export default function TeacherWalletPage() {
                     const cfg = getStatusConfig(tx.status);
                     const { sign: amountSign, className: amountClassName } = transactionAmountDisplay(tx);
                     return (
-                      <tr key={tx.id} className="border-b last:border-0 hover:bg-muted/50">
+                      <tr key={entryKey(tx)} className="border-b last:border-0 hover:bg-muted/50">
                         <td className="p-3 text-sm font-medium">{tx.order_number}</td>
                         <td className="p-3 text-sm text-muted-foreground">
-                          {formatDate(tx.occurred_at)}
+                          {formatDate(entryDate(tx))}
                         </td>
                         <td className="p-3 text-sm">{tx.course_name}</td>
                         <td className="p-3 text-sm text-muted-foreground">{tx.buyer_name}</td>
                         <td className={`p-3 text-sm text-right font-medium ${amountClassName}`}>
                           {amountSign}
-                          {formatMoney(tx.net_amount)}
-                          {tx.platform_fee > 0 && (
+                          {formatMoney(entryNetAmount(tx))}
+                          {(tx.platform_fee ?? 0) > 0 && (
                             <span className="block text-xs font-normal text-muted-foreground">
                               Giá bán {formatMoney(tx.amount)}
                             </span>

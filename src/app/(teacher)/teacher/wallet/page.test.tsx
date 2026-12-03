@@ -107,12 +107,13 @@ describe("/teacher/wallet — các con số số dư cộng lại được (revi
 });
 
 describe("/teacher/wallet — đơn huỷ không hiện như đã nhận tiền (review đối kháng PR #27)", () => {
-  it("bút toán chưa có tiền (direction none, vd đơn huỷ khi lọc theo trạng thái): KHÔNG dấu '+', KHÔNG màu xanh", () => {
-    mockTransactions = [txFixture({ order_id: "cancelled-1", status: "cancelled", direction: "none", balance_effect: 0 })];
+  it("bút toán chưa có tiền (direction none, vd đơn chờ thanh toán khi lọc theo trạng thái): KHÔNG dấu '+', KHÔNG màu xanh", () => {
+    mockTransactions = [txFixture({ order_id: "pending-1", status: "pending", direction: "none", net_amount: 0, balance_effect: 0 })];
     render(<TeacherWalletPage />);
 
-    expect(screen.getByText("Đã huỷ")).toBeTruthy();
-    const amountCell = screen.getByText(/499\.000/);
+    expect(screen.getByText("Chờ xử lý")).toBeTruthy();
+    const amountCell = screen.getByRole("table").querySelector("td.text-right") as HTMLElement;
+    expect(amountCell.textContent).toMatch(/^0/);
     expect(amountCell.textContent).not.toContain("+");
     expect(amountCell.className).not.toContain("text-green-700");
   });

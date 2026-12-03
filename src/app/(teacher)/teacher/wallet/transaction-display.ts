@@ -1,7 +1,7 @@
 import { formatWithdrawalAmount } from "@/lib/withdrawal-format";
 import { formatVnDateThenTime } from "@/lib/vn-datetime";
 import { matchesSearchQuery } from "@/lib/text-search";
-import type { TeacherTransaction } from "@/services/wallet.service";
+import type { TeacherEntryDirection, TeacherTransaction } from "@/services/wallet.service";
 
 type BadgeVariant = "success" | "warning" | "secondary" | "destructive";
 
@@ -22,23 +22,55 @@ export function getStatusConfig(status: string): { label: string; variant: Badge
 export const formatDate = formatVnDateThenTime;
 export const formatMoney = formatWithdrawalAmount;
 
+/** Hướng của bút toán; backend cũ không có `direction` thì suy từ `type`/`status` như trước. */
+export function entryDirection(tx: Pick<TeacherTransaction, "direction" | "type" | "status">): TeacherEntryDirection {
+  if (tx.direction) return tx.direction;
+  if (tx.type === "expense") return "out";
+  return tx.status === "completed" ? "in" : "none";
+}
+
+/** Key React duy nhất: `id` của bút toán, hoặc ghép đơn + khoá + loại với backend cũ. */
+export function entryKey(tx: TeacherTransaction): string {
+  return tx.id ?? `${tx.order_id}-${tx.course_id}-${tx.type}`;
+}
+
+/** Số thực nhận; backend cũ chưa tách phí thì là giá bán. */
+export function entryNetAmount(tx: TeacherTransaction): number {
+  return Number(tx.net_amount ?? tx.amount);
+}
+
+/** Số thực nhận có dấu (cộng ra tổng thu nhập). */
+export function entryBalanceEffect(tx: TeacherTransaction): number {
+  if (tx.balance_effect !== undefined) return Number(tx.balance_effect);
+  const dir = entryDirection(tx);
+  return dir === "in" ? entryNetAmount(tx) : dir === "out" ? -entryNetAmount(tx) : 0;
+}
+
+/** Lúc bút toán xảy ra; backend cũ chỉ có ngày tạo đơn. */
+export function entryDate(tx: TeacherTransaction): string {
+  return tx.occurred_at ?? tx.created_at;
+}
+
 /**
- * Dấu và màu của số tiền một bút toán, theo `direction` backend trả: "in" (+, xanh) là tiền đã vào ví, "out" (−, đỏ) là
- * hoàn tiền trừ lại, "none" trung tính (đơn chưa thanh toán). P2 QA 260927 teacher: đơn đã huỷ không được hiện "+" xanh.
+ * Dấu và màu của số tiền một bút toán theo hướng: "in" (+, xanh) là tiền đã vào ví, "out" (−, đỏ) là hoàn tiền trừ
+ * lại, "none" trung tính (đơn chưa thanh toán). P2 QA 260927 teacher: đơn đã huỷ không được hiện "+" xanh.
  */
-export function transactionAmountDisplay(tx: Pick<TeacherTransaction, "direction">): {
+export function transactionAmountDisplay(tx: Pick<TeacherTransaction, "direction" | "type" | "status">): {
   sign: string;
   className: string;
 } {
-  if (tx.direction === "out") return { sign: "-", className: "text-red-500" };
-  if (tx.direction === "in") return { sign: "+", className: "text-green-700 dark:text-green-400" };
+  const dir = entryDirection(tx);
+  if (dir === "out") return { sign: "-", className: "text-red-500" };
+  if (dir === "in") return { sign: "+", className: "text-green-700 dark:text-green-400" };
   return { sign: "", className: "text-muted-foreground" };
 }
 
 /**
  * Các dòng bảng đang hiện, lọc theo ô tìm kiếm (không dấu, hoa thường). File CSV dùng đúng hàm này (Q8-T03) nên luôn
- * khớp bảng. Backend chỉ trả bút toán của đơn đã thanh toán (completed/refunded) nên không còn đơn đã huỷ để ẩn.
+ * khớp bảng. Backend mới chỉ trả bút toán của đơn đã thanh toán; đơn đã huỷ (backend cũ còn trả) vẫn bị ẩn.
  */
 export function visibleWalletTransactions(transactions: TeacherTransaction[], searchQuery: string): TeacherTransaction[] {
-  return transactions.filter((tx) => matchesSearchQuery(searchQuery, tx.order_number, tx.course_name, tx.buyer_name));
+  return transactions.filter(
+    (tx) => tx.status !== "cancelled" && matchesSearchQuery(searchQuery, tx.order_number, tx.course_name, tx.buyer_name),
+  );
 }

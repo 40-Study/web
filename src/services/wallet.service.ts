@@ -73,20 +73,21 @@ export type TeacherEntryType = "sale" | "refund";
 /** in = cộng vào ví, out = trừ khỏi ví, none = chưa có tiền (đơn chưa thanh toán, chỉ khi lọc ?status=). */
 export type TeacherEntryDirection = "in" | "out" | "none";
 
+/** Các trường bút toán là tuỳ chọn: backend cũ chưa trả, dùng các hàm entry* ở transaction-display. */
 export interface TeacherTransaction {
   /** Duy nhất và ổn định cho từng bút toán ("sale:<order_item_id>" / "refund:<order_item_id>"). */
-  id: string;
-  entry_type: TeacherEntryType;
-  direction: TeacherEntryDirection;
-  order_item_id: string;
+  id?: string;
+  entry_type?: TeacherEntryType;
+  direction?: TeacherEntryDirection;
+  order_item_id?: string;
   /** Phần phí nền tảng của dòng này (phí đã chốt của đơn, chia theo giá bán). */
-  platform_fee: number;
+  platform_fee?: number;
   /** Phần giảng viên nhận = amount − platform_fee. */
-  net_amount: number;
+  net_amount?: number;
   /** net_amount có dấu theo direction; cộng mọi dòng mặc định ra đúng total_earnings. */
-  balance_effect: number;
+  balance_effect?: number;
   /** Lúc bút toán xảy ra: lúc thanh toán (sale) hoặc lúc hoàn tiền (refund). */
-  occurred_at: string;
+  occurred_at?: string;
   refunded_at?: string;
   order_id: string;
   order_number: string;
