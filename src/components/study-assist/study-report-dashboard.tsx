@@ -24,18 +24,23 @@ import { Badge, Button, Input, ToggleGroup, ToggleGroupItem } from "@/components
 import { cn } from "@/lib/utils";
 import { studyTimestamp } from "@/lib/study-assist";
 import { summarizeStudyReports } from "@/lib/study-report-summary";
-import type { StudyReport } from "@/services/study-assist.service";
+import type { StudyReport, StudyScope } from "@/services/study-assist.service";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SessionAnalyticsReport } from "@/components/evaluations/session-analytics-report";
+import { StudyClassHeatmap } from "./study-class-heatmap";
 
 export function StudyReportDashboard({
   reports,
   compact = false,
   participantNames = {},
+  scope,
 }: {
   reports: StudyReport[];
   compact?: boolean;
   participantNames?: Record<string, string>;
+  /** Có scope thì mở chi tiết học viên sẽ hiện thêm báo cáo tập trung riêng của học viên đó. */
+  scope?: StudyScope;
 }) {
   const summary = useMemo(() => summarizeStudyReports(reports), [reports]);
   const [search, setSearch] = useState("");
@@ -285,6 +290,7 @@ export function StudyReportDashboard({
           </div>
         </section>
       </div>
+      <StudyClassHeatmap reports={reports} />
       <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-6">
           <div>
@@ -365,6 +371,7 @@ export function StudyReportDashboard({
                     name={name}
                     needsReview={needs}
                     expanded={expanded === r.user_id}
+                    scope={scope}
                     onToggle={() => setExpanded(expanded === r.user_id ? null : r.user_id)}
                   />
                 );
@@ -421,12 +428,14 @@ function StudyReportRow({
   name,
   needsReview,
   expanded,
+  scope,
   onToggle,
 }: {
   row: StudyReport;
   name: string;
   needsReview: boolean;
   expanded: boolean;
+  scope?: StudyScope;
   onToggle: () => void;
 }) {
   const initials = name
@@ -523,6 +532,11 @@ function StudyReportRow({
                 </article>
               ))}
             </div>
+            {scope && (
+              <div className="mt-4">
+                <SessionAnalyticsReport scope={scope} userId={r.user_id} />
+              </div>
+            )}
           </TableCell>
         </TableRow>
       )}

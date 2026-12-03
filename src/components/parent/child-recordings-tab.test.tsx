@@ -85,4 +85,32 @@ describe("ChildRecordingsTab", () => {
     );
     expect(screen.queryByRole("button", { name: /Thử lại/ })).toBeNull();
   });
+  it("mở 'Báo cáo tập trung' của một buổi thì mới tải analytics của đúng con và đúng buổi", async () => {
+    api.get.mockImplementation(async (url: string) => {
+      if (url === "/parent/children/c1/live-sessions") return { data: { data: [session("s1")], total: 1, page: 1, page_size: 20 } };
+      if (url === "/study-assist/session-analytics") {
+        return {
+          data: {
+            data: {
+              kpis: { focus_score: 77, on_tab_pct: 90, gaze_aligned_pct: null, quiz_correct: 0, quiz_total: 0, recovery_rate: null },
+              attention_bins: [{
+                bin_start_sec: 0, on_tab_seconds: 30, gaze_aligned_seconds: null, taking_notes_seconds: 0, look_away_seconds: 0,
+                face_absent_seconds: 0, drowsy_seconds: 0, interaction_count: 2, focus_score: 77, state: "focused", camera_mode: "off", calibration_quality: "none",
+              }],
+              quiz_interventions: [],
+              chapters: [],
+            },
+          },
+        };
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    renderWithProviders(<ChildRecordingsTab childId="c1" />);
+    const toggle = await screen.findByRole("button", { name: "Xem báo cáo tập trung: Buổi s1" });
+    expect(api.get).toHaveBeenCalledTimes(1);
+    fireEvent.click(toggle);
+    expect(await screen.findByTestId("session-analytics")).toBeTruthy();
+    expect(api.get).toHaveBeenCalledWith("/study-assist/session-analytics", expect.objectContaining({ params: { session_id: "s1", user_id: "c1" } }));
+    expect(screen.getAllByText("Không bật camera").length).toBeGreaterThan(0);
+  });
 });

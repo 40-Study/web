@@ -1,9 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ChevronDown, ChevronUp, Loader2, Video } from "lucide-react";
+import { BarChart3, ChevronDown, ChevronUp, Loader2, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RecordingList } from "@/components/meet/recording-list";
+import { SessionAnalyticsReport } from "@/components/evaluations/session-analytics-report";
 import { ChildSectionError } from "@/components/parent/child-section-error";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { usePagedLiveSessions } from "@/hooks/queries/use-paged-live-sessions";
@@ -28,9 +29,11 @@ function SessionRecordings({ sessionId }: { sessionId: string }) {
   );
 }
 
-function SessionRow({ session }: { session: ChildLiveSession }) {
+function SessionRow({ session, childId }: { session: ChildLiveSession; childId: string }) {
   const [open, setOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const panelId = useId();
+  const reportPanelId = useId();
   const start = session.started_at || session.scheduled_at;
   const when = [formatLiveDate(start), formatLiveTimeRange(start, session.ended_at || session.scheduled_end_at)]
     .filter(Boolean)
@@ -43,23 +46,42 @@ function SessionRow({ session }: { session: ChildLiveSession }) {
           <p className="truncate font-medium text-foreground">{session.title}</p>
           <p className="text-sm text-muted-foreground">{[session.class_name, when].filter(Boolean).join(" · ")}</p>
         </div>
-        {noRecording ? (
-          <span className="shrink-0 text-sm text-muted-foreground">Không có bản ghi</span>
-        ) : (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            aria-expanded={open}
-            aria-controls={panelId}
-            aria-label={`${open ? "Thu gọn bản ghi" : "Xem bản ghi"}: ${session.title}`}
-            onClick={() => setOpen((v) => !v)}
-            className="shrink-0 gap-1"
+            aria-expanded={reportOpen}
+            aria-controls={reportPanelId}
+            aria-label={`${reportOpen ? "Thu gọn báo cáo tập trung" : "Xem báo cáo tập trung"}: ${session.title}`}
+            onClick={() => setReportOpen((v) => !v)}
+            className="gap-1"
           >
-            {open ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
-            {open ? "Thu gọn" : "Xem bản ghi"}
+            <BarChart3 className="h-4 w-4" aria-hidden="true" />
+            {reportOpen ? "Thu gọn báo cáo" : "Báo cáo tập trung"}
           </Button>
-        )}
+          {noRecording ? (
+            <span className="text-sm text-muted-foreground">Không có bản ghi</span>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-expanded={open}
+              aria-controls={panelId}
+              aria-label={`${open ? "Thu gọn bản ghi" : "Xem bản ghi"}: ${session.title}`}
+              onClick={() => setOpen((v) => !v)}
+              className="gap-1"
+            >
+              {open ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
+              {open ? "Thu gọn" : "Xem bản ghi"}
+            </Button>
+          )}
+        </div>
       </div>
+      {reportOpen && (
+        <div id={reportPanelId} className="mt-3">
+          <SessionAnalyticsReport scope={{ session_id: session.id }} userId={childId} />
+        </div>
+      )}
       {open && (
         <div id={panelId}>
           <SessionRecordings sessionId={session.id} />
@@ -108,7 +130,7 @@ export function ChildRecordingsTab({ childId }: { childId: string }) {
       {q.isError && <StaleDataNotice resourceLabel="danh sách buổi học" onRetry={() => q.refetch()} />}
       <ul className="space-y-3">
         {q.sessions.map((s) => (
-          <SessionRow key={s.id} session={s} />
+          <SessionRow key={s.id} session={s} childId={childId} />
         ))}
       </ul>
       <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">

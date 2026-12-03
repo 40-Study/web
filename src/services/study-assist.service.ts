@@ -3,6 +3,32 @@ import { ApiError, AuthError, NetworkError, RateLimitError } from "@/lib/errors"
 import { AiUnavailableError } from "@/services/ai.service";
 import type { ChatThinkingEvent } from "@/components/ai/chat-thinking";
 import { SseParser } from "@/components/ai/sse-parser";
+import type {
+  SessionAnalytics,
+  StudyQuizAnswer,
+  StudyQuizSet,
+  StudyQuizSubmitResponse,
+} from "@/types/study-session-analytics";
+
+export type {
+  AttentionBin,
+  QuizIntervention,
+  SessionAnalytics,
+  SessionAnalyticsKpis,
+  StudyChapter,
+  StudyFocusState,
+  StudyQuizAnswer,
+  StudyQuizQuestion,
+  StudyQuizResult,
+  StudyQuizSet,
+  StudyQuizSubmitResponse,
+} from "@/types/study-session-analytics";
+
+/** Backend bọc body trong `{data: …}`; chấp nhận cả body trần để không phụ thuộc vào lớp bọc. */
+function unwrapBody<T>(body: unknown): T {
+  const wrapped = body as { data?: unknown } | null;
+  return (wrapped && typeof wrapped === "object" && "data" in wrapped ? wrapped.data : body) as T;
+}
 
 export type StudyScope =
   | { lesson_id: string; session_id?: never }
@@ -158,6 +184,43 @@ export const studyAssistService = {
     api
       .post<{ data: StudyReport[]; truncated?: boolean }>("/study-assist/report", scope)
       .then((r) => ({ reports: r.data.data, truncated: r.data.truncated === true })),
+  /**
+   * Xin quiz can thiệp 2 phút khi học viên mất tập trung.
+   * Trả `null` khi không có quiz để hiện: 204 (đang cooldown 5 phút, thi, hoặc đoạn học không đủ kiến thức)
+   * hoặc 409 (đã có gói quiz đang mở).
+   */
+  triggerIntervention: async (
+    scope: StudyScope,
+    triggerSec: number,
+    reason: string,
+    signal?: AbortSignal
+  ): Promise<StudyQuizSet | null> => {
+    try {
+      const res = await api.post("/study-assist/intervention/trigger", {
+        ...scope,
+        trigger_sec: triggerSec,
+        reason,
+      }, { timeout: 60000, signal });
+      if (res.status === 204) return null;
+      return unwrapBody<{ quiz_set?: StudyQuizSet } | null>(res.data)?.quiz_set ?? null;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) return null;
+      throw error;
+    }
+  },
+  /** Nộp cả gói; nộp muộn sau deadline vẫn được nhận (câu thiếu tính sai). */
+  submitIntervention: (quizSetId: string, answers: StudyQuizAnswer[]) =>
+    api
+      .post("/study-assist/intervention/submit", { quiz_set_id: quizSetId, answers })
+      .then((r) => unwrapBody<StudyQuizSubmitResponse>(r.data)),
+  /** `userId` chỉ dùng khi giáo viên hoặc phụ huynh xem học viên cụ thể. */
+  getSessionAnalytics: (scope: StudyScope, userId?: string, signal?: AbortSignal) =>
+    api
+      .get("/study-assist/session-analytics", {
+        params: { ...scope, ...(userId ? { user_id: userId } : {}) },
+        signal,
+      })
+      .then((r) => unwrapBody<SessionAnalytics>(r.data)),
 };
 
 export interface StudyAskStreamResult {
