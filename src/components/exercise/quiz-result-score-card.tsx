@@ -8,6 +8,7 @@
 import { CheckCircle2, XCircle, Clock, SkipForward } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
     QuizResultProps,
     QuestionStatus,
@@ -206,16 +207,12 @@ export function ScoreCardSection({
 
                 {/* Badge */}
                 <div className="flex items-center gap-3">
-                    <span
-                        className={cn(
-                            "px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase",
-                            passed
-                                ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300"
-                                : "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400"
-                        )}
+                    <Badge
+                        variant={passed ? "success" : "destructive"}
+                        className="px-3 py-1 font-bold uppercase tracking-wider"
                     >
                         {passed ? "Passed" : "Failed"}
-                    </span>
+                    </Badge>
                     <span className="text-sm text-muted-foreground">
                         {passed ? "Chúc mừng! Bạn đã vượt qua bài kiểm tra." : "Cần ôn tập thêm và thử lại."}
                     </span>

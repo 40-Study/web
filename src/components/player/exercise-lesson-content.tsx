@@ -11,6 +11,7 @@ import {
   Lightbulb,
   Clock,
 } from "lucide-react";
+import { Label } from '@/components/ui/label';
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -353,17 +354,17 @@ function CodeEditorPanel({
               {exercise.testCases[selectedCase] && (
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                       Input
-                    </label>
+                    </Label>
                     <div className="mt-1 p-3 bg-muted/50 rounded-lg font-mono text-sm text-foreground">
                       {exercise.testCases[selectedCase].input}
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                       Kết quả mong đợi
-                    </label>
+                    </Label>
                     <div className="mt-1 p-3 bg-muted/50 rounded-lg font-mono text-sm text-foreground">
                       {exercise.testCases[selectedCase].expectedOutput}
                     </div>
@@ -430,18 +431,18 @@ function CodeEditorPanel({
               {displayResults[selectedCase] && (
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                       Input
-                    </label>
+                    </Label>
                     <div className="mt-1 p-3 bg-muted/50 rounded-lg font-mono text-sm text-foreground">
                       {displayResults[selectedCase].input}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                      <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                         Output
-                      </label>
+                      </Label>
                       <div className={cn(
                         "mt-1 p-3 rounded-lg font-mono text-sm",
                         displayResults[selectedCase].passed
@@ -452,9 +453,9 @@ function CodeEditorPanel({
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                      <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                         Expected
-                      </label>
+                      </Label>
                       <div className="mt-1 p-3 bg-muted/50 rounded-lg font-mono text-sm text-foreground">
                         {displayResults[selectedCase].expected}
                       </div>

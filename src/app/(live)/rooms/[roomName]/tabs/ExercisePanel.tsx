@@ -6,6 +6,7 @@ import { getMe, type User } from '@/lib/meet/auth';
 import type { Assignment, CreateAssignment } from '@/lib/meet/types-assignment';
 import RichTextEditor, { RichTextViewer } from '@/components/meet/RichTextEditor';
 import { formatVnDateTime } from "@/lib/vn-datetime";
+import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -805,7 +806,7 @@ export default function ExercisePanel({
             // Essay Form
             <form onSubmit={handleCreateEssay} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div>
-                <label style={labelStyle}>Tiêu đề *</label>
+                <Label style={labelStyle}>Tiêu đề *</Label>
                 <Input
                   className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                   type="text"
@@ -817,7 +818,7 @@ export default function ExercisePanel({
                 />
               </div>
               <div>
-                <label style={labelStyle}>Đề bài *</label>
+                <Label style={labelStyle}>Đề bài *</Label>
                 <RichTextEditor
                   content={essayForm.question}
                   onChange={(html) => setEssayForm({ ...essayForm, question: html })}
@@ -828,7 +829,7 @@ export default function ExercisePanel({
               </div>
               <div style={{ display: 'flex', gap: '16px' }}>
                 <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>Độ khó</label>
+                  <Label style={labelStyle}>Độ khó</Label>
                   <DifficultySelect
                     value={essayForm.difficulty}
                     onChange={(difficulty) => setEssayForm({ ...essayForm, difficulty })}
@@ -836,7 +837,7 @@ export default function ExercisePanel({
                   />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>Thời gian (phút)</label>
+                  <Label style={labelStyle}>Thời gian (phút)</Label>
                   <Input
                     className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                     type="number"
@@ -850,7 +851,7 @@ export default function ExercisePanel({
               </div>
               <div style={{ display: 'flex', gap: '16px' }}>
                 <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>Số từ tối thiểu</label>
+                  <Label style={labelStyle}>Số từ tối thiểu</Label>
                   <Input
                     className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                     type="number"
@@ -861,7 +862,7 @@ export default function ExercisePanel({
                   />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>Số từ tối đa</label>
+                  <Label style={labelStyle}>Số từ tối đa</Label>
                   <Input
                     className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                     type="number"
@@ -873,7 +874,7 @@ export default function ExercisePanel({
                 </div>
               </div>
               <div>
-                <label style={labelStyle}>Hẹn giờ mở (để trống = mở ngay)</label>
+                <Label style={labelStyle}>Hẹn giờ mở (để trống = mở ngay)</Label>
                 <Input
                   className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                   type="text"
@@ -943,7 +944,7 @@ export default function ExercisePanel({
             <form onSubmit={handleCreateMC} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* Title */}
               <div>
-                <label style={labelStyle}>Tiêu đề bài trắc nghiệm *</label>
+                <Label style={labelStyle}>Tiêu đề bài trắc nghiệm *</Label>
                 <Input
                   className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                   type="text"
@@ -957,7 +958,7 @@ export default function ExercisePanel({
 
               {/* Questions List */}
               <div>
-                <label style={{ ...labelStyle, marginBottom: '12px', display: 'block' }}>Danh sách câu hỏi ({mcForm.questions.length})</label>
+                <Label style={{ ...labelStyle, marginBottom: '12px', display: 'block' }}>Danh sách câu hỏi ({mcForm.questions.length})</Label>
 
                 {/* Each Question */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '400px', overflowY: 'auto', paddingRight: '8px' }}>
@@ -1102,7 +1103,7 @@ export default function ExercisePanel({
               {/* Settings Row */}
               <div style={{ display: 'flex', gap: '16px' }}>
                 <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>Độ khó</label>
+                  <Label style={labelStyle}>Độ khó</Label>
                   <DifficultySelect
                     value={mcForm.difficulty}
                     onChange={(difficulty) => setMcForm({ ...mcForm, difficulty })}
@@ -1110,7 +1111,7 @@ export default function ExercisePanel({
                   />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>Thời gian (giây)</label>
+                  <Label style={labelStyle}>Thời gian (giây)</Label>
                   <Input
                     className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                     type="number"
@@ -1165,7 +1166,7 @@ export default function ExercisePanel({
             // Code Form
             <form onSubmit={editingId ? handleUpdate : handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div>
-              <label style={labelStyle}>Tiêu đề *</label>
+              <Label style={labelStyle}>Tiêu đề *</Label>
               <Input
                 className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                 type="text"
@@ -1177,7 +1178,7 @@ export default function ExercisePanel({
               />
             </div>
             <div>
-              <label style={labelStyle}>Đề bài *</label>
+              <Label style={labelStyle}>Đề bài *</Label>
               <RichTextEditor
                 content={form.description}
                 onChange={(html) => setForm({ ...form, description: html })}
@@ -1188,7 +1189,7 @@ export default function ExercisePanel({
             </div>
             <div style={{ display: 'flex', gap: '16px' }}>
               <div style={{ flex: 1 }}>
-                <label style={labelStyle}>Độ khó</label>
+                <Label style={labelStyle}>Độ khó</Label>
                 <DifficultySelect
                   value={form.difficulty}
                   onChange={(difficulty) => setForm({ ...form, difficulty })}
@@ -1196,7 +1197,7 @@ export default function ExercisePanel({
                 />
               </div>
               <div style={{ flex: 1 }}>
-                <label style={labelStyle}>Thời gian (phút)</label>
+                <Label style={labelStyle}>Thời gian (phút)</Label>
                 <Input
                   className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                   type="number"
@@ -1209,7 +1210,7 @@ export default function ExercisePanel({
               </div>
             </div>
             <div>
-              <label style={labelStyle}>Hẹn giờ mở (để trống = mở ngay)</label>
+              <Label style={labelStyle}>Hẹn giờ mở (để trống = mở ngay)</Label>
               <Input
                 className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                 type="text"
@@ -1251,7 +1252,7 @@ export default function ExercisePanel({
               )}
             </div>
             <div>
-              <label style={labelStyle}>Ngôn ngữ</label>
+              <Label style={labelStyle}>Ngôn ngữ</Label>
               <ToggleGroup
                 type="multiple"
                 value={form.language}
@@ -1271,7 +1272,7 @@ export default function ExercisePanel({
               </ToggleGroup>
             </div>
             <div>
-              <label style={labelStyle}>Code khởi tạo</label>
+              <Label style={labelStyle}>Code khởi tạo</Label>
               <Textarea
                 className="min-h-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                 value={form.starter_code}
@@ -1285,7 +1286,7 @@ export default function ExercisePanel({
             {/* Test cases */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                <label style={{ ...labelStyle, marginBottom: 0 }}>
+                <Label style={{ ...labelStyle, marginBottom: 0 }}>
                   Ca kiểm thử
                   <span style={{
                     marginLeft: '6px',
@@ -1297,7 +1298,7 @@ export default function ExercisePanel({
                   }}>
                     {testCases.length}
                   </span>
-                </label>
+                </Label>
               </div>
               {testCases.map((tc, i) => (
                 <div
@@ -1335,7 +1336,7 @@ export default function ExercisePanel({
                       Ca kiểm thử
                     </span>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                      <label style={{
+                      <Label style={{
                         display: 'flex',
                         alignItems: 'center',
                         gap: '4px',
@@ -1352,7 +1353,7 @@ export default function ExercisePanel({
                           className="border-[#ffb020] bg-transparent data-[state=checked]:border-[#ffb020] data-[state=checked]:bg-[#ffb020] data-[state=checked]:text-black"
                         />
                         Ẩn
-                      </label>
+                      </Label>
                       {testCases.length > 1 && (
                         <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" aria-label="Xoá ca kiểm thử"
                           type="button"
@@ -1378,7 +1379,7 @@ export default function ExercisePanel({
                     </div>
                   </div>
                   <div style={{ marginBottom: '10px' }}>
-                    <label style={{ fontSize: '10px', color: COLORS.textDim, display: 'block', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Đầu vào</label>
+                    <Label style={{ fontSize: '10px', color: COLORS.textDim, display: 'block', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Đầu vào</Label>
                     <Textarea
                       className="min-h-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                       value={tc.input}
@@ -1389,7 +1390,7 @@ export default function ExercisePanel({
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '10px', color: COLORS.textDim, display: 'block', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Đầu ra</label>
+                    <Label style={{ fontSize: '10px', color: COLORS.textDim, display: 'block', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Đầu ra</Label>
                     <Textarea
                       className="min-h-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                       value={tc.expected_output}

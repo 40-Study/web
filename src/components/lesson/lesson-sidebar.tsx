@@ -150,25 +150,30 @@ export function LessonSidebar({
                       lesson.id.toString() === currentLessonId;
 
                     return (
-                      <Link
+                      <Button
                         key={lesson.id}
-                        href={`/learn/${courseSlug}/${lesson.id}`}
-                        onClick={() => onSelectLesson?.(lesson.id.toString())}
+                        asChild
+                        variant="ghost"
                         className={cn(
-                          "w-full px-3 py-2 flex items-center gap-3 text-left rounded text-sm transition-colors",
+                          "h-auto w-full justify-start gap-3 rounded px-3 py-2 text-left text-sm font-normal",
                           isCurrent
-                            ? "bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
+                            ? "bg-primary-100 text-primary-700 hover:bg-primary-100 dark:bg-primary-900/30 dark:text-primary-300 dark:hover:bg-primary-900/30"
                             : "hover:bg-muted"
                         )}
                       >
-                        {getLessonIcon(lesson.type, lesson.completed, isCurrent)}
-                        <span className="flex-1 line-clamp-1">
-                          {lesson.title}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {formatDuration(lesson.duration)}
-                        </span>
-                      </Link>
+                        <Link
+                          href={`/learn/${courseSlug}/${lesson.id}`}
+                          onClick={() => onSelectLesson?.(lesson.id.toString())}
+                        >
+                          {getLessonIcon(lesson.type, lesson.completed, isCurrent)}
+                          <span className="flex-1 line-clamp-1 whitespace-normal">
+                            {lesson.title}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {formatDuration(lesson.duration)}
+                          </span>
+                        </Link>
+                      </Button>
                     );
                   })}
                 </div>

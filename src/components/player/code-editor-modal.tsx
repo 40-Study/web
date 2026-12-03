@@ -39,7 +39,7 @@ export function CodeEditorModal({ onClose }: CodeEditorModalProps) {
         className={cn(
           "flex flex-col overflow-hidden bg-background text-foreground [&>div]:p-0",
           isExpanded
-            ? "fixed inset-0 m-0 h-full max-w-none rounded-none"
+            ? "-m-4 h-[100dvh] w-screen max-w-none rounded-none"
             : "h-[80vh] max-w-5xl rounded-xl"
         )}
       >

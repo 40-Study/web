@@ -204,6 +204,7 @@ export function FloatingSandbox({ isOpen, onClose }: FloatingSandboxProps) {
   };
 
   return (
+    // ui-primitives-ignore: cửa sổ nổi kéo/đổi cỡ được và không chặn nền (không phải modal), Dialog sẽ thêm overlay và khoá kéo thả
     <div
       ref={containerRef}
       className={cn(

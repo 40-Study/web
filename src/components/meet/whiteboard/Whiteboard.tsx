@@ -84,6 +84,7 @@ export default function Whiteboard({
   }, []);
 
   return (
+    // ui-primitives-ignore: toàn bộ trang bảng trắng là bề mặt canvas full-screen, không phải hộp thoại
     <div className="fixed inset-0 bg-[#0a0a0a] overflow-hidden">
       {/* Toolbar */}
       <Toolbar activeTool={tool} onToolChange={handleToolChange} />
@@ -148,6 +149,7 @@ export default function Whiteboard({
       />
 
       {/* Grid pattern overlay */}
+      {/* ui-primitives-ignore: lớp lưới trang trí không bắt chuột, không phải overlay tương tác */}
       <div
         className="fixed inset-0 pointer-events-none opacity-[0.02]"
         style={{

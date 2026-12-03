@@ -12,6 +12,7 @@
 import { CheckCircle2, XCircle, Lightbulb, ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { QuizQuestion, QuestionStatus, getQuestionStatus } from "./quiz-result-types";
 
 // ---------------------------------------------------------------------------
@@ -60,19 +61,17 @@ function OptionRow({ label, text, isCorrect, isSelected }: OptionRowProps) {
             {/* Trailing badges + icon */}
             <div className="flex items-center gap-2 flex-shrink-0">
                 {isSelected && (
-                    <span
-                        className={cn(
-                            "text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide",
-                            isCorrect ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300" : "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300"
-                        )}
+                    <Badge
+                        variant={isCorrect ? "success" : "destructive"}
+                        className="text-[10px] font-bold uppercase tracking-wide"
                     >
                         Lựa chọn của bạn
-                    </span>
+                    </Badge>
                 )}
                 {isCorrect && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700 uppercase tracking-wide dark:bg-green-500/15 dark:text-green-300">
+                    <Badge variant="success" className="text-[10px] font-bold uppercase tracking-wide">
                         Correct
-                    </span>
+                    </Badge>
                 )}
                 {isCorrect ? (
                     <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0" />

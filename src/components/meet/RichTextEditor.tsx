@@ -365,6 +365,7 @@ export default function RichTextEditor({
               <input
                 ref={fileInputRef}
                 type="file"
+                className="hidden"
                 accept="image/*"
                 onChange={handleImageUpload}
                 style={{ display: 'none' }}

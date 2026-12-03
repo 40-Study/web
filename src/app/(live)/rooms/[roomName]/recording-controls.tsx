@@ -111,6 +111,7 @@ export function RecordingControls({ sessionId, canManage }: { sessionId: string;
   return (
     <>
       {canManage && <RecordButton sessionId={sessionId} onOpenList={() => setOpen(true)} />}
+      {/* ui-primitives-ignore: aria-haspopup="dialog" đúng nghĩa trên nút mở RecordingsPanel (Dialog) */}
       <Button
         ref={triggerRef}
         type="button"

@@ -3,6 +3,7 @@
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link2 } from "lucide-react";
+import { Label } from '@/components/ui/label';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/errors";
@@ -102,7 +103,7 @@ export function AddExternalRecordingForm({ sessionId }: { sessionId: string }) {
         <Link2 className="h-4 w-4" aria-hidden="true" /> Thêm bản ghi từ link
       </p>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <label htmlFor={`${ids}-url`} className="min-w-0 flex-1 text-xs text-muted-foreground">
+        <Label htmlFor={`${ids}-url`} className="min-w-0 flex-1 text-xs text-muted-foreground">
           Link bản ghi
           <Input
             id={`${ids}-url`}
@@ -114,8 +115,8 @@ export function AddExternalRecordingForm({ sessionId }: { sessionId: string }) {
             {...fieldA11y("url")}
             className="mt-1"
           />
-        </label>
-        <label htmlFor={`${ids}-part`} className="text-xs text-muted-foreground sm:w-28">
+        </Label>
+        <Label htmlFor={`${ids}-part`} className="text-xs text-muted-foreground sm:w-28">
           Phần (tuỳ chọn)
           <Input
             id={`${ids}-part`}
@@ -128,8 +129,8 @@ export function AddExternalRecordingForm({ sessionId }: { sessionId: string }) {
             {...fieldA11y("part")}
             className="mt-1"
           />
-        </label>
-        <label htmlFor={`${ids}-minutes`} className="text-xs text-muted-foreground sm:w-32">
+        </Label>
+        <Label htmlFor={`${ids}-minutes`} className="text-xs text-muted-foreground sm:w-32">
           Thời lượng (phút, tuỳ chọn)
           <Input
             id={`${ids}-minutes`}
@@ -142,7 +143,7 @@ export function AddExternalRecordingForm({ sessionId }: { sessionId: string }) {
             {...fieldA11y("minutes")}
             className="mt-1"
           />
-        </label>
+        </Label>
         <Button type="submit" isLoading={add.isPending} className="shrink-0">
           Thêm bản ghi
         </Button>

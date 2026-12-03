@@ -133,6 +133,7 @@ export function CodePlayground() {
       <input
         ref={fileRef}
         hidden
+        className="hidden"
         type="file"
         accept=".py,.cpp,.c,.js"
         onChange={(e) => {

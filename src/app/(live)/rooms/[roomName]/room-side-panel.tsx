@@ -59,6 +59,7 @@ export function RoomSidePanel({ sideTab, onClose, hostId, sideContent, assistant
   };
 
   return (
+    // ui-primitives-ignore: khung ngăn bên dùng chung desktop/mobile, trợ lý AI bên trong phải giữ nguyên trạng thái nên không bọc bằng Sheet (sẽ remount); focus và Esc tự xử lý
     <aside
       ref={ref}
       className="rl-side"
