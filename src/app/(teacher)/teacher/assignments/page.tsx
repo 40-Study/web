@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useMyCourses } from "@/hooks/queries/use-courses";
 import {
-  useAssignmentsByClass,
+  useAllAssignmentsByClass,
   useAssignmentsBySession,
   useCreateAssignment,
   usePublishAssignment,
@@ -34,14 +34,15 @@ export default function TeacherAssignmentsPage() {
   const [selectedAssignmentId, setSelectedAssignmentId] = useState("");
   const [pendingDelete, setPendingDelete] = useState<AssignmentResponseDTO | null>(null);
 
-  // Buổi: GET /assignments?session_id=. Cả lớp: GET /classes/:id/assignments, chỉ giữ bài không gắn buổi nào.
+  // Buổi: GET /assignments?session_id=. Cả lớp: GET /classes/:id/assignments đọc hết các trang (bài gắn buổi cũng
+  // mang class_id nên chiếm chỗ ở trang đầu), rồi chỉ giữ bài không gắn buổi nào.
   const bySession = useAssignmentsBySession(sessionId);
-  const byClass = useAssignmentsByClass(isClassWide ? classId : "");
+  const byClass = useAllAssignmentsByClass(isClassWide ? classId : "");
   const listQuery = isClassWide ? byClass : bySession;
-  const assignments = useMemo(() => {
-    const rows = listQuery.data?.data ?? [];
-    return isClassWide ? rows.filter((a) => !a.session_id) : rows;
-  }, [listQuery.data, isClassWide]);
+  const assignments = useMemo(
+    () => (isClassWide ? (byClass.data ?? []).filter((a) => !a.session_id) : bySession.data?.data ?? []),
+    [isClassWide, byClass.data, bySession.data]
+  );
 
   const createMutation = useCreateAssignment();
   const publishMutation = usePublishAssignment();
@@ -128,6 +129,10 @@ export default function TeacherAssignmentsPage() {
           courseId={target.courseId}
           classes={target.classes}
           loading={target.classesLoading}
+          loadFailed={target.classesError}
+          error={target.classesErrorValue}
+          onRetry={target.refetchClasses}
+          prefillClassMissing={target.prefillClassMissing}
           selectedId={classId}
           onSelect={selectAndClear(target.selectClass)}
         />

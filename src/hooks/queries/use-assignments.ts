@@ -46,6 +46,15 @@ export function useAssignmentsByClass(classId: string) {
   });
 }
 
+/** Mọi bài của lớp (đọc hết các trang); khoá nằm dưới byClass(classId) nên các thao tác ghi làm mới cùng lúc. */
+export function useAllAssignmentsByClass(classId: string) {
+  return useQuery({
+    queryKey: [...assignmentKeys.byClass(classId), "all"] as const,
+    queryFn: () => assignmentService.getAllByClass(classId),
+    enabled: !!classId,
+  });
+}
+
 /** Single assignment details */
 export function useAssignment(id: string) {
   return useQuery({

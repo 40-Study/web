@@ -2,6 +2,7 @@
 
 import { Loader2, Radio, Users } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { QueryState } from "@/components/common/query-state";
 import { sessionStatusLabel } from "@/lib/session-status";
 import { formatVnDateThenTime } from "@/lib/vn-datetime";
 import type { Class } from "@/services/class.service";
@@ -47,18 +48,34 @@ interface ClassPickerProps {
   courseId: string;
   classes: Class[];
   loading: boolean;
+  /** GET /classes/me lỗi mà chưa có dữ liệu cũ: báo lỗi + Thử lại, không được trông như "chưa có lớp". */
+  loadFailed: boolean;
+  error: unknown;
+  onRetry: () => void;
+  /** Lớp trong liên kết (?classId=) không thuộc các lớp quản lý được của khoá. */
+  prefillClassMissing: boolean;
   selectedId: string;
   onSelect: (id: string) => void;
 }
 
 /** Bước 2: chọn lớp của khoá. Khoá có lớp A và B thì phải chọn lớp trước, không còn đoán lớp qua tên buổi. */
-export function AssignmentClassPickerCard({ courseId, classes, loading, selectedId, onSelect }: ClassPickerProps) {
+export function AssignmentClassPickerCard(props: ClassPickerProps) {
+  const { courseId, classes, loading, selectedId, onSelect } = props;
   return (
     <PickerCard title="2) Lớp học" hint="Bài tập chỉ giao cho học viên của lớp được chọn.">
+      {props.prefillClassMissing && (
+        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+          Bạn không quản lý lớp trong liên kết này (hoặc lớp không thuộc khoá đang chọn). Hãy chọn lớp bên dưới.
+        </p>
+      )}
       {!courseId ? (
         <Muted>Chọn khoá học để xem lớp.</Muted>
       ) : loading ? (
         <Spinner />
+      ) : props.loadFailed ? (
+        <QueryState isError error={props.error} onRetry={props.onRetry} className="py-6">
+          {null}
+        </QueryState>
       ) : classes.length === 0 ? (
         <Muted>Khoá học này chưa có lớp nào bạn quản lý.</Muted>
       ) : (

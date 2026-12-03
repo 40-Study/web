@@ -45,23 +45,33 @@ export function useAssignmentTargetSelection(ordered: OrderedCourses) {
     [classesQuery.data, courseId]
   );
 
+  // Lớp trong liên kết không quản lý được: báo rõ và KHÔNG tự chọn lớp khác thay vào, tới khi giảng viên tự chọn.
+  const [prefillClassMissing, setPrefillClassMissing] = useState(false);
+  const classesLoaded = classesQuery.data !== undefined;
+
   useEffect(() => {
     if (classes.some((c) => c.id === classId)) return;
     const requested = requestedClassRef.current;
-    if (classes.length > 0) requestedClassRef.current = null;
-    if (requested && classes.some((c) => c.id === requested)) {
-      setClassId(requested);
+    if (requested) {
+      // Chờ có khoá và danh sách lớp rồi mới xét lớp yêu cầu, tránh kết luận sai lúc đang tải.
+      if (!courseId || !classesLoaded) return;
+      requestedClassRef.current = null;
+      const found = classes.some((c) => c.id === requested);
+      setClassId(found ? requested : "");
+      setPrefillClassMissing(!found);
     } else {
-      setClassId(classes.length === 1 ? classes[0].id : "");
+      setClassId(!prefillClassMissing && classes.length === 1 ? classes[0].id : "");
     }
     setSessionChoice("");
-  }, [classes, classId]);
+  }, [classes, classId, courseId, classesLoaded, prefillClassMissing]);
 
   const sessionsQuery = useTeacherLivestreamsForCourse(user?.id ?? "", courseId);
   const sessions = useMemo(() => sessionsOfClass(sessionsQuery.data ?? [], classId), [sessionsQuery.data, classId]);
 
   const isClassWide = !!classId && sessionChoice === CLASS_WIDE_SESSION;
-  const sessionId = isClassWide ? "" : sessionChoice;
+  // Buổi đã chọn phải còn trong danh sách vừa tải lại (bị xoá/đổi lớp thì coi như chưa chọn, không gửi id cũ).
+  const session = isClassWide ? undefined : sessions.find((s) => s.id === sessionChoice);
+  const sessionId = session?.id ?? "";
 
   return {
     courses,
@@ -70,15 +80,21 @@ export function useAssignmentTargetSelection(ordered: OrderedCourses) {
     courseId,
     course: courses.find((c) => c.id === courseId),
     selectCourse: (id: string) => {
+      setPrefillClassMissing(false);
       setCourseId(id);
       setClassId("");
       setSessionChoice("");
     },
     classes,
     classesLoading: classesQuery.isLoading,
+    classesError: classesQuery.isError && !classesLoaded,
+    classesErrorValue: classesQuery.error,
+    refetchClasses: () => classesQuery.refetch(),
+    prefillClassMissing,
     classId,
     klass: classes.find((c) => c.id === classId),
     selectClass: (id: string) => {
+      setPrefillClassMissing(false);
       setClassId(id);
       setSessionChoice("");
     },
@@ -86,10 +102,10 @@ export function useAssignmentTargetSelection(ordered: OrderedCourses) {
     sessionsLoading: sessionsQuery.isLoading,
     sessionChoice,
     selectSession: setSessionChoice,
-    session: sessions.find((s) => s.id === sessionId),
+    session,
     sessionId,
     isClassWide,
     /** Đã chọn đủ nơi nhận bài: một buổi của lớp, hoặc cả lớp. */
-    hasTarget: !!classId && (isClassWide || !!sessionId),
+    hasTarget: !!classId && (isClassWide || !!session),
   };
 }

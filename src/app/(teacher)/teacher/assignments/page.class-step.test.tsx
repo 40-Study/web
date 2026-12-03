@@ -8,6 +8,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const createMutate = vi.fn();
 let params = new URLSearchParams();
 let myClasses: Record<string, unknown>[] = [];
+let classesError = false;
+const refetchClasses = vi.fn();
+const SESSIONS = [
+  { id: "sa", title: "Buổi của lớp A", status: "scheduled", class_id: "cl-a", course_id: "c1" },
+  { id: "sb", title: "Buổi của lớp B", status: "scheduled", class_id: "cl-b", course_id: "c1" },
+];
+let sessionRows = SESSIONS;
 const byClassCalls: string[] = [];
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -22,26 +29,25 @@ vi.mock("@/hooks/queries/use-courses", () => ({
     isLoading: false,
   }),
 }));
-vi.mock("@/hooks/queries/use-classes", () => ({ useMyClasses: () => ({ data: myClasses, isLoading: false }) }));
+vi.mock("@/hooks/queries/use-classes", () => ({
+  useMyClasses: () =>
+    classesError
+      ? { data: undefined, isLoading: false, isError: true, error: new Error("boom"), refetch: refetchClasses }
+      : { data: myClasses, isLoading: false, isError: false, refetch: refetchClasses },
+}));
 vi.mock("@/hooks/queries/use-livestream-v2", () => ({
-  useTeacherLivestreamsForCourse: () => ({
-    data: [
-      { id: "sa", title: "Buổi của lớp A", status: "scheduled", class_id: "cl-a", course_id: "c1" },
-      { id: "sb", title: "Buổi của lớp B", status: "scheduled", class_id: "cl-b", course_id: "c1" },
-    ],
-    isLoading: false,
-  }),
+  useTeacherLivestreamsForCourse: () => ({ data: sessionRows, isLoading: false }),
 }));
 vi.mock("@/hooks/queries/use-assignments", () => ({
   useAssignmentsBySession: () => ({ data: undefined, isLoading: false, isError: false }),
-  useAssignmentsByClass: (classId: string) => {
+  useAllAssignmentsByClass: (classId: string) => {
     if (classId) byClassCalls.push(classId);
     return {
       data: classId
-        ? { data: [
+        ? [
             { id: "h1", title: "Bài về nhà lớp", description: "", type: "homework", is_published: false },
             { id: "x1", title: "Bài của buổi", description: "", type: "live_coding", is_published: false, session_id: "sb" },
-          ] }
+          ]
         : undefined,
       isLoading: false,
       isError: false,
@@ -82,6 +88,9 @@ describe("/teacher/assignments — bước chọn lớp", () => {
   beforeEach(() => {
     params = new URLSearchParams("courseId=c1");
     myClasses = TWO_CLASSES;
+    classesError = false;
+    sessionRows = SESSIONS;
+    refetchClasses.mockReset();
     createMutate.mockReset();
     byClassCalls.length = 0;
   });
@@ -129,6 +138,45 @@ describe("/teacher/assignments — bước chọn lớp", () => {
     render(<TeacherAssignmentsPage />);
     expect(screen.getByRole("button", { name: /Lớp A/ }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByRole("button", { name: /Lớp B/ }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByText(/Bạn không quản lý lớp trong liên kết này/)).toBeTruthy();
+  });
+
+  it("classId không quản lý được: báo rõ, không tự chọn lớp duy nhất khác thay vào; chọn lớp thì hết báo", () => {
+    params = new URLSearchParams("courseId=c1&classId=cl-ro");
+    myClasses = [cls("cl-a", "Lớp A"), cls("cl-ro", "Lớp chỉ xem", { can_manage: false })];
+    render(<TeacherAssignmentsPage />);
+    expect(screen.getByText(/Bạn không quản lý lớp trong liên kết này/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Lớp A/ }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByText("Buổi của lớp A")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Lớp A/ }));
+    expect(screen.queryByText(/Bạn không quản lý lớp trong liên kết này/)).toBeNull();
+    expect(screen.getByText("Buổi của lớp A")).toBeTruthy();
+  });
+
+  it("buổi đã chọn biến mất sau khi tải lại danh sách: không còn đích, nút tạo bị khoá", () => {
+    const { rerender } = render(<TeacherAssignmentsPage />);
+    fireEvent.click(screen.getByRole("button", { name: /Lớp B/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Buổi của lớp B/ }));
+    fireEvent.change(screen.getByLabelText("Tên bài tập *"), { target: { value: "Bài lớp" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Yêu cầu chi tiết" }), { target: { value: "Làm đủ" } });
+    const create = () => screen.getByRole("button", { name: /Tạo bài tập cho/ }) as HTMLButtonElement;
+    expect(create().disabled).toBe(false);
+
+    sessionRows = SESSIONS.filter((s) => s.id !== "sb");
+    rerender(<TeacherAssignmentsPage />);
+    expect(create().disabled).toBe(true);
+    expect(screen.getByTestId("assignment-target-line").textContent).toBe("Giao cho: Khoá 1 / Lớp B / Chưa chọn");
+    fireEvent.click(create());
+    expect(createMutate).not.toHaveBeenCalled();
+  });
+
+  it("GET /classes/me lỗi: báo lỗi + Thử lại, không nói 'chưa có lớp'", () => {
+    classesError = true;
+    render(<TeacherAssignmentsPage />);
+    expect(screen.getByRole("alert").textContent).toContain("Không thể tải dữ liệu");
+    expect(screen.queryByText(/chưa có lớp nào bạn quản lý/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(refetchClasses).toHaveBeenCalledTimes(1);
   });
 
   it("không gắn buổi: giao cho cả lớp, không gửi session_id, bỏ loại lập trình trực tiếp", () => {

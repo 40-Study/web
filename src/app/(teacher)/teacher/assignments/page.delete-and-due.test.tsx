@@ -32,7 +32,7 @@ vi.mock("@/hooks/queries/use-classes", () => ({
   }),
 }));
 vi.mock("@/hooks/queries/use-assignments", () => ({
-  useAssignmentsByClass: () => ({ data: undefined, isLoading: false, isError: false }),
+  useAllAssignmentsByClass: () => ({ data: undefined, isLoading: false, isError: false }),
   useAssignmentsBySession: (id: string) => ({ data: id ? { data: assignments } : undefined, isLoading: false, isError: false }),
   useCreateAssignment: () => ({ mutate: createMutate, isPending: false }),
   usePublishAssignment: () => ({ mutate: publishMutate, isPending: false }),

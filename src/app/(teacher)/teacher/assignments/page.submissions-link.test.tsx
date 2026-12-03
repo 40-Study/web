@@ -24,7 +24,7 @@ vi.mock("@/hooks/queries/use-classes", () => ({
   }),
 }));
 vi.mock("@/hooks/queries/use-assignments", () => ({
-  useAssignmentsByClass: () => ({ data: undefined, isLoading: false, isError: false }),
+  useAllAssignmentsByClass: () => ({ data: undefined, isLoading: false, isError: false }),
   useAssignmentsBySession: () => ({
     data: {
       data: [
