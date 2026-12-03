@@ -2,6 +2,7 @@
 
 import { FileText, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { formatFileSize } from "@/lib/chat-attachment";
 import type { PendingAttachment } from "./use-chat-attachment-uploads";
 
@@ -54,14 +55,16 @@ export function ComposerAttachments({
             )}
           </div>
           {it.status === "uploading" && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />}
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={() => onRemove(it.localId)}
             aria-label={`Gỡ ${it.file.name}`}
-            className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border bg-background shadow-sm hover:bg-muted"
+            className="absolute -right-2 -top-2 h-6 w-6 rounded-full bg-background p-0 shadow-sm hover:bg-muted"
           >
             <X className="h-3 w-3" />
-          </button>
+          </Button>
         </li>
       ))}
     </ul>

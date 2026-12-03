@@ -2,6 +2,8 @@
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 interface OtpInputProps {
   length?: number;
@@ -137,8 +139,8 @@ export function OtpInput({
     <div className={cn("flex flex-col items-center gap-6", className)}>
       <div className="flex gap-3" onPaste={handlePaste} role="group" aria-label="Mã OTP">
         {otp.map((digit, index) => (
-          <input
-            key={index}
+          <div key={index} className="h-12 w-12 sm:h-14 sm:w-14">
+          <Input
             ref={(el) => {
               inputRefs.current[index] = el;
             }}
@@ -152,9 +154,10 @@ export function OtpInput({
             aria-label={`Chữ số OTP ${index + 1}`}
             onChange={(e) => handleChange(index, e.target.value)}
             onKeyDown={(e) => handleKeyDown(index, e)}
-            className="h-12 w-12 rounded-lg border border-border bg-card text-foreground text-center text-lg font-semibold focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary sm:h-14 sm:w-14"
+            className="h-12 px-0 text-center text-lg font-semibold sm:h-14 sm:text-lg"
             autoFocus={index === 0}
           />
+          </div>
         ))}
       </div>
 
@@ -165,14 +168,9 @@ export function OtpInput({
             <span className="font-medium text-primary">{formatTime(timeLeft)}</span>
           </p>
         ) : (
-          <button
-            type="button"
-            onClick={handleResend}
-            disabled={resending}
-            className="text-sm font-medium text-primary hover:text-primary disabled:opacity-60"
-          >
+          <Button type="button" variant="link" onClick={handleResend} disabled={resending} className="h-auto p-0 text-sm">
             {resending ? "Đang gửi..." : "Gửi lại mã"}
-          </button>
+          </Button>
         )}
       </div>
     </div>

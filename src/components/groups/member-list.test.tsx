@@ -3,6 +3,7 @@
  * ADMIN không lên ADMIN) và gọi đúng API sau khi xác nhận.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/test-utils/query-wrapper";
 
@@ -10,6 +11,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: v
 
 import { groupService, type Group, type GroupMember } from "@/services/group.service";
 import { ApiError } from "@/lib/errors";
+import { roleLabel } from "./group-labels";
 import { MEMBERS_FORBIDDEN_MESSAGE, MemberList } from "./member-list";
 
 const group = (role: string): Group => ({
@@ -116,16 +118,16 @@ describe("MemberList — chế độ quản lý", () => {
     const owner = renderWithQuery(<MemberList group={group("OWNER")} viewerId="u-owner" manage />);
     await screen.findByText("Thành Viên");
 
-    const select = within(rowOf("Thành Viên")).getByLabelText(/Đổi vai trò của Thành Viên/) as HTMLSelectElement;
-    expect(Array.from(select.options).map((o) => o.value)).toEqual(["", "ADMIN", "MODERATOR"]);
-    fireEvent.change(select, { target: { value: "MODERATOR" } });
+    await userEvent.click(within(rowOf("Thành Viên")).getByLabelText(/Đổi vai trò của Thành Viên/));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([roleLabel("ADMIN"), roleLabel("MODERATOR")]);
+    await userEvent.click(screen.getByRole("option", { name: roleLabel("MODERATOR") }));
     await waitFor(() => expect(updateRole).toHaveBeenCalledWith("g1", "u-mem", "MODERATOR"));
     owner.unmount();
 
     renderWithQuery(<MemberList group={group("ADMIN")} viewerId="u-self-admin" manage />);
     await screen.findByText("Thành Viên");
-    const adminSelect = within(rowOf("Thành Viên")).getByLabelText(/Đổi vai trò của Thành Viên/) as HTMLSelectElement;
-    expect(Array.from(adminSelect.options).map((o) => o.value)).toEqual(["", "MODERATOR"]);
+    await userEvent.click(within(rowOf("Thành Viên")).getByLabelText(/Đổi vai trò của Thành Viên/));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([roleLabel("MODERATOR")]);
   });
 });
 

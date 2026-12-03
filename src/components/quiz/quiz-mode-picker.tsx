@@ -9,6 +9,7 @@
  * thì đó là lỗi thiết kế, không phải lựa chọn.
  */
 
+import { Button } from "@/components/ui/button";
 import { Loader2, PlayCircle, Dumbbell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { QuizMode } from "@/services/quiz.service";
@@ -52,31 +53,33 @@ export function QuizModePicker({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <button
+        <Button
           type="button"
+          variant="ghost"
           disabled={isStarting}
           onClick={() => onSelect("official")}
-          className="flex flex-col items-start gap-2 rounded-2xl border-2 border-primary/30 bg-primary/5 p-4 text-left transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-auto flex-col items-start justify-start gap-2 whitespace-normal rounded-2xl border-2 border-primary/30 bg-primary/5 p-4 text-left text-base font-normal hover:border-primary hover:bg-primary/5"
         >
           <PlayCircle className="h-5 w-5 text-primary" aria-hidden="true" />
           <span className="font-semibold">Làm chính thức</span>
           <span className="text-sm text-muted-foreground">
             Tính điểm vào khoá và trừ vào số lần làm.
           </span>
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="ghost"
           disabled={isStarting}
           onClick={() => onSelect("practice")}
-          className="flex flex-col items-start gap-2 rounded-2xl border-2 border-border p-4 text-left transition-colors hover:border-foreground/30 disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-auto flex-col items-start justify-start gap-2 whitespace-normal rounded-2xl border-2 border-border p-4 text-left text-base font-normal hover:border-foreground/30 hover:bg-transparent"
         >
           <Dumbbell className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
           <span className="font-semibold">Luyện tập</span>
           <span className="text-sm text-muted-foreground">
             Không tính điểm, không đếm vào số lần làm.
           </span>
-        </button>
+        </Button>
       </div>
 
       {isStarting && (

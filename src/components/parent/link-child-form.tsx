@@ -5,6 +5,7 @@ import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { OptionSelect } from "@/components/common/option-select";
 import {
   LINK_REQUEST_RATE_LIMIT_MESSAGE, parentLinkErrorMessage, useCreateLinkRequest,
 } from "@/hooks/queries/use-parent-link";
@@ -78,16 +79,12 @@ export function LinkChildForm() {
           <label htmlFor="link-child-relationship" className="block text-sm font-medium text-foreground mb-1">
             Bạn là
           </label>
-          <select
+          <OptionSelect
             id="link-child-relationship"
             value={relationship}
-            onChange={(e) => setRelationship(e.target.value as LinkRelationship)}
-            className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm"
-          >
-            {RELATIONSHIP_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
+            onValueChange={(v) => setRelationship(v as LinkRelationship)}
+            options={RELATIONSHIP_OPTIONS}
+          />
         </div>
       </div>
       <div>

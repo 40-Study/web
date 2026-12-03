@@ -38,7 +38,7 @@ export function SentLinkRequests() {
     return (
       <p className="text-sm text-muted-foreground">
         Không tải được yêu cầu đã gửi.{" "}
-        <button type="button" className="text-primary-600 underline dark:text-primary-400" onClick={() => refetch()}>Thử lại</button>
+        <Button type="button" variant="link" className="h-auto p-0 text-[length:inherit] font-normal underline" onClick={() => refetch()}>Thử lại</Button>
       </p>
     );
   }

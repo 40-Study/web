@@ -220,9 +220,9 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
                 role="alert"
                 className="mb-3 w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
               >
-                <button onClick={() => refetch()} className="w-full text-left">
+                <Button variant="ghost" onClick={() => refetch()} className="h-auto w-full justify-start whitespace-normal p-0 text-left text-xs font-normal text-inherit hover:bg-transparent hover:text-inherit">
                   Không làm mới được tin nhắn — bấm để thử lại.
-                </button>
+                </Button>
               </div>
             )}
             {messages.length === 0 && (
@@ -261,6 +261,7 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
       )}
       <ComposerAttachments items={uploads.items} onRemove={uploads.remove} />
       <div className={cn("flex gap-2 p-3", uploads.items.length === 0 && "border-t")}>
+        {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được nút Đính kèm (Button) kích hoạt */}
         <input
           ref={fileInputRef}
           type="file"

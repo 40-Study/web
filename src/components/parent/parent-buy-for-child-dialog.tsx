@@ -14,6 +14,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useChildren } from "@/hooks/queries/use-auth";
 import { useOpenClasses } from "@/hooks/queries/use-class-selection";
@@ -147,10 +148,10 @@ export function ParentBuyForChildDialog({
             {course.price > 0 && (
               <label className="block space-y-1 text-sm font-medium text-foreground">
                 Mã giảm giá (nếu có)
-                <input
+                <Input
                   value={coupon}
                   onChange={(e) => setCoupon(e.target.value)}
-                  className="w-full rounded-md border bg-card px-3 py-2 text-sm font-normal dark:border-gray-700"
+                  className="font-normal"
                   placeholder="Mã áp dụng theo tài khoản của con"
                   autoComplete="off"
                 />

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Mail, Users, Heart, Send, Loader2, CheckCircle, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useInviteParent, useSentInvitations, invitationKeys } from "@/hooks/queries/use-invitation";
@@ -154,15 +155,16 @@ export function InviteParentModal({ isOpen, onClose }: InviteParentModalProps) {
                 </label>
                 <div className="grid grid-cols-1 gap-2">
                   {relationships.map((rel) => (
-                    <button
+                    <Button
                       key={rel.value}
                       type="button"
+                      variant="ghost"
                       onClick={() => setRelationship(rel.value)}
                       className={cn(
-                        "flex items-center gap-3 p-3 rounded-xl border-2 transition-all text-left",
+                        "h-auto justify-start gap-3 whitespace-normal rounded-xl border-2 p-3 text-left text-base font-normal",
                         relationship === rel.value
-                          ? "border-primary-500 bg-primary-50 dark:bg-primary-500/10"
-                          : "border-border hover:border-input"
+                          ? "border-primary-500 bg-primary-50 hover:bg-primary-50 dark:bg-primary-500/10 dark:hover:bg-primary-500/10"
+                          : "border-border bg-transparent hover:border-input hover:bg-transparent"
                       )}
                     >
                       <div
@@ -189,7 +191,7 @@ export function InviteParentModal({ isOpen, onClose }: InviteParentModalProps) {
                           <div className="w-2 h-2 rounded-full bg-card" />
                         )}
                       </div>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -199,12 +201,12 @@ export function InviteParentModal({ isOpen, onClose }: InviteParentModalProps) {
                 <label className="block text-sm font-medium text-foreground/85 mb-2">
                   Lời nhắn <span className="text-muted-foreground font-normal">(tuỳ chọn)</span>
                 </label>
-                <textarea
+                <Textarea
                   placeholder="Gửi lời nhắn kèm theo lời mời..."
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   rows={3}
-                  className="w-full px-4 py-3 rounded-xl border border-border focus:border-primary-500 focus:ring-1 focus:ring-primary-500 resize-none text-sm transition-colors"
+                  className="resize-none"
                   maxLength={500}
                 />
                 <p className="mt-1 text-xs text-muted-foreground text-right">{message.length}/500</p>

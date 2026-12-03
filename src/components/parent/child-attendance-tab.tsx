@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useChildAttendancePages } from "@/hooks/queries/use-parent-dashboard";
 import { formatCheckInTime } from "@/lib/format-check-in-time";
 import { ChildAttendanceStatus } from "./child-attendance-status";
@@ -95,14 +96,15 @@ export function ChildAttendanceTab({ childId }: { childId: string }) {
       {/* Q9-PG-04: trang 1 lỗi thì total = 0 nên canLoadMore sai; nút "Thử lại" phải hiện mỗi khi có lỗi. */}
       {(canLoadMore || isError) && (
         <div className="mt-4 flex flex-col items-center gap-1">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => (isError ? retry() : setPageCount((n) => n + 1))}
             disabled={isFetchingMore}
-            className="rounded-lg border px-4 py-2 text-sm font-medium text-primary-600 hover:bg-primary-50 disabled:opacity-60"
+            className="h-auto px-4 py-2 text-sm text-primary-600 hover:bg-primary-50"
           >
             {isFetchingMore ? "Đang tải..." : isError ? "Thử lại" : "Xem thêm"}
-          </button>
+          </Button>
           {total > 0 && (
             <p className="text-xs text-muted-foreground">
               Đang hiện {records.length}/{total} buổi

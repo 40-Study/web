@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { assignmentTypeLabel, difficultyLabel } from "@/lib/display-labels";
 import type { ChildAssignment, ChildAssignmentsResponse } from "@/services/parent-dashboard.service";
 import {
@@ -123,13 +124,14 @@ export function ChildAssignmentsTab({
             );
             return onSelect ? (
               <li key={a.id}>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => onSelect(a.id)}
-                  className="w-full p-3 rounded-lg border text-left hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900"
+                  className="block h-auto w-full whitespace-normal rounded-lg border p-3 text-left text-base font-normal hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900"
                 >
                   {content}
-                </button>
+                </Button>
               </li>
             ) : (
               <li key={a.id} className="p-3 rounded-lg border">

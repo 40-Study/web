@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Award } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 interface Achievement {
   id: string;
   title: string;
@@ -26,9 +27,9 @@ export function AchievementSidebar({ achievements }: AchievementSidebarProps) {
             Bức tường thành tựu
           </h3>
         </div>
-        <span className="text-xs font-semibold px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded-full dark:bg-yellow-500/15 dark:text-yellow-300">
+        <Badge className="text-xs font-semibold px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded-full dark:bg-yellow-500/15 dark:text-yellow-300">
           {achievements.length}
-        </span>
+        </Badge>
       </div>
 
       {/* Achievement list */}

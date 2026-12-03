@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { Building2 } from "lucide-react";
 import { SmallCheckIcon, GraduationCapIcon, UsersIcon, SettingsIcon } from "@/components/icons";
 
@@ -74,8 +75,9 @@ export function RoleCard({ role, selected, onClick, className, label, subtitle }
   const displayDesc = subtitle || config.description;
 
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       role="radio"
       aria-checked={!!selected}
       aria-label={`${displayLabel} - ${displayDesc}`}
@@ -83,10 +85,10 @@ export function RoleCard({ role, selected, onClick, className, label, subtitle }
       // QA-C-10: thẻ CHƯA chọn từng đổi sang viền đậm + nền xám khi rê chuột/focus, trông y như đang chọn. Nay
       // trạng thái chưa chọn chỉ nhích nhẹ màu viền; "đang chọn" có viền + nền màu chủ đạo + dấu tích.
       className={cn(
-        "flex w-full items-center gap-4 rounded-xl border-2 px-5 py-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+        "h-auto w-full justify-start gap-4 whitespace-normal rounded-xl border-2 px-5 py-4 text-left font-normal focus-visible:ring-primary/40 focus-visible:ring-offset-0",
         selected
-          ? "border-primary bg-primary/10 text-primary"
-          : "border-border bg-card text-muted-foreground hover:border-primary/40",
+          ? "border-primary bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary"
+          : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:bg-card hover:text-muted-foreground",
         className
       )}
     >
@@ -116,6 +118,6 @@ export function RoleCard({ role, selected, onClick, className, label, subtitle }
           {selected && <SmallCheckIcon />}
         </div>
       </div>
-    </button>
+    </Button>
   );
 }

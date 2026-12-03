@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   Clock,
   CheckCircle,
@@ -13,6 +12,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useSentInvitations, useRevokeInvitation, invitationKeys } from "@/hooks/queries/use-invitation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -88,7 +88,6 @@ function InvitationCard({
   onRevoke: (id: string) => void;
   isRevoking: boolean;
 }) {
-  const [showMenu, setShowMenu] = useState(false);
   const status = statusConfig[invitation.status] || statusConfig.pending;
   const canRevoke = ["pending", "invited"].includes(invitation.status);
   const expiringSoon =
@@ -147,37 +146,28 @@ function InvitationCard({
 
         {/* Actions */}
         {canRevoke && (
-          <div className="relative">
-            <button
-              onClick={() => setShowMenu(!showMenu)}
-              className="p-2 hover:bg-muted rounded-lg transition-colors opacity-0 group-hover:opacity-100"
-            >
-              <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
-            </button>
-
-            {showMenu && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
-                <div className="absolute right-0 top-full mt-1 w-40 bg-card rounded-xl shadow-lg border border-border py-1 z-20">
-                  <button
-                    onClick={() => {
-                      setShowMenu(false);
-                      onRevoke(invitation.id);
-                    }}
-                    disabled={isRevoking}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors dark:text-red-400 dark:hover:bg-red-500/10"
-                  >
-                    {isRevoking ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="w-4 h-4" />
-                    )}
-                    Thu hồi lời mời
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Tuỳ chọn lời mời"
+                className="h-9 w-9 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
+              >
+                <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem
+                disabled={isRevoking}
+                onSelect={() => onRevoke(invitation.id)}
+                className="gap-2 text-red-600 focus:bg-red-50 focus:text-red-600 dark:text-red-400 dark:focus:bg-red-500/10 dark:focus:text-red-400"
+              >
+                {isRevoking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                Thu hồi lời mời
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
     </div>

@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { Download, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { formatFileSize, isSignedUrlExpired } from "@/lib/chat-attachment";
 import type { MessageAttachment } from "@/services/conversation.service";
 
@@ -43,14 +44,15 @@ export function MessageAttachments({
       {attachments.map((a) => {
         if (!a.file_url) {
           return (
-            <button
+            <Button
               key={a.id}
               type="button"
+              variant="outline"
               onClick={onExpired}
-              className="rounded-lg border px-3 py-2 text-xs text-muted-foreground hover:bg-muted"
+              className="h-auto whitespace-normal px-3 py-2 text-xs font-normal text-muted-foreground"
             >
               {a.file_name}: chưa lấy được liên kết tải, bấm để thử lại
-            </button>
+            </Button>
           );
         }
         const isImage = a.mime_type?.startsWith("image/");
