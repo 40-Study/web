@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -778,10 +779,10 @@ export function AddContentModal({
                     <label className="text-sm font-medium mb-2 block">Giờ bắt đầu</label>
                     <div className="relative">
                       <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input
-                        type="time"
+                      <TimeInput24h
+                        aria-label="Giờ bắt đầu"
                         value={liveTime}
-                        onChange={(e) => setLiveTime(e.target.value)}
+                        onValueChange={setLiveTime}
                         className="pl-10"
                       />
                     </div>

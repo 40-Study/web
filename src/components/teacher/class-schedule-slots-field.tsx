@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 import { SELECT_CLASS_NAME } from "@/components/classes/class-schedule-field";
 import { WEEKDAY_OPTIONS } from "@/lib/class-schedule-validation";
 import type { WeeklySlot } from "@/services/schedule-plan.service";
@@ -42,13 +42,13 @@ export function ClassScheduleSlotsField({
                 </select>
               </div>
               <div className="w-28 shrink-0">
-                <Input type="time" aria-label={`Giờ bắt đầu khung ${i + 1}`} value={slot.start_time} aria-invalid={Boolean(errors[i])}
-                  aria-describedby={describedBy} onChange={(e) => update(i, { start_time: e.target.value })} />
+                <TimeInput24h aria-label={`Giờ bắt đầu khung ${i + 1}`} value={slot.start_time} aria-invalid={Boolean(errors[i])}
+                  aria-describedby={describedBy} onValueChange={(v) => update(i, { start_time: v })} />
               </div>
               <span aria-hidden="true">–</span>
               <div className="w-28 shrink-0">
-                <Input type="time" aria-label={`Giờ kết thúc khung ${i + 1}`} value={slot.end_time} aria-invalid={Boolean(errors[i])}
-                  aria-describedby={describedBy} onChange={(e) => update(i, { end_time: e.target.value })} />
+                <TimeInput24h aria-label={`Giờ kết thúc khung ${i + 1}`} value={slot.end_time} aria-invalid={Boolean(errors[i])}
+                  aria-describedby={describedBy} onValueChange={(v) => update(i, { end_time: v })} />
               </div>
               <Button type="button" size="icon" variant="ghost" aria-label={`Xoá khung ${i + 1}`} disabled={slots.length === 1}
                 onClick={() => onChange(slots.filter((_, j) => j !== i))}>

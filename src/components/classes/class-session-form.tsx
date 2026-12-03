@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 import { ScheduleField } from "@/components/classes/class-schedule-field";
 import { useCreateSession } from "@/hooks/queries/use-sessions";
 import { validateSessionForm, type SessionFormValues } from "@/lib/class-schedule-validation";
@@ -24,8 +25,13 @@ export function ClassSessionForm({ classId, onClose }: { classId: string; onClos
   const [errors, setErrors] = useState<ReturnType<typeof validateSessionForm>>({});
   const create = useCreateSession(classId);
 
-  const set = (field: keyof SessionFormValues) => (e: { target: { value: string } }) =>
-    setValues((prev) => ({ ...prev, [field]: e.target.value }));
+  // Sau lần bấm lưu đầu tiên, mỗi lần sửa kiểm lại ngay để lỗi cũ biến mất khi giá trị đã hợp lệ.
+  const setField = (field: keyof SessionFormValues, value: string) => {
+    const next = { ...values, [field]: value };
+    setValues(next);
+    if (Object.keys(errors).length > 0) setErrors(validateSessionForm(next));
+  };
+  const set = (field: keyof SessionFormValues) => (e: { target: { value: string } }) => setField(field, e.target.value);
 
   const submit = () => {
     const found = validateSessionForm(values);
@@ -50,10 +56,10 @@ export function ClassSessionForm({ classId, onClose }: { classId: string; onClos
           </ScheduleField>
           <div className="grid grid-cols-2 gap-3">
             <ScheduleField id="session-start" label="Giờ bắt đầu" error={errors.startTime}>
-              <Input id="session-start" type="time" value={values.startTime} onChange={set("startTime")} />
+              <TimeInput24h id="session-start" value={values.startTime} onValueChange={(v) => setField("startTime", v)} />
             </ScheduleField>
             <ScheduleField id="session-end" label="Giờ kết thúc" error={errors.endTime}>
-              <Input id="session-end" type="time" value={values.endTime} onChange={set("endTime")} />
+              <TimeInput24h id="session-end" value={values.endTime} onValueChange={(v) => setField("endTime", v)} />
             </ScheduleField>
           </div>
           <ScheduleField id="session-topic" label="Chủ đề (không bắt buộc)">

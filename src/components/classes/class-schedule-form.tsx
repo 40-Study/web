@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 import { SELECT_CLASS_NAME, ScheduleField } from "@/components/classes/class-schedule-field";
 import { useCreateSchedule, useUpdateSchedule } from "@/hooks/queries/use-sessions";
 import {
@@ -53,8 +54,13 @@ export function ClassScheduleForm({
   const update = useUpdateSchedule(classId);
   const pending = create.isPending || update.isPending;
 
-  const set = (field: keyof ScheduleFormValues) => (e: { target: { value: string } }) =>
-    setValues((prev) => ({ ...prev, [field]: e.target.value }));
+  // Sau lần bấm lưu đầu tiên, mỗi lần sửa kiểm lại ngay để lỗi cũ biến mất khi giá trị đã hợp lệ.
+  const setField = (field: keyof ScheduleFormValues, value: string) => {
+    const next = { ...values, [field]: value };
+    setValues(next);
+    if (Object.keys(errors).length > 0) setErrors(validateScheduleForm(next));
+  };
+  const set = (field: keyof ScheduleFormValues) => (e: { target: { value: string } }) => setField(field, e.target.value);
 
   const submit = () => {
     const found = validateScheduleForm(values);
@@ -99,10 +105,10 @@ export function ClassScheduleForm({
           </ScheduleField>
           <div className="grid grid-cols-2 gap-3">
             <ScheduleField id="schedule-start" label="Giờ bắt đầu" error={errors.startTime}>
-              <Input id="schedule-start" type="time" value={values.startTime} onChange={set("startTime")} />
+              <TimeInput24h id="schedule-start" value={values.startTime} onValueChange={(v) => setField("startTime", v)} />
             </ScheduleField>
             <ScheduleField id="schedule-end" label="Giờ kết thúc" error={errors.endTime}>
-              <Input id="schedule-end" type="time" value={values.endTime} onChange={set("endTime")} />
+              <TimeInput24h id="schedule-end" value={values.endTime} onValueChange={(v) => setField("endTime", v)} />
             </ScheduleField>
           </div>
           <ScheduleField id="schedule-room" label="Phòng học (không bắt buộc)">

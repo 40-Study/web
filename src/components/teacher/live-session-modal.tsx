@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -256,10 +257,10 @@ export function LiveSessionModal({
                 </label>
                 <div className="relative mt-2">
                   <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    type="time"
+                  <TimeInput24h
+                    aria-label="Giờ bắt đầu"
                     value={form.startTime}
-                    onChange={(e) => updateForm("startTime", e.target.value)}
+                    onValueChange={(v) => updateForm("startTime", v)}
                     className="pl-10"
                   />
                 </div>
