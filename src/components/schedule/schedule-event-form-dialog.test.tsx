@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   courses: [] as Array<{ id: string; title: string }>,
-  classes: [] as Array<{ id: string; course_id: string | null; name: string; status?: string }>,
+  classes: [] as Array<{ id: string; course_id: string | null; name: string; status?: string; teacher_role?: string }>,
 }));
 vi.mock("@/hooks/queries/use-courses", () => ({ useMyCourses: () => ({ data: mocks.courses, isLoading: false }) }));
 vi.mock("@/hooks/queries/use-classes", () => ({ useMyClasses: () => ({ data: mocks.classes, isLoading: false }) }));
@@ -169,6 +169,16 @@ describe("ScheduleEventFormDialog — thêm buổi lẻ / buổi bù", () => {
     expect(Array.from(python.querySelectorAll('[role="option"]')).map((o) => o.textContent)).toEqual(["Python K1"]);
     expect(Array.from(math.querySelectorAll('[role="option"]')).map((o) => o.textContent)).toEqual(["Toán K7"]);
     expect(screen.getAllByRole("option", { hidden: true }).map((o) => o.textContent)).toEqual(["Python K1", "Toán K7"]);
+  });
+
+  it("lớp chỉ dạy thay (teacher_role substitute) không có trong ô chọn lớp", () => {
+    mocks.courses = [{ id: "c1", title: "Python cơ bản" }];
+    mocks.classes = [
+      { id: "k1", course_id: "c1", name: "Python K1", status: "active", teacher_role: "primary" },
+      { id: "k5", course_id: "c1", name: "Python dạy thay", status: "active", teacher_role: "substitute" },
+    ];
+    renderCreate();
+    expect(screen.getAllByRole("option", { hidden: true }).map((o) => o.textContent)).toEqual(["Python K1"]);
   });
 
   it("lớp không gắn khoá (course_id null) gom vào nhóm 'Khoá học khác', không cảnh báo thiếu key", () => {

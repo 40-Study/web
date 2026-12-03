@@ -8,6 +8,7 @@ import { SelectGroup, SelectLabel } from "@/components/ui/select-group";
 import { useMyClasses } from "@/hooks/queries/use-classes";
 import { useMyCourses } from "@/hooks/queries/use-courses";
 import { selectableClasses } from "@/lib/class-status";
+import { assignedClasses } from "@/lib/class-teacher-role";
 import type { Class } from "@/services/class.service";
 
 const UNKNOWN_COURSE = "Khoá học khác";
@@ -50,7 +51,8 @@ export function ClassSelectField({
   const { data: myCourses = [], isLoading: coursesLoading } = useMyCourses(undefined, { enabled });
   const loading = classesLoading || coursesLoading;
   const groups = useMemo(
-    () => groupClassesByCourse(myClasses, new Map(myCourses.map((c) => [c.id, c.title]))),
+    // Lớp chỉ dạy thay không tạo lịch được (backend từ chối): không đưa vào ô chọn.
+    () => groupClassesByCourse(assignedClasses(myClasses), new Map(myCourses.map((c) => [c.id, c.title]))),
     [myClasses, myCourses]
   );
 

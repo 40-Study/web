@@ -155,15 +155,11 @@ export const classService = {
   // ── Classes CRUD ──────────────────────────────────────────────────────────
 
   /**
-   * GET /classes/me — mọi lớp giảng viên đang phụ trách (backend bọc trong `data.classes`). Backend còn trả lớp mà người
-   * gọi chỉ dạy thay một buổi (`teacher_role: "substitute"`, không có quyền quản lý); web bỏ các dòng đó vì mọi nơi dùng
-   * danh sách này (trang Lớp của tôi, chọn lớp khi tạo lịch, đơn xin phép) là lớp được phân công. Buổi dạy thay vẫn hiện
-   * qua thời khoá biểu.
+   * GET /classes/me — lớp giảng viên được phân công (backend bọc trong `data.classes`), cùng lớp chỉ dạy thay một buổi đang
+   * trong cửa sổ truy cập (`teacher_role: "substitute"`, chỉ đọc). Chỗ chọn lớp để quản lý dùng `assignedClasses`.
    */
   listMine: () =>
-    api
-      .get<R<{ classes: Class[] | null }>>("/classes/me")
-      .then((r) => (r.data.data?.classes ?? []).filter((c) => c.teacher_role !== "substitute")),
+    api.get<R<{ classes: Class[] | null }>>("/classes/me").then((r) => r.data.data?.classes ?? []),
 
   /** GET /courses/:courseId/classes */
   list: (courseId: string) =>

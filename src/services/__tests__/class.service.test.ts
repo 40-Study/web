@@ -62,7 +62,7 @@ describe("listMine (Q2-06)", () => {
     expect(await classService.listMine()).toEqual([]);
   });
 
-  it("bỏ lớp chỉ dạy thay (teacher_role substitute), giữ lớp được phân công", async () => {
+  it("giữ nguyên mọi dòng kèm teacher_role (chỗ chọn lớp tự lọc bằng assignedClasses)", async () => {
     mockApi.get.mockResolvedValue(
       envelope({
         classes: [
@@ -72,6 +72,10 @@ describe("listMine (Q2-06)", () => {
         ],
       }),
     );
-    expect((await classService.listMine()).map((c) => c.id)).toEqual(["c1", "c2"]);
+    expect((await classService.listMine()).map((c) => [c.id, c.teacher_role])).toEqual([
+      ["c1", "primary"],
+      ["c2", "assistant"],
+      ["c3", "substitute"],
+    ]);
   });
 });
