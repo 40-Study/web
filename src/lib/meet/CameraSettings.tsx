@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '@/components/ui/button';
 import {
   MediaDeviceMenu,
   TrackReference,
@@ -85,9 +86,10 @@ export function CameraSettings() {
       <div style={{ marginTop: '10px' }}>
         <div style={{ marginBottom: '8px' }}>Hiệu ứng nền</div>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button
+          <Button
             onClick={() => selectBackground('none')}
-            className="lk-button"
+            type="button"
+            variant="outline"
             aria-pressed={backgroundType === 'none'}
             style={{
               border: backgroundType === 'none' ? '2px solid #0090ff' : '1px solid #d1d1d1',
@@ -95,11 +97,12 @@ export function CameraSettings() {
             }}
           >
             None
-          </button>
+          </Button>
 
-          <button
+          <Button
             onClick={() => selectBackground('blur')}
-            className="lk-button"
+            type="button"
+            variant="outline"
             aria-pressed={backgroundType === 'blur'}
             style={{
               border: backgroundType === 'blur' ? '2px solid #0090ff' : '1px solid #d1d1d1',
@@ -134,13 +137,14 @@ export function CameraSettings() {
             >
               Blur
             </span>
-          </button>
+          </Button>
 
           {BACKGROUND_IMAGES.map((image) => (
-            <button
+            <Button
               key={image.path.src}
+              type="button"
+              variant="outline"
               onClick={() => selectBackground('image', image.path.src)}
-              className="lk-button"
               aria-pressed={
                 backgroundType === 'image' && virtualBackgroundImagePath === image.path.src
               }
@@ -166,7 +170,7 @@ export function CameraSettings() {
               >
                 {image.name}
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       </div>
