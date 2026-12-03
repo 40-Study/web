@@ -56,7 +56,6 @@ export function LinkedParentViewPermissions({ parent }: { parent: LinkedParent }
               </div>
               <Switch
                 id={switchId}
-                role="switch"
                 className={isSaving ? "cursor-wait opacity-60" : undefined}
                 checked={parent[key]}
                 aria-busy={isSaving}

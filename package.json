@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "check:ui": "node scripts/check-ui-primitives.mjs",
     "lint": "next lint",
     "check": "npm run typecheck && npm run lint -- --max-warnings=0 && npm test",
     "format": "prettier --write .",
