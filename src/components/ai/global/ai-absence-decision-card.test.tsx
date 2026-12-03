@@ -19,7 +19,7 @@ const approve: AiChatAction = {
   kind: "approve_absence_request",
   target_id: "req-1",
   label: "Duyệt đơn xin nghỉ của An (buổi 2026-12-03)",
-  text: "Đồng ý, em nghỉ khỏe nhé.",
+  text: "Đồng ý, em nghỉ khoẻ nhé.",
 };
 
 function renderCards(actions: AiChatAction[], onStatus: (i: number, s: ChatActionStatus) => boolean | void, statuses?: ChatActionStatus[]) {
