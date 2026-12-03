@@ -20,6 +20,11 @@ const today = new Date();
 const CLASSES = [
   { id: "c-own", name: "Python K1", status: "active", course_id: "crs-1", teacher_role: "primary", can_manage: true, student_count: 3 },
   { id: "c-sub", name: "Toán K9", status: "active", course_id: "crs-1", teacher_role: "substitute", student_count: 20 },
+  // Dạy thay buổi sắp tới, cửa sổ chưa mở: dòng tối giản, trang lớp còn 404.
+  {
+    id: "c-later", name: "Hoá K8", course_id: "crs-1", course_name: "Khoá 1", teacher_role: "substitute",
+    can_manage: false, can_assign_teachers: false, access_opens_at: "2099-01-01T08:00:00+07:00",
+  },
 ];
 const todayAt = (classId: string, className: string, id: string) => ({
   session_id: id, class_id: classId, class_name: className, day_of_week: today.getDay(), date: format(today, "yyyy-MM-dd"),
@@ -32,7 +37,10 @@ beforeEach(() => {
     if (url === "/classes/me") return envelope({ classes: CLASSES });
     if (url === "/courses/mine") return envelope({ courses: [{ id: "crs-1", title: "Khoá 1", delivery_mode: "cohort" }], total: 1 });
     if (url === "/me/timetable") {
-      return envelope({ entries: [todayAt("c-own", "Python K1", "ss-own"), todayAt("c-sub", "Toán K9", "ss-sub")], cancelled_occurrences: [] });
+      return envelope({
+        entries: [todayAt("c-own", "Python K1", "ss-own"), todayAt("c-sub", "Toán K9", "ss-sub"), todayAt("c-later", "Hoá K8", "ss-later")],
+        cancelled_occurrences: [],
+      });
     }
     return envelope({});
   });
@@ -66,7 +74,15 @@ describe("/teacher/classes — lớp chỉ dạy thay", () => {
       .map((a) => a.getAttribute("href"));
     expect(attendanceLinks).not.toContain("/teacher/classes/c-sub/attendance");
     expect(attendanceLinks).toContain("/teacher/classes/c-own/attendance");
-    // Nhãn "Dạy thay": một trên thẻ lớp, một ở khối Hôm nay.
-    expect(screen.getAllByText("Dạy thay").length).toBe(2);
+    expect(attendanceLinks).not.toContain("/teacher/classes/c-later/attendance");
+    // Nhãn "Dạy thay": một trên thẻ lớp Toán K9, hai ở khối Hôm nay (Toán K9 và Hoá K8).
+    expect(screen.getAllByText("Dạy thay").length).toBe(3);
+  });
+
+  it("dòng dạy thay chưa mở cửa sổ (access_opens_at) không thành thẻ lớp và không có link vào lớp", async () => {
+    renderWithProviders(<TeacherClassesPage />);
+    await screen.findByRole("link", { name: "Toán K9" });
+    expect(screen.queryByRole("link", { name: "Hoá K8" })).toBeNull();
+    expect(document.querySelector('a[href^="/teacher/classes/c-later"]')).toBeNull();
   });
 });

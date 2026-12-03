@@ -9,6 +9,11 @@ export function isSubstituteOnlyClass(cls: Pick<Class, "teacher_role">): boolean
   return cls.teacher_role === "substitute";
 }
 
+/** Dòng dạy thay mà cửa sổ truy cập chưa mở: chỉ để gắn buổi trong lịch với tên lớp, chưa mở được trang lớp. */
+export function isPendingSubstituteClass(cls: Pick<Class, "teacher_role" | "access_opens_at">): boolean {
+  return isSubstituteOnlyClass(cls) && !!cls.access_opens_at;
+}
+
 /** Lớp được phân công (bỏ lớp chỉ dạy thay): dùng cho mọi chỗ chọn lớp để thao tác quản lý. */
 export function assignedClasses<T extends Pick<Class, "teacher_role">>(classes: T[]): T[] {
   return classes.filter((c) => !isSubstituteOnlyClass(c));
