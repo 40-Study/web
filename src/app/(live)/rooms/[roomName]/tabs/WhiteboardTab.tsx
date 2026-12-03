@@ -308,9 +308,14 @@ function WhiteboardTabInner({
             <>
               {/* Share button - eye icon */}
               <button
+                type="button"
                 onClick={handleShare}
                 title={isShared ? 'Ẩn với học sinh' : 'Chia sẻ với học sinh'}
+                aria-label={isShared ? 'Ẩn bảng với học sinh' : 'Chia sẻ bảng với học sinh'}
+                aria-pressed={isShared}
                 style={{
+                  minWidth: '40px',
+                  minHeight: '40px',
                   background: isShared ? 'rgba(59,130,246,0.15)' : 'transparent',
                   border: 'none',
                   borderRadius: '6px',
@@ -339,9 +344,14 @@ function WhiteboardTabInner({
               </button>
               {/* Lock button - lock icon */}
               <button
+                type="button"
                 onClick={handlePublish}
                 title={isPublished ? 'Khoá quyền vẽ' : 'Mở khoá quyền vẽ'}
+                aria-label={isPublished ? 'Khoá quyền vẽ của học sinh' : 'Mở khoá quyền vẽ cho học sinh'}
+                aria-pressed={isPublished}
                 style={{
+                  minWidth: '40px',
+                  minHeight: '40px',
                   background: isPublished ? 'rgba(74,222,128,0.15)' : 'transparent',
                   border: 'none',
                   borderRadius: '6px',
@@ -361,8 +371,13 @@ function WhiteboardTabInner({
             </>
           )}
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Đóng bảng vẽ"
+            title="Đóng bảng vẽ"
             style={{
+              minWidth: '40px',
+              minHeight: '40px',
               background: 'transparent',
               border: 'none',
               color: 'rgba(255,255,255,0.4)',

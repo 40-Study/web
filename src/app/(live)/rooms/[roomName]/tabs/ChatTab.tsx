@@ -228,8 +228,13 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
         </div>
         {onClose && (
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Đóng trò chuyện"
+            title="Đóng trò chuyện"
             style={{
+              minWidth: '40px',
+              minHeight: '40px',
               background: 'rgba(255,255,255,0.06)',
               border: 'none',
               color: COLORS.textMuted,
@@ -490,6 +495,8 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
           <button
             type="submit"
             disabled={sending || !input.trim() || !userId || !!loadError}
+            aria-label="Gửi tin nhắn"
+            title="Gửi tin nhắn"
             style={{
               width: '48px',
               height: '48px',

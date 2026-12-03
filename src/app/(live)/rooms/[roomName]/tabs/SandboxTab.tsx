@@ -6,6 +6,7 @@ import type { editor } from 'monaco-editor';
 import { api } from '@/lib/meet/api';
 import { describeExecuteResult, type ExecuteResponse } from '@/lib/meet/sandbox-execute-result';
 import { codeJudgeErrorMessage } from '@/lib/meet/code-judge-error-message';
+import { initialSandboxFrame } from './sandbox-frame';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
@@ -522,6 +523,8 @@ const Sidebar = memo(({ tabs, activeTabId, width, onSelectTab, onNewFile, onDele
                   {isHovered && !isEditing && (
                     <button
                       onClick={(e) => { e.stopPropagation(); onDeleteTab(tab.id); }}
+                      aria-label={`Xoá ${tab.fileName}`}
+                      title={`Xoá ${tab.fileName}`}
                       style={{
                         background: 'none',
                         border: 'none',
@@ -646,6 +649,8 @@ const TabBar = memo(({ tabs, activeTabId, onSelectTab, onCloseTab }: {
             )}
             <button
               onClick={(e) => { e.stopPropagation(); onCloseTab(tab.id); }}
+              aria-label={`Đóng ${tab.fileName}`}
+              title={`Đóng ${tab.fileName}`}
               style={{
                 background: 'none',
                 border: 'none',
@@ -803,7 +808,7 @@ const Panel = memo(({
 
         {/* Stdin */}
         <div style={{
-          width: 200,
+          width: 'min(200px, 40%)',
           borderLeft: `1px solid ${VS.border}`,
           display: 'flex',
           flexDirection: 'column',
@@ -895,15 +900,17 @@ export default function SandboxTab({ sessionId, onClose }: Props) {
     }];
   });
   const [activeTabId, setActiveTabId] = useState(tabs[0]?.id || '');
-  const [activeView, setActiveView] = useState('explorer');
+  // Màn hẹp: đóng cây thư mục mặc định để khung soạn code còn đủ chỗ (mở lại bằng nút ở thanh bên).
+  const [activeView, setActiveView] = useState(() => (typeof window !== 'undefined' && window.innerWidth <= 767 ? '' : 'explorer'));
   const [sidebarWidth, setSidebarWidth] = useState(200);
   const [panelHeight, setPanelHeight] = useState(180);
   const [output, setOutput] = useState('');
   const [outputType, setOutputType] = useState<'stdout' | 'stderr'>('stdout');
   const [running, setRunning] = useState(false);
   const [stdin, setStdin] = useState('');
-  const [position, setPosition] = useState({ x: 80, y: 40 });
-  const [size, setSize] = useState({ width: 1000, height: 700 });
+  const [initialFrame] = useState(initialSandboxFrame);
+  const [position, setPosition] = useState(initialFrame.position);
+  const [size, setSize] = useState(initialFrame.size);
   const [isMinimized, setIsMinimized] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
 
@@ -911,7 +918,7 @@ export default function SandboxTab({ sessionId, onClose }: Props) {
   const dragOffsetRef = useRef({ x: 0, y: 0 });
   const resizingRef = useRef(false);
   const resizeStartRef = useRef({ x: 0, y: 0, w: 0, h: 0 });
-  const prevStateRef = useRef({ position: { x: 80, y: 40 }, size: { width: 1000, height: 700 } });
+  const prevStateRef = useRef({ position: initialFrame.position, size: initialFrame.size });
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
 
   // Cleanup Monaco editor on unmount to prevent memory leaks
