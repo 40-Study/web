@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAttentionCamera } from "@/hooks/use-attention-camera";
 import { useStudySignals } from "@/hooks/use-study-signals";
-import type { InterventionQuizSet } from "@/services/study-attention.service";
+import type { StudyQuizSet } from "@/services/study-assist.service";
 import { AttentionCameraConsent } from "./attention-camera-consent";
 import { StudyQuizModal } from "./study-quiz-modal";
 
@@ -21,7 +21,7 @@ export function StudentAttentionLayer({
 }) {
   const [cameraOn, setCameraOn] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  const [quizSet, setQuizSet] = useState<InterventionQuizSet | null>(null);
+  const [quizSet, setQuizSet] = useState<StudyQuizSet | null>(null);
   const camera = useAttentionCamera(cameraOn);
   const quizOpen = useRef(false);
   quizOpen.current = quizSet !== null;

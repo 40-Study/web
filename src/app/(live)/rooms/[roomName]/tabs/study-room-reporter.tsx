@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useLocalParticipant, useRoomInfo } from '@livekit/components-react';
+import { useLocalParticipant, useRoomContext } from '@livekit/components-react';
+import { RoomEvent } from 'livekit-client';
 import { parseAiNotes } from '@/lib/room-ai-notes';
 
 export interface LocalMicState {
@@ -22,7 +23,7 @@ export function StudyRoomReporter({
   onAiNotesChange?: (on: boolean) => void;
 }) {
   const { microphoneTrack, isMicrophoneEnabled } = useLocalParticipant();
-  const { metadata } = useRoomInfo();
+  const room = useRoomContext();
   const track = microphoneTrack?.track?.mediaStreamTrack ?? null;
   const muted = !isMicrophoneEnabled || Boolean(microphoneTrack?.isMuted);
 
@@ -30,10 +31,17 @@ export function StudyRoomReporter({
     onLocalMicChange?.({ track, muted });
   }, [track, muted, onLocalMicChange]);
 
-  const aiNotes = parseAiNotes(metadata);
+  // The backend writes `ai_notes` into the room metadata when the teacher flips the switch.
   useEffect(() => {
-    onAiNotesChange?.(aiNotes);
-  }, [aiNotes, onAiNotesChange]);
+    const emit = (metadata?: string) => onAiNotesChange?.(parseAiNotes(metadata ?? room.metadata));
+    emit(room.metadata);
+    room.on(RoomEvent.RoomMetadataChanged, emit);
+    room.on(RoomEvent.Connected, emit);
+    return () => {
+      room.off(RoomEvent.RoomMetadataChanged, emit);
+      room.off(RoomEvent.Connected, emit);
+    };
+  }, [room, onAiNotesChange]);
 
   return null;
 }

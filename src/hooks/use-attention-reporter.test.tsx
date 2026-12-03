@@ -1,13 +1,12 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AttentionTick } from "@/lib/attention-bins";
+import { studyAssistService } from "@/services/study-assist.service";
 import { useAttentionReporter } from "./use-attention-reporter";
 
-const service = vi.hoisted(() => ({
-  postAttentionBin: vi.fn(),
-  triggerStudyIntervention: vi.fn(),
-}));
+const service = vi.hoisted(() => ({ postAttentionBin: vi.fn() }));
 vi.mock("@/services/study-attention.service", () => service);
+const trigger = vi.hoisted(() => ({ fn: vi.fn() }));
 
 const scope = { session_id: "s1" };
 const quizSet = { id: "q1", questions: [] };
@@ -22,7 +21,7 @@ const tick = (over: Partial<AttentionTick> = {}): AttentionTick => ({
 describe("useAttentionReporter", () => {
   beforeEach(() => {
     service.postAttentionBin.mockReset().mockResolvedValue(undefined);
-    service.triggerStudyIntervention.mockReset().mockResolvedValue(null);
+    trigger.fn = vi.spyOn(studyAssistService, "triggerIntervention").mockResolvedValue(null);
   });
 
   const feed = (hook: { result: { current: ReturnType<typeof useAttentionReporter> } }, from: number, n: number, t: AttentionTick) =>
@@ -66,7 +65,7 @@ describe("useAttentionReporter", () => {
   });
 
   it("reports focused -> drifting -> distracted and triggers the quiz once on the transition", async () => {
-    service.triggerStudyIntervention.mockResolvedValue(quizSet);
+    trigger.fn.mockResolvedValue(quizSet);
     const onQuizSet = vi.fn();
     const hook = renderHook(() => useAttentionReporter({ scope, onQuizSet }));
     feed(hook, 100, 9, tick({ onTab: false }));
@@ -76,14 +75,11 @@ describe("useAttentionReporter", () => {
     await feed(hook, 110, 20, tick({ onTab: false }));
     expect(hook.result.current.attention.state).toBe("distracted");
     await act(async () => {});
-    expect(service.triggerStudyIntervention).toHaveBeenCalledTimes(1);
-    expect(service.triggerStudyIntervention).toHaveBeenCalledWith(scope, {
-      trigger_sec: 129,
-      reason: "off_tab_30s",
-    });
+    expect(trigger.fn).toHaveBeenCalledTimes(1);
+    expect(trigger.fn).toHaveBeenCalledWith(scope, 129, "off_tab_30s");
     expect(onQuizSet).toHaveBeenCalledWith(quizSet);
     await feed(hook, 130, 10, tick({ onTab: false }));
-    expect(service.triggerStudyIntervention).toHaveBeenCalledTimes(1);
+    expect(trigger.fn).toHaveBeenCalledTimes(1);
   });
 
   it("does not show anything when the backend has no quiz (204/409 resolve to null)", async () => {
@@ -91,14 +87,14 @@ describe("useAttentionReporter", () => {
     const hook = renderHook(() => useAttentionReporter({ scope, onQuizSet }));
     await feed(hook, 0, 30, tick({ onTab: false }));
     await act(async () => {});
-    expect(service.triggerStudyIntervention).toHaveBeenCalledTimes(1);
+    expect(trigger.fn).toHaveBeenCalledTimes(1);
     expect(onQuizSet).not.toHaveBeenCalled();
   });
 
   it("skips the trigger while a quiz is already open", async () => {
     const hook = renderHook(() => useAttentionReporter({ scope, canTrigger: () => false }));
     await feed(hook, 0, 30, tick({ onTab: false }));
-    expect(service.triggerStudyIntervention).not.toHaveBeenCalled();
+    expect(trigger.fn).not.toHaveBeenCalled();
   });
 
   it("triggers when two consecutive bins score under 55", async () => {
@@ -110,9 +106,6 @@ describe("useAttentionReporter", () => {
     }
     await feed(hook, 60, 1, tick());
     await act(async () => {});
-    expect(service.triggerStudyIntervention).toHaveBeenCalledWith(scope, {
-      trigger_sec: 60,
-      reason: "low_focus_2_bins",
-    });
+    expect(trigger.fn).toHaveBeenCalledWith(scope, 60, "low_focus_2_bins");
   });
 });

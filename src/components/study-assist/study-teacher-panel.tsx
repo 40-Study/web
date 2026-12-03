@@ -15,6 +15,7 @@ import {
 } from "@/services/study-assist.service";
 import { StudyReportDashboard } from "./study-report-dashboard";
 import { Label } from "@/components/ui/label";
+import { RoomAiNotesToggle } from "./room-ai-notes-toggle";
 
 /** Backend cắt báo cáo ở 1000 học viên (study-assist/report, cờ `truncated`). */
 const STUDY_REPORT_TRUNCATED_NOTICE = "Chỉ hiển thị 1.000 học viên đầu tiên.";
@@ -28,6 +29,7 @@ export function StudyTeacherPanel({
   micTrack,
   micMuted = false,
   serverNotesOn = false,
+  roomName,
   onRecordingChange,
 }: {
   scope: StudyScope;
@@ -40,6 +42,8 @@ export function StudyTeacherPanel({
   micMuted?: boolean;
   /** Room-wide server note-taking is on: the browser mic pauses so the lesson is not transcribed twice. */
   serverNotesOn?: boolean;
+  /** LiveKit room name; enables the room-wide AI notes switch. */
+  roomName?: string;
   onRecordingChange?: (recording: boolean) => void;
 }) {
   const [open, setOpen] = useState(!live);
@@ -334,6 +338,7 @@ export function StudyTeacherPanel({
       </Button>
       {open && (
         <div className="space-y-5 border-t border-border/60 p-4 sm:p-5">
+          {live && roomName && <RoomAiNotesToggle roomName={roomName} enabledFromRoom={serverNotesOn} />}
           {live && (
             <div className="space-y-2">
               <Button

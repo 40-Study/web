@@ -1,13 +1,12 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GazeSnapshot } from "@/lib/attention-pipeline";
+import { studyAssistService } from "@/services/study-assist.service";
 import { useStudySignals } from "./use-study-signals";
 
-const service = vi.hoisted(() => ({
-  postAttentionBin: vi.fn(),
-  triggerStudyIntervention: vi.fn(),
-}));
+const service = vi.hoisted(() => ({ postAttentionBin: vi.fn() }));
 vi.mock("@/services/study-attention.service", () => service);
+const trigger = vi.hoisted(() => ({ fn: vi.fn() }));
 
 const scope = { session_id: "s1" };
 
@@ -15,7 +14,7 @@ describe("useStudySignals attention bins", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "Date", "performance"] });
     service.postAttentionBin.mockReset().mockResolvedValue(undefined);
-    service.triggerStudyIntervention.mockReset().mockResolvedValue(null);
+    trigger.fn = vi.spyOn(studyAssistService, "triggerIntervention").mockResolvedValue(null);
     // jsdom reports the document as unfocused, which the hook counts as off tab.
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
   });
@@ -53,30 +52,27 @@ describe("useStudySignals attention bins", () => {
     expect(bin.focus_score).toBeLessThanOrEqual(45);
     expect(result.current.camera).toBe("away");
     expect(result.current.attention.state).toBe("distracted");
-    expect(service.triggerStudyIntervention).toHaveBeenCalledTimes(1);
+    expect(trigger.fn).toHaveBeenCalledTimes(1);
   });
 
   it("does not trigger an intervention while calibrating or when notes are being taken", async () => {
     const calibrating = { current: { gaze: null, quality: "none" } as GazeSnapshot };
     await run(calibrating, 40);
-    expect(service.triggerStudyIntervention).not.toHaveBeenCalled();
+    expect(trigger.fn).not.toHaveBeenCalled();
     const notes = { current: { gaze: "taking_notes", quality: "initial" } as GazeSnapshot };
     await run(notes, 40);
-    expect(service.triggerStudyIntervention).not.toHaveBeenCalled();
+    expect(trigger.fn).not.toHaveBeenCalled();
   });
 
   it("goes drifting then distracted when the tab is hidden and passes the quiz set on", async () => {
-    service.triggerStudyIntervention.mockResolvedValue({ id: "q1" });
+    trigger.fn.mockResolvedValue({ id: "q1" });
     const onQuizSet = vi.fn();
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     const { result } = await run(undefined, 12, onQuizSet);
     expect(result.current.attention.state).toBe("drifting");
     for (let s = 0; s < 20; s++) await act(() => vi.advanceTimersByTimeAsync(1000));
     expect(result.current.attention.state).toBe("distracted");
-    expect(service.triggerStudyIntervention).toHaveBeenCalledWith(
-      scope,
-      expect.objectContaining({ reason: "off_tab_30s" })
-    );
+    expect(trigger.fn).toHaveBeenCalledWith(scope, expect.any(Number), "off_tab_30s");
     expect(onQuizSet).toHaveBeenCalledWith({ id: "q1" });
   });
 });

@@ -16,18 +16,15 @@ import {
 } from "@/lib/attention-bins";
 import type { CalibrationQuality } from "@/lib/attention-calibration";
 import type { StudyScope } from "@/services/study-assist.service";
-import {
-  postAttentionBin,
-  triggerStudyIntervention,
-  type InterventionQuizSet,
-} from "@/services/study-attention.service";
+import { studyAssistService, type StudyQuizSet } from "@/services/study-assist.service";
+import { postAttentionBin } from "@/services/study-attention.service";
 
 export interface AttentionReporterOptions {
   scope?: StudyScope;
   /** Current calibration quality, stamped on every finished bin. */
   getQuality?: () => CalibrationQuality;
   /** Receives the quiz set when the student becomes distracted and the backend issues one. */
-  onQuizSet?: (set: InterventionQuizSet) => void;
+  onQuizSet?: (set: StudyQuizSet) => void;
   /** Return false to suppress the trigger (for example while a quiz is already open). */
   canTrigger?: () => boolean;
 }
@@ -73,7 +70,8 @@ export function useAttentionReporter(options: AttentionReporterOptions) {
       setAttention((a) => (a.state === state && a.focusScore === score ? a : { state, focusScore: score }));
       const scope = opts.current.scope;
       if (state === "distracted" && before !== "distracted" && scope && opts.current.canTrigger?.() !== false) {
-        void triggerStudyIntervention(scope, { trigger_sec: positionSec, reason: reason ?? "inattentive" })
+        void studyAssistService
+          .triggerIntervention(scope, positionSec, reason ?? "inattentive")
           .then((set) => set && opts.current.onQuizSet?.(set))
           .catch(() => {});
       }

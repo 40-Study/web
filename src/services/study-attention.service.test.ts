@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api-client";
 import { ApiError } from "@/lib/errors";
 import { emptyBin } from "@/lib/attention-bins";
-import { postAttentionBin, triggerStudyIntervention } from "./study-attention.service";
+import { postAttentionBin, roomAiNotesService } from "./study-attention.service";
 
 const scope = { session_id: "s1" };
 
@@ -33,27 +33,29 @@ describe("postAttentionBin", () => {
   });
 });
 
-describe("triggerStudyIntervention", () => {
-  const input = { trigger_sec: 321.5, reason: "off_tab_30s" };
-  const set = { id: "q1", questions: [] };
+describe("roomAiNotesService", () => {
+  beforeEach(() => vi.restoreAllMocks());
 
-  it("returns the quiz set on 200 (wrapped or bare)", async () => {
-    const post = vi.spyOn(api, "post").mockResolvedValue({ status: 200, data: { quiz_set: set } } as never);
-    await expect(triggerStudyIntervention(scope, input)).resolves.toBe(set);
-    expect(post).toHaveBeenCalledWith("/study-assist/intervention/trigger", { ...scope, ...input });
-    post.mockResolvedValue({ status: 200, data: { data: { quiz_set: set } } } as never);
-    await expect(triggerStudyIntervention(scope, input)).resolves.toBe(set);
+  it("reads the enabled flag from a wrapped or bare body", async () => {
+    const get = vi.spyOn(api, "get").mockResolvedValue({ data: { data: { enabled: true } } } as never);
+    await expect(roomAiNotesService.get("room 1")).resolves.toBe(true);
+    expect(get).toHaveBeenCalledWith("/study-assist/rooms/room%201/ai-notes");
+    get.mockResolvedValue({ data: { enabled: false } } as never);
+    await expect(roomAiNotesService.get("room 1")).resolves.toBe(false);
+    get.mockResolvedValue({ data: {} } as never);
+    await expect(roomAiNotesService.get("room 1")).resolves.toBe(false);
   });
 
-  it("returns null on 204 and on 409 (a set is already open)", async () => {
-    const post = vi.spyOn(api, "post").mockResolvedValue({ status: 204, data: "" } as never);
-    await expect(triggerStudyIntervention(scope, input)).resolves.toBeNull();
-    post.mockRejectedValue(new ApiError(409, "QUIZ_OPEN", "open"));
-    await expect(triggerStudyIntervention(scope, input)).resolves.toBeNull();
+  it("posts the desired state and returns it", async () => {
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: { data: { enabled: true } } } as never);
+    await expect(roomAiNotesService.set("r", true)).resolves.toBe(true);
+    expect(post).toHaveBeenCalledWith("/study-assist/rooms/r/ai-notes", { enabled: true });
+    post.mockResolvedValue({ data: {} } as never);
+    await expect(roomAiNotesService.set("r", false)).resolves.toBe(false);
   });
 
-  it("rethrows other errors", async () => {
-    vi.spyOn(api, "post").mockRejectedValue(new ApiError(500, "X", "boom"));
-    await expect(triggerStudyIntervention(scope, input)).rejects.toThrow("boom");
+  it("propagates errors so the toggle can revert", async () => {
+    vi.spyOn(api, "post").mockRejectedValue(new ApiError(403, "FORBIDDEN", "no"));
+    await expect(roomAiNotesService.set("r", true)).rejects.toThrow("no");
   });
 });
