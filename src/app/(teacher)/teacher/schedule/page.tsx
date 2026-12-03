@@ -32,6 +32,7 @@ import {
   teacherScheduleClickTarget,
   timetableEntriesToEvents,
   visibleDateRange,
+  liveScheduleUpdate,
   vnWallClockToIso,
 } from "@/lib/teacher-schedule-events";
 import { classRoomIds } from "@/lib/class-session-room";
@@ -141,15 +142,9 @@ export default function TeacherSchedulePage() {
           // Chuỗi rỗng = xoá phòng đã lưu (backend quy ước), nên luôn gửi.
           location,
         };
-        // Chỉ gửi lịch khi thực sự đổi: backend chặn giờ bắt đầu trong quá khứ, nên gửi lại nguyên giờ
-        // cũ của buổi đã quá giờ (nhưng chưa bắt đầu) sẽ làm hỏng cả việc sửa tiêu đề.
-        const original = events.find((e) => e.id === eventId);
-        const startChanged = !original || new Date(data.startTime).getTime() !== new Date(original.startTime).getTime();
-        const endChanged = !original || new Date(data.endTime).getTime() !== new Date(original.endTime).getTime();
-        // Form trả giờ theo trường LOCAL (= giờ VN đang hiển thị): đổi sang RFC3339 +07:00 để máy ngoài múi giờ VN
-        // không gửi sai khoảnh khắc.
-        if (startChanged) dto.scheduled_at = vnWallClockToIso(new Date(data.startTime));
-        if (startChanged || endChanged) dto.scheduled_end_at = vnWallClockToIso(new Date(data.endTime));
+        // Form trả giờ theo trường LOCAL (= giờ VN đang hiển thị): `liveScheduleUpdate` đổi sang RFC3339 +07:00 để máy
+        // ngoài múi giờ VN không gửi sai khoảnh khắc, và chỉ gửi phần lịch thật sự đổi.
+        Object.assign(dto, liveScheduleUpdate(events.find((e) => e.id === eventId), data));
         await updateLiveSession.mutateAsync({ id: eventId, dto });
         return;
       }

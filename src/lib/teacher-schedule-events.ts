@@ -59,26 +59,72 @@ function statusOf(status: LiveSession["status"]): ScheduleEvent["status"] {
   return "upcoming";
 }
 
-/** Một buổi livestream → sự kiện. Giờ kết thúc: giờ thật khi đã kết thúc, giờ dự kiến GV nhập, hoặc +1 giờ. */
+/**
+ * Cắt giờ kết thúc về cuối ngày của giờ bắt đầu (cả hai là ISO của Date có trường LOCAL = giờ đồng hồ hiển thị).
+ * Khối trên lưới giờ chỉ vẽ trong MỘT ngày: FullCalendar trải sự kiện kéo qua nhiều ngày thành cột kín từ 00:00 đến 24:00
+ * ở mọi ngày giữa, đè lên và ép các thẻ thật sang nửa cột (đúng lỗi "khối xanh dài" trên lịch tuần).
+ */
+export function clampEndToStartDay(startIso: string, endIso: string): string {
+  const start = new Date(startIso);
+  const end = new Date(endIso);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return endIso;
+  const nextMidnight = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+  return end > nextMidnight ? nextMidnight.toISOString() : endIso;
+}
+
+const sameWallDay = (a: Date, b: Date) => dayKey(a) === dayKey(b);
+
+/**
+ * Một buổi livestream → sự kiện. Giờ kết thúc: giờ thật khi đã kết thúc, giờ dự kiến GV nhập, hoặc +1 giờ.
+ * `ended_at` rơi sang ngày khác là phòng mở rồi quên đóng (cách `scheduled_at` nhiều ngày) nên bị bỏ qua. Giờ dự kiến
+ * qua nửa đêm (22:00-01:00) là có chủ ý: vẽ đến 24:00 của ngày bắt đầu và giữ giờ thật ở `fullEndTime`.
+ */
 export function liveSessionToEvent(s: LiveSession): ScheduleEvent {
   const start = new Date(s.scheduled_at ?? s.created_at);
   const planned = s.scheduled_end_at ? new Date(s.scheduled_end_at) : null;
   const actual = s.ended_at ? new Date(s.ended_at) : null;
-  const chosen = s.status === "ended" ? (actual ?? planned) : (planned ?? actual);
-  // Giờ kết thúc không hợp lệ hoặc không sau giờ bắt đầu thì vẽ khối 1 giờ, không vẽ khối âm.
-  const end = chosen && !Number.isNaN(chosen.getTime()) && chosen > start ? chosen : addHours(start, 1);
+  const startWall = toVnWallClock(start);
+  const valid = (c: Date | null): c is Date => !!c && !Number.isNaN(c.getTime()) && c > start;
+  const validActual = (c: Date | null): c is Date => valid(c) && sameWallDay(toVnWallClock(c), startWall);
+  const pick = (first: Date | null, second: Date | null, firstOk: typeof valid, secondOk: typeof valid) =>
+    firstOk(first) ? first : secondOk(second) ? second : null;
+  const end =
+    (s.status === "ended" ? pick(actual, planned, validActual, valid) : pick(planned, actual, valid, validActual)) ??
+    addHours(start, 1);
+  const startTime = startWall.toISOString();
+  const fullEndTime = toVnWallClock(end).toISOString();
+  const endTime = clampEndToStartDay(startTime, fullEndTime);
   return {
     id: s.id,
     title: s.title,
     courseId: s.course_id,
-    startTime: toVnWallClock(start).toISOString(),
-    endTime: toVnWallClock(end).toISOString(),
+    startTime,
+    endTime,
+    ...(endTime !== fullEndTime ? { fullEndTime } : {}),
     type: "livestream",
     status: statusOf(s.status),
     description: s.description || undefined,
     location: s.location || undefined,
     teacher: "Bạn",
     kind: "livestream",
+  };
+}
+
+/**
+ * Phần lịch (`scheduled_at`/`scheduled_end_at`) cần gửi khi lưu form sửa buổi live: chỉ gửi phần thật sự đổi (backend chặn
+ * giờ bắt đầu trong quá khứ, nên gửi lại nguyên giờ cũ sẽ làm hỏng cả việc sửa tiêu đề). Buổi qua nửa đêm có giờ hiển thị
+ * đã cắt ở 24:00 (`fullEndTime`) và form không sửa được giờ của nó, nên không bao giờ gửi lại lịch để giờ thật không bị cắt.
+ */
+export function liveScheduleUpdate(
+  original: Pick<ScheduleEvent, "startTime" | "endTime" | "fullEndTime"> | undefined,
+  form: { startTime: string; endTime: string },
+): { scheduled_at?: string; scheduled_end_at?: string } {
+  if (original?.fullEndTime) return {};
+  const startChanged = !original || new Date(form.startTime).getTime() !== new Date(original.startTime).getTime();
+  const endChanged = !original || new Date(form.endTime).getTime() !== new Date(original.endTime).getTime();
+  return {
+    ...(startChanged ? { scheduled_at: vnWallClockToIso(new Date(form.startTime)) } : {}),
+    ...(startChanged || endChanged ? { scheduled_end_at: vnWallClockToIso(new Date(form.endTime)) } : {}),
   };
 }
 

@@ -23,13 +23,13 @@ import type {
 import { Bell, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { addDays, addMonths, format, isSameDay, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
 import { vi } from "date-fns/locale";
-import { toVnWallClock } from "@/lib/teacher-schedule-events";
+import { clampEndToStartDay, toVnWallClock } from "@/lib/teacher-schedule-events";
 import type { ClassSessionRoom } from "@/lib/class-session-room";
 import { defaultCalendarView } from "@/lib/calendar-view";
 import { pickCalendarScrollTime } from "./calendar-scroll-time";
 import "./calendar.css";
 import { ScheduleAgendaList } from "./schedule-agenda-list";
-import { SCHEDULE_KINDS } from "./schedule-kind-colors";
+import { OPTIONAL_SCHEDULE_KINDS, SCHEDULE_KINDS } from "./schedule-kind-colors";
 import CalendarEventCard, { getEventColor } from "./calendar-event-card";
 import ScheduleQuickCreatePopover, {
   type QuickCreateData,
@@ -57,9 +57,10 @@ export interface ScheduleEvent {
   recurrenceRule?: string;
   /**
    * Nguồn của mục (B-08). Mặc định (vắng) là buổi livestream sửa được; "class-schedule" (lịch lặp tuần
-   * của lớp) và "class-session" (buổi học cụ thể của lớp) chỉ để xem — chỉnh ở trang Quản lý lớp.
+   * của lớp) và "class-session" (buổi học cụ thể của lớp) chỉ để xem — chỉnh ở trang Quản lý lớp;
+   * "personal-note" là ghi chú riêng của học viên.
    */
-  kind?: "livestream" | "class-schedule" | "class-session";
+  kind?: "livestream" | "class-schedule" | "class-session" | "personal-note";
   /**
    * Lịch lặp tuần (B-08) dùng recurring event có sẵn của FullCalendar (daysOfWeek/startTime/endTime), không
    * cần plugin rrule: `daysOfWeek` 0 = Chủ nhật; `startTime`/`endTime` dạng "HH:mm"; `startRecur`/
@@ -75,6 +76,11 @@ export interface ScheduleEvent {
    * [bắt đầu - 15 phút, kết thúc + 15 phút] (`canJoinClassRoom`). Chỉ có ở "class-session".
    */
   room?: ClassSessionRoom;
+  /**
+   * Giờ kết thúc THẬT khi `endTime` bị cắt ở 24:00 để vẽ trong một ngày (buổi qua nửa đêm). `endTime` chỉ để hiển thị:
+   * kéo thả giữ nguyên độ dài thật, không cho kéo giãn, và form sửa không gửi lại giờ đã cắt.
+   */
+  fullEndTime?: string;
   weekly?: {
     daysOfWeek: number[];
     startTime: string;
@@ -172,6 +178,16 @@ export function getEventPosition(
   };
 }
 
+/**
+ * Giờ kết thúc để LƯU sau khi kéo thả: sự kiện bị cắt ở 24:00 giữ độ dài thật (`fullEndTime - startTime`) thay vì độ dài
+ * đã cắt, để không ghi đè giờ kết thúc đã lên lịch.
+ */
+export function movedEnd(original: ScheduleEvent | undefined, newStart: Date, newEnd: Date): Date {
+  if (!original?.fullEndTime) return newEnd;
+  const duration = new Date(original.fullEndTime).getTime() - new Date(original.startTime).getTime();
+  return duration > 0 ? new Date(newStart.getTime() + duration) : newEnd;
+}
+
 export function toFcEvents(events: ScheduleEvent[]) {
   return events.map((ev) => {
     const colors = getEventColor(ev);
@@ -180,6 +196,8 @@ export function toFcEvents(events: ScheduleEvent[]) {
       title: ev.title,
       backgroundColor: "transparent",
       borderColor: "transparent",
+      // Giờ kết thúc hiển thị bị cắt thì kéo giãn sẽ lưu giờ cắt: chỉ cho dời (giữ độ dài thật, xem `movedEnd`).
+      durationEditable: !ev.fullEndTime,
       extendedProps: { scheduleEvent: ev, fcColor: colors.fc },
     };
     // Lịch lặp tuần: FullCalendar tự lặp theo thứ trong tuần cho mọi tuần đang xem. Không truyền start/end
@@ -197,7 +215,8 @@ export function toFcEvents(events: ScheduleEvent[]) {
     return {
       ...common,
       start: ev.startTime,
-      end: ev.endTime,
+      // Sự kiện có giờ chỉ vẽ trong ngày bắt đầu: kéo qua nhiều ngày sẽ thành cột kín 00:00-24:00 đè lên thẻ khác.
+      end: ev.recurrenceRule ? ev.endTime : clampEndToStartDay(ev.startTime, ev.endTime),
       rrule: ev.recurrenceRule || undefined,
     };
   });
@@ -383,7 +402,7 @@ export default function WeekCalendarGrid({
     };
     if (changingRef.current || !onEventChange || !arg.event.start || !arg.event.end) { rollback(); return; }
     changingRef.current = true;
-    try { await onEventChange(arg.event.id, arg.event.start.toISOString(), arg.event.end.toISOString()); }
+    try { await onEventChange(arg.event.id, arg.event.start.toISOString(), movedEnd(original, arg.event.start, arg.event.end).toISOString()); }
     catch { rollback(); }
     finally { changingRef.current = false; }
   }, [events, onEventChange]);
@@ -466,7 +485,7 @@ export default function WeekCalendarGrid({
             })}
           </div>
           <p className="calendar-rail-label">{railLabel}</p>
-          {SCHEDULE_KINDS.map(item => (
+          {SCHEDULE_KINDS.filter(item => !OPTIONAL_SCHEDULE_KINDS.includes(item.key) || events.some(event => event.kind === item.key)).map(item => (
             <label className="calendar-filter" key={item.key}><input type="checkbox" style={{ accentColor: item.color }} checked={!hiddenKinds.includes(item.key)} onChange={() => setHiddenKinds(current => current.includes(item.key) ? current.filter(key => key !== item.key) : [...current, item.key])} />{item.label}</label>
           ))}
           <div className="calendar-reminder-note"><Bell className="h-4 w-4 shrink-0" /><p>Nhắc trước 15 phút và khi đến giờ.<br /><span>Giáo viên · Học sinh · Phụ huynh</span></p></div>
