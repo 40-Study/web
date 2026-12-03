@@ -5,6 +5,14 @@ import type { TeacherTransaction } from "@/services/wallet.service";
 import { TransactionCardList } from "./transaction-card-list";
 
 const tx = (over: Partial<TeacherTransaction>): TeacherTransaction => ({
+  id: "sale:i1",
+  entry_type: "sale",
+  direction: "in",
+  order_item_id: "i1",
+  platform_fee: 0,
+  net_amount: 499000,
+  balance_effect: 499000,
+  occurred_at: "2026-09-01T00:00:00Z",
   order_id: "o1",
   order_number: "DH001",
   course_name: "Khoá test",
@@ -31,7 +39,7 @@ describe("TransactionCardList", () => {
   });
 
   it("đơn huỷ: không dấu '+' và không màu xanh (cùng luật với bảng)", () => {
-    render(<TransactionCardList transactions={[tx({ status: "cancelled" })]} />);
+    render(<TransactionCardList transactions={[tx({ status: "cancelled", direction: "none", balance_effect: 0 })]} />);
     const amount = screen.getByText(/499\.000/);
     expect(amount.textContent).not.toContain("+");
     expect(amount.className).not.toContain("text-green-700");
