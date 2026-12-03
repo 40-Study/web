@@ -1009,7 +1009,7 @@ export default function RoomClient({
                         position: 'absolute',
                         inset: '8px 8px 64px 8px',
                         width: 'auto',
-                        zIndex: 25,
+                        zIndex: 40,
                         display: 'flex',
                         flexDirection: 'column',
                         overflow: 'hidden',
