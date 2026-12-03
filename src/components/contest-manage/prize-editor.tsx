@@ -10,6 +10,10 @@ import { Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { CONTEST_MAX_PRIZES, type PrizeDraft } from "@/lib/contest-manage/form";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Label } from "@/components/ui/label";
 
 export interface VoucherOption {
   id: string;
@@ -27,8 +31,7 @@ interface PrizeEditorProps {
   disabled?: boolean;
 }
 
-const FIELD =
-  "h-9 w-full rounded-lg border border-border px-2 text-sm dark:bg-gray-900";
+const FIELD = "h-9 px-2 text-sm";
 
 export function PrizeEditor({
   value,
@@ -64,9 +67,9 @@ export function PrizeEditor({
           data-testid={`prize-row-${index}`}
           className="grid gap-2 rounded-lg border border-border p-3 sm:grid-cols-[repeat(2,minmax(0,6rem))_1fr_auto] sm:items-end"
         >
-          <label className="text-xs text-muted-foreground">
+          <Label className="text-xs text-muted-foreground leading-normal font-normal">
             Từ hạng
-            <input
+            <Input
               type="number"
               min={1}
               max={100}
@@ -77,10 +80,10 @@ export function PrizeEditor({
               className={FIELD}
               aria-label={`Giải ${index + 1} từ hạng`}
             />
-          </label>
-          <label className="text-xs text-muted-foreground">
+          </Label>
+          <Label className="text-xs text-muted-foreground leading-normal font-normal">
             Đến hạng
-            <input
+            <Input
               type="number"
               min={1}
               max={100}
@@ -91,51 +94,48 @@ export function PrizeEditor({
               className={FIELD}
               aria-label={`Giải ${index + 1} đến hạng`}
             />
-          </label>
+          </Label>
           <div className="flex min-w-0 flex-col gap-2">
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+            <Label className="flex items-center gap-2 text-sm leading-normal font-normal">
+              <Checkbox
                 checked={prize.grant_certificate}
                 disabled={disabled}
-                onChange={(e) => update(index, { grant_certificate: e.target.checked })}
+                onCheckedChange={(checked) => update(index, { grant_certificate: checked })}
               />
               Trao chứng nhận
-            </label>
+            </Label>
             {!allowVoucher && prize.voucher_id && (
               // Voucher admin gắn trước khi từ chối: giảng viên chỉ xem được và gỡ, không chọn lại (m5).
               <div
-                className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
                 data-testid={`prize-admin-voucher-${index}`}
               >
                 <span className="min-w-0 break-words">Voucher do quản trị viên gắn: {prize.voucher_label ?? "không rõ tên"}</span>
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   disabled={disabled}
-                  className="font-medium underline"
+                  className="h-auto p-0 text-xs font-medium text-amber-800 underline dark:text-amber-200"
                   onClick={() => update(index, { voucher_id: null, voucher_label: undefined })}
                   data-testid={`prize-remove-voucher-${index}`}
                 >
                   Gỡ voucher
-                </button>
+                </Button>
               </div>
             )}
             {allowVoucher && (
-              <select
+              <OptionSelect
                 value={prize.voucher_id ?? ""}
                 disabled={disabled}
-                onChange={(e) => update(index, { voucher_id: e.target.value || null })}
+                onValueChange={(next) => update(index, { voucher_id: next || null })}
                 className={FIELD}
                 aria-label={`Giải ${index + 1} voucher`}
                 data-testid={`prize-voucher-${index}`}
-              >
-                <option value="">Không tặng voucher</option>
-                {voucherOptions.map((v) => (
-                  <option key={v.id} value={v.id} disabled={v.disabled}>
-                    {v.label}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: "Không tặng voucher" },
+                  ...voucherOptions.map((v) => ({ value: v.id, label: v.label, disabled: v.disabled })),
+                ]}
+              />
             )}
           </div>
           <Button

@@ -9,6 +9,7 @@
 import { AlertTriangle } from "lucide-react";
 
 import { voucherGrantLabel, type VoucherGrantError } from "@/lib/contest-manage/voucher-grant-error";
+import { Button } from "@/components/ui/button";
 
 interface Props {
   error: VoucherGrantError;
@@ -47,9 +48,14 @@ export function VoucherGrantAlert({ error, onDismiss }: Props) {
         >
           Sửa giải hạng {details.rank} rồi chốt lại
         </a>
-        <button type="button" className="underline opacity-80" onClick={onDismiss}>
+        <Button
+          type="button"
+          variant="link"
+          className="h-auto p-0 text-[length:inherit] font-normal text-inherit underline opacity-80 dark:text-inherit"
+          onClick={onDismiss}
+        >
           Đóng thông báo
-        </button>
+        </Button>
       </div>
     </div>
   );

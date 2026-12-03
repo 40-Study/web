@@ -9,6 +9,8 @@ import { useContestParticipants } from "@/hooks/queries/use-contest-manage";
 import { formatVnDateTime } from "@/lib/contest-manage/format";
 import { ATTEMPT_STATUS_LABEL } from "@/lib/contest-manage/labels";
 import type { ContestPhase } from "@/types/contest";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 function formatSeconds(seconds: number | null): string {
   if (seconds === null) return "—";
@@ -52,32 +54,32 @@ export function ParticipantsTable({ contestId, phase }: { contestId: string; pha
       emptyDescription={empty.description}
     >
       <div className="overflow-x-auto rounded-xl border dark:border-gray-800">
-        <table className="min-w-full text-sm" data-testid="participants-table">
-          <thead className="bg-muted/50">
-            <tr>
-              <th className="px-3 py-2 text-left">Hạng</th>
-              <th className="px-3 py-2 text-left">Học viên</th>
-              <th className="px-3 py-2 text-left">Trạng thái</th>
-              <th className="px-3 py-2 text-left">Điểm</th>
-              <th className="px-3 py-2 text-left">Thời gian làm</th>
-              <th className="px-3 py-2 text-left">Nộp lúc</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table className="min-w-full text-sm" data-testid="participants-table">
+          <TableHeader className="bg-muted/50">
+            <TableRow className="border-0">
+              <TableHead className="px-3 py-2 text-left">Hạng</TableHead>
+              <TableHead className="px-3 py-2 text-left">Học viên</TableHead>
+              <TableHead className="px-3 py-2 text-left">Trạng thái</TableHead>
+              <TableHead className="px-3 py-2 text-left">Điểm</TableHead>
+              <TableHead className="px-3 py-2 text-left">Thời gian làm</TableHead>
+              <TableHead className="px-3 py-2 text-left">Nộp lúc</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {rows.map((row) => (
-              <tr key={row.user_id}>
-                <td className="px-3 py-2">{row.rank ?? "—"}</td>
-                <td className="px-3 py-2 font-medium">{row.user_name}</td>
-                <td className="px-3 py-2">{ATTEMPT_STATUS_LABEL[row.attempt_status] ?? row.attempt_status}</td>
-                <td className="px-3 py-2">
+              <TableRow key={row.user_id} className="border-0">
+                <TableCell className="px-3 py-2">{row.rank ?? "—"}</TableCell>
+                <TableCell className="px-3 py-2 font-medium">{row.user_name}</TableCell>
+                <TableCell className="px-3 py-2">{ATTEMPT_STATUS_LABEL[row.attempt_status] ?? row.attempt_status}</TableCell>
+                <TableCell className="px-3 py-2">
                   {row.score === null ? "—" : `${row.score}${row.percentage === null ? "" : ` (${row.percentage}%)`}`}
-                </td>
-                <td className="px-3 py-2">{formatSeconds(row.time_spent_seconds)}</td>
-                <td className="whitespace-nowrap px-3 py-2">{formatVnDateTime(row.submitted_at)}</td>
-              </tr>
+                </TableCell>
+                <TableCell className="px-3 py-2">{formatSeconds(row.time_spent_seconds)}</TableCell>
+                <TableCell className="whitespace-nowrap px-3 py-2">{formatVnDateTime(row.submitted_at)}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       {data && data.total_pages > 1 && (
         <div className="flex items-center justify-between pt-2 text-sm text-muted-foreground">
@@ -85,20 +87,12 @@ export function ParticipantsTable({ contestId, phase }: { contestId: string; pha
             Trang {page}/{data.total_pages} — {data.total_count} người
           </span>
           <div className="flex gap-2">
-            <button
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
-            >
+            <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               Trước
-            </button>
-            <button
-              disabled={page >= data.total_pages}
-              onClick={() => setPage((p) => p + 1)}
-              className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
-            >
+            </Button>
+            <Button type="button" variant="outline" size="sm" disabled={page >= data.total_pages} onClick={() => setPage((p) => p + 1)}>
               Sau
-            </button>
+            </Button>
           </div>
         </div>
       )}
