@@ -22,9 +22,17 @@ vi.mock("@/hooks/queries/use-courses", () => ({
   useMyCourses: () => ({ data: [{ id: "c1", title: "Khoá 1", status: "published", isPublished: true }], isLoading: false }),
 }));
 vi.mock("@/hooks/queries/use-livestream-v2", () => ({
-  useTeacherLivestreamsForCourse: () => ({ data: [{ id: "s1", title: "Buổi 1", status: "scheduled" }], isLoading: false }),
+  useTeacherLivestreamsForCourse: () => ({ data: [{ id: "s1", title: "Buổi 1", status: "scheduled", class_id: "class-1" }], isLoading: false }),
+}));
+// Mỗi khoá một lớp quản lý được: bước "Lớp học" tự chọn sẵn lớp đó.
+vi.mock("@/hooks/queries/use-classes", () => ({
+  useMyClasses: () => ({
+    data: [{ id: "class-1", name: "Lớp A", course_id: "c1", can_manage: true, teacher_role: "primary" }],
+    isLoading: false,
+  }),
 }));
 vi.mock("@/hooks/queries/use-assignments", () => ({
+  useAssignmentsByClass: () => ({ data: undefined, isLoading: false, isError: false }),
   useAssignmentsBySession: (id: string) => ({ data: id ? { data: assignments } : undefined, isLoading: false, isError: false }),
   useCreateAssignment: () => ({ mutate: createMutate, isPending: false }),
   usePublishAssignment: () => ({ mutate: publishMutate, isPending: false }),
@@ -60,7 +68,7 @@ describe("/teacher/assignments — xoá và hạn nộp", () => {
     openSession();
     fireEvent.click(screen.getByRole("button", { name: "Xoá" }));
     fireEvent.click(screen.getByRole("button", { name: "Xoá bài tập" }));
-    expect(deleteMutate).toHaveBeenCalledWith({ id: "a1", sessionId: "s1" }, expect.anything());
+    expect(deleteMutate).toHaveBeenCalledWith({ id: "a1", sessionId: "s1", classId: "class-1" }, expect.anything());
   });
 
   it("huỷ trong hộp thoại thì không xoá", () => {

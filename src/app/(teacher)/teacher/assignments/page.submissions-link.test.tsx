@@ -12,11 +12,19 @@ vi.mock("@/hooks/queries/use-courses", () => ({
 }));
 vi.mock("@/hooks/queries/use-livestream-v2", () => ({
   useTeacherLivestreamsForCourse: () => ({
-    data: [{ id: "ses1", title: "Buổi 1", status: "scheduled", scheduled_at: "2026-11-05T03:00:00+07:00" }],
+    data: [{ id: "ses1", title: "Buổi 1", status: "scheduled", class_id: "class-1", scheduled_at: "2026-11-05T03:00:00+07:00" }],
+    isLoading: false,
+  }),
+}));
+// Mỗi khoá một lớp quản lý được: bước "Lớp học" tự chọn sẵn lớp đó.
+vi.mock("@/hooks/queries/use-classes", () => ({
+  useMyClasses: () => ({
+    data: [{ id: "class-1", name: "Lớp A", course_id: "c1", can_manage: true, teacher_role: "primary" }],
     isLoading: false,
   }),
 }));
 vi.mock("@/hooks/queries/use-assignments", () => ({
+  useAssignmentsByClass: () => ({ data: undefined, isLoading: false, isError: false }),
   useAssignmentsBySession: () => ({
     data: {
       data: [
@@ -59,10 +67,12 @@ describe("/teacher/assignments — thẻ bài tập", () => {
     expect(within(card).getByText("Hạn nộp: 10/11/2026 20:00")).toBeTruthy();
   });
 
-  it("lưới ngoài không còn 3 cột cố định ở xl", () => {
+  it("lưới ngoài không còn 3 cột cố định ở xl, form chiếm trọn hàng", () => {
     const { container } = render(<TeacherAssignmentsPage />);
     expect(container.innerHTML).not.toContain("xl:grid-cols-[320px_360px_1fr]");
     const grid = container.querySelector("div.grid.grid-cols-1.gap-4");
-    expect(grid?.className).toContain("lg:grid-cols-2");
+    // Khoá / Lớp / Buổi là 3 cột chọn đều nhau; phần form chiếm trọn hàng bên dưới (lg:col-span-3).
+    expect(grid?.className).toContain("lg:grid-cols-3");
+    expect(container.querySelector("div.min-w-0.lg\\:col-span-3")).toBeTruthy();
   });
 });

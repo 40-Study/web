@@ -20,6 +20,14 @@ export const assignmentKeys = {
   testCases: (id: string) => [...assignmentKeys.all, "testcases", id] as const,
 };
 
+/** Biến chung của các thao tác ghi: buổi (và lớp, nếu có) để làm mới đúng danh sách đang xem. */
+type ListScope = { sessionId: string; classId?: string };
+
+function invalidateAssignmentLists(qc: ReturnType<typeof useQueryClient>, scope: ListScope) {
+  if (scope.sessionId) qc.invalidateQueries({ queryKey: assignmentKeys.bySession(scope.sessionId) });
+  if (scope.classId) qc.invalidateQueries({ queryKey: assignmentKeys.byClass(scope.classId) });
+}
+
 /** Danh sách bài tập của một buổi livestream (backend chỉ list theo session_id) */
 export function useAssignmentsBySession(sessionId: string) {
   return useQuery({
@@ -69,10 +77,10 @@ export function useAssignmentTestCases(id: string) {
 export function useCreateAssignment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ dto }: { dto: CreateAssignmentDTO; sessionId: string }) =>
+    mutationFn: ({ dto }: { dto: CreateAssignmentDTO } & ListScope) =>
       assignmentService.create(dto),
     onSuccess: (data, variables) => {
-      qc.invalidateQueries({ queryKey: assignmentKeys.bySession(variables.sessionId) });
+      invalidateAssignmentLists(qc, variables);
       qc.invalidateQueries({ queryKey: assignmentKeys.detail(data.id) });
       toast.success("Đã tạo bài tập");
     },
@@ -89,10 +97,10 @@ export function useCreateAssignment() {
 export function useUpdateAssignment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, dto }: { id: string; dto: UpdateAssignmentDTO; sessionId: string }) =>
+    mutationFn: ({ id, dto }: { id: string; dto: UpdateAssignmentDTO } & ListScope) =>
       assignmentService.update(id, dto),
     onSuccess: (data, variables) => {
-      qc.invalidateQueries({ queryKey: assignmentKeys.bySession(variables.sessionId) });
+      invalidateAssignmentLists(qc, variables);
       qc.invalidateQueries({ queryKey: assignmentKeys.detail(data.id) });
       toast.success("Đã cập nhật bài tập");
     },
@@ -104,9 +112,9 @@ export function useUpdateAssignment() {
 export function useDeleteAssignment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id }: { id: string; sessionId: string }) => assignmentService.delete(id),
+    mutationFn: ({ id }: { id: string } & ListScope) => assignmentService.delete(id),
     onSuccess: (_, variables) => {
-      qc.invalidateQueries({ queryKey: assignmentKeys.bySession(variables.sessionId) });
+      invalidateAssignmentLists(qc, variables);
       toast.success("Đã xoá bài tập");
     },
     onError: (error) => toast.error(getErrorMessage(error, "Không thể xoá bài tập")),
@@ -117,10 +125,10 @@ export function useDeleteAssignment() {
 export function usePublishAssignment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, sessionId }: { id: string; sessionId: string }) =>
+    mutationFn: ({ id, sessionId }: { id: string } & ListScope) =>
       assignmentService.publish(id, sessionId),
     onSuccess: (data, variables) => {
-      qc.invalidateQueries({ queryKey: assignmentKeys.bySession(variables.sessionId) });
+      invalidateAssignmentLists(qc, variables);
       qc.invalidateQueries({ queryKey: assignmentKeys.detail(data.id) });
       toast.success("Bài tập đã được công bố");
     },
@@ -132,9 +140,9 @@ export function usePublishAssignment() {
 export function useUnpublishAssignment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id }: { id: string; sessionId: string }) => assignmentService.unpublish(id),
+    mutationFn: ({ id }: { id: string } & ListScope) => assignmentService.unpublish(id),
     onSuccess: (_, variables) => {
-      qc.invalidateQueries({ queryKey: assignmentKeys.bySession(variables.sessionId) });
+      invalidateAssignmentLists(qc, variables);
       toast.success("Đã huỷ công bố bài tập");
     },
     onError: (error) => toast.error(getErrorMessage(error, "Không thể huỷ công bố bài tập")),
