@@ -26,11 +26,13 @@ export interface Class {
   student_count?: number;
   teacher_count?: number;
   /**
-   * Chỉ có ở chi tiết lớp (GET /classes/:id), do backend tính bằng đúng hàm kiểm của thao tác ghi.
+   * Có ở chi tiết lớp (GET /classes/:id) và từng dòng GET /classes/me, do backend tính bằng đúng hàm kiểm của thao tác ghi.
    * Vắng = không có quyền; UI không được tự suy ra quyền từ vai trò.
    */
   can_manage?: boolean;
   can_assign_teachers?: boolean;
+  /** Chỉ GET /classes/me: vai của người gọi trong lớp (primary / assistant), hoặc "substitute" khi chỉ dạy thay một buổi. */
+  teacher_role?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -152,9 +154,16 @@ type R<T> = { message: string; data: T };
 export const classService = {
   // ── Classes CRUD ──────────────────────────────────────────────────────────
 
-  /** GET /classes/me — mọi lớp giảng viên đang phụ trách (backend bọc trong `data.classes`). */
+  /**
+   * GET /classes/me — mọi lớp giảng viên đang phụ trách (backend bọc trong `data.classes`). Backend còn trả lớp mà người
+   * gọi chỉ dạy thay một buổi (`teacher_role: "substitute"`, không có quyền quản lý); web bỏ các dòng đó vì mọi nơi dùng
+   * danh sách này (trang Lớp của tôi, chọn lớp khi tạo lịch, đơn xin phép) là lớp được phân công. Buổi dạy thay vẫn hiện
+   * qua thời khoá biểu.
+   */
   listMine: () =>
-    api.get<R<{ classes: Class[] | null }>>("/classes/me").then((r) => r.data.data?.classes ?? []),
+    api
+      .get<R<{ classes: Class[] | null }>>("/classes/me")
+      .then((r) => (r.data.data?.classes ?? []).filter((c) => c.teacher_role !== "substitute")),
 
   /** GET /courses/:courseId/classes */
   list: (courseId: string) =>

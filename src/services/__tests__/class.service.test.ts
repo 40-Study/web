@@ -61,4 +61,17 @@ describe("listMine (Q2-06)", () => {
     mockApi.get.mockResolvedValue(envelope({ classes: null }));
     expect(await classService.listMine()).toEqual([]);
   });
+
+  it("bỏ lớp chỉ dạy thay (teacher_role substitute), giữ lớp được phân công", async () => {
+    mockApi.get.mockResolvedValue(
+      envelope({
+        classes: [
+          { id: "c1", name: "Lớp chính", teacher_role: "primary", can_manage: true },
+          { id: "c2", name: "Lớp trợ giảng", teacher_role: "assistant", can_manage: true },
+          { id: "c3", name: "Lớp dạy thay", teacher_role: "substitute" },
+        ],
+      }),
+    );
+    expect((await classService.listMine()).map((c) => c.id)).toEqual(["c1", "c2"]);
+  });
 });
