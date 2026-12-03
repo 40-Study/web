@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Check, KeyRound, Lightbulb, PlayCircle, RotateCcw, X } from "lucide-react";
+import { AiMarkdown } from "@/components/ai/ai-markdown";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { gradeQuiz, type TeachingQuestion } from "@/lib/open-design/project";
@@ -125,7 +126,8 @@ export function QuizPreview({
                 {q.topic && <span className="od-quiz-topic">{q.topic}</span>}
               </div>
             </div>
-            <p className="od-quiz-question">{q.question}</p>
+            {/* Câu hỏi do AI soạn dùng Markdown (khối code, `mã`, in đậm); hiện đã định dạng như học viên sẽ đọc. */}
+            <AiMarkdown text={q.question} className="od-quiz-question space-y-2 break-words" />
             <div className="space-y-2">
               {q.options.map((option, j) => {
                 const correct = reveal && j === q.correct_answer;
@@ -161,9 +163,10 @@ export function QuizPreview({
             {reveal && (
               <div className="od-quiz-explain">
                 <Lightbulb className="mt-0.5 h-4 w-4 shrink-0" />
-                <p>
-                  <strong>Giải thích:</strong> {q.explanation}
-                </p>
+                <div className="min-w-0 flex-1">
+                  <strong>Giải thích:</strong>
+                  <AiMarkdown text={q.explanation} className="mt-1 space-y-2 break-words" />
+                </div>
               </div>
             )}
           </fieldset>
