@@ -51,6 +51,7 @@ import { ResourceLoadError } from "@/components/common/resource-unavailable";
 import { formatVnDate } from "@/lib/vn-datetime";
 import { getInitials } from "@/lib/initials";
 import { ChildSectionError } from "@/components/parent/child-section-error";
+import { ChildPermissionDeniedNote, isChildPermissionDenied } from "@/components/parent/child-permission-denied-note";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
 import { formatScoreOutOf } from "@/lib/format-score-vi";
@@ -104,14 +105,6 @@ function ScheduleGrid({ entries }: { entries: TimetableEntry[] }) {
   </>;
 }
 
-function ProgressDeniedNote() {
-  return (
-    <p className="py-8 text-center text-sm text-muted-foreground dark:text-gray-400">
-      Bạn chưa được cấp quyền xem tiến độ học tập của con.
-    </p>
-  );
-}
-
 /** Lỗi "con này không có/không xem được" (khác sự cố tải tạm thời). Xem Q7-PG-03. */
 function isChildNotFoundError(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 400 || error.status === 403 || error.status === 404);
@@ -140,17 +133,18 @@ export default function ChildDetailPage() {
   // PG-L2: chỉ chạy các query còn lại SAU khi overview xác nhận đây là con của phụ huynh. Id lạ thì overview
   // 403 và trước đây 5 query kia vẫn bắn song song (6 × 403). Id rỗng làm hook tự tắt qua `enabled: !!childId`.
   const dataChildId = overview ? childId : "";
-  const { data: coursesData, isLoading: loadingCourses, isError: coursesError, refetch: refetchCourses } = useChildCourses(dataChildId);
-  const { data: gradesData, isLoading: loadingGrades, isError: gradesError, refetch: refetchGrades } = useChildGrades(activeTab === "grades" ? dataChildId : "");
-  const { data: timetableData, isLoading: loadingTimetable, isError: timetableError, refetch: refetchTimetable } = useChildTimetable(activeTab === "schedule" ? dataChildId : "");
+  const { data: coursesData, isLoading: loadingCourses, isError: coursesError, error: coursesErr, refetch: refetchCourses } = useChildCourses(dataChildId);
+  const { data: gradesData, isLoading: loadingGrades, isError: gradesError, error: gradesErr, refetch: refetchGrades } = useChildGrades(activeTab === "grades" ? dataChildId : "");
+  const { data: timetableData, isLoading: loadingTimetable, isError: timetableError, error: timetableErr, refetch: refetchTimetable } = useChildTimetable(activeTab === "schedule" ? dataChildId : "");
   const { data: attendanceData } = useChildAttendance(dataChildId);
-  const { data: assignmentsData, isError: assignmentsError, refetch: refetchAssignments } = useChildAssignments(dataChildId);
+  const { data: assignmentsData, isError: assignmentsError, error: assignmentsErr, refetch: refetchAssignments } = useChildAssignments(dataChildId);
   const stale = staleQueries([
     { isError: !!overviewError, data: overview, refetch: refetchOverview },
-    { isError: coursesError, data: coursesData, refetch: refetchCourses },
-    { isError: gradesError, data: gradesData, refetch: refetchGrades },
-    { isError: timetableError, data: timetableData, refetch: refetchTimetable },
-    { isError: assignmentsError, data: assignmentsData, refetch: refetchAssignments },
+    // "Con tắt quyền xem" không phải dữ liệu cũ cần thử lại: tab tương ứng tự nói rõ lý do.
+    { isError: coursesError && !isChildPermissionDenied(coursesErr), data: coursesData, refetch: refetchCourses },
+    { isError: gradesError && !isChildPermissionDenied(gradesErr), data: gradesData, refetch: refetchGrades },
+    { isError: timetableError && !isChildPermissionDenied(timetableErr), data: timetableData, refetch: refetchTimetable },
+    { isError: assignmentsError && !isChildPermissionDenied(assignmentsErr), data: assignmentsData, refetch: refetchAssignments },
   ]);
 
   if (loadingOverview) {
@@ -304,6 +298,7 @@ export default function ChildDetailPage() {
               courses={coursesData?.courses}
               isLoading={loadingCourses}
               isError={coursesError}
+              error={coursesErr}
               onRetry={() => refetchCourses()}
               showStaleNotice={false}
             />
@@ -316,6 +311,8 @@ export default function ChildDetailPage() {
                 <div className="flex justify-center py-8">
                   <Loader2 className="w-6 h-6 animate-spin" />
                 </div>
+              ) : isChildPermissionDenied(gradesErr) ? (
+                <ChildPermissionDeniedNote permission="grades" />
               ) : gradesError && !gradesData ? (
                 <ChildSectionError label="điểm số" onRetry={() => refetchGrades()} />
               ) : gradesData?.grades.length === 0 ? (
@@ -412,6 +409,12 @@ export default function ChildDetailPage() {
                 <div className="flex justify-center py-8">
                   <Loader2 className="w-6 h-6 animate-spin" />
                 </div>
+              ) : isChildPermissionDenied(timetableErr) ? (
+                // Backend ẩn thời khoá biểu tuần theo quyền chuyên cần (GET /timetable).
+                <ChildPermissionDeniedNote
+                  permission="attendance"
+                  text="Con chưa cấp quyền xem điểm danh và chuyên cần nên thời khoá biểu chưa hiện"
+                />
               ) : timetableError && !timetableData ? (
                 <ChildSectionError label="lịch học" onRetry={() => refetchTimetable()} />
               ) : (
@@ -437,7 +440,7 @@ export default function ChildDetailPage() {
                 canViewAttendance={overview.can_view_attendance}
               />
             ) : (
-              <ProgressDeniedNote />
+              <ChildPermissionDeniedNote permission="progress" />
             ))}
 
           {/* Quyền thanh toán (`can_make_payments`) backend kiểm, 403 ERR_CHILD_PERMISSION_DENIED -> tab tự báo rõ. */}
@@ -453,7 +456,7 @@ export default function ChildDetailPage() {
                 canViewAttendance={overview.can_view_attendance}
               />
             ) : (
-              <ProgressDeniedNote />
+              <ChildPermissionDeniedNote permission="progress" />
             ))}
         </div>
       </div>

@@ -147,9 +147,7 @@ export function useUpdateParentPermissions() {
       patchParent(parentId, permissions);
       return { previous };
     },
-    onSuccess: () => {
-      toast.success("Đã cập nhật quyền xem của phụ huynh.");
-    },
+    // Không toast khi thành công: công tắc đã đổi ngay là đủ phản hồi; chỉ báo khi thất bại.
     onError: (e, { parentId }, context) => {
       if (context) patchParent(parentId, context.previous);
       toast.error(parentLinkErrorMessage(e, "Không cập nhật được quyền xem, vui lòng thử lại."));

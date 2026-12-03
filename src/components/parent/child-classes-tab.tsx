@@ -5,6 +5,7 @@ import { ChevronRight, Loader2 } from "lucide-react";
 import { useChildClasses } from "@/hooks/queries/use-parent-dashboard";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
+import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { ChildClassDetail } from "./child-class-detail";
 import { CLASS_STATUS_LABEL } from "./child-analytics-format";
 
@@ -22,7 +23,7 @@ export function ChildClassesTab({
   canViewAttendance: boolean;
 }) {
   const [selectedClassId, setSelectedClassId] = useState("");
-  const { data, isLoading, isError, refetch } = useChildClasses(childId);
+  const { data, isLoading, isError, error, refetch } = useChildClasses(childId);
 
   if (selectedClassId) {
     return (
@@ -42,6 +43,7 @@ export function ChildClassesTab({
       </div>
     );
   }
+  if (isChildPermissionDenied(error)) return <ChildPermissionDeniedNote permission="progress" />;
   if (isError && !data) return <ChildSectionError label="danh sách lớp học" onRetry={() => refetch()} />;
   const items = data?.items ?? [];
   if (items.length === 0) {

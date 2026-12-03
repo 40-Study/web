@@ -20,7 +20,7 @@ export const PARENT_VIEW_PERMISSIONS: { key: keyof ParentViewPermissions; label:
   {
     key: "can_view_attendance",
     label: "Xem chuyên cần",
-    description: "Lịch học và điểm danh các buổi học của bạn.",
+    description: "Điểm danh và chuyên cần của bạn. Khi tắt, phụ huynh cũng không xem được thời khoá biểu tuần; buổi học sắp tới vẫn hiện.",
   },
 ];
 
@@ -33,7 +33,8 @@ export function LinkedParentViewPermissions({ parent }: { parent: LinkedParent }
   const baseId = useId();
   const parentName = parent.full_name || parent.username;
   // Đang gửi một thay đổi của phụ huynh này: bỏ qua lần bấm tiếp theo để hai yêu cầu không về lệch thứ
-  // tự. Không dùng `disabled`: công tắc đang được focus mà bị vô hiệu thì người dùng bàn phím mất chỗ đứng.
+  // tự, và làm mờ công tắc + aria-disabled để người dùng thấy/nghe được là đang chờ. Không dùng `disabled`
+  // thật: công tắc đang được focus mà bị vô hiệu thì người dùng bàn phím mất chỗ đứng.
   const isSaving = update.isPending;
 
   return (
@@ -41,19 +42,25 @@ export function LinkedParentViewPermissions({ parent }: { parent: LinkedParent }
       <legend className="px-1 text-xs font-medium text-muted-foreground">Quyền xem của {parentName}</legend>
       <ul className="divide-y divide-border">
         {PARENT_VIEW_PERMISSIONS.map(({ key, label, description }) => {
-          const descriptionId = `${baseId}-${key}`;
+          const switchId = `${baseId}-${key}`;
+          const descriptionId = `${switchId}-description`;
           return (
             <li key={key} className="flex items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground">{label}</p>
+                <label htmlFor={switchId} className="block cursor-pointer text-sm font-medium text-foreground">
+                  {label}
+                </label>
                 <p id={descriptionId} className="text-xs text-muted-foreground">
                   {description}
                 </p>
               </div>
               <Switch
+                id={switchId}
                 role="switch"
+                className={isSaving ? "cursor-wait opacity-60" : undefined}
                 checked={parent[key]}
                 aria-busy={isSaving}
+                aria-disabled={isSaving}
                 aria-label={`${label} - ${parentName}`}
                 aria-describedby={descriptionId}
                 onCheckedChange={(checked) => {

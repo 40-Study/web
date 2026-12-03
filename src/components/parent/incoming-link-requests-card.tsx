@@ -29,8 +29,12 @@ export function IncomingLinkRequestsCard({ className }: { className?: string }) 
           <ShieldCheck className="w-5 h-5 text-amber-600 dark:text-amber-400" />
           <h2 className="text-base font-semibold text-foreground">Yêu cầu liên kết từ phụ huynh</h2>
         </div>
-        <p className="text-sm text-muted-foreground mb-4">
+        <p className="text-sm text-muted-foreground mb-2">
           Khi bạn xác nhận, người này xem được tiến độ học tập, điểm số và điểm danh của bạn. Chỉ xác nhận nếu đúng là phụ huynh của bạn.
+        </p>
+        <p className="text-sm text-muted-foreground mb-4" data-testid="link-permissions-default-note">
+          Cả ba quyền xem đều được bật sẵn khi liên kết, kể cả khi trước đây bạn từng tắt quyền của người này. Sau khi
+          xác nhận, bạn có thể tắt từng quyền ở mục &ldquo;Phụ huynh đang liên kết&rdquo;.
         </p>
         <ul className="space-y-3">
           {requests.map((r) => {

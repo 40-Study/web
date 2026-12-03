@@ -4,7 +4,7 @@
  * quyền; backend từ chối thì công tắc trở về trạng thái cũ và hiện đúng một toast lỗi.
  */
 
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api-client", async () => {
@@ -62,7 +62,7 @@ describe("LinkedParentViewPermissions", () => {
     expect(screen.getAllByRole("switch")).toHaveLength(6);
   });
 
-  it("tắt một quyền: đổi ngay, gửi đúng quyền đó cho đúng phụ huynh, báo thành công", async () => {
+  it("tắt một quyền: đổi ngay, gửi đúng quyền đó cho đúng phụ huynh, không toast khi thành công", async () => {
     let resolvePatch: (value: unknown) => void = () => {};
     mockApi.patch.mockReturnValue(new Promise((resolve) => (resolvePatch = resolve)));
     renderList();
@@ -75,12 +75,39 @@ describe("LinkedParentViewPermissions", () => {
     expect(mockApi.patch).toHaveBeenCalledWith("/family/parents/p-1/permissions", { can_view_grades: false });
     expect(toggle("Xem tiến độ học - Mẹ Lan").checked).toBe(true);
     expect(toggle("Xem điểm số - Bố Hùng").checked).toBe(true);
-    expect(toast.success).not.toHaveBeenCalled();
+
+    // Đang lưu: công tắc của phụ huynh này mờ đi + aria-disabled (vẫn focus được); phụ huynh kia không đổi.
+    await waitFor(() => expect(toggle("Xem điểm số - Mẹ Lan").getAttribute("aria-disabled")).toBe("true"));
+    expect(toggle("Xem điểm số - Mẹ Lan").disabled).toBe(false);
+    expect(toggle("Xem điểm số - Mẹ Lan").closest("label")?.className).toContain("opacity-60");
+    expect(toggle("Xem điểm số - Bố Hùng").getAttribute("aria-disabled")).toBe("false");
 
     resolvePatch(envelope({ ...me, can_view_grades: false }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Đã cập nhật quyền xem của phụ huynh."));
+    await waitFor(() => expect(toggle("Xem điểm số - Mẹ Lan").getAttribute("aria-disabled")).toBe("false"));
     expect(toggle("Xem điểm số - Mẹ Lan").checked).toBe(false);
+    expect(toggle("Xem điểm số - Mẹ Lan").closest("label")?.className).not.toContain("opacity-60");
+    expect(toast.success).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("bấm vào chữ của nhãn cũng bật/tắt công tắc", async () => {
+    mockApi.patch.mockResolvedValue(envelope({ ...me, can_view_grades: false }));
+    renderList();
+    const group = await screen.findByRole("group", { name: "Quyền xem của Mẹ Lan" });
+
+    fireEvent.click(within(group).getByText("Xem điểm số"));
+
+    await waitFor(() => expect(toggle("Xem điểm số - Mẹ Lan").checked).toBe(false));
+    expect(mockApi.patch).toHaveBeenCalledWith("/family/parents/p-1/permissions", { can_view_grades: false });
+  });
+
+  it("công tắc chuyên cần nói đúng những gì bị ẩn khi tắt", async () => {
+    renderList();
+    await screen.findByRole("group", { name: "Quyền xem của Mẹ Lan" });
+    const attendance = toggle("Xem chuyên cần - Mẹ Lan");
+    expect(document.getElementById(attendance.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "Điểm danh và chuyên cần của bạn. Khi tắt, phụ huynh cũng không xem được thời khoá biểu tuần; buổi học sắp tới vẫn hiện.",
+    );
   });
 
   it("bật lại một quyền đang tắt gửi giá trị true", async () => {

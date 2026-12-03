@@ -30,6 +30,7 @@ import { formatStudyMinutes } from "@/lib/format-study-time";
 import { formatVnDate } from "@/lib/vn-datetime";
 import { getInitials } from "@/lib/initials";
 import { ChildSectionError } from "./child-section-error";
+import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
 
@@ -49,8 +50,8 @@ function StatPill({ icon: Icon, label, value }: { icon: React.ElementType; label
 function ParentChildOverviewCard({ child }: { child: Child }) {
   const displayName = child.full_name || child.username;
   const { data: overview, isLoading: loadingOverview, isError: overviewError, refetch: refetchOverview } = useChildOverview(child.id);
-  const { data: assignmentsData, isLoading: loadingAssignments, isError: assignmentsError, refetch: refetchAssignments } = useChildAssignments(child.id, 1, 20);
-  const { data: attendanceData, isLoading: loadingAttendance, isError: attendanceError, refetch: refetchAttendance } = useChildAttendance(child.id, 1, 3);
+  const { data: assignmentsData, isLoading: loadingAssignments, isError: assignmentsError, error: assignmentsErr, refetch: refetchAssignments } = useChildAssignments(child.id, 1, 20);
+  const { data: attendanceData, isLoading: loadingAttendance, isError: attendanceError, error: attendanceErr, refetch: refetchAttendance } = useChildAttendance(child.id, 1, 3);
 
   // Bài tập sắp hạn (hạn >= hiện tại, gần nhất trước) tách khỏi bài đã quá hạn (P-02, QA3 261104). Bài con đã
   // nộp không bao giờ tính quá hạn (QA-B-23), cùng quy tắc với tab Tổng quan và tab Bài tập.
@@ -65,8 +66,9 @@ function ParentChildOverviewCard({ child }: { child: Child }) {
   // Q10 #148 H1/M3: một thẻ = MỘT thông báo "Thử lại" cho cả ba nguồn khi refetch lỗi mà còn dữ liệu cache.
   const stale = staleQueries([
     { isError: overviewError, data: overview, refetch: refetchOverview },
-    { isError: assignmentsError, data: assignmentsData, refetch: refetchAssignments },
-    { isError: attendanceError, data: attendanceData, refetch: refetchAttendance },
+    // "Con tắt quyền xem" không phải dữ liệu cũ cần thử lại: ô tương ứng tự nói rõ lý do.
+    { isError: assignmentsError && !isChildPermissionDenied(assignmentsErr), data: assignmentsData, refetch: refetchAssignments },
+    { isError: attendanceError && !isChildPermissionDenied(attendanceErr), data: attendanceData, refetch: refetchAttendance },
   ]);
 
   return (
@@ -119,6 +121,8 @@ function ParentChildOverviewCard({ child }: { child: Child }) {
           </div>
           {loadingAssignments ? (
             <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+          ) : isChildPermissionDenied(assignmentsErr) ? (
+            <ChildPermissionDeniedNote compact permission="progress" />
           ) : assignmentsError && !assignmentsData ? (
             <ChildSectionError compact label="bài tập" onRetry={() => refetchAssignments()} />
           ) : upcomingAssignments.length === 0 ? (
@@ -175,6 +179,8 @@ function ParentChildOverviewCard({ child }: { child: Child }) {
           </div>
           {loadingAttendance ? (
             <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+          ) : isChildPermissionDenied(attendanceErr) ? (
+            <ChildPermissionDeniedNote compact permission="attendance" />
           ) : attendanceError && !attendanceData ? (
             <ChildSectionError compact label="điểm danh" onRetry={() => refetchAttendance()} />
           ) : recentAttendance.length === 0 ? (
