@@ -22,13 +22,13 @@ describe("QuizPreview: Markdown trong câu hỏi và giải thích", () => {
     expect(screen.getByText("Đoạn mã sau in ra gì?")).toBeTruthy();
     const code = document.querySelector("pre code");
     expect(code?.textContent).toContain("for i in range(3):");
-    expect(document.querySelector(".od-quiz-question")?.textContent).not.toContain("```");
+    expect(document.querySelector("[data-part=question]")?.textContent).not.toContain("```");
   });
 
   it("giải thích hiện mã và chữ đậm đã định dạng", () => {
     render(<QuizPreview title="Vòng lặp" questions={[question]} />);
     fireEvent.click(screen.getByRole("button", { name: /Đáp án/ }));
-    const explain = document.querySelector(".od-quiz-explain");
+    const explain = document.querySelector("[data-part=explanation]");
     expect(explain?.textContent).not.toMatch(/`|\*\*/);
     expect(explain?.querySelector("code")?.textContent).toBe("range(3)");
     expect(explain?.querySelector("strong:not(:first-child), p strong")?.textContent).toBe("0, 1, 2");

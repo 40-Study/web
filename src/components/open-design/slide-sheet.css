@@ -1,0 +1,464 @@
+/* Slide 16:9 của AI Studio. Mọi kích thước tính theo container (cqw) nên cùng một slide co giãn đúng
+   ở khung chính, thumbnail và trình chiếu. Màu lấy từ token ForteX; mỗi phong cách chỉ đổi --tool-accent
+   (và nền slide), nên sáng/tối của ứng dụng đi theo. Nguồn gốc ý tưởng bố cục: xem NOTICE.md. */
+.teaching-tools [data-slide-theme="blue"] {
+  --tool-accent: 221 83% 53%;
+  --tool-accent-2: 199 89% 48%;
+  --tool-accent-foreground: 0 0% 100%;
+}
+.teaching-tools [data-slide-theme="ink"] {
+  --tool-accent: 222 47% 16%;
+  --tool-accent-2: 215 25% 38%;
+  --tool-accent-foreground: 0 0% 100%;
+}
+.teaching-tools [data-slide-theme="forest"] {
+  --tool-accent: 158 64% 25%;
+  --tool-accent-2: 142 55% 36%;
+  --tool-accent-foreground: 0 0% 100%;
+}
+.teaching-tools [data-slide-theme="ocean"] {
+  --tool-accent: 199 89% 60%;
+  --tool-accent-2: 217 91% 60%;
+  --tool-accent-foreground: 209 65% 12%;
+  --slide-surface: 209 65% 12%;
+  --slide-ink: 210 40% 96%;
+  --slide-subtle: 210 28% 72%;
+}
+.teaching-tools [data-slide-theme="sunset"] {
+  --tool-accent: 16 88% 37%;
+  --tool-accent-2: 38 92% 50%;
+  --tool-accent-foreground: 0 0% 100%;
+  --slide-surface: 34 100% 98%;
+  --slide-ink: 20 41% 12%;
+  --slide-subtle: 22 25% 34%;
+}
+
+.od-slide {
+  --slide-line: hsl(var(--slide-ink) / 0.1);
+  isolation: isolate;
+  position: relative;
+  font-family: var(--font-ui);
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.4cqw;
+  box-shadow: var(--shadow-card);
+}
+.od-slide .slide-inner {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  padding: 4.2cqw 5.4cqw 4.6cqw;
+}
+.od-slide .slide-title {
+  font-size: clamp(14px, 4.4cqw, 60px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.od-slide .slide-subtitle {
+  font-size: clamp(10px, 2.1cqw, 28px);
+  line-height: 1.5;
+  color: hsl(var(--slide-subtle));
+}
+.od-slide .slide-bullet {
+  font-size: clamp(10px, 2.5cqw, 32px);
+  line-height: 1.45;
+}
+/* Slide nhiều chữ: giảm cỡ chữ thay vì để tràn khung. */
+.od-slide[data-density="dense"] .slide-bullet { font-size: clamp(9px, 2cqw, 26px); line-height: 1.4; }
+.od-slide[data-density="dense"] .slide-title { font-size: clamp(13px, 3.8cqw, 52px); }
+.od-slide[data-density="dense"] .od-slide-list { gap: 0.9cqw; }
+
+/* Trang trí: vòng sáng góc phải + thanh tiến độ ở đáy */
+.od-slide-deco {
+  position: absolute;
+  inset: auto -9cqw -16cqw auto;
+  width: 36cqw;
+  height: 36cqw;
+  border-radius: 999px;
+  background: radial-gradient(circle, hsl(var(--tool-accent) / 0.13), transparent 68%);
+  z-index: 0;
+}
+.od-slide-progress {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 0.5cqw;
+  background: hsl(var(--slide-ink) / 0.06);
+  z-index: 2;
+}
+.od-slide-progress > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, hsl(var(--tool-accent)), hsl(var(--tool-accent-2)));
+  border-radius: 0 999px 999px 0;
+}
+.od-slide-meta {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2cqw;
+  font-size: clamp(7px, 1.15cqw, 15px);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: hsl(var(--slide-subtle));
+}
+.od-slide-meta > span:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 1.1cqw;
+  height: 1.1cqw;
+  margin-right: 0.8cqw;
+  border-radius: 0.3cqw;
+  background: linear-gradient(135deg, hsl(var(--tool-accent)), hsl(var(--tool-accent-2)));
+  vertical-align: -0.1cqw;
+}
+
+/* Tiêu đề trang nội dung */
+.od-slide-head { flex-shrink: 0; }
+.od-slide-head::after {
+  content: "";
+  display: block;
+  width: 5.5cqw;
+  height: 0.55cqw;
+  margin-top: 1.3cqw;
+  border-radius: 999px;
+  background: linear-gradient(90deg, hsl(var(--tool-accent)), hsl(var(--tool-accent-2)));
+}
+.od-slide-head .slide-subtitle { margin-top: 0.6cqw; }
+.od-slide-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6cqw;
+  padding-top: 2.2cqw;
+}
+
+/* Danh sách ý chính */
+.od-slide-list { display: grid; gap: 1.5cqw; min-height: 0; }
+.od-slide-list li { display: flex; align-items: flex-start; gap: 1.5cqw; }
+.od-slide-num {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3.8cqw;
+  height: 3.8cqw;
+  margin-top: 0.05cqw;
+  border-radius: 999px;
+  background: hsl(var(--tool-accent) / 0.12);
+  color: hsl(var(--tool-accent));
+  font-size: clamp(8px, 1.8cqw, 24px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hai cột / code */
+.od-slide-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2cqw;
+  align-items: stretch;
+}
+.od-slide-col {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+  border-radius: 1.4cqw;
+  border: 1px solid var(--slide-line);
+  background: hsl(var(--slide-ink) / 0.035);
+  padding: 2cqw;
+}
+.od-slide-col:first-child {
+  border-color: hsl(var(--tool-accent) / 0.25);
+  background: hsl(var(--tool-accent) / 0.07);
+}
+.od-slide-col .slide-bullet { font-size: clamp(9px, 2.1cqw, 28px); line-height: 1.45; }
+
+/* Tổng kết */
+.od-slide-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4cqw; }
+.od-slide-summary li {
+  display: flex;
+  gap: 1.3cqw;
+  align-items: flex-start;
+  border: 1px solid var(--slide-line);
+  border-radius: 1.3cqw;
+  padding: 1.6cqw 1.8cqw;
+  background: hsl(var(--slide-ink) / 0.03);
+}
+.od-slide-summary .slide-bullet { font-size: clamp(9px, 2.2cqw, 28px); }
+.od-slide-check {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3.2cqw;
+  height: 3.2cqw;
+  border-radius: 999px;
+  background: hsl(var(--tool-accent));
+  color: hsl(var(--tool-accent-foreground));
+  font-size: clamp(7px, 1.3cqw, 16px);
+  font-weight: 700;
+}
+
+/* Ghi nhớ */
+.od-slide-highlight {
+  flex-shrink: 0;
+  margin-top: auto;
+  display: flex;
+  gap: 1.6cqw;
+  align-items: center;
+  border-radius: 1.3cqw;
+  border-left: 0.6cqw solid hsl(var(--tool-accent));
+  background: hsl(var(--tool-accent) / 0.1);
+  padding: 1.4cqw 2cqw;
+}
+.od-slide-highlight > span {
+  flex-shrink: 0;
+  font-size: clamp(7px, 1.15cqw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: hsl(var(--tool-accent));
+}
+.od-slide-highlight p {
+  font-size: clamp(9px, 2.05cqw, 28px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Bìa (title): nền gradient của phong cách, vòng tròn mờ, chữ lớn */
+.od-slide[data-layout="cover"],
+.od-slide[data-layout="section"] {
+  background: linear-gradient(135deg, hsl(var(--tool-accent)) 0%, hsl(var(--tool-accent-2)) 135%);
+  color: hsl(var(--tool-accent-foreground));
+}
+.od-slide[data-layout="section"] {
+  background: linear-gradient(315deg, hsl(var(--tool-accent)) 0%, hsl(var(--tool-accent-2)) 150%);
+}
+.od-slide[data-layout="cover"] .slide-subtitle,
+.od-slide[data-layout="section"] .slide-subtitle { color: inherit; opacity: 0.85; }
+.od-slide[data-layout="cover"] .od-slide-meta,
+.od-slide[data-layout="section"] .od-slide-meta { color: inherit; opacity: 0.75; }
+.od-slide[data-layout="cover"] .od-slide-meta > span:first-child::before,
+.od-slide[data-layout="section"] .od-slide-meta > span:first-child::before { background: currentColor; }
+.od-slide[data-layout="cover"] .od-slide-progress,
+.od-slide[data-layout="section"] .od-slide-progress { background: hsl(0 0% 100% / 0.18); }
+.od-slide[data-layout="cover"] .od-slide-progress > span,
+.od-slide[data-layout="section"] .od-slide-progress > span { background: hsl(0 0% 100% / 0.85); }
+.od-slide[data-layout="cover"] .od-slide-deco,
+.od-slide[data-layout="section"] .od-slide-deco {
+  inset: -22cqw -16cqw auto auto;
+  width: 62cqw;
+  height: 62cqw;
+  background: radial-gradient(circle, hsl(0 0% 100% / 0.2), hsl(0 0% 100% / 0.04) 55%, transparent 70%);
+}
+.od-slide[data-layout="cover"]::after {
+  content: "";
+  position: absolute;
+  inset: auto auto -26cqw -10cqw;
+  width: 46cqw;
+  height: 46cqw;
+  border-radius: 999px;
+  border: 0.18cqw solid hsl(0 0% 100% / 0.22);
+  box-shadow: 0 0 0 4cqw hsl(0 0% 100% / 0.05);
+  z-index: 0;
+}
+.od-slide-cover {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.7cqw;
+  max-width: 76%;
+}
+.od-slide-kicker {
+  align-self: flex-start;
+  border-radius: 999px;
+  background: hsl(0 0% 100% / 0.18);
+  padding: 0.5cqw 1.5cqw;
+  font-size: clamp(8px, 1.15cqw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.od-slide[data-layout="cover"] .slide-title {
+  font-size: clamp(20px, 6cqw, 84px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.od-slide-rule { width: 8cqw; height: 0.6cqw; border-radius: 999px; background: currentColor; opacity: 0.45; }
+.od-slide-cover-note { font-size: clamp(9px, 1.95cqw, 26px); line-height: 1.5; opacity: 0.85; }
+
+/* Phần mới */
+.od-slide-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.4cqw;
+  max-width: 80%;
+}
+.od-slide-section-num {
+  font-size: clamp(24px, 8cqw, 110px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  opacity: 0.4;
+  font-variant-numeric: tabular-nums;
+}
+.od-slide[data-layout="section"] .slide-title { font-size: clamp(18px, 4.8cqw, 64px); }
+
+/* Phát biểu / trích dẫn */
+.od-slide[data-layout="statement"] {
+  background-image: linear-gradient(hsl(var(--tool-accent) / 0.07), hsl(var(--tool-accent) / 0.07));
+}
+.od-slide-statement {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 1.6cqw;
+  padding: 0 5cqw;
+}
+.od-slide-quote-mark {
+  font-size: clamp(30px, 9cqw, 120px);
+  line-height: 0.55;
+  height: 4cqw;
+  color: hsl(var(--tool-accent));
+  font-family: Georgia, "Times New Roman", serif;
+  opacity: 0.7;
+}
+.od-slide[data-layout="statement"] .slide-title {
+  font-size: clamp(16px, 4cqw, 56px);
+  line-height: 1.28;
+  font-weight: 600;
+}
+.od-slide-statement-note {
+  font-size: clamp(8px, 1.4cqw, 19px);
+  color: hsl(var(--tool-accent));
+  font-weight: 600;
+}
+
+/* Thẻ */
+.od-slide-cards { flex: 1; align-content: center; display: grid; gap: 1.8cqw; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.od-slide-cards[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.od-slide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+  border-radius: 1.4cqw;
+  border: 1px solid var(--slide-line);
+  border-top: 0.45cqw solid hsl(var(--tool-accent));
+  background: hsl(var(--slide-ink) / 0.03);
+  padding: 1.9cqw 2cqw;
+}
+.od-slide-card-label {
+  align-self: flex-start;
+  border-radius: 999px;
+  background: hsl(var(--tool-accent) / 0.14);
+  color: hsl(var(--tool-accent));
+  padding: 0.3cqw 1.1cqw;
+  font-size: clamp(7px, 1.2cqw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.od-slide-card-title { font-size: clamp(10px, 2.35cqw, 30px); font-weight: 700; line-height: 1.25; }
+.od-slide-card-text { font-size: clamp(8px, 1.85cqw, 24px); line-height: 1.45; color: hsl(var(--slide-ink) / 0.78); }
+
+/* Số liệu */
+.od-slide-kpi { flex: 1; align-content: center; display: grid; gap: 2cqw; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.od-slide-kpi[data-count="1"] { grid-template-columns: 1fr; max-width: 55%; margin: 0 auto; }
+.od-slide-kpi[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.od-slide-kpi[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.od-slide-kpi-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.7cqw;
+  border-radius: 1.5cqw;
+  border: 1px solid hsl(var(--tool-accent) / 0.22);
+  background: hsl(var(--tool-accent) / 0.08);
+  padding: 2.4cqw 2cqw;
+}
+.od-slide-kpi-val {
+  font-size: clamp(18px, 5.6cqw, 76px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: hsl(var(--tool-accent));
+  font-variant-numeric: tabular-nums;
+}
+.od-slide-kpi-label { font-size: clamp(9px, 2.05cqw, 26px); font-weight: 600; line-height: 1.3; }
+.od-slide-kpi-note { font-size: clamp(7px, 1.5cqw, 20px); line-height: 1.4; color: hsl(var(--slide-subtle)); }
+
+/* Khối code */
+.od-slide-code {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 1.3cqw;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid rgb(51 65 85 / 0.8);
+}
+.od-slide-code-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  padding: 0.7cqw 1.4cqw;
+  background: #1e293b;
+  font-size: clamp(7px, 1.2cqw, 15px);
+  color: #94a3b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.od-slide-code pre {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 1.2cqw 1.4cqw;
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(7px, 1.5cqw, 19px);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Slide HTML/SVG nội tuyến do AI viết */
+.od-slide--visual { padding: 0; background: #ffffff; }
+.od-slide-visual-frame { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+/* Sửa chữ trực tiếp trên slide */
+.od-slide-editable {
+  display: inline-block;
+  min-width: 1ch;
+  min-height: 1em;
+  cursor: text;
+  border-radius: 3px;
+  white-space: pre-wrap;
+}
+.od-slide-editable:hover { outline: 1px dashed hsl(var(--primary)); outline-offset: 3px; }
+.od-slide-editable:focus { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }
+
+/* Thumbnail trong dải slide: slide thật được vẽ ở 960px rồi thu nhỏ bằng transform. */
+.od-slide-thumb { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; }
+.od-slide-thumb-inner { position: absolute; left: 0; top: 0; width: 960px; transform-origin: top left; pointer-events: none; }
+.od-slide-thumb .od-slide { box-shadow: none; border-radius: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .od-slide-progress > span { transition: none; }
+}

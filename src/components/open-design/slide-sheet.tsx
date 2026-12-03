@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SlideText } from "./slide-text";
 import { cn } from "@/lib/utils";
 import type { TeachingSlide } from "@/lib/open-design/project";
+import "./slide-sheet.css";
 
 const FORBIDDEN_VISUAL_RE =
   /(<\s*(script|iframe|object|embed|applet|form|link|meta|base)\b|\bon[a-z]+\s*=|javascript\s*:|vbscript\s*:|https?:\/\/)/i;
@@ -56,6 +57,15 @@ function VisualSlideFrame({ html, title }: { html: string; title: string }) {
   );
 }
 
+/** Slide nhiều chữ thì thu nhỏ cỡ chữ để không tràn khung 16:9. */
+function slideDensity(slide: TeachingSlide): "normal" | "dense" {
+  const chars =
+    slide.bullets.join("").length +
+    (slide.highlight?.length ?? 0) +
+    (slide.items ?? []).reduce((n, item) => n + item.title.length + item.text.length, 0);
+  return chars > 300 || slide.bullets.length > 4 ? "dense" : "normal";
+}
+
 /**
  * Một slide 16:9 (container query `cqw`) hỗ trợ đầy đủ các họ bố cục kiểu FileZ:
  * cover, section, statement, cards, kpi, split, content (+ khối code), visual (mã HTML/CSS/SVG nội tuyến), summary.
@@ -83,7 +93,7 @@ export function SlideSheet({
       <article
         data-layout={slide.layout}
         className={cn(
-          "slide-sheet od-slide od-slide--visual relative w-full border shadow-card",
+          "slide-sheet od-slide od-slide--visual relative w-full",
           compact && "pointer-events-none"
         )}
         aria-label={`Slide ${index + 1}: ${slide.title}`}
@@ -122,13 +132,14 @@ export function SlideSheet({
   return (
     <article
       data-layout={slide.layout}
-      className={cn(
-        "slide-sheet od-slide relative w-full border shadow-card",
-        compact && "pointer-events-none"
-      )}
+      data-density={slideDensity(slide)}
+      className={cn("slide-sheet od-slide relative w-full", compact && "pointer-events-none")}
       aria-label={`Slide ${index + 1}: ${slide.title}`}
     >
       <span className="od-slide-deco" aria-hidden />
+      <span className="od-slide-progress" aria-hidden>
+        <span style={{ width: `${((index + 1) / Math.max(1, total)) * 100}%` }} />
+      </span>
       <div className="slide-inner">
         <div className="od-slide-meta">
           <span>ForteX · bài giảng</span>

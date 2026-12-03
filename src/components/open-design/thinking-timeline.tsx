@@ -56,6 +56,9 @@ export function stepDetail(step: Pick<ThinkingStep, "detail">) {
   return /^[a-z0-9]+([_,][a-z0-9]+)+$/.test(detail) ? "" : detail;
 }
 
+const THINK_CHIP =
+  "inline-flex shrink-0 items-center gap-0.5 rounded-full border px-1.5 text-xs font-medium text-muted-foreground";
+
 function latency(ms?: number) {
   if (!ms) return "";
   return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
@@ -67,7 +70,13 @@ function ReasoningText({ text, running }: { text: string; running: boolean }) {
     if (running && ref.current) ref.current.scrollTop = ref.current.scrollHeight;
   }, [text, running]);
   return (
-    <div ref={ref} className={cn("od-think-reasoning", running && "od-think-reasoning--live")}>
+    <div
+      ref={ref}
+      className={cn(
+        "mt-1.5 max-h-44 overflow-auto whitespace-pre-wrap border-l-2 border-border py-0.5 pl-2.5 text-xs leading-relaxed text-muted-foreground",
+        running && "max-h-32"
+      )}
+    >
       {text}
     </div>
   );
@@ -80,30 +89,39 @@ function StepRow({ step, last }: { step: ThinkingStep; last: boolean }) {
   const [open, setOpen] = useState(false);
   const progress = step.detail?.match(/(\d+)\/(\d+)/);
   return (
-    <li className={cn("od-think-row", last && "od-think-row--last")} data-status={step.status}>
-      <span className="od-think-node" aria-hidden>
+    <li className="relative flex gap-2.5 pt-2.5" data-status={step.status}>
+      {!last && <span className="absolute -bottom-2.5 left-2.5 top-8 w-px bg-border" aria-hidden />}
+      <span
+        className={cn(
+          "relative z-[1] grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border bg-muted text-muted-foreground",
+          running && "border-primary/40 bg-primary/10 text-primary",
+          failed && "border-amber-400/60 bg-amber-400/15 text-amber-700 dark:text-amber-300"
+        )}
+        aria-hidden
+      >
         {running ? <Loader2 className="h-3 w-3 animate-spin" /> : <Icon className="h-3 w-3" />}
       </span>
-      <div className="od-think-body">
-        <div className="od-think-title">
-          <span>{stepTitle(step)}</span>
+      <div className="min-w-0 flex-1 pt-px">
+        <div className="flex items-center gap-1.5 text-sm font-medium leading-snug">
+          <span className="min-w-0 break-words">{stepTitle(step)}</span>
           {failed && (
-            <span className="od-think-chip od-think-chip--failed">
+            <span className={cn(THINK_CHIP, "border-amber-400/50 bg-amber-400/10 text-amber-700 dark:text-amber-300")}>
               <X className="h-2.5 w-2.5" />
               {step.tool === "submit_artifact" ? "Cần sửa" : "Lỗi"}
             </span>
           )}
           {!running && !failed && step.event_type === "tool" && (
-            <span className="od-think-chip">
+            <span className={THINK_CHIP}>
               <Check className="h-2.5 w-2.5" />
               {latency(step.latency_ms) || "Xong"}
             </span>
           )}
         </div>
-        {stepDetail(step) && <p className="od-think-detail">{stepDetail(step)}</p>}
+        {stepDetail(step) && <p className="mt-0.5 break-words text-xs leading-relaxed text-muted-foreground">{stepDetail(step)}</p>}
         {running && step.phase === "drafting" && progress && (
-          <span className="od-think-progress" aria-hidden>
+          <span className="mt-1.5 block h-1 max-w-60 overflow-hidden rounded-full bg-muted" aria-hidden>
             <span
+              className="block h-full rounded-full bg-primary transition-[width] duration-300"
               style={{
                 width: `${Math.min(100, (Number(progress[1]) / Math.max(1, Number(progress[2]))) * 100)}%`,
               }}
@@ -115,10 +133,18 @@ function StepRow({ step, last }: { step: ThinkingStep; last: boolean }) {
         )}
         {step.output && step.event_type === "tool" && (
           <>
-            <button type="button" className="od-think-more" onClick={() => setOpen(!open)}>
+            <button
+              type="button"
+              className="mt-1 text-xs text-primary hover:underline"
+              onClick={() => setOpen(!open)}
+            >
               {open ? "Ẩn kết quả" : "Xem kết quả tool"}
             </button>
-            {open && <pre className="od-think-output">{step.output}</pre>}
+            {open && (
+              <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-muted px-2.5 py-2 text-xs leading-relaxed">
+                {step.output}
+              </pre>
+            )}
           </>
         )}
       </div>
@@ -160,21 +186,26 @@ export function ThinkingTimeline({
   const elapsed = running && startedAt ? now - startedAt : (durationMs ?? 0);
   if (!running && !visible.length) return null;
   return (
-    <div className={cn("od-think", running && "od-think--running")}>
+    <div
+      className={cn(
+        "my-2 overflow-hidden rounded-xl border bg-card",
+        running && "border-primary/35 ring-4 ring-primary/5"
+      )}
+    >
       <button
         type="button"
-        className="od-think-header"
+        className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
         {running ? (
-          <span className="od-running-orb" />
+          <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-primary" />
         ) : failed ? (
           <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
         ) : (
           <Brain className="h-3.5 w-3.5" />
         )}
-        <span className="od-think-heading">
+        <span className={cn("min-w-0 truncate font-semibold", running && "animate-pulse")}>
           {running
             ? current?.title
               ? stepTitle(current)
@@ -183,21 +214,26 @@ export function ThinkingTimeline({
               ? "Dừng lại khi đang xử lý"
               : `Đã suy nghĩ${elapsed ? ` trong ${formatDuration(elapsed)}` : ""}`}
         </span>
-        <span className="od-think-meta">
+        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
           {running && elapsed ? `${Math.floor(elapsed / 1000)}s · ` : ""}
           {visible.length} bước{toolCount ? ` · ${toolCount} công cụ` : ""}
         </span>
-        <ChevronDown className={cn("od-think-chevron h-3.5 w-3.5", expanded && "rotate-180")} />
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
+            expanded && "rotate-180"
+          )}
+        />
       </button>
       {expanded && (
-        <ol className="od-think-list">
+        <ol className="list-none border-t px-3 pb-3 pt-1">
           {visible.length === 0 && (
-            <li className="od-think-row od-think-row--last" data-status="running">
-              <span className="od-think-node">
+            <li className="relative flex gap-2.5 pt-2.5" data-status="running">
+              <span className="relative z-[1] grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border border-primary/40 bg-primary/10 text-primary">
                 <Loader2 className="h-3 w-3 animate-spin" />
               </span>
-              <div className="od-think-body">
-                <div className="od-think-title">
+              <div className="min-w-0 flex-1 pt-px">
+                <div className="flex items-center gap-1.5 text-sm font-medium leading-snug">
                   <span>Đang kết nối AI…</span>
                 </div>
               </div>

@@ -107,7 +107,7 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
       content_id: "content-1",
     });
     renderWithQuery(<OpenDesignWorkspace />);
-    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest(".od-save-card");
+    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest("[data-save-card]");
     fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
 
     const dialog = await screen.findByRole("dialog");
@@ -133,7 +133,7 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
   it("khoá học đã xuất bản: hộp duyệt báo học viên thấy ngay sau khi lưu", async () => {
     vi.mocked(openDesignService.context).mockResolvedValue(outlineWith("published"));
     renderWithQuery(<OpenDesignWorkspace />);
-    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest(".od-save-card");
+    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest("[data-save-card]");
     fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText(/học viên sẽ thấy nội dung ngay sau khi lưu/)).toBeTruthy();
@@ -156,7 +156,7 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
   it("khoá học đang chờ duyệt: hộp duyệt báo không thể lưu và khoá nút xác nhận", async () => {
     vi.mocked(openDesignService.context).mockResolvedValue(outlineWith("pending_review"));
     renderWithQuery(<OpenDesignWorkspace />);
-    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest(".od-save-card");
+    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest("[data-save-card]");
     fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText(/đang chờ duyệt, không thể lưu/)).toBeTruthy();
@@ -171,7 +171,7 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
       new Error("Khoá học đang chờ duyệt nên chưa thể lưu thêm nội dung.")
     );
     renderWithQuery(<OpenDesignWorkspace />);
-    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest(".od-save-card");
+    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest("[data-save-card]");
     fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Xác nhận lưu" }));
@@ -202,7 +202,7 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
       content_id: "content-1",
     });
     renderWithQuery(<OpenDesignWorkspace />);
-    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest(".od-save-card");
+    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest("[data-save-card]");
     fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Xác nhận lưu" })
