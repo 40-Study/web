@@ -2,6 +2,8 @@
 
 import { CalendarDays, Clock, GraduationCap, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { RadioGroupItem } from "@/components/ui/radio-group";
+import { Badge } from "@/components/ui/badge";
 import {
   formatClassDates,
   formatNextSession,
@@ -18,9 +20,9 @@ function SeatsBadge({ openClass, id }: { openClass: OpenClass; id?: string }) {
       ? "bg-muted text-foreground/85"
       : "bg-green-100 text-green-800";
   return (
-    <span id={id} className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", tone)}>
+    <Badge id={id} className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", tone)}>
       {seatsLabel(openClass)}
-    </span>
+    </Badge>
   );
 }
 
@@ -39,7 +41,7 @@ function ClassCardBody({ openClass, nameId, seatsId }: { openClass: OpenClass; n
         </p>
         <div className="flex items-center gap-2">
           {openClass.is_member && (
-            <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-xs font-medium text-primary-800">Lớp của bạn</span>
+            <Badge className="rounded-full bg-primary-100 px-2.5 py-0.5 text-xs font-medium text-primary-800">Lớp của bạn</Badge>
           )}
           <SeatsBadge openClass={openClass} id={seatsId} />
         </div>
@@ -85,16 +87,12 @@ interface ClassCardProps {
   openClass: OpenClass;
   /** false = thẻ chỉ để xem (đã ghi danh, phụ huynh). */
   selectable: boolean;
+  /** Chỉ để tô khung thẻ; trạng thái chọn thật do `RadioGroup` bao ngoài giữ (thẻ phải nằm trong `RadioGroup`). */
   selected?: boolean;
-  /** Tên chung của radio group. */
-  groupName?: string;
-  /** Nhóm cần chọn một lớp (có lớp còn chỗ): trình đọc màn hình đọc "bắt buộc". */
-  required?: boolean;
-  onSelect?: (classId: string) => void;
 }
 
 /** Một lớp: radio thật (bàn phím + trình đọc màn hình dùng được) khi chọn được, thẻ tĩnh khi chỉ xem. */
-export function ClassCard({ openClass, selectable, selected = false, groupName, required, onSelect }: ClassCardProps) {
+export function ClassCard({ openClass, selectable, selected = false }: ClassCardProps) {
   if (!selectable) {
     return (
       <div
@@ -120,28 +118,16 @@ export function ClassCard({ openClass, selectable, selected = false, groupName, 
         !selected && !disabled && "border-border"
       )}
     >
-      <input
-        type="radio"
-        name={groupName}
+      <RadioGroupItem
         value={openClass.id}
-        checked={selected}
         disabled={disabled}
-        required={required}
         aria-labelledby={nameId}
         aria-describedby={seatsId}
-        onChange={() => onSelect?.(openClass.id)}
-        className="peer sr-only"
-      />
-      <span
-        aria-hidden="true"
         className={cn(
-          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2",
-          selected ? "border-primary-600" : "border-gray-400",
+          "mt-0.5 h-5 w-5 shrink-0 border-2 border-gray-400 shadow-none data-[state=checked]:border-primary-600",
           disabled && "border-gray-300"
         )}
-      >
-        {selected && <span className="h-2.5 w-2.5 rounded-full bg-primary-600" />}
-      </span>
+      />
       <ClassCardBody openClass={openClass} nameId={nameId} seatsId={seatsId} />
     </label>
   );

@@ -67,14 +67,17 @@ export function CourseHero({
               alt={course.title}
               className="w-full h-full object-cover"
             />
-            <button
+            <Button
+              type="button"
+              variant="ghost"
               onClick={onPreview}
-              className="absolute inset-0 flex items-center justify-center bg-black/30 hover:bg-black/40 transition group"
+              aria-label="Xem trước khoá học"
+              className="group absolute inset-0 h-full w-full rounded-none bg-black/30 p-0 hover:bg-black/40 active:scale-100"
             >
               <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Play className="h-8 w-8 text-primary-600 ml-1" />
               </div>
-            </button>
+            </Button>
           </div>
 
           {/* Course info */}

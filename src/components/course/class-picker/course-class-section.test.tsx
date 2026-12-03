@@ -66,7 +66,7 @@ describe("CourseClassSection — chưa ghi danh", () => {
   it("là radio group có tên; lớp đã đủ chỗ bị khoá", () => {
     render(<Harness />);
     expect(screen.getByRole("radiogroup")).toBeTruthy();
-    const radios = screen.getAllByRole("radio") as HTMLInputElement[];
+    const radios = screen.getAllByRole("radio") as HTMLButtonElement[];
     expect(radios).toHaveLength(3);
     expect(radios.find((r) => r.value === "k2")?.disabled).toBe(true);
     expect(radios.find((r) => r.value === "k1")?.disabled).toBe(false);
@@ -185,11 +185,11 @@ describe("CourseClassSection — chưa ghi danh", () => {
 
   it("radio lấy TÊN từ tên lớp và MÔ TẢ từ số chỗ, không phải cả thẻ", () => {
     render(<Harness />);
-    const radio = screen.getAllByRole("radio").find((r) => (r as HTMLInputElement).value === "k1") as HTMLElement;
+    const radio = screen.getAllByRole("radio").find((r) => (r as HTMLButtonElement).value === "k1") as HTMLElement;
     expect(radio.getAttribute("aria-labelledby")).toBeTruthy();
     expect(document.getElementById(radio.getAttribute("aria-labelledby") as string)?.textContent).toBe("Lớp tối");
     expect(document.getElementById(radio.getAttribute("aria-describedby") as string)?.textContent).toBe("Còn 18 chỗ");
-    expect((radio as HTMLInputElement).required).toBe(true);
+    expect(screen.getByRole("radiogroup").getAttribute("aria-required")).toBe("true");
   });
 });
 
