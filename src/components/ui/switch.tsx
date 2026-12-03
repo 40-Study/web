@@ -18,6 +18,9 @@ const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
       <label
         className={cn(
           "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors",
+          // Input thật là sr-only: vòng focus phải vẽ trên nhãn bao ngoài, nếu không người dùng bàn phím không
+          // thấy công tắc nào đang được chọn.
+          "focus-within:ring-2 focus-within:ring-primary-500 focus-within:ring-offset-2 focus-within:ring-offset-background",
           checked ? "bg-primary-600" : "bg-muted-foreground/20",
           disabled && "cursor-not-allowed opacity-50",
           className

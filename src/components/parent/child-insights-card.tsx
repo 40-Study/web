@@ -7,6 +7,7 @@ import { useChildInsights } from "@/hooks/queries/use-parent-dashboard";
 import type { InsightPeriod, InsightTrendMetric } from "@/services/parent-dashboard.service";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
+import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { PERIOD_NOUN, TREND_LABEL, bucketLabel, formatPercentVi } from "./child-analytics-format";
 
 const TREND_ICON = { up: TrendingUp, down: TrendingDown, flat: Minus } as const;
@@ -68,7 +69,7 @@ export function ChildInsightsCard({
   canViewGrades: boolean;
   canViewAttendance: boolean;
 }) {
-  const { data, isLoading, isError, refetch } = useChildInsights(childId, period);
+  const { data, isLoading, isError, error, refetch } = useChildInsights(childId, period);
 
   if (isLoading) {
     return (
@@ -77,6 +78,7 @@ export function ChildInsightsCard({
       </div>
     );
   }
+  if (isChildPermissionDenied(error)) return <ChildPermissionDeniedNote permission="progress" />;
   if (isError && !data) return <ChildSectionError label="xu hướng học tập" onRetry={() => refetch()} />;
   if (!data) return null;
 

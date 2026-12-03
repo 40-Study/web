@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { useChildAttendancePages } from "@/hooks/queries/use-parent-dashboard";
 import { formatCheckInTime } from "@/lib/format-check-in-time";
 import { ChildAttendanceStatus } from "./child-attendance-status";
+import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { formatVnDate } from "@/lib/vn-datetime";
 
 const PAGE_SIZE = 20;
@@ -16,7 +17,7 @@ const PAGE_SIZE = 20;
  */
 export function ChildAttendanceTab({ childId }: { childId: string }) {
   const [pageCount, setPageCount] = useState(1);
-  const { stats, total, records, isLoading, isFetchingMore, isError, retry } = useChildAttendancePages(
+  const { stats, total, records, isLoading, isFetchingMore, isError, error, retry } = useChildAttendancePages(
     childId,
     pageCount,
     PAGE_SIZE,
@@ -29,6 +30,8 @@ export function ChildAttendanceTab({ childId }: { childId: string }) {
       </div>
     );
   }
+
+  if (isChildPermissionDenied(error)) return <ChildPermissionDeniedNote permission="attendance" />;
 
   // Trang sau lỗi vẫn giữ nút (thành "Thử lại" tải lại đúng trang hỏng); trang 1 lỗi không có total nên nút
   // "Thử lại" hiện theo `isError` chứ không theo `canLoadMore` (Q9-PG-04).

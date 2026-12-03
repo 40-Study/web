@@ -105,6 +105,8 @@ export function useChildAttendancePages(childId: string, pageCount: number, page
     isLoading: results[0]?.isLoading ?? false,
     isFetchingMore: results.slice(1).some((r) => r.isFetching),
     isError: results.some((r) => r.isError),
+    /** Lỗi đầu tiên gặp (để tab phân biệt "con tắt quyền xem" với sự cố tải). */
+    error: results.find((r) => r.isError)?.error ?? null,
   };
 }
 

@@ -12,6 +12,7 @@ import {
 } from "./child-assignments";
 import { formatVnDate } from "@/lib/vn-datetime";
 import { ChildSectionError } from "./child-section-error";
+import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 
 /** "3/3 TC" là số test case, phụ huynh không hiểu (QA-B-26): ghi thành câu. */
@@ -30,6 +31,7 @@ export function ChildAssignmentsTab({
   data,
   isLoading,
   isError = false,
+  error,
   onRetry,
   showStaleNotice = true,
   onSelect,
@@ -43,6 +45,8 @@ export function ChildAssignmentsTab({
   isLoading: boolean;
   /** Q8-PG-05: API lỗi không được đọc thành "Chưa có bài tập nào". */
   isError?: boolean;
+  /** Lỗi của query: 403 "con tắt quyền xem tiến độ" hiện lời giải thích thay cho lỗi tải + "Thử lại". */
+  error?: unknown;
   onRetry?: () => unknown;
   /** false khi trang cha đã dựng MỘT thông báo "dữ liệu cũ" cấp trang (Q10 #148 M3). */
   showStaleNotice?: boolean;
@@ -54,6 +58,7 @@ export function ChildAssignmentsTab({
       </div>
     );
   }
+  if (isChildPermissionDenied(error)) return <ChildPermissionDeniedNote permission="progress" />;
   if (isError && !data && onRetry) return <ChildSectionError label="danh sách bài tập" onRetry={onRetry} />;
   const stats = data?.stats;
   const assignments = data?.assignments ?? [];

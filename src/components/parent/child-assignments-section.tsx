@@ -21,7 +21,7 @@ const FILTERS: { value: ChildAssignmentStatusFilter; label: string }[] = [
 export function ChildAssignmentsSection({ childId, canViewGrades }: { childId: string; canViewGrades: boolean }) {
   const [status, setStatus] = useState<ChildAssignmentStatusFilter>("");
   const [selectedId, setSelectedId] = useState("");
-  const { data, isLoading, isError, refetch } = useChildAssignments(childId, 1, 20, status);
+  const { data, isLoading, isError, error, refetch } = useChildAssignments(childId, 1, 20, status);
 
   if (selectedId) {
     return (
@@ -57,6 +57,7 @@ export function ChildAssignmentsSection({ childId, canViewGrades }: { childId: s
         data={data}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => refetch()}
         showStaleNotice={status !== ""}
         onSelect={setSelectedId}

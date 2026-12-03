@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useStartDirectChat } from "@/hooks/use-start-direct-chat";
 import type { ChildCourse } from "@/services/parent-dashboard.service";
 import { ChildSectionError } from "./child-section-error";
+import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 
 /**
@@ -18,10 +19,13 @@ export function ChildCoursesTab({
   courses,
   isLoading,
   isError = false,
+  error,
   onRetry,
   showStaleNotice = true,
 }: {
   courses?: ChildCourse[];
+  /** Lỗi của query: 403 "con tắt quyền xem tiến độ" hiện lời giải thích thay cho lỗi tải + "Thử lại". */
+  error?: unknown;
   isLoading: boolean;
   /** Q8-PG-05: API lỗi không được đọc thành "Chưa đăng ký khoá học nào". */
   isError?: boolean;
@@ -44,6 +48,7 @@ export function ChildCoursesTab({
       </div>
     );
   }
+  if (isChildPermissionDenied(error)) return <ChildPermissionDeniedNote permission="progress" />;
   if (isError && !courses && onRetry) return <ChildSectionError label="danh sách khoá học" onRetry={onRetry} />;
   // Q10 #148 H1: refetch nền lỗi mà còn danh sách cache thì giữ danh sách + báo "Thử lại" (không nuốt lỗi âm thầm).
   const staleNotice =

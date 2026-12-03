@@ -3,6 +3,7 @@
 import { BookOpen, CalendarCheck, ClipboardList } from "lucide-react";
 import { CHILD_ASSIGNMENT_STATE_LABEL, childAssignmentState, splitAssignmentsByDeadline } from "./child-assignments";
 import { ChildAttendanceStatus } from "./child-attendance-status";
+import { CHILD_PERMISSION_DENIED_TEXT } from "./child-permission-denied-note";
 import type {
   ChildAssignment,
   ChildAttendance,
@@ -36,11 +37,9 @@ export function ChildOverviewTab({
 
   return (
     <div className="space-y-5">
-      {!overview.can_view_progress && (
-        <Notice>Bạn không có quyền xem tiến độ học tập</Notice>
-      )}
-      {!overview.can_view_grades && <Notice>Bạn không có quyền xem điểm số</Notice>}
-      {!overview.can_view_attendance && <Notice>Bạn không có quyền xem điểm danh</Notice>}
+      {!overview.can_view_progress && <Notice>{CHILD_PERMISSION_DENIED_TEXT.progress}</Notice>}
+      {!overview.can_view_grades && <Notice>{CHILD_PERMISSION_DENIED_TEXT.grades}</Notice>}
+      {!overview.can_view_attendance && <Notice>{CHILD_PERMISSION_DENIED_TEXT.attendance}</Notice>}
 
       <Section icon={BookOpen} title="Khoá đang học" empty={inProgress.length === 0 ? "Không có khoá nào đang học." : null}>
         {inProgress.map((c) => (
