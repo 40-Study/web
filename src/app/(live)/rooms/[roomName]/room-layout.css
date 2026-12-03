@@ -49,11 +49,20 @@
 .rl-livekit[data-lk-theme] {
   --lk-bg: hsl(var(--background));
   --lk-fg: hsl(var(--foreground));
+  /* Theme LiveKit đặt font/cỡ chữ riêng trên [data-lk-theme]; header, ngăn bên, thanh công cụ nằm trong phần tử này
+     nên phải trả về font và cỡ chữ của app. */
+  --lk-font-family: var(--font-ui);
+  --lk-font-size: inherit;
+  font-family: var(--font-ui);
+  font-size: inherit;
   height: 100%;
   width: 100%;
   background: hsl(var(--background));
   color: hsl(var(--foreground));
 }
+
+/* Phần tử giữ nguyên mount nhưng ẩn (bảng vẽ khi thu nhỏ, trợ giảng khi đang ở tab khác): thắng mọi display của rl-*. */
+.rl-root [hidden] { display: none !important; }
 
 .rl-frame {
   height: 100%;
@@ -164,6 +173,17 @@
   background: hsl(var(--card));
   border-left: 1px solid hsl(var(--border));
   overflow: hidden;
+}
+.rl-side__content > .rl-side__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.875rem;
+  border-bottom: 1px solid hsl(var(--border));
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .rl-side__content { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
 .rl-side__content > * { flex: 1; min-height: 0; }
@@ -350,7 +370,7 @@
   justify-content: center;
   flex: none;
   border-radius: 9999px;
-  color: #fff;
+  color: hsl(var(--foreground)); /* phòng luôn tối: foreground = slate-50, đủ tương phản trên màu avatar */
   font-weight: 700;
   width: var(--rl-avatar, 4rem);
   height: var(--rl-avatar, 4rem);
@@ -505,7 +525,7 @@
   border: none;
   border-radius: 0.5rem;
   background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
+  color: hsl(var(--foreground)); /* phòng luôn tối: foreground = slate-50, đủ tương phản trên màu avatar */
   font-weight: 600;
   cursor: pointer;
 }

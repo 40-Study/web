@@ -2,7 +2,13 @@
 
 import { useLocalParticipant, useParticipants } from "@livekit/components-react";
 import { ParticipantEvent, Track, type LocalParticipant } from "livekit-client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+/** Người dùng bấm Huỷ ở hộp chọn màn hình của trình duyệt (getDisplayMedia ném NotAllowedError/AbortError). */
+export function isPickerCancelled(err: unknown): boolean {
+  const name = (err as { name?: string } | null)?.name;
+  return name === "NotAllowedError" || name === "AbortError";
+}
 
 /**
  * Đợi quyền publish màn hình được LiveKit ÁP DỤNG THẬT trên client cục bộ trước khi gọi
@@ -68,6 +74,13 @@ export function useRoomScreenShare({ isHost, hostId, shareApproved, onShareStart
     return () => events.forEach((e) => localParticipant.off(e, check));
   }, [localParticipant]);
 
+  // Giữ callback mới nhất trong ref: hiệu ứng bên dưới không phụ thuộc danh tính hàm, nên cha re-render không huỷ rồi
+  // chạy lại hiệu ứng giữa chừng (có thể mở hai hộp chọn màn hình).
+  const onShareStartedRef = useRef(onShareStarted);
+  useEffect(() => {
+    onShareStartedRef.current = onShareStarted;
+  }, [onShareStarted]);
+
   // Tự bật khi được duyệt — đợi quyền publish LiveKit thật sự áp dụng (xem waitForScreenSharePermission).
   useEffect(() => {
     if (!shareApproved || !localParticipant || isScreenSharing) return;
@@ -79,24 +92,24 @@ export function useRoomScreenShare({ isHost, hostId, shareApproved, onShareStart
 
       if (!granted) {
         setShareError("Giáo viên đã duyệt nhưng quyền chia sẻ màn hình chưa được cấp kịp thời. Vui lòng thử lại.");
-        onShareStarted?.();
+        onShareStartedRef.current?.();
         return;
       }
 
       try {
         await localParticipant.setScreenShareEnabled(true);
         setShareError(null);
-      } catch {
-        setShareError("Không thể bật chia sẻ màn hình. Vui lòng thử lại.");
+      } catch (err) {
+        if (!isPickerCancelled(err)) setShareError("Không thể bật chia sẻ màn hình. Vui lòng thử lại.");
       } finally {
-        onShareStarted?.();
+        onShareStartedRef.current?.();
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [shareApproved, localParticipant, isScreenSharing, onShareStarted]);
+  }, [shareApproved, localParticipant, isScreenSharing]);
 
   // Tự xoá lỗi sau vài giây, tránh dính mãi trên thanh công cụ.
   useEffect(() => {
@@ -108,7 +121,12 @@ export function useRoomScreenShare({ isHost, hostId, shareApproved, onShareStart
   const handleScreenShareClick = useCallback(async () => {
     if (isHost) {
       // Host bật/tắt thẳng — baseline CanPublish của host luôn đầy đủ từ lúc join (backend D3), không cần screenshare/start.
-      await localParticipant?.setScreenShareEnabled(!isScreenSharing);
+      try {
+        await localParticipant?.setScreenShareEnabled(!isScreenSharing);
+      } catch (err) {
+        // Đóng hộp chọn màn hình là thao tác hợp lệ: im lặng. Lỗi khác thì báo cho giáo viên.
+        if (!isPickerCancelled(err)) setShareError("Không thể bật chia sẻ màn hình. Vui lòng thử lại.");
+      }
       return;
     }
     if (isScreenSharing) {

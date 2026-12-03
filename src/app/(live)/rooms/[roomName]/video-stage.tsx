@@ -8,7 +8,7 @@ import {
   useTracks,
   type TrackReference,
 } from "@livekit/components-react";
-import { ConnectionState, Track } from "livekit-client";
+import { ConnectionState, DisconnectReason, Track } from "livekit-client";
 import { Hand } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useIsMobile } from "@/lib/meet/use-is-mobile";
@@ -20,7 +20,16 @@ interface VideoStageProps {
   handRaised?: boolean;
   isHost?: boolean;
   hostId?: string;
+  /** Lý do LiveKit ngắt kết nối (nếu đã ngắt), để chỉ mời "Vào lại phòng" khi thật sự là rớt mạng. */
+  disconnectReason?: DisconnectReason;
 }
+
+/** Các lý do ngắt mà vào lại phòng không có ý nghĩa: phòng đã bị xoá, tự rời, bị mời ra (xử lý riêng). */
+const FINAL_DISCONNECT_REASONS: ReadonlySet<DisconnectReason> = new Set([
+  DisconnectReason.ROOM_DELETED,
+  DisconnectReason.CLIENT_INITIATED,
+  DisconnectReason.PARTICIPANT_REMOVED,
+]);
 
 /** Giáo viên lên đầu, rồi đến chính mình, còn lại giữ thứ tự vào phòng. */
 function sortEntries(entries: StageEntry[], hostId?: string): StageEntry[] {
@@ -37,7 +46,7 @@ function useLostConnection(state: ConnectionState): boolean {
   return wasConnected && state === ConnectionState.Disconnected;
 }
 
-export function VideoStage({ pip = false, handRaised = false, isHost = false, hostId }: VideoStageProps) {
+export function VideoStage({ pip = false, handRaised = false, isHost = false, hostId, disconnectReason }: VideoStageProps) {
   const isMobile = useIsMobile();
   const connectionState = useConnectionState();
   const participants = useParticipants();
@@ -100,7 +109,12 @@ export function VideoStage({ pip = false, handRaised = false, isHost = false, ho
           {!pip && <span>Bạn đang giơ tay</span>}
         </div>
       )}
-      {lostConnection && !pip && (
+      {lostConnection && !pip && disconnectReason === DisconnectReason.ROOM_DELETED && (
+        <div className="rl-banner" role="status">
+          <span>Buổi học đã kết thúc.</span>
+        </div>
+      )}
+      {lostConnection && !pip && (disconnectReason === undefined || !FINAL_DISCONNECT_REASONS.has(disconnectReason)) && (
         <div className="rl-banner" role="alert">
           <span>Mất kết nối với phòng học.</span>
           <button type="button" onClick={() => window.location.reload()}>

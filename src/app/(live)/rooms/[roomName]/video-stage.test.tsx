@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ConnectionState, Track } from "livekit-client";
+import { ConnectionState, DisconnectReason, Track } from "livekit-client";
 
 type P = { identity: string; name: string; isLocal: boolean };
 const lk = vi.hoisted(() => ({
@@ -124,6 +124,21 @@ describe("VideoStage: kết nối và hình thu nhỏ", () => {
     lk.connection = ConnectionState.Disconnected;
     rerender(<VideoStage isHost hostId="me" />);
     expect(screen.getByRole("alert").textContent).toContain("Mất kết nối với phòng học");
+    expect(screen.getByRole("button", { name: "Vào lại phòng" })).toBeTruthy();
+  });
+
+  it("phòng bị xoá (buổi học kết thúc): không mời vào lại, báo buổi học đã kết thúc", () => {
+    const { rerender } = render(<VideoStage isHost hostId="me" />);
+    lk.connection = ConnectionState.Disconnected;
+    rerender(<VideoStage isHost hostId="me" disconnectReason={DisconnectReason.ROOM_DELETED} />);
+    expect(screen.queryByRole("button", { name: "Vào lại phòng" })).toBeNull();
+    expect(screen.getByText("Buổi học đã kết thúc.")).toBeTruthy();
+  });
+
+  it("rớt mạng (lý do khác): vẫn hiện nút vào lại", () => {
+    const { rerender } = render(<VideoStage isHost hostId="me" />);
+    lk.connection = ConnectionState.Disconnected;
+    rerender(<VideoStage isHost hostId="me" disconnectReason={DisconnectReason.SIGNAL_CLOSE} />);
     expect(screen.getByRole("button", { name: "Vào lại phòng" })).toBeTruthy();
   });
 

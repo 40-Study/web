@@ -16,11 +16,11 @@ import {
   DataPacket_Kind,
   DisconnectReason,
 } from 'livekit-client';
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { shouldDiscardWhiteboardEvent } from './whiteboard-gate';
 import { RoomActionBar } from '../room-action-bar';
 import { RoomHeader, type RoomHeaderInfo } from '../room-header';
-import { RoomParticipantList } from '../room-participant-list';
+import { RoomSidePanel } from '../room-side-panel';
 import { VideoStage } from '../video-stage';
 import type { SideTab } from '../room-tool-items';
 
@@ -71,6 +71,8 @@ interface VideoTabProps {
   onSideTabChange?: (tab: SideTab | null) => void;
   /** Nội dung ngăn bên cho các tab do RoomClient sở hữu (chat, hỏi AI, trợ giảng); tab người tham gia tự dựng. */
   sideContent?: React.ReactNode;
+  /** Trợ giảng AI của giáo viên: giữ mount suốt buổi (chỉ ẩn khi không ở tab trợ giảng). */
+  assistantPanel?: React.ReactNode;
   /** Thanh công cụ (bên phải trên desktop, dải cuộn ngang trên mobile). */
   toolRail?: React.ReactNode;
   /** Phủ kín vùng video (bảng vẽ) mà không che ngăn bên và thanh công cụ. */
@@ -96,9 +98,11 @@ export default function VideoTab({
   sideTab = null,
   onSideTabChange,
   sideContent,
+  assistantPanel,
   toolRail,
   stageOverlay,
 }: VideoTabProps) {
+  const [disconnectReason, setDisconnectReason] = useState<DisconnectReason | undefined>(undefined);
   const [handRaised, setHandRaised] = useState(false);
   const [pendingShareRequest, setPendingShareRequest] = useState(false);
   const [shareApproved, setShareApproved] = useState(false);
@@ -174,7 +178,11 @@ export default function VideoTab({
   };
 
   const showParticipants = sideTab === 'participants';
-  const sideOpen = !pip && sideTab !== null;
+  const closeSide = useCallback(() => onSideTabChange?.(null), [onSideTabChange]);
+  // Ổn định tham chiếu: hiệu ứng tự bật chia sẻ (use-room-screen-share) phụ thuộc callback này, nếu đổi mỗi lần render
+  // thì hiệu ứng chạy lại giữa chừng và có thể mở hai hộp chọn màn hình.
+  const handleShareStarted = useCallback(() => setShareApproved(false), []);
+  const handleDirectShare = useCallback(() => setShareApproved(true), []);
 
   return (
     <LiveKitRoom
@@ -185,6 +193,7 @@ export default function VideoTab({
       data-lk-theme="default"
       className="rl-livekit"
       onDisconnected={(reason) => {
+        setDisconnectReason(reason);
         // I2 (review vòng 2 web PR #18): backend đã ngắt kết nối LiveKit khi
         // kick (`RemoveParticipant`, livestream_service.go:803) — nhưng trước
         // đây không có nhánh UI nào, người bị đuổi giữa buổi chỉ thấy phòng
@@ -210,45 +219,42 @@ export default function VideoTab({
       }}
     >
       <LayoutContextProvider>
-        {pip ? (
-          <VideoStage pip handRaised={handRaised} isHost={isHost} hostId={hostId} />
-        ) : (
-          <div className="rl-frame">
-            <RoomHeader {...header} />
-            <div className="rl-body">
-              <div className="rl-stage">
-                <VideoStage handRaised={handRaised} isHost={isHost} hostId={hostId} />
-                {stageOverlay && <div className="rl-stage__overlay">{stageOverlay}</div>}
-              </div>
-              {sideOpen && (
-                <aside className="rl-side" aria-label="Ngăn bên" data-testid="side-panel" data-tab={sideTab}>
-                  {showParticipants ? (
-                    <RoomParticipantList onClose={() => onSideTabChange?.(null)} hostId={hostId} />
-                  ) : (
-                    <div className="rl-side__content">{sideContent}</div>
-                  )}
-                </aside>
-              )}
-              {toolRail}
+        {/* Khung đầy đủ luôn giữ mount (chỉ ẩn khi thu nhỏ) để bảng vẽ và trợ giảng không mất trạng thái. Chỉ một
+            VideoStage được dựng tại một thời điểm, tránh phát âm thanh hai lần. */}
+        {pip && <VideoStage pip handRaised={handRaised} isHost={isHost} hostId={hostId} disconnectReason={disconnectReason} />}
+        <div className="rl-frame" hidden={pip}>
+          <RoomHeader {...header} />
+          <div className="rl-body">
+            <div className="rl-stage">
+              {!pip && <VideoStage handRaised={handRaised} isHost={isHost} hostId={hostId} disconnectReason={disconnectReason} />}
+              {stageOverlay && <div className="rl-stage__overlay">{stageOverlay}</div>}
             </div>
-            <RoomActionBar
-              onParticipantsClick={() => onSideTabChange?.(showParticipants ? null : 'participants')}
-              showParticipants={showParticipants}
-              isHost={isHost}
+            <RoomSidePanel
+              sideTab={pip ? null : sideTab}
+              onClose={closeSide}
               hostId={hostId}
-              handRaised={handRaised}
-              onToggleHand={handleToggleHand}
-              onLeave={handleRequestLeave}
-              onRequestShare={handleRequestShare}
-              pendingShareRequest={pendingShareRequest}
-              shareApproved={shareApproved}
-              onShareStarted={() => setShareApproved(false)}
-              pendingLeaveRequest={pendingLeaveRequest}
-              onDirectLeave={onLeave}
-              onDirectShare={() => setShareApproved(true)}
+              sideContent={sideContent}
+              assistantPanel={assistantPanel}
             />
+            {toolRail}
           </div>
-        )}
+          <RoomActionBar
+            onParticipantsClick={() => onSideTabChange?.(showParticipants ? null : 'participants')}
+            showParticipants={showParticipants}
+            isHost={isHost}
+            hostId={hostId}
+            handRaised={handRaised}
+            onToggleHand={handleToggleHand}
+            onLeave={handleRequestLeave}
+            onRequestShare={handleRequestShare}
+            pendingShareRequest={pendingShareRequest}
+            shareApproved={shareApproved}
+            onShareStarted={handleShareStarted}
+            pendingLeaveRequest={pendingLeaveRequest}
+            onDirectLeave={onLeave}
+            onDirectShare={handleDirectShare}
+          />
+        </div>
         <AssignmentReceiver onAssignmentReceived={onAssignmentReceived} />
         <WhiteboardReceiver
           onWhiteboardEvent={onWhiteboardEvent}
