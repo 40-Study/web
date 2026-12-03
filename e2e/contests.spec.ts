@@ -140,7 +140,9 @@ test("vòng đời cuộc thi: giảng viên ↔ admin, lỗi tiếng Việt, ch
 
   // Duyệt kèm giải voucher.
   await admin.page.goto(`/admin/contests/${idA}`);
-  await admin.page.getByTestId("prize-voucher-0").selectOption({ index: 1 });
+  // Voucher là Select shadcn (combobox, mục nằm trong portal): mở rồi chọn mục voucher đầu tiên (mục 0 = "Không tặng voucher").
+  await admin.page.getByTestId("prize-voucher-0").click();
+  await admin.page.getByRole("option").nth(1).click();
   await admin.page.getByTestId("approve-contest").click();
   await admin.page.getByTestId("approve-confirm").click();
   await toast(admin.page, /Đã duyệt/);
