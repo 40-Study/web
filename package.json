@@ -34,6 +34,7 @@
     "@livekit/components-styles": "1.2.0",
     "@livekit/krisp-noise-filter": "^0.3.0",
     "@livekit/track-processors": "^0.7.0",
+    "@mediapipe/tasks-vision": "1.2.3",
     "@monaco-editor/react": "^4.7.0",
     "@radix-ui/react-alert-dialog": "^1.2.1",
     "@radix-ui/react-avatar": "^1.3.1",
