@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const path = vi.hoisted(() => ({ value: "/notifications" }));
 vi.mock("next/navigation", () => ({ usePathname: () => path.value }));
 vi.mock("./header", () => ({ Header: () => <div data-testid="header" /> }));
+// Banner / chuyển trang phí sàn có test riêng (components/platform-fee); ở đây chỉ kiểm khung theo vai.
+vi.mock("@/components/platform-fee/platform-fee-lock-guard", () => ({ PlatformFeeLockGuard: () => null }));
 vi.mock("./sidebar", () => ({ Sidebar: () => <div data-testid="student-sidebar" /> }));
 vi.mock("./teacher-sidebar", () => ({ TeacherSidebar: () => <div data-testid="teacher-sidebar" /> }));
 vi.mock("./footer", () => ({ Footer: () => <div data-testid="footer" /> }));

@@ -18,7 +18,13 @@ import {
 } from "./errors";
 import { isUserFacingServerErrorCode } from "./contract-error-codes";
 import { classifyRefreshFailure } from "./session-failure-policy";
-import { AUTH_ROLE_CHANGED_EVENT, type AuthRoleChangedDetail } from "./auth-events";
+import {
+  AUTH_ROLE_CHANGED_EVENT,
+  PLATFORM_FEE_EXPIRED_CODE,
+  PLATFORM_FEE_EXPIRED_EVENT,
+  type AuthRoleChangedDetail,
+  type PlatformFeeExpiredDetail,
+} from "./auth-events";
 import { useAuthStore } from "@/stores/auth.store";
 import { DEFAULT_API_BASE_URL } from "@/lib/default-backend-url";
 import { HAS_VIETNAMESE_DIACRITICS } from "@/lib/error-messages";
@@ -205,6 +211,18 @@ api.interceptors.response.use(
       case 401:
         throw new AuthError(extractErrorMessage(data, "Authentication required"), data?.code);
       case 403:
+        // Phí sàn hết hạn: báo khung giảng viên / tổ chức chuyển về trang Phí sàn (lỗi vẫn ném cho nơi gọi).
+        if (data?.code === PLATFORM_FEE_EXPIRED_CODE && typeof window !== "undefined") {
+          const raw = data as unknown as Record<string, unknown>;
+          window.dispatchEvent(
+            new CustomEvent<PlatformFeeExpiredDetail>(PLATFORM_FEE_EXPIRED_EVENT, {
+              detail: {
+                ownerType: raw.owner_type === "TEACHER" || raw.owner_type === "ORG" ? raw.owner_type : null,
+                paidUntil: typeof raw.paid_until === "string" ? raw.paid_until : null,
+              },
+            })
+          );
+        }
         throw new ForbiddenError(extractErrorMessage(data, "Insufficient permissions"), data?.code);
       case 404:
         throw new NotFoundError(extractErrorMessage(data, "Resource not found"));

@@ -1,4 +1,4 @@
-import { GraduationCap, LayoutDashboard, Users, type LucideIcon } from "lucide-react";
+import { GraduationCap, LayoutDashboard, Receipt, Users, type LucideIcon } from "lucide-react";
 
 export interface OrgMenuItem {
   label: string;
@@ -16,4 +16,5 @@ export const orgMenu: readonly OrgMenuItem[] = [
   { label: "Tổng quan", href: "/org", icon: LayoutDashboard, exact: true, description: "Số liệu chung của tổ chức", keywords: ["dashboard", "trang chu"] },
   { label: "Thành viên", href: "/org/members", icon: Users, exact: false, description: "Thêm, gỡ và đổi vai thành viên", keywords: ["member", "giang vien", "hoc vien", "moi"] },
   { label: "Lớp học", href: "/org/classes", icon: GraduationCap, exact: false, description: "Các lớp học của tổ chức", keywords: ["class", "lop"] },
+  { label: "Phí sàn", href: "/org/platform-fee", icon: Receipt, exact: false, description: "Mức phí, hạn và thanh toán phí sàn của trung tâm", keywords: ["phi san", "platform fee", "gia han", "hoa don"] },
 ];

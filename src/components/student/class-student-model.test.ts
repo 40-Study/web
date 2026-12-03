@@ -62,6 +62,17 @@ describe("buildStudentClassRefs", () => {
     ]);
   });
 
+  it("lớp của trung tâm hết hạn phí sàn vẫn nằm trong danh sách, đánh dấu tạm khoá", () => {
+    const refs = buildStudentClassRefs([course("c1"), course("c2")], {
+      c1: { supported: true, myClass: { class_id: "K1", class_name: "Lớp A", status: "active", is_ended: false, partner_locked: true } },
+      c2: mine("K2", "Lớp B"),
+    });
+    expect(refs.map((r) => [r.classId, r.partnerLocked])).toEqual([
+      ["K1", true],
+      ["K2", false],
+    ]);
+  });
+
   it("khoá tự học không hỏi lớp; backend cũ chưa trả hình thức học thì vẫn hỏi", () => {
     expect(mayHaveClass({ deliveryMode: "self_paced" })).toBe(false);
     expect(mayHaveClass({ deliveryMode: undefined })).toBe(true);
@@ -108,6 +119,10 @@ describe("classActiveLives / classAttendances", () => {
       "A",
     );
     expect(out.map((x) => x.id)).toEqual(["now", "early", "late"]);
+  });
+
+  it("API trả data null (lớp chưa có buổi live) không làm sập trang lớp", () => {
+    expect(classActiveLives(null as unknown as LiveSession[], "A")).toEqual([]);
   });
 
   const att = (id: string, class_name?: string, class_id?: string) =>

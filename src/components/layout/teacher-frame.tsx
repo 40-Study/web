@@ -1,6 +1,7 @@
 import { BottomNav } from "./bottom-nav";
 import { Header } from "./header";
 import { TeacherSidebar } from "./teacher-sidebar";
+import { PlatformFeeLockGuard } from "@/components/platform-fee/platform-fee-lock-guard";
 
 /**
  * Khung giao diện giảng viên: header, sidebar giảng viên, BottomNav giảng viên. Dùng cho mọi trang /teacher/** và
@@ -22,6 +23,8 @@ export function TeacherFrame({ children }: { children: React.ReactNode }) {
             để có khoảng dư an toàn trên mọi trang teacher dùng layout này.
           */}
           <main id="main-content" className="p-4 md:p-6 pb-32 md:pb-6 w-full flex-1">
+            {/* Phí sàn: banner nhắc hạn / khoá, và chuyển về trang Phí sàn khi hết hạn. */}
+            <PlatformFeeLockGuard feeHref="/teacher/platform-fee" />
             {children}
           </main>
           <BottomNav role="teacher" />

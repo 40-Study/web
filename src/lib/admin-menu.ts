@@ -9,6 +9,7 @@ import {
   Gift,
   LayoutDashboard,
   Receipt,
+  ReceiptText,
   ScrollText,
   Settings,
   ShieldCheck,
@@ -55,6 +56,8 @@ export const adminMenu: readonly AdminMenuItem[] = [
   // Nhật ký, thông báo hệ thống, cấu hình hệ thống: API đều cần SYSTEM_SETTINGS_MANAGE nên ẩn mục với admin thiếu quyền.
   { label: "Nhật ký hoạt động", href: "/admin/audit-logs", icon: ScrollText, description: "Tra cứu ai đã làm gì trên hệ thống", permission: PERMISSIONS.SYSTEM_SETTINGS_MANAGE, keywords: ["audit", "log", "lich su"] },
   { label: "Thông báo hệ thống", href: "/admin/notifications", icon: Bell, description: "Gửi thông báo đến người dùng theo đối tượng", permission: PERMISSIONS.SYSTEM_SETTINGS_MANAGE, keywords: ["notification"] },
+  // Phí sàn theo kỳ (backend #204): mức phí, gán đối tác, sắp/đã hết hạn, hoá đơn; API cần SYSTEM_SETTINGS_MANAGE.
+  { label: "Phí sàn theo kỳ", href: "/admin/platform-fee", icon: ReceiptText, description: "Mức phí, đối tác, hạn và hoá đơn phí sàn", permission: PERMISSIONS.SYSTEM_SETTINGS_MANAGE, keywords: ["phi san", "platform fee", "het han", "gia han", "hoa don"] },
   { label: "Cấu hình hệ thống", href: "/admin/settings", icon: SlidersHorizontal, description: "Thiết lập chung của hệ thống", permission: PERMISSIONS.SYSTEM_SETTINGS_MANAGE, keywords: ["settings", "cai dat"] },
   { label: "Duyệt khoá học", href: "/admin/courses", icon: BookCheck, description: "Duyệt hoặc từ chối khoá học chờ xuất bản", keywords: ["course", "phe duyet"] },
   { label: "Duyệt giáo viên", href: "/admin/teacher-applications", icon: UserCheck, description: "Xét duyệt đơn đăng ký làm giảng viên", keywords: ["teacher", "giang vien"] },

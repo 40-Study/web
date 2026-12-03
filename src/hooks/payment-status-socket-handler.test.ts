@@ -36,6 +36,13 @@ describe("handlePaymentStatusMessage", () => {
     expect(keys()).toEqual(['["coins"]']);
   });
 
+  it("hoá đơn phí sàn được ghi nhận: làm mới dữ liệu phí sàn (hạn mới, mở khoá)", () => {
+    const qc = new QueryClient();
+    const keys = invalidatedKeys(qc);
+    handlePaymentStatusMessage(qc, { reference_type: "platform_fee_invoice", reference_id: "i1", status: "completed" });
+    expect(keys()).toEqual(['["platform-fee"]']);
+  });
+
   it("payload hỏng: bỏ qua, không làm mới, không báo bus", () => {
     const qc = new QueryClient();
     const keys = invalidatedKeys(qc);

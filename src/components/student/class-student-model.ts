@@ -18,6 +18,8 @@ export interface StudentClassRef {
   className: string;
   /** Lớp đã qua ngày kết thúc (vẫn xem lại được bài tập, bản ghi, chuyên cần). */
   isEnded: boolean;
+  /** Trung tâm của lớp hết hạn phí sàn: trang lớp hiện thông báo tạm khoá thay cho nội dung. */
+  partnerLocked: boolean;
   course: EnrolledCourse;
 }
 
@@ -39,6 +41,7 @@ export function buildStudentClassRefs(
       classId: result.myClass.class_id,
       className: result.myClass.class_name?.trim() || course.title,
       isEnded: result.myClass.is_ended,
+      partnerLocked: result.myClass.partner_locked === true,
       course,
     });
   }
@@ -87,7 +90,7 @@ export function groupClassAssignments(assignments: Assignment[], classId: string
 /** Buổi live của lớp: đang diễn ra và sắp tới (theo giờ bắt đầu); buổi đã kết thúc nằm ở danh sách bản ghi. */
 export function classActiveLives(sessions: LiveSession[], classId: string): LiveSession[] {
   const at = (s: LiveSession) => Date.parse(s.scheduled_at ?? s.started_at ?? s.created_at) || 0;
-  return sessions
+  return (sessions ?? [])
     .filter((s) => s.class_id === classId && (s.status === "live" || s.status === "scheduled"))
     .sort((a, b) => Number(b.status === "live") - Number(a.status === "live") || at(a) - at(b));
 }

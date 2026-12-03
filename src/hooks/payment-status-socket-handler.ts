@@ -4,6 +4,7 @@ import { invalidateAfterEnrollment } from "./queries/open-class-keys";
 import { coinKeys } from "./queries/use-coins";
 import { orderKeys } from "./queries/use-orders";
 import { parentTuitionKeys } from "./queries/use-parent-tuition";
+import { platformFeeKeys } from "./queries/use-platform-fee";
 
 /**
  * Xử lý sự kiện socket `payment_status`: báo cho hộp thanh toán đang mở (nếu có) rồi làm mới dữ liệu liên quan, để cả
@@ -23,6 +24,10 @@ export function handlePaymentStatusMessage(qc: QueryClient, payload: unknown) {
       break;
     case "coin_purchase":
       void qc.invalidateQueries({ queryKey: coinKeys.all });
+      break;
+    case "platform_fee_invoice":
+      // Hạn mới, mở khoá (banner / chuyển trang của PlatformFeeLockGuard), danh sách hoá đơn.
+      void qc.invalidateQueries({ queryKey: platformFeeKeys.all });
       break;
   }
 }

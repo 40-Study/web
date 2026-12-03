@@ -31,7 +31,11 @@ export function ClassStudentCard({ item, nextSession, openAssignments, scheduleK
             <span className="truncate">{item.course.title}</span>
           </p>
         </div>
-        {item.isEnded ? <Badge variant="secondary">Đã kết thúc</Badge> : null}
+        {item.partnerLocked ? (
+          <Badge variant="warning" className="shrink-0 whitespace-nowrap">Tạm khoá</Badge>
+        ) : item.isEnded ? (
+          <Badge variant="secondary">Đã kết thúc</Badge>
+        ) : null}
       </div>
 
       <dl className="space-y-1.5 text-sm">
