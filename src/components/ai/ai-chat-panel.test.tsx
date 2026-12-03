@@ -3,6 +3,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const stream = vi.hoisted(() => vi.fn());
+const getChildren = vi.hoisted(() => vi.fn());
+const createDirect = vi.hoisted(() => vi.fn());
+const sendMessage = vi.hoisted(() => vi.fn());
 const chat = vi.hoisted(() => vi.fn());
 const health = vi.hoisted(() => vi.fn());
 
@@ -15,17 +18,20 @@ vi.mock("@/services/ai.service", async (orig) => ({
   aiService: { chat, health },
 }));
 
+vi.mock("@/services/auth.service", () => ({ authService: { getChildren } }));
+vi.mock("@/services/conversation.service", () => ({ conversationService: { createDirect, sendMessage } }));
+
 import { AiUnavailableError } from "@/services/ai.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { AiChatPanel } from "./ai-chat-panel";
 import { StreamNotSupportedError } from "./chat-stream-client";
 import { chatStorageKey } from "./chat-storage";
 
-function renderPanel() {
+function renderPanel(props: Parameters<typeof AiChatPanel>[0] = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <AiChatPanel />
+      <AiChatPanel {...props} />
     </QueryClientProvider>
   );
 }
@@ -41,9 +47,12 @@ beforeEach(() => {
   stream.mockReset();
   chat.mockReset();
   health.mockReset().mockResolvedValue({ healthy: true, models_status: {} });
-  useAuthStore.setState({ user: { id: "u1" } as never });
+  getChildren.mockReset();
+  createDirect.mockReset();
+  sendMessage.mockReset();
+  useAuthStore.setState({ user: { id: "u1" } as never, activeRole: "STUDENT" });
 });
-afterEach(() => useAuthStore.setState({ user: null }));
+afterEach(() => useAuthStore.setState({ user: null, activeRole: null }));
 
 describe("AiChatPanel", () => {
   it("stream từng chunk vào câu trả lời, lưu session_id và tin nhắn theo người dùng", async () => {
@@ -187,5 +196,121 @@ describe("AiChatPanel", () => {
     act(() => finish());
     await waitFor(() => expect(status.textContent).toBe("Trợ lý AI đã trả lời."));
     expect(list.getAttribute("aria-busy")).toBe("false");
+  });
+
+  describe("ngữ cảnh trang + đính kèm + thẻ hành động", () => {
+    const lessonPage = { kind: "lesson" as const, id: "l1", path: "/learn/py/l1" };
+    const done = async () => ({ outcome: "completed" as const });
+
+    it("gửi page theo route và hiện chip Đang xem; gỡ chip thì không gửi page nữa", async () => {
+      stream.mockImplementation(done);
+      renderPanel({ variant: "drawer", page: lessonPage, pageTitle: "Vòng lặp for | ForteX" });
+      expect(screen.getByText("Đang xem: Vòng lặp for")).toBeTruthy();
+      sendText("giải thích bài này");
+      await waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
+      expect(stream.mock.calls[0][0]).toMatchObject({ message: "giải thích bài này", page: lessonPage });
+      expect(stream.mock.calls[0][0]).not.toHaveProperty("attachments");
+
+      await waitFor(() => expect(screen.getByRole("button", { name: /Gửi/ })).toBeTruthy());
+      fireEvent.click(screen.getByRole("button", { name: "Không gửi trang đang xem" }));
+      expect(screen.queryByText(/Đang xem:/)).toBeNull();
+      sendText("câu khác");
+      await waitFor(() => expect(stream).toHaveBeenCalledTimes(2));
+      expect(stream.mock.calls[1][0]).not.toHaveProperty("page");
+    });
+
+    it("trang /ai-chat (không truyền page) giữ nguyên body cũ: không có page, không có attachments", async () => {
+      stream.mockImplementation(done);
+      renderPanel();
+      sendText("xin chào");
+      await waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
+      expect(Object.keys(stream.mock.calls[0][0] as object).sort()).toEqual(["message", "session_id"]);
+    });
+
+    it("phụ huynh đính kèm con từ API sẵn có: gửi attachments {kind,id}, chip gỡ được, lưu theo đúng người dùng", async () => {
+      useAuthStore.setState({ user: { id: "parent-1" } as never, activeRole: "PARENT" });
+      getChildren.mockResolvedValue({
+        children: [
+          { id: "kid-1", username: "an", full_name: "Bé An", relationship: "parent" },
+          { id: "kid-2", username: "binh", relationship: "parent" },
+        ],
+      });
+      stream.mockImplementation(done);
+      renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: "Đính kèm" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Bé An" }));
+      fireEvent.click(screen.getByRole("button", { name: "binh" }));
+      expect(screen.getByText("Con: Bé An")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Gỡ đính kèm binh" }));
+      expect(screen.queryByText("Con: binh")).toBeNull();
+
+      sendText("tuần này con học thế nào?");
+      await waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
+      expect((stream.mock.calls[0][0] as { attachments: unknown }).attachments).toEqual([{ kind: "child", id: "kid-1" }]);
+
+      const mine = JSON.parse(localStorage.getItem(chatStorageKey("parent-1"))!);
+      expect(mine.messages[0].attachments).toEqual([{ kind: "child", id: "kid-1", title: "Bé An" }]);
+      // Bộ nhớ của người dùng khác trên cùng trình duyệt không nhận gì.
+      expect(localStorage.getItem(chatStorageKey("u1"))).toBeNull();
+      expect(Object.keys(localStorage).filter((k) => k.startsWith("fortex:ai-chat:"))).toEqual([
+        chatStorageKey("parent-1"),
+      ]);
+    });
+
+    it("đổi tài khoản: mục đính kèm đang chọn của người trước bị xoá", async () => {
+      useAuthStore.setState({ user: { id: "parent-1" } as never, activeRole: "PARENT" });
+      getChildren.mockResolvedValue({ children: [{ id: "kid-1", username: "an", full_name: "Bé An", relationship: "parent" }] });
+      renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: "Đính kèm" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Bé An" }));
+      expect(screen.getByText("Con: Bé An")).toBeTruthy();
+      act(() => useAuthStore.setState({ user: { id: "parent-2" } as never }));
+      await waitFor(() => expect(screen.queryByText("Con: Bé An")).toBeNull());
+    });
+
+    it("vai trò không có dữ liệu riêng (quản trị) không có nút Đính kèm", () => {
+      useAuthStore.setState({ activeRole: "SYSTEM_ADMIN" });
+      renderPanel();
+      expect(screen.queryByRole("button", { name: "Đính kèm" })).toBeNull();
+    });
+
+    it("thẻ hành động từ event cuối: hiện thẻ, KHÔNG tự gửi; xác nhận mới gọi API và trạng thái được lưu", async () => {
+      createDirect.mockResolvedValue({ id: "conv-9" });
+      sendMessage.mockResolvedValue({ id: "m1" });
+      stream.mockImplementation(async (_input: unknown, onChunk: (s: string) => void) => {
+        onChunk("Em đã soạn sẵn tin nhắn.");
+        return {
+          outcome: "completed",
+          actions: [{ kind: "message_teacher", target_id: "t1", label: "Nhắn cô Lan", text: "Chào cô ạ" }],
+        };
+      });
+      renderPanel();
+      sendText("nhắn cô giúp em");
+      const confirm = await screen.findByRole("button", { name: "Xác nhận gửi" });
+      expect(createDirect).not.toHaveBeenCalled();
+      expect(sendMessage).not.toHaveBeenCalled();
+
+      fireEvent.click(confirm);
+      await screen.findByText(/Đã gửi tin nhắn · Nhắn cô Lan/);
+      expect(createDirect).toHaveBeenCalledWith("t1");
+      expect(sendMessage).toHaveBeenCalledWith("conv-9", { content: "Chào cô ạ" });
+      const stored = JSON.parse(localStorage.getItem(chatStorageKey("u1"))!);
+      expect(stored.messages[1].actionStatuses).toEqual(["sent"]);
+    });
+
+    it("đường dự phòng POST /ai/chat cũng nhận page/attachments và trả actions", async () => {
+      stream.mockRejectedValue(new StreamNotSupportedError());
+      chat.mockResolvedValue({
+        session_id: "s",
+        response: "Mời bạn mở khoá học.",
+        tokens_used: 1,
+        actions: [{ kind: "open_course", target_id: "c1", label: "Mở khoá Python", href: "/courses/python" }],
+      });
+      renderPanel({ variant: "drawer", page: lessonPage });
+      sendText("gợi ý khoá học");
+      const link = await screen.findByRole("link", { name: "Mở khoá Python" });
+      expect(link.getAttribute("href")).toBe("/courses/python");
+      expect(chat.mock.calls[0][0]).toMatchObject({ page: lessonPage });
+    });
   });
 });

@@ -9,7 +9,7 @@
  */
 import { refreshSession } from "@/lib/api-client";
 import { ApiError, AuthError, NetworkError, RateLimitError } from "@/lib/errors";
-import { AiUnavailableError, type AiChatRequest } from "@/services/ai.service";
+import { AiUnavailableError, type AiChatAction, type AiChatRequest } from "@/services/ai.service";
 import type { ChatThinkingEvent } from "./chat-thinking";
 import { SseParser } from "./sse-parser";
 
@@ -20,6 +20,8 @@ import { SseParser } from "./sse-parser";
 export interface StreamResult {
   outcome: "completed" | "aborted";
   sessionId?: string;
+  /** Thẻ hành động AI đề xuất, đọc từ sự kiện cuối; vắng khi không có. */
+  actions?: AiChatAction[];
 }
 
 /** Lỗi trước khi có chunk nào: nơi gọi có thể chuyển sang POST /ai/chat thay vì báo lỗi ngay. */
@@ -103,6 +105,7 @@ export async function streamChat(
   }
 
   let sessionId = res.headers.get("x-ai-session-id")?.trim() || undefined;
+  let actions: AiChatAction[] | undefined;
   const reader = res.body.getReader();
   const parser = new SseParser();
   const handle = (events: ReturnType<SseParser["push"]>): boolean => {
@@ -114,6 +117,7 @@ export async function streamChat(
         continue;
       }
       if (event.chunk) onChunk(event.chunk);
+      if (event.actions) actions = event.actions;
       if (event.isFinal) return true;
     }
     return false;
@@ -123,11 +127,11 @@ export async function streamChat(
       const { done, value } = await reader.read();
       if (done) {
         handle(parser.end());
-        return { outcome: "completed", sessionId };
+        return { outcome: "completed", sessionId, actions };
       }
       if (handle(parser.push(value))) {
         await reader.cancel().catch(() => undefined);
-        return { outcome: "completed", sessionId };
+        return { outcome: "completed", sessionId, actions };
       }
     }
   } catch (error) {

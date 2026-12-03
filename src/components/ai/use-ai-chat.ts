@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/error-messages";
-import { aiService, isAiUnavailable } from "@/services/ai.service";
+import {
+  aiService,
+  isAiUnavailable,
+  parseAiChatActions,
+  type AiChatAction,
+  type AiChatPage,
+  type AiChatRequest,
+} from "@/services/ai.service";
 import { StreamNotSupportedError, streamChat } from "./chat-stream-client";
 import { finalizeThinkingSteps, mergeThinkingStep } from "./chat-thinking";
 import {
@@ -10,13 +17,36 @@ import {
   newSessionId,
   readChat,
   writeChat,
+  type ChatActionStatus,
   type ChatMessage,
   type StoredChat,
 } from "./chat-storage";
+import { toRequestAttachments, type AiAttachmentItem } from "./global/ai-attachments";
 
 export const MESSAGE_MAX_LENGTH = 4000;
 
 const newId = () => newSessionId();
+
+/** Ngữ cảnh gửi kèm một câu hỏi: trang đang xem (suy từ route) và các mục người dùng đính kèm. */
+export interface ChatTurnContext {
+  page?: AiChatPage;
+  attachments?: AiAttachmentItem[];
+}
+
+function buildRequest(text: string, sessionId: string, context?: ChatTurnContext): AiChatRequest {
+  const attachments = toRequestAttachments(context?.attachments);
+  return {
+    session_id: sessionId,
+    message: text,
+    ...(context?.page ? { page: context.page } : {}),
+    ...(attachments ? { attachments } : {}),
+  };
+}
+
+const actionsPatch = (actions: AiChatAction[] | undefined): Partial<ChatMessage> =>
+  actions && actions.length > 0
+    ? { actions, actionStatuses: actions.map((): ChatActionStatus => "pending") }
+    : { actions: undefined, actionStatuses: undefined };
 
 /**
  * Trạng thái một cuộc trò chuyện với trợ lý AI: gửi (stream SSE, rơi về POST khi không stream được), dừng sinh,
@@ -58,7 +88,7 @@ export function useAiChat(userId: string) {
   );
 
   const ask = useCallback(
-    async (text: string, sessionId: string, replyId: string) => {
+    async (text: string, sessionId: string, replyId: string, context?: ChatTurnContext) => {
       const abort = new AbortController();
       controller.current = abort;
       const startedAt = Date.now();
@@ -66,7 +96,7 @@ export function useAiChat(userId: string) {
       let received = false;
       try {
         const result = await streamChat(
-          { session_id: sessionId, message: text },
+          buildRequest(text, sessionId, context),
           (piece) => {
             received = true;
             patchMessage(replyId, (m) => ({ content: m.content + piece }));
@@ -83,6 +113,7 @@ export function useAiChat(userId: string) {
         const aborted = result.outcome === "aborted";
         patchMessage(replyId, (m) => ({
           status: aborted ? "stopped" : "done",
+          ...actionsPatch(aborted ? undefined : result.actions),
           thinkingDurationMs: m.thinkingSteps?.length ? Math.max(1, now - (m.thinkingStartedAt ?? startedAt)) : m.thinkingDurationMs,
           ...(m.thinkingSteps?.length
             ? { thinkingSteps: finalizeThinkingSteps(m.thinkingSteps, aborted ? "stopped" : "completed", now) }
@@ -91,7 +122,7 @@ export function useAiChat(userId: string) {
         adoptSessionId(sessionId, result.sessionId);
       } catch (error) {
         if (error instanceof StreamNotSupportedError && !received) {
-          await fallback(text, sessionId, replyId, abort.signal);
+          await fallback(text, sessionId, replyId, abort.signal, context);
         } else {
           markFailed(replyId, error, startedAt);
         }
@@ -104,10 +135,20 @@ export function useAiChat(userId: string) {
     [patchMessage]
   );
 
-  async function fallback(text: string, sessionId: string, replyId: string, signal: AbortSignal) {
+  async function fallback(
+    text: string,
+    sessionId: string,
+    replyId: string,
+    signal: AbortSignal,
+    context?: ChatTurnContext
+  ) {
     try {
-      const out = await aiService.chat({ session_id: sessionId, message: text }, signal);
-      patchMessage(replyId, { content: out.response, status: "done" });
+      const out = await aiService.chat(buildRequest(text, sessionId, context), signal);
+      patchMessage(replyId, {
+        content: out.response,
+        status: "done",
+        ...actionsPatch(parseAiChatActions(out.actions)),
+      });
       adoptSessionId(sessionId, out.session_id);
     } catch (error) {
       if (signal.aborted) patchMessage(replyId, { status: "stopped" });
@@ -137,7 +178,7 @@ export function useAiChat(userId: string) {
   }
 
   const send = useCallback(
-    (raw: string) => {
+    (raw: string, context?: ChatTurnContext) => {
       const text = raw.trim();
       if (!text || text.length > MESSAGE_MAX_LENGTH || controller.current) return false;
       const replyId = newId();
@@ -147,11 +188,18 @@ export function useAiChat(userId: string) {
         sessionId,
         messages: [
           ...prev.messages,
-          { id: newId(), role: "user", content: text, status: "done" },
+          {
+            id: newId(),
+            role: "user",
+            content: text,
+            status: "done",
+            ...(context?.page ? { page: context.page } : {}),
+            ...(context?.attachments?.length ? { attachments: context.attachments } : {}),
+          },
           { id: replyId, role: "assistant", content: "", status: "streaming", thinkingStartedAt: now, thinkingSteps: [] },
         ],
       }));
-      void ask(text, sessionId, replyId);
+      void ask(text, sessionId, replyId, context);
       return true;
     },
     [ask, chat.sessionId, update]
@@ -171,8 +219,14 @@ export function useAiChat(userId: string) {
         thinkingSteps: [],
         thinkingStartedAt: Date.now(),
         thinkingDurationMs: undefined,
+        actions: undefined,
+        actionStatuses: undefined,
       });
-      void ask(question.content, chat.sessionId, replyId);
+      // Hỏi lại với đúng ngữ cảnh của câu hỏi gốc, không phải trang đang mở lúc bấm "Thử lại".
+      void ask(question.content, chat.sessionId, replyId, {
+        page: question.page,
+        attachments: question.attachments,
+      });
     },
     [ask, chat.messages, chat.sessionId, patchMessage]
   );
@@ -184,5 +238,14 @@ export function useAiChat(userId: string) {
     update(() => ({ sessionId: newSessionId(), messages: [] }));
   }, [update]);
 
-  return { messages: chat.messages, isSending, send, retry, stop, reset };
+  /** Ghi lại quyết định của người dùng trên một thẻ hành động (đã gửi / đã huỷ). */
+  const setActionStatus = useCallback(
+    (messageId: string, index: number, status: ChatActionStatus) =>
+      patchMessage(messageId, (m) => ({
+        actionStatuses: (m.actions ?? []).map((_, i) => (i === index ? status : (m.actionStatuses?.[i] ?? "pending"))),
+      })),
+    [patchMessage]
+  );
+
+  return { messages: chat.messages, isSending, send, retry, stop, reset, setActionStatus };
 }

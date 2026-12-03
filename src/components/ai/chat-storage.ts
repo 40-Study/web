@@ -3,7 +3,12 @@
  * MAX_STORED tin gần nhất (để tải lại trang không mất cuộc trò chuyện). Backend không có API đọc lịch sử chat.
  */
 
+import { parseAiChatActions, type AiChatAction, type AiChatPage } from "@/services/ai.service";
 import { finalizeThinkingSteps, type ChatThinkingStep } from "./chat-thinking";
+import type { AiAttachmentItem } from "./global/ai-attachments";
+
+/** pending: chờ người dùng quyết định; sent: đã xác nhận gửi; dismissed: người dùng huỷ. */
+export type ChatActionStatus = "pending" | "sent" | "dismissed";
 
 export type ChatRole = "user" | "assistant";
 /** streaming: đang nhận chữ; stopped: người dùng bấm dừng; unavailable: AI 503; error: lỗi khác. */
@@ -20,6 +25,12 @@ export interface ChatMessage {
   thinkingSteps?: ChatThinkingStep[];
   thinkingStartedAt?: number;
   thinkingDurationMs?: number;
+  /** Tin của người dùng: trang đang xem và các mục đính kèm lúc hỏi (hiện chip, và dùng lại khi "Thử lại"). */
+  page?: AiChatPage;
+  attachments?: AiAttachmentItem[];
+  /** Tin của AI: thẻ hành động đề xuất và trạng thái từng thẻ (cùng thứ tự) để tải lại trang không gửi trùng. */
+  actions?: AiChatAction[];
+  actionStatuses?: ChatActionStatus[];
 }
 
 export interface StoredChat {
@@ -42,6 +53,19 @@ function isMessage(value: unknown): value is ChatMessage {
   return !!m && typeof m.id === "string" && (m.role === "user" || m.role === "assistant") && typeof m.content === "string";
 }
 
+/** Thẻ hành động đọc lại từ localStorage cũng phải qua bộ lọc (đường dẫn nội bộ, loại hợp lệ) như lúc nhận từ mạng. */
+function sanitizeActions(m: ChatMessage): ChatMessage {
+  if (m.actions === undefined) return m;
+  const actions = parseAiChatActions(m.actions);
+  const intact = Array.isArray(m.actions) && actions.length === m.actions.length;
+  return {
+    ...m,
+    actions: actions.length > 0 ? actions : undefined,
+    // Có thẻ bị loại thì thứ tự lệch: bỏ trạng thái đã lưu để không gán nhầm "đã gửi" sang thẻ khác.
+    actionStatuses: intact && Array.isArray(m.actionStatuses) ? m.actionStatuses : undefined,
+  };
+}
+
 export function readChat(key: string): StoredChat {
   try {
     const raw = window.localStorage.getItem(key);
@@ -49,7 +73,7 @@ export function readChat(key: string): StoredChat {
       const parsed = JSON.parse(raw) as Partial<StoredChat>;
       if (typeof parsed.sessionId === "string" && parsed.sessionId && Array.isArray(parsed.messages)) {
         // Tin đang stream khi tab đóng thì không bao giờ xong: coi như đã dừng.
-        const messages = parsed.messages.filter(isMessage).map((m) =>
+        const messages = parsed.messages.filter(isMessage).map(sanitizeActions).map((m) =>
           m.status === "streaming"
             ? {
                 ...m,

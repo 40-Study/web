@@ -109,7 +109,8 @@ describe("AiThinkingProcess", () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("Giao cho Trợ giảng lập trình")).toBeTruthy();
-    expect(screen.getByText("tutor_agent")).toBeTruthy();
+    // Tên kỹ thuật của công cụ không được hiện ra giao diện.
+    expect(screen.queryByText("tutor_agent")).toBeNull();
     expect(screen.getByText("Trợ giảng")).toBeTruthy();
     expect(screen.getByText("Nêu cú pháp vòng lặp for")).toBeTruthy();
   });

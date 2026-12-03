@@ -25,6 +25,7 @@ import {
   agentDisplayName,
   formatLatencyCompact,
   formatThinkingDuration,
+  stepDisplayTitle,
   type ChatThinkingStep,
 } from "./chat-thinking";
 
@@ -143,7 +144,7 @@ function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean
               isFailed && "font-medium text-red-700"
             )}
           >
-            {step.title}
+            {stepDisplayTitle(step)}
           </span>
 
           {step.agent && (
@@ -151,12 +152,6 @@ function TimelineRow({ step, isLast }: { step: ChatThinkingStep; isLast: boolean
               <Bot className="h-2.5 w-2.5" aria-hidden="true" />
               {agentDisplayName(step.agent)}
             </span>
-          )}
-
-          {step.kind === "tool" && step.tool && (
-            <code className="rounded border border-border bg-muted/50 px-1.5 py-0 font-mono text-[10px] text-muted-foreground">
-              {step.tool}
-            </code>
           )}
 
           {isRunning ? (
@@ -253,7 +248,7 @@ export function AiThinkingProcess({
   const formattedDuration = formatThinkingDuration(elapsedMs);
 
   const heading = running
-    ? activeStep?.title || "Đang suy nghĩ…"
+    ? (activeStep && stepDisplayTitle(activeStep)) || "Đang suy nghĩ…"
     : stopped
       ? "Đã dừng khi đang suy nghĩ"
       : failed

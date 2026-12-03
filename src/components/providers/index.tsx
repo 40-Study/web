@@ -2,6 +2,7 @@
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
+import { AiAssistantLauncher } from "@/components/ai/global/ai-assistant-launcher";
 import { queryClient } from "@/lib/query-client";
 import { AuthBootstrap } from "./auth-bootstrap";
 import { TOAST_STYLE } from "./toast-colors";
@@ -15,6 +16,8 @@ export function Providers({ children }: ProvidersProps) {
     <QueryClientProvider client={queryClient}>
       <AuthBootstrap />
       {children}
+      {/* Trợ lý AI có trên mọi màn hình: tự ẩn khi chưa đăng nhập hoặc ở màn hình không phù hợp. */}
+      <AiAssistantLauncher />
       <Toaster position="top-right" richColors closeButton style={TOAST_STYLE} />
     </QueryClientProvider>
   );

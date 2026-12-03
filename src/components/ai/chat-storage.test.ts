@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_STORED, readChat, writeChat } from "./chat-storage";
+import { MAX_STORED, chatStorageKey, readChat, writeChat } from "./chat-storage";
 
 const KEY = "fortex:ai-chat:u1";
 
@@ -52,5 +52,61 @@ describe("chat-storage — đọc an toàn", () => {
     });
     expect(readChat(KEY).messages).toEqual([]);
     expect(() => writeChat(KEY, { sessionId: "s", messages: [] })).not.toThrow();
+  });
+});
+
+describe("chat-storage — ngữ cảnh và thẻ hành động", () => {
+  it("lưu theo khoá riêng từng người dùng: page/attachments của người này không nằm trong bộ nhớ người khác", () => {
+    writeChat(chatStorageKey("u1"), {
+      sessionId: "s1",
+      messages: [
+        {
+          id: "1",
+          role: "user",
+          content: "hỏi",
+          status: "done",
+          page: { kind: "parent_child", id: "kid-1", path: "/parent/children/kid-1" },
+          attachments: [{ kind: "child", id: "kid-1", title: "Bé An" }],
+        },
+      ],
+    });
+    expect(readChat(chatStorageKey("u1")).messages[0].attachments).toEqual([{ kind: "child", id: "kid-1", title: "Bé An" }]);
+    expect(readChat(chatStorageKey("u2")).messages).toEqual([]);
+    expect(localStorage.getItem(chatStorageKey("u2"))).toBeNull();
+    expect(chatStorageKey("u1")).not.toBe(chatStorageKey("u2"));
+  });
+
+  it("thẻ hành động đọc lại vẫn qua bộ lọc: bỏ thẻ dẫn ra ngoài và bỏ trạng thái đã lệch thứ tự", () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        sessionId: "s1",
+        messages: [
+          {
+            id: "2",
+            role: "assistant",
+            content: "x",
+            status: "done",
+            actions: [
+              { kind: "open_course", target_id: "c", label: "x", href: "javascript:alert(1)" },
+              { kind: "message_teacher", target_id: "t1", label: "Nhắn cô", text: "hi" },
+            ],
+            actionStatuses: ["sent", "pending"],
+          },
+          {
+            id: "3",
+            role: "assistant",
+            content: "y",
+            status: "done",
+            actions: [{ kind: "message_child", target_id: "k1", label: "Nhắn con" }],
+            actionStatuses: ["sent"],
+          },
+        ],
+      })
+    );
+    const [first, second] = readChat(KEY).messages;
+    expect(first.actions).toEqual([{ kind: "message_teacher", target_id: "t1", label: "Nhắn cô", text: "hi" }]);
+    expect(first.actionStatuses).toBeUndefined();
+    expect(second.actionStatuses).toEqual(["sent"]);
   });
 });

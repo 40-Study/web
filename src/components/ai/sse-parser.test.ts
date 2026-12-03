@@ -87,4 +87,44 @@ describe("SseParser — luồng /api/ai/chat/stream", () => {
       { kind: "chunk", chunk: "Xong", isFinal: true, sessionId: "s9" },
     ]);
   });
+
+  it("event cuối kèm actions: chuẩn hoá, bỏ thẻ sai dạng hoặc dẫn ra ngoài", () => {
+    const actions = [
+      { kind: "message_teacher", target_id: "t1", label: "Nhắn cô Lan", text: "Chào cô" },
+      { kind: "open_course", target_id: "c1", label: "Mở khoá học", href: "/courses/python" },
+      { kind: "open_course", target_id: "c2", label: "Ra ngoài", href: "https://evil.example/x" },
+      { kind: "open_lesson", target_id: "l1", label: "Giao thức lạ", href: "//evil.example" },
+      { kind: "open_lesson", target_id: "l2", label: "Thiếu href" },
+      { kind: "delete_account", target_id: "u1", label: "Loại lạ" },
+      { kind: "message_child", label: "Thiếu đích" },
+      "rác",
+    ];
+    const events = feed(enc.encode(`data: ${JSON.stringify({ chunk: "", is_final: true, session_id: "s1", actions })}\n\n`), [40]);
+    expect(events).toEqual([
+      {
+        kind: "chunk",
+        chunk: "",
+        isFinal: true,
+        sessionId: "s1",
+        actions: [
+          { kind: "message_teacher", target_id: "t1", label: "Nhắn cô Lan", text: "Chào cô" },
+          { kind: "open_course", target_id: "c1", label: "Mở khoá học", href: "/courses/python" },
+        ],
+      },
+    ]);
+  });
+
+  it("actions ở event chưa phải cuối bị bỏ qua; actions không phải mảng không làm hỏng luồng", () => {
+    const events = feed(
+      enc.encode(
+        'data: {"chunk":"a","is_final":false,"actions":[{"kind":"open_course","target_id":"c","href":"/courses/c"}]}\n\n' +
+          'data: {"chunk":"","is_final":true,"actions":"oops"}\n\n'
+      ),
+      [25]
+    );
+    expect(events).toEqual([
+      { kind: "chunk", chunk: "a", isFinal: false },
+      { kind: "chunk", chunk: "", isFinal: true },
+    ]);
+  });
 });

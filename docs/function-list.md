@@ -308,6 +308,16 @@
 | File attachments | Gửi file đính kèm | `POST /upload/any` |
 | Chat history | Lịch sử hội thoại | API riêng |
 
+### 10.2 Trợ lý AI trên mọi màn hình
+Nút nổi (phím tắt `Ctrl/⌘ + J`) gắn ở gốc ứng dụng (`components/providers`), có cho mọi vai trò đã đăng nhập; mở ngăn bên phải (điện thoại: toàn màn hình) dùng chung khung chat với `/ai-chat`. Ẩn khi chưa đăng nhập, ở luồng đăng nhập/đăng ký, ở `/ai-chat` và khi đang làm bài thi/bài kiểm tra.
+
+| Chức năng | Mô tả | API |
+|-----------|-------|-----|
+| Ngữ cảnh trang | Suy `{kind, id, path}` từ route, gửi trong `page`; chip "Đang xem: …" gỡ được | `POST /ai/chat/stream`, `POST /ai/chat` |
+| Đính kèm | Chọn khoá học, bài học, buổi học, con, lớp của mình (tối đa 5), gửi trong `attachments` | `GET /enrollments`, `GET /courses/mine`, `GET /courses/:id/sections`, `GET /sections/:id/lessons`, `GET /livestream`, `GET /me/children`, `GET /classes/me` |
+| Tiến trình suy nghĩ | Các bước công cụ hiện bằng nhãn tiếng Việt, không hiện tên kỹ thuật | sự kiện `thinking` của SSE |
+| Thẻ hành động | `open_course`/`open_lesson`: nút mở trang. `message_teacher`/`message_child`: nội dung sửa được, chỉ gửi khi bấm "Xác nhận gửi" | `POST /conversations/direct`, `POST /conversations/:id/messages` |
+
 ---
 
 ## 11. Bạn bè & Nhắn tin

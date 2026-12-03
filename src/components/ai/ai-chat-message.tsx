@@ -13,15 +13,24 @@ import { cn } from "@/lib/utils";
 import { AI_UNAVAILABLE_MESSAGE } from "@/services/ai.service";
 import { AiMarkdown } from "./ai-markdown";
 import { AiThinkingProcess } from "./ai-thinking-process";
-import type { ChatMessage } from "./chat-storage";
+import type { ChatActionStatus, ChatMessage } from "./chat-storage";
+import { AiActionCards } from "./global/ai-action-cards";
+import { AiContextChips } from "./global/ai-context-chips";
 
 interface Props {
   message: ChatMessage;
   canRetry: boolean;
   onRetry: (id: string) => void;
+  /** Ghi quyết định của người dùng trên thẻ hành động; không truyền thì không hiện thẻ. */
+  onActionStatus?: (messageId: string, index: number, status: ChatActionStatus) => void;
 }
 
-function RetryRow({ text, id, canRetry, onRetry }: { text: string; id: string } & Omit<Props, "message">) {
+function RetryRow({
+  text,
+  id,
+  canRetry,
+  onRetry,
+}: { text: string; id: string } & Pick<Props, "canRetry" | "onRetry">) {
   return (
     <div className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-amber-800">
       <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
@@ -127,7 +136,7 @@ function AgentActionBar({
  * - Trợ lý AI: chữ biên tập không khung nặng trực tiếp trên nền sáng `bg-muted/50`, kèm `AiThinkingProcess` phía trên
  *   và thanh thao tác tinh gọn phía dưới.
  */
-export function AiChatMessage({ message, canRetry, onRetry }: Props) {
+export function AiChatMessage({ message, canRetry, onRetry, onActionStatus }: Props) {
   const isUser = message.role === "user";
 
   if (isUser) {
@@ -138,6 +147,11 @@ export function AiChatMessage({ message, canRetry, onRetry }: Props) {
           <div className="inline-block max-w-full rounded-3xl bg-blue-50 px-4 py-2.5 text-[15px] leading-relaxed text-foreground">
             <p className="whitespace-pre-wrap break-words">{message.content}</p>
           </div>
+          {message.attachments && message.attachments.length > 0 && (
+            <div className="mt-1.5 flex justify-end">
+              <AiContextChips pageTitle={null} attachments={message.attachments} />
+            </div>
+          )}
         </div>
       </li>
     );
@@ -164,6 +178,14 @@ export function AiChatMessage({ message, canRetry, onRetry }: Props) {
         )}
 
         {message.content ? <AiMarkdown text={message.content} /> : null}
+
+        {message.status === "done" && message.actions && onActionStatus && (
+          <AiActionCards
+            actions={message.actions}
+            statuses={message.actionStatuses}
+            onStatus={(index, status) => onActionStatus(message.id, index, status)}
+          />
+        )}
 
         {showActions && (
           <AgentActionBar
