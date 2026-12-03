@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStartLiveSession } from "@/hooks/queries/use-live-sessions";
-import { getErrorMessage } from "@/lib/error-messages";
+import { liveStartErrorMessage, type LiveStartErrorMessage } from "@/lib/live-start-error-message";
 import type { LiveSessionStatus } from "@/services/live-session.service";
 
 export function LiveSessionLaunch({ id, status }: { id: string; status: LiveSessionStatus }) {
@@ -14,19 +14,20 @@ export function LiveSessionLaunch({ id, status }: { id: string; status: LiveSess
   const router = useRouter();
   const active = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<LiveStartErrorMessage | null>(null);
   async function launch() {
     if (active.current) return;
     active.current = true;
     setBusy(true);
-    setError("");
+    setError(null);
     try {
       await start.mutateAsync(id);
       router.push(`/rooms/${id}`);
     } catch (e) {
       active.current = false;
       setBusy(false);
-      setError(getErrorMessage(e));
+      // Nói đúng lý do (LiveKit chưa cấu hình / không kết nối được / từ chối) kèm gợi ý cho quản trị viên.
+      setError(liveStartErrorMessage(e));
     }
   }
   if (status !== "scheduled" && status !== "live") return null;
@@ -60,9 +61,10 @@ export function LiveSessionLaunch({ id, status }: { id: string; status: LiveSess
         </Button>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <div role="alert" className="space-y-1">
+          <p className="text-sm text-destructive">{error.message}</p>
+          {error.adminHint && <p className="text-xs text-muted-foreground">{error.adminHint}</p>}
+        </div>
       )}
     </div>
   );

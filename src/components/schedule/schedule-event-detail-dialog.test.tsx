@@ -142,5 +142,41 @@ describe("Vào phòng (phòng live gắn với buổi lớp)", () => {
     show(room({ room: undefined }));
     expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
   });
+
+  it("trạng thái kèm lối vào: trước T-15 'Phòng mở lúc 18:45'; phòng scheduled trong khung 'Chờ giáo viên bắt đầu'; live thì chỉ nút", () => {
+    vi.setSystemTime(new Date("2026-12-02T11:00:00Z")); // 18:00 VN
+    const early = show(room());
+    expect(screen.getByText("Phòng mở lúc 18:45")).toBeTruthy();
+    early.unmount();
+
+    vi.setSystemTime(new Date("2026-12-02T11:50:00Z")); // 18:50 VN
+    const waiting = show(room());
+    expect(screen.getByText("Chờ giáo viên bắt đầu")).toBeTruthy();
+    waiting.unmount();
+
+    show(room({ room: { sessionId: "room-1", status: "live" } }));
+    expect(screen.getByRole("link", { name: "Vào phòng" })).toBeTruthy();
+    expect(screen.queryByText(/Chờ giáo viên|Phòng mở lúc/)).toBeNull();
+  });
+
+  it("buổi lớp chưa được gắn phòng (trước T-15): vẫn báo giờ mở phòng", () => {
+    vi.setSystemTime(new Date("2026-12-02T11:00:00Z")); // 18:00 VN
+    show(room({ room: undefined }));
+    expect(screen.getByText("Phòng mở lúc 18:45")).toBeTruthy();
+  });
+
+  it("buổi live lẻ (lịch học viên): cùng quy tắc với buổi lớp; đã kết thúc hay đã huỷ thì không có lối vào", () => {
+    const live = (status: string) =>
+      room({ kind: "livestream", type: "livestream", room: { sessionId: "live-9", status } });
+    vi.setSystemTime(new Date("2026-12-02T11:50:00Z")); // 18:50 VN, T-10
+    const scheduled = show(live("scheduled"));
+    expect(screen.getByRole("link", { name: "Vào phòng" }).getAttribute("href")).toBe("/rooms/live-9");
+    scheduled.unmount();
+    for (const status of ["ended", "cancelled"]) {
+      const view = show(live(status));
+      expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+      view.unmount();
+    }
+  });
 });
 

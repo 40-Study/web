@@ -6,6 +6,7 @@ vi.mock("@/hooks/queries/use-live-sessions", () => ({
   useStartLiveSession: () => ({ mutateAsync: mocks.start }),
 }));
 import { LiveSessionLaunch } from "./live-session-launch";
+import { ApiError } from "@/lib/errors";
 
 describe("teacher livestream launch", () => {
   beforeEach(() => {
@@ -40,6 +41,21 @@ describe("teacher livestream launch", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu và vào phòng" }), { detail: 1 });
     await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
     expect(mocks.start).toHaveBeenCalledTimes(2);
+  });
+  it("LiveKit unreachable: says the room server cannot be reached and shows the admin hint, not the generic text", async () => {
+    mocks.start.mockRejectedValueOnce(
+      new ApiError(503, "ERR_LIVE_UNAVAILABLE", "Dịch vụ học trực tuyến hiện chưa sẵn sàng.", undefined, {
+        code: "ERR_LIVE_UNAVAILABLE",
+        reason: "LIVEKIT_UNREACHABLE",
+      })
+    );
+    render(<LiveSessionLaunch id="live-1" status="scheduled" />);
+    fireEvent.click(screen.getByRole("button", { name: "Bắt đầu và vào phòng" }), { detail: 1 });
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Máy chủ phòng học (LiveKit) không kết nối được");
+    expect(alert.textContent).toContain("LIVEKIT_NODE_IP");
+    expect(alert.textContent).not.toContain("chưa sẵn sàng");
+    expect(mocks.push).not.toHaveBeenCalled();
   });
   it("a live session links into the existing room without starting again", () => {
     render(<LiveSessionLaunch id="live-1" status="live" />);

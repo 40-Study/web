@@ -8,7 +8,7 @@ export class ApiError extends Error {
     public code: string,
     message: string,
     public details?: Record<string, string[]>,
-    /** Nguyên body của lỗi 4xx (vd. 409 sinh buổi kèm `skipped[]`); không có với 5xx. */
+    /** Nguyên body của lỗi 4xx (vd. 409 sinh buổi kèm `skipped[]`) và của 5xx có mã viết cho người dùng; không có với 5xx khác. */
     public responseBody?: Record<string, unknown>
   ) {
     super(message);
