@@ -216,6 +216,7 @@ export function CourseMediaStep({
         <Label>
           Ảnh bìa khoá học <span className="text-red-600">*</span>
         </Label>
+        {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được vùng kéo thả/nút mở */}
         <input
           ref={thumbnailInputRef}
           aria-label="Ảnh bìa khoá học"
@@ -239,14 +240,16 @@ export function CourseMediaStep({
                 <Loader2 className="w-8 h-8 text-white animate-spin" />
               </div>
             )}
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               aria-label="Xoá ảnh bìa"
               onClick={removeThumbnail}
-              className="absolute top-2 right-2 w-8 h-8 bg-black/60 hover:bg-black/80 text-white rounded-full flex items-center justify-center transition"
+              className="absolute top-2 right-2 h-8 w-8 rounded-full bg-black/60 text-white hover:bg-black/80 hover:text-white"
             >
               <X className="w-4 h-4" />
-            </button>
+            </Button>
             {formData.thumbnail_url && (
               <div className="absolute bottom-2 left-2">
                 <Badge className="bg-green-600 text-white text-xs">Đã tải lên</Badge>
@@ -254,14 +257,15 @@ export function CourseMediaStep({
             )}
           </div>
         ) : (
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => thumbnailInputRef.current?.click()}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             className={cn(
-              "w-full max-w-md aspect-video border-2 border-dashed rounded-xl flex flex-col items-center justify-center gap-2 transition-colors cursor-pointer",
+              "h-auto w-full max-w-md aspect-video flex-col gap-2 whitespace-normal border-2 border-dashed rounded-xl font-normal transition-colors",
               isDragging
                 ? "border-primary-500 bg-primary-100/60 scale-[1.02]"
                 : "hover:border-primary-400 hover:bg-primary-50/50"
@@ -274,7 +278,7 @@ export function CourseMediaStep({
             <p className="text-xs text-muted-foreground">
               1280x720px khuyến nghị. JPG, PNG. Tối đa 5MB
             </p>
-          </button>
+          </Button>
         )}
         {formData.thumbnail_file && !formData.thumbnail_url && !thumbnailUploading && (
           <Button type="button" variant="outline" size="sm"
@@ -287,6 +291,7 @@ export function CourseMediaStep({
       {/* Video Upload */}
       <div className="space-y-2">
         <Label>Video giới thiệu</Label>
+        {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được nút Tải video lên mở */}
         <input
           ref={videoInputRef}
           type="file"
@@ -325,30 +330,35 @@ export function CourseMediaStep({
                   </p>
                 ) : null}
               </div>
-              <button
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Xoá video"
                 onClick={removeVideo}
-                className="w-8 h-8 text-muted-foreground hover:text-red-500 rounded-full flex items-center justify-center transition"
+                className="h-8 w-8 rounded-full text-muted-foreground hover:text-red-500"
               >
                 <X className="w-4 h-4" />
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
           // D7 (QA vòng 2): xếp dọc trên mobile. QA-B-22: ô URL từng đặt cạnh nút tải lên, cao như nút nên
           // dễ tưởng là nút; nay là một ô nhập có nhãn riêng nằm dưới, rộng hết khối.
           <div className="space-y-3 max-w-md">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               disabled={!courseId}
               onClick={() => videoInputRef.current?.click()}
-              className="w-full border-2 border-dashed rounded-xl p-4 flex flex-col items-center gap-2 hover:border-primary-400 hover:bg-primary-50/50 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border disabled:hover:bg-transparent"
+              className="h-auto w-full flex-col gap-2 whitespace-normal rounded-xl border-2 border-dashed p-4 font-normal hover:border-primary-400 hover:bg-primary-50/50 transition-colors"
             >
               <Upload className="w-6 h-6 text-muted-foreground" />
               <p className="text-sm font-medium">Tải video lên</p>
               <p className="text-xs text-muted-foreground">
                 {courseId ? "MP4, WebM. Tối đa 500MB" : PREVIEW_VIDEO_NEEDS_COURSE_NOTE}
               </p>
-            </button>
+            </Button>
             <div className="space-y-1.5">
               <Label htmlFor="preview-video-url" className="text-xs font-normal text-muted-foreground">
                 Hoặc dán đường dẫn video YouTube, Vimeo

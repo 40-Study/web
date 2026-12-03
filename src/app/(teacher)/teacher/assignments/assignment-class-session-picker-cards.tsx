@@ -1,26 +1,21 @@
 "use client";
 
 import { Loader2, Radio, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { QueryState } from "@/components/common/query-state";
 import { sessionStatusLabel } from "@/lib/session-status";
 import { formatVnDateThenTime } from "@/lib/vn-datetime";
 import type { Class } from "@/services/class.service";
 import type { LivestreamSession } from "@/services/livestream.service";
+import { pickerCardClass } from "./assignment-picker-card-class";
 import { CLASS_WIDE_SESSION } from "./assignment-class-options";
 
 function PickerButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={`w-full rounded-lg border p-3 text-left transition-colors ${
-        active ? "border-primary-500 bg-primary-50 dark:bg-primary-500/10" : "hover:bg-muted/50"
-      }`}
-    >
+    <Button type="button" variant="outline" aria-pressed={active} onClick={onClick} className={pickerCardClass(active)}>
       {children}
-    </button>
+    </Button>
   );
 }
 

@@ -12,6 +12,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RetryButton } from "@/components/common/retry-button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   useLivestreamAnalytics,
@@ -95,24 +96,19 @@ export default function TeacherAnalyticsPage() {
       </div>
 
       {/* G9: ba góc nhìn. Mục quiz/video chỉ gắn (và chỉ tải dữ liệu) khi được chọn. */}
-      <div role="tablist" aria-label="Loại thống kê" className="flex flex-wrap gap-2 border-b pb-2 dark:border-gray-800">
-        {VIEWS.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            role="tab"
-            aria-selected={view === v.id}
-            onClick={() => setView(v.id)}
-            className={
-              view === v.id
-                ? "rounded-md bg-primary-600 px-3 py-1.5 text-sm font-medium text-white"
-                : "rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-gray-100 dark:hover:bg-gray-800"
-            }
-          >
-            {v.label}
-          </button>
-        ))}
-      </div>
+      <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}>
+        <TabsList aria-label="Loại thống kê" className="h-auto flex-wrap justify-start gap-2 rounded-none border-b bg-transparent p-0 pb-2 dark:border-gray-800">
+          {VIEWS.map((v) => (
+            <TabsTrigger
+              key={v.id}
+              value={v.id}
+              className="rounded-md px-3 py-1.5 data-[state=active]:bg-primary-600 data-[state=active]:text-white data-[state=active]:shadow-none"
+            >
+              {v.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {view === "quiz" && <QuizAnalyticsSection />}
       {view === "video" && <RewindHeatmapSection />}

@@ -46,10 +46,12 @@ describe("TeacherAbsenceRequestsPage", () => {
     renderWithProviders(<TeacherAbsenceRequestsPage />);
     await screen.findByTestId("teacher-absence-list");
     expect(api.request.mock.calls[0][0].params).toEqual({ status: "pending", page_size: 50 });
-    await screen.findByRole("option", { name: "Văn 9B" });
+    // Radix chỉ dựng các mục khi mở trigger.
+    fireEvent.click(await screen.findByRole("combobox", { name: "Lớp" }));
+    const option = await screen.findByRole("option", { name: "Văn 9B" });
     // Lớp chỉ dạy thay: người dạy thay không duyệt đơn của lớp, nên không có trong bộ lọc.
     expect(screen.queryByRole("option", { name: "Lý 9C (dạy thay)" })).toBeNull();
-    fireEvent.change(screen.getByLabelText("Lớp"), { target: { value: "k2" } });
+    fireEvent.click(option);
     await waitFor(() =>
       expect(api.request.mock.calls.at(-1)?.[0].params).toEqual({ class_id: "k2", status: "pending", page_size: 50 })
     );

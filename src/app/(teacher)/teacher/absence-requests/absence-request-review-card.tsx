@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { formatVnDateOnly, formatVnDateTime } from "@/lib/vn-datetime";
 import { ABSENCE_STATUS_LABEL, type AbsenceRequest } from "@/services/absence-request.service";
 import { useReviewAbsenceRequest } from "@/hooks/queries/use-absence-requests";
@@ -41,12 +42,12 @@ export function AbsenceRequestReviewCard({ request: r }: { request: AbsenceReque
         <div className="mt-3 space-y-2">
           <label className="block text-foreground/85 dark:text-gray-300">
             Ghi chú cho phụ huynh (tuỳ chọn)
-            <textarea
+            <Textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={NOTE_MAX}
               rows={2}
-              className="mt-1 block w-full rounded-md border bg-card px-2 py-1.5 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+              className="mt-1 min-h-0 px-2 py-1.5 resize-y"
             />
           </label>
           <div className="flex flex-wrap gap-2">
