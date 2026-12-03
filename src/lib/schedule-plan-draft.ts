@@ -5,6 +5,7 @@
  */
 
 import { ApiError } from "@/lib/errors";
+import { timeOrderMessage } from "@/lib/time-of-day-24h";
 import type { ConfirmSchedulePlanRequest, ProposedLesson, ScheduleProposal, WeeklySlot } from "@/services/schedule-plan.service";
 
 /** Trạng thái bản lịch báo lên form: chưa có đề xuất, còn dòng lỗi (không được tạo lớp), hoặc sẵn sàng xác nhận. */
@@ -27,7 +28,7 @@ export interface PlanRow {
 export function validateSlots(slots: WeeklySlot[]): (string | null)[] {
   return slots.map((slot, i) => {
     if (!slot.start_time || !slot.end_time) return "Chọn giờ bắt đầu và kết thúc";
-    if (slot.end_time <= slot.start_time) return "Giờ kết thúc phải sau giờ bắt đầu";
+    if (slot.end_time <= slot.start_time) return timeOrderMessage(slot.start_time, slot.end_time);
     const clash = slots.some(
       (other, j) => j !== i && other.day_of_week === slot.day_of_week && other.start_time < slot.end_time && slot.start_time < other.end_time,
     );
@@ -69,7 +70,7 @@ export function validateRows(rows: PlanRow[], startDate: string, today: string):
     if (row.date < today) return "Ngày đã qua";
     if (startDate && row.date < startDate) return "Trước ngày bắt đầu";
     if (!row.start_time || !row.end_time) return "Chọn giờ";
-    if (row.end_time <= row.start_time) return "Giờ kết thúc phải sau giờ bắt đầu";
+    if (row.end_time <= row.start_time) return timeOrderMessage(row.start_time, row.end_time);
     if (row.conflict) return "Trùng giờ một buổi bạn đang dạy, hãy đổi ngày hoặc giờ";
     const clash = rows.some(
       (other, j) => j !== i && other.date === row.date && other.start_time < row.end_time && row.start_time < other.end_time,

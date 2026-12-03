@@ -4,6 +4,8 @@ import { Plus, Clock, X, MapPin, Bell, Repeat, Trash2, BookOpen } from "lucide-r
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
+import { isValidTime24h } from "@/lib/time-of-day-24h";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -111,8 +113,10 @@ function FullEventDialog({
     }
   }, [open, editingNote, date, hour]);
 
+  const timesValid = isValidTime24h(startTime) && isValidTime24h(endTime);
+
   const handleSave = () => {
-    if (!title.trim()) return;
+    if (!title.trim() || !timesValid) return;
     const [sh, sm] = startTime.split(":").map(Number);
     const [eh, em] = endTime.split(":").map(Number);
 
@@ -181,27 +185,27 @@ function FullEventDialog({
                 onChange={e => setSelectedDate(e.target.value)}
                 className="h-9 px-3 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
-              <input
-                type="time"
-                value={startTime}
-                onChange={e => {
-                  setStartTime(e.target.value);
-                  const [sh, sm] = e.target.value.split(":").map(Number);
-                  const [eh, em] = endTime.split(":").map(Number);
-                  if (sh * 60 + sm >= eh * 60 + em) {
-                    const newEnd = Math.min(sh + 1, 23);
-                    setEndTime(`${String(newEnd).padStart(2, "0")}:${String(sm).padStart(2, "0")}`);
-                  }
-                }}
-                className="h-9 px-3 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+              <div className="w-24 shrink-0">
+                <TimeInput24h
+                  aria-label="Giờ bắt đầu"
+                  value={startTime}
+                  className="h-9 px-3"
+                  onValueChange={(v) => {
+                    setStartTime(v);
+                    if (!isValidTime24h(v) || !isValidTime24h(endTime)) return;
+                    const [sh, sm] = v.split(":").map(Number);
+                    const [eh, em] = endTime.split(":").map(Number);
+                    if (sh * 60 + sm >= eh * 60 + em) {
+                      const newEnd = Math.min(sh + 1, 23);
+                      setEndTime(`${String(newEnd).padStart(2, "0")}:${String(sm).padStart(2, "0")}`);
+                    }
+                  }}
+                />
+              </div>
               <span className="text-muted-foreground">–</span>
-              <input
-                type="time"
-                value={endTime}
-                onChange={e => setEndTime(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+              <div className="w-24 shrink-0">
+                <TimeInput24h aria-label="Giờ kết thúc" value={endTime} className="h-9 px-3" onValueChange={setEndTime} />
+              </div>
             </div>
           </div>
 
@@ -301,7 +305,7 @@ function FullEventDialog({
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
               Huỷ
             </Button>
-            <Button onClick={handleSave} disabled={!title.trim()}>
+            <Button onClick={handleSave} disabled={!title.trim() || !timesValid}>
               {isEditing ? "Cập nhật" : "Thêm lịch"}
             </Button>
           </div>

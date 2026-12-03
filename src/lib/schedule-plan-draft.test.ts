@@ -39,7 +39,7 @@ describe("schedule plan draft", () => {
         { day_of_week: 2, start_time: "09:00", end_time: "11:00" },
         { day_of_week: 3, start_time: "10:00", end_time: "10:00" },
       ]),
-    ).toEqual(["Trùng giờ với một khung khác cùng thứ", "Trùng giờ với một khung khác cùng thứ", null, "Giờ kết thúc phải sau giờ bắt đầu"]);
+    ).toEqual(["Trùng giờ với một khung khác cùng thứ", "Trùng giờ với một khung khác cùng thứ", null, "Giờ kết thúc 10:00 phải sau giờ bắt đầu 10:00 (tính theo 24 giờ)"]);
   });
 
   it("builds editable rows and the lesson list in course order", () => {

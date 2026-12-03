@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
 import { ScheduleField } from "@/components/classes/class-schedule-field";
 import { useCreateSession } from "@/hooks/queries/use-sessions";
 import { validateSessionForm, type SessionFormValues } from "@/lib/class-schedule-validation";
@@ -21,16 +22,17 @@ const EMPTY: SessionFormValues = { date: "", startTime: "", endTime: "", topic: 
 /** Tạo một buổi học lẻ (không thuộc lịch lặp), vd. buổi học bù. Chỉ mount khi đang mở. */
 export function ClassSessionForm({ classId, onClose }: { classId: string; onClose: () => void }) {
   const [values, setValues] = useState(EMPTY);
-  const [errors, setErrors] = useState<ReturnType<typeof validateSessionForm>>({});
+  // Sau lần bấm lưu đầu tiên, lỗi được tính lại theo giá trị hiện tại ở mỗi lần render nên tự biến mất khi đã hợp lệ.
+  const [submitted, setSubmitted] = useState(false);
+  const errors: ReturnType<typeof validateSessionForm> = submitted ? validateSessionForm(values) : {};
   const create = useCreateSession(classId);
 
-  const set = (field: keyof SessionFormValues) => (e: { target: { value: string } }) =>
-    setValues((prev) => ({ ...prev, [field]: e.target.value }));
+  const setField = (field: keyof SessionFormValues, value: string) => setValues((prev) => ({ ...prev, [field]: value }));
+  const set = (field: keyof SessionFormValues) => (e: { target: { value: string } }) => setField(field, e.target.value);
 
   const submit = () => {
-    const found = validateSessionForm(values);
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    setSubmitted(true);
+    if (Object.keys(validateSessionForm(values)).length > 0) return;
     create.mutate(
       { date: values.date, start_time: values.startTime, end_time: values.endTime, topic: values.topic.trim() || undefined },
       { onSuccess: onClose }
@@ -50,10 +52,10 @@ export function ClassSessionForm({ classId, onClose }: { classId: string; onClos
           </ScheduleField>
           <div className="grid grid-cols-2 gap-3">
             <ScheduleField id="session-start" label="Giờ bắt đầu" error={errors.startTime}>
-              <Input id="session-start" type="time" value={values.startTime} onChange={set("startTime")} />
+              <TimeInput24h id="session-start" aria-invalid={Boolean(errors.startTime)} aria-describedby={errors.startTime ? "session-start-error" : undefined} value={values.startTime} onValueChange={(v) => setField("startTime", v)} />
             </ScheduleField>
             <ScheduleField id="session-end" label="Giờ kết thúc" error={errors.endTime}>
-              <Input id="session-end" type="time" value={values.endTime} onChange={set("endTime")} />
+              <TimeInput24h id="session-end" aria-invalid={Boolean(errors.endTime)} aria-describedby={errors.endTime ? "session-end-error" : undefined} value={values.endTime} onValueChange={(v) => setField("endTime", v)} />
             </ScheduleField>
           </div>
           <ScheduleField id="session-topic" label="Chủ đề (không bắt buộc)">

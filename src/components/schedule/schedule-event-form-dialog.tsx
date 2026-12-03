@@ -14,6 +14,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
+import { isValidTime24h, timeOrderMessage, timeRequiredMessage } from "@/lib/time-of-day-24h";
 import type { ScheduleEvent } from "./week-calendar-grid";
 import { useMyClasses } from "@/hooks/queries/use-classes";
 import { ClassSelectField, WeeklyScheduleHint } from "./class-select-field";
@@ -61,7 +63,7 @@ interface ScheduleEventFormDialogProps {
  */
 export function validateEventTimes(start: Date, end: Date, checkPast: boolean, now = new Date()): string | null {
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "Ngày hoặc giờ không hợp lệ.";
-  if (end <= start) return "Giờ kết thúc phải sau giờ bắt đầu.";
+  if (end <= start) return `${timeOrderMessage(format(start, "HH:mm"), format(end, "HH:mm"))}.`;
   // Dung sai 1 phút khớp backend (livestreamClockSkew): ô giờ chọn theo phút.
   if (checkPast && start.getTime() < now.getTime() - 60_000) return "Giờ bắt đầu không được nằm trong quá khứ.";
   return null;
@@ -93,6 +95,8 @@ export default function ScheduleEventFormDialog({
   const [dateStr, setDateStr] = useState("");
   const [classId, setClassId] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Lỗi đang hiện là lỗi giờ (không phải lỗi từ server): sửa giờ/ngày thì kiểm lại ngay để lỗi biến mất khi đã hợp lệ.
+  const [timeErrorShown, setTimeErrorShown] = useState(false);
 
   // course_id không nhập tay: suy ra từ lớp đã chọn (lớp luôn thuộc đúng một khoá). Cùng query với ô chọn lớp nên không tốn request.
   const { data: myClasses = [] } = useMyClasses({ enabled: open && !isEditing });
@@ -101,6 +105,7 @@ export default function ScheduleEventFormDialog({
   // Populate form when event or defaults change
   useEffect(() => {
     setError(null);
+    setTimeErrorShown(false);
     setConfirmDelete(false);
     if (event) {
       setTitle(event.title);
@@ -127,10 +132,26 @@ export default function ScheduleEventFormDialog({
     }
   }, [event, defaultDate, defaultHour, defaultEndTime, open]);
 
+  useEffect(() => {
+    if (!timeErrorShown) return;
+    if (!isValidTime24h(startTime) || !isValidTime24h(endTime)) return;
+    const base = new Date(`${dateStr}T00:00:00`);
+    const [startH, startM] = startTime.split(":").map(Number);
+    const [endH, endM] = endTime.split(":").map(Number);
+    const start = setMinutes(setHours(base, startH), startM);
+    const end = setMinutes(setHours(base, endH), endM);
+    const startChanged = !event || start.getTime() !== new Date(event.startTime).getTime();
+    const problem = validateEventTimes(start, end, !isEditing || startChanged);
+    setError(problem);
+    if (!problem) setTimeErrorShown(false);
+  }, [startTime, endTime, dateStr, timeErrorShown, event, isEditing]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busyRef.current) return;
     if (!isEditing && !classId) return;
+    if (canEditTime && !isValidTime24h(startTime)) { setError(`${timeRequiredMessage("bắt đầu")}.`); setTimeErrorShown(true); return; }
+    if (canEditTime && !isValidTime24h(endTime)) { setError(`${timeRequiredMessage("kết thúc")}.`); setTimeErrorShown(true); return; }
     const [startH, startM] = startTime.split(":").map(Number);
     const [endH, endM] = endTime.split(":").map(Number);
     const base = new Date(`${dateStr}T00:00:00`);
@@ -143,8 +164,10 @@ export default function ScheduleEventFormDialog({
       const problem = validateEventTimes(start, end, !isEditing || startChanged);
       if (problem) {
         setError(problem);
+        setTimeErrorShown(true);
         return;
       }
+      setTimeErrorShown(false);
     }
 
     busyRef.current = true;
@@ -240,22 +263,24 @@ export default function ScheduleEventFormDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="event-start">Bắt đầu *</Label>
-              <Input
+              <TimeInput24h
                 id="event-start"
-                type="time"
+                aria-invalid={timeErrorShown ? true : undefined}
+                aria-describedby={timeErrorShown && error ? "event-form-error" : undefined}
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onValueChange={setStartTime}
                 disabled={!canEditTime}
                 required
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="event-end">Kết thúc *</Label>
-              <Input
+              <TimeInput24h
                 id="event-end"
-                type="time"
+                aria-invalid={timeErrorShown ? true : undefined}
+                aria-describedby={timeErrorShown && error ? "event-form-error" : undefined}
                 value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
+                onValueChange={setEndTime}
                 disabled={!canEditTime}
                 required
               />
@@ -267,7 +292,7 @@ export default function ScheduleEventFormDialog({
             </p>
           )}
           {error && (
-            <p role="alert" className="-mt-2 text-sm text-red-600 dark:text-red-400">
+            <p id="event-form-error" role="alert" className="-mt-2 text-sm text-red-600 dark:text-red-400">
               {error}
             </p>
           )}
