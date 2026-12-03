@@ -71,7 +71,7 @@ export function LessonNotes({
             <Checkbox
               id="lesson-note-include-timestamp"
               checked={includeTimestamp}
-              onCheckedChange={setIncludeTimestamp}
+              onCheckedChange={(checked) => setIncludeTimestamp(checked === true)}
             />
             <Label htmlFor="lesson-note-include-timestamp" className="cursor-pointer text-sm font-normal text-muted-foreground">
               Gắn thời gian video ({formatTimestamp(currentVideoTime)})
