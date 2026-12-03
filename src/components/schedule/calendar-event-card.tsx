@@ -9,8 +9,7 @@ import { SCHEDULE_KIND_COLOR } from "./schedule-kind-colors";
 
 /**
  * Color palette per event source. Màu theo nguồn khớp chú thích ở cột trái (`SCHEDULE_KINDS`): lớp trực tuyến xanh dương,
- * thời khoá biểu xanh ngọc, buổi học của lớp tím. Chỉ buổi live đang diễn ra đổi sang đỏ; ghi chú/giao việc (không có
- * nguồn trong chú thích) giữ màu tím nhạt riêng.
+ * thời khoá biểu xanh ngọc, buổi học của lớp tím, ghi chú cá nhân hổ phách. Chỉ buổi live đang diễn ra đổi sang đỏ.
  */
 export function getEventColor(event: ScheduleEvent) {
   if (event.kind === "class-schedule") {
@@ -31,13 +30,13 @@ export function getEventColor(event: ScheduleEvent) {
       fc: SCHEDULE_KIND_COLOR["class-session"],
     };
   }
-  if (event.tag === "GIAO VIỆC" || event.type === "hybrid") {
+  if (event.kind === "personal-note") {
     return {
-      border: "border-l-purple-500",
-      bg: "bg-purple-50 dark:bg-purple-500/10",
-      text: "text-purple-700 dark:text-purple-300",
-      tagBg: "bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300",
-      fc: "#a855f7",
+      border: "border-l-amber-600",
+      bg: "bg-amber-50 dark:bg-amber-500/10",
+      text: "text-amber-700 dark:text-amber-300",
+      tagBg: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+      fc: SCHEDULE_KIND_COLOR["personal-note"],
     };
   }
   if (event.status === "ongoing") {

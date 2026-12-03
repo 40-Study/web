@@ -85,7 +85,8 @@ export default function ScheduleEventFormDialog({
   const busyRef = useRef(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Chỉ buổi chưa bắt đầu mới đổi lịch được (backend trả 409 với buổi đang live/đã kết thúc).
-  const canEditTime = !isEditing || event?.status === "upcoming";
+  // Buổi qua nửa đêm (`fullEndTime`) không biểu diễn được bằng một ngày + hai giờ: đổi giờ bằng cách kéo trên lịch.
+  const canEditTime = !isEditing || (event?.status === "upcoming" && !event.fullEndTime);
 
   const [title, setTitle] = useState("");
   const [startTime, setStartTime] = useState("08:00");
@@ -288,7 +289,9 @@ export default function ScheduleEventFormDialog({
           </div>
           {!canEditTime && (
             <p className="-mt-2 text-xs text-muted-foreground">
-              Buổi học đã bắt đầu hoặc đã kết thúc nên không đổi được lịch.
+              {event?.fullEndTime
+                ? "Buổi học kéo dài qua nửa đêm: kéo thả trên lịch để dời giờ, form này chỉ sửa tiêu đề, phòng và mô tả."
+                : "Buổi học đã bắt đầu hoặc đã kết thúc nên không đổi được lịch."}
             </p>
           )}
           {error && (

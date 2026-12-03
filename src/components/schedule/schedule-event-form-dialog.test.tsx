@@ -230,4 +230,16 @@ describe("ScheduleEventFormDialog — thêm buổi lẻ / buổi bù", () => {
     expect(screen.getByRole("heading", { name: "Chỉnh sửa lịch dạy" })).toBeTruthy();
     expect(screen.queryByLabelText(/^Lớp/)).toBeNull();
   });
+
+  it("buổi qua nửa đêm (giờ hiển thị bị cắt ở 24:00): khoá ô giờ để không lưu giờ đã cắt", () => {
+    setup(event({ endTime: new Date(`2099-10-06T00:00:00`).toISOString(), fullEndTime: new Date(`2099-10-06T01:00:00`).toISOString() }));
+    expect((screen.getByLabelText(/Bắt đầu/) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText(/Kết thúc/) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText(/qua nửa đêm/)).toBeTruthy();
+  });
+
+  it("buổi thường chưa bắt đầu vẫn sửa được giờ", () => {
+    setup(event());
+    expect((screen.getByLabelText(/Bắt đầu/) as HTMLInputElement).disabled).toBe(false);
+  });
 });

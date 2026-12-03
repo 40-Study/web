@@ -10,6 +10,7 @@ import type { TimetableEntry } from "@/types/class-schedule";
 import {
   clampEndToStartDay,
   teacherScheduleClickTarget,
+  liveScheduleUpdate,
   liveSessionToEvent,
   timetableEntriesToEvents,
   timetableSourceLabel,
@@ -96,6 +97,44 @@ describe("liveSessionToEvent: buổi kéo qua nhiều ngày", () => {
     const ev = liveSessionToEvent(live({ scheduled_at: "2026-11-30T23:30:00+07:00" }));
     expect(dayOf(ev.startTime)).toBe("2026-11-30");
     expect(new Date(ev.endTime).getTime()).toBe(new Date(2026, 11 - 1, 30 + 1).getTime());
+  });
+});
+
+describe("liveSessionToEvent: buổi dự kiến qua nửa đêm", () => {
+  const overnight = live({ scheduled_at: "2026-12-03T22:00:00+07:00", scheduled_end_at: "2026-12-04T01:00:00+07:00" });
+
+  it("vẽ 22:00-24:00 (không phải +1h) và giữ giờ kết thúc thật ở fullEndTime", () => {
+    const ev = liveSessionToEvent(overnight);
+    expect(hhmm(ev.startTime)).toBe("22:00");
+    expect(new Date(ev.endTime).getTime()).toBe(new Date(2026, 11, 4).getTime());
+    expect(ev.fullEndTime).toBeDefined();
+    expect(format(new Date(ev.fullEndTime!), "yyyy-MM-dd HH:mm")).toBe("2026-12-04 01:00");
+  });
+
+  it("buổi trong ngày không có fullEndTime", () => {
+    expect(liveSessionToEvent(live({ scheduled_at: "2026-12-03T14:00:00+07:00" })).fullEndTime).toBeUndefined();
+  });
+
+  it("đã kết thúc với ended_at quên đóng nhưng giờ dự kiến qua nửa đêm: dùng giờ dự kiến, cắt ở 24:00", () => {
+    const ev = liveSessionToEvent({ ...overnight, status: "ended", ended_at: "2026-12-06T09:00:00+07:00" });
+    expect(new Date(ev.endTime).getTime()).toBe(new Date(2026, 11, 4).getTime());
+    expect(format(new Date(ev.fullEndTime!), "HH:mm")).toBe("01:00");
+  });
+});
+
+describe("liveScheduleUpdate: không lưu giờ kết thúc đã bị cắt", () => {
+  it("buổi qua nửa đêm: sửa form (kể cả giờ bắt đầu bị đổi) không gửi lại lịch", () => {
+    const ev = liveSessionToEvent(live({ scheduled_at: "2026-12-03T22:00:00+07:00", scheduled_end_at: "2026-12-04T01:00:00+07:00" }));
+    const form = { startTime: new Date(2026, 11, 3, 21, 0).toISOString(), endTime: ev.endTime };
+    expect(liveScheduleUpdate(ev, form)).toEqual({});
+  });
+
+  it("buổi thường: chỉ gửi phần đổi; không đổi thì không gửi gì", () => {
+    const ev = liveSessionToEvent(live({ scheduled_at: "2026-12-03T14:00:00+07:00", scheduled_end_at: "2026-12-03T15:00:00+07:00" }));
+    expect(liveScheduleUpdate(ev, { startTime: ev.startTime, endTime: ev.endTime })).toEqual({});
+    const moved = liveScheduleUpdate(ev, { startTime: ev.startTime, endTime: new Date(2026, 11, 3, 16, 0).toISOString() });
+    expect(moved.scheduled_at).toBeUndefined();
+    expect(moved.scheduled_end_at).toBe("2026-12-03T16:00:00+07:00");
   });
 });
 

@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { getEventColor } from "./calendar-event-card";
 import { SCHEDULE_KINDS, SCHEDULE_KIND_COLOR } from "./schedule-kind-colors";
-import { toFcEvents, type ScheduleEvent } from "./week-calendar-grid";
+import { movedEnd, toFcEvents, type ScheduleEvent } from "./week-calendar-grid";
 
 function ev(over: Partial<ScheduleEvent>): ScheduleEvent {
   return {
@@ -55,5 +55,35 @@ describe("getEventColor khớp chú thích", () => {
 
   it("buổi live đang diễn ra vẫn đỏ", () => {
     expect(getEventColor(ev({ status: "ongoing" })).fc).toBe("#ef4444");
+  });
+});
+
+describe("buổi bị cắt ở 24:00 không được lưu giờ đã cắt", () => {
+  const start = new Date(2026, 11, 3, 22, 0);
+  const clipped = ev({
+    startTime: start.toISOString(),
+    endTime: new Date(2026, 11, 4).toISOString(),
+    fullEndTime: new Date(2026, 11, 4, 1, 0).toISOString(),
+  });
+
+  it("không cho kéo giãn (durationEditable false); buổi thường vẫn kéo giãn được", () => {
+    expect(toFcEvents([clipped])[0].durationEditable).toBe(false);
+    expect(toFcEvents([ev({})])[0].durationEditable).toBe(true);
+  });
+
+  it("kéo dời giữ độ dài thật (3 giờ), không phải độ dài đã cắt (2 giờ)", () => {
+    const newStart = new Date(2026, 11, 5, 10, 0);
+    const displayedEnd = new Date(2026, 11, 5, 12, 0);
+    expect(movedEnd(clipped, newStart, displayedEnd).getTime()).toBe(new Date(2026, 11, 5, 13, 0).getTime());
+    expect(movedEnd(ev({}), newStart, displayedEnd)).toBe(displayedEnd);
+  });
+});
+
+describe("ghi chú cá nhân", () => {
+  it("có màu và loại riêng trong chú thích, khác hẳn tím của buổi học lớp", () => {
+    const note = getEventColor(ev({ kind: "personal-note", type: "hybrid" }));
+    expect(note.fc).toBe(SCHEDULE_KIND_COLOR["personal-note"]);
+    expect(note.border).toBe("border-l-amber-600");
+    expect(note.fc).not.toBe(SCHEDULE_KIND_COLOR["class-session"]);
   });
 });
