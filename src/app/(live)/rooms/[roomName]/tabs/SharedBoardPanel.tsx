@@ -131,7 +131,8 @@ export default function SharedBoardPanel({
         onMouseDown={handleMouseDown}
         style={{
           position: 'fixed',
-          left: position.x,
+          // Giữ trong viewport trên màn hẹp: bảng rộng min(90vw, 1000px) nhưng mặc định đặt ở x=50.
+          left: `min(${position.x}px, max(0px, calc(100vw - min(90vw, 1000px))))`,
           top: position.y,
           background: COLORS.bg,
           borderRadius: '16px',

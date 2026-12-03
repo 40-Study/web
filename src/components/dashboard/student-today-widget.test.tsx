@@ -1,6 +1,6 @@
 /**
  * Khối "Hôm nay" của học viên: nút theo trạng thái (Check-in trong cửa sổ quanh giờ học, Check-out sau khi vào lớp,
- * "Đã điểm danh" khi xong; Vào lớp live chỉ khi đang live; Làm bài cho bài đến hạn), thẻ trống ở trang chủ.
+ * "Đã điểm danh" khi xong; "Vào phòng" theo quy tắc chung liveRoomEntry; Làm bài cho bài đến hạn), thẻ trống ở trang chủ.
  * Đồng hồ ghim bằng fake timers.
  */
 import { render, screen } from "@testing-library/react";
@@ -72,7 +72,7 @@ describe("StudentTodayWidget", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("buổi live đang diễn ra: 'Vào lớp live' trỏ tới phòng; bài hạn hôm nay: 'Làm bài' với 'Hạn 22:04'", () => {
+  it("buổi live đang diễn ra: 'Vào phòng' trỏ tới phòng; bài hạn hôm nay: 'Làm bài' với 'Hạn 22:04'", () => {
     vi.setSystemTime(new Date("2026-12-02T08:00:00Z"));
     timetable = { data: { entries: [], cancelled: [] } };
     live = {
@@ -82,14 +82,17 @@ describe("StudentTodayWidget", () => {
     };
     assignments = { data: [assignment()] };
     render(<StudentTodayWidget showEmpty />);
-    expect(screen.getByRole("link", { name: "Vào lớp live" }).getAttribute("href")).toBe("/rooms/l1");
+    expect(screen.getByRole("link", { name: "Vào phòng" }).getAttribute("href")).toBe("/rooms/l1");
+    expect(screen.queryByText("Chờ giáo viên bắt đầu")).toBeNull();
     expect(screen.getByText("Hạn 22:04")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Làm bài" }).getAttribute("href")).toBe("/my-assignments");
     expect(screen.getByRole("link", { name: "Làm bài" }).className).toContain("min-h-[44px]");
     expect(screen.getByText("2 mục")).toBeTruthy();
   });
 
-  it("buổi live còn 'scheduled' dù đã tới giờ: không có 'Vào lớp live'", () => {
+  // Backend cấp token cho buổi scheduled từ T-15 (checkJoinable), nên buổi đã tới giờ mà giáo viên chưa bấm bắt đầu vẫn
+  // có lối vào, kèm "Chờ giáo viên bắt đầu" (trước đây khối này chỉ hiện nút khi live, lệch với thẻ buổi live).
+  it("buổi live còn 'scheduled' đã tới cửa sổ T-15: 'Vào phòng' + 'Chờ giáo viên bắt đầu'", () => {
     vi.setSystemTime(new Date("2026-12-02T08:00:00Z"));
     timetable = { data: { entries: [], cancelled: [] } };
     live = {
@@ -99,7 +102,34 @@ describe("StudentTodayWidget", () => {
     };
     render(<StudentTodayWidget showEmpty />);
     expect(screen.getByText(/Chưa mở/)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Vào lớp live" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Vào phòng" }).getAttribute("href")).toBe("/rooms/l2");
+    expect(screen.getByText("Chờ giáo viên bắt đầu")).toBeTruthy();
+  });
+
+  it("buổi live 'scheduled' chưa tới T-15: không có nút, chỉ 'Phòng mở lúc HH:mm' (giờ VN)", () => {
+    vi.setSystemTime(new Date("2026-12-02T08:00:00Z")); // 15:00 giờ VN
+    timetable = { data: { entries: [], cancelled: [] } };
+    live = {
+      data: {
+        sessions: [{ id: "l3", title: "Buổi chiều", status: "scheduled", class_id: "c1", scheduled_at: "2026-12-02T09:40:00Z", scheduled_end_at: "2026-12-02T10:00:00Z", created_at: "" }],
+      },
+    };
+    render(<StudentTodayWidget showEmpty />);
+    expect(screen.getByText("Phòng mở lúc 16:25")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+  });
+
+  it("buổi live đã kết thúc: không có lối vào phòng", () => {
+    vi.setSystemTime(new Date("2026-12-02T08:00:00Z"));
+    timetable = { data: { entries: [], cancelled: [] } };
+    live = {
+      data: {
+        sessions: [{ id: "l4", title: "Đã xong", status: "ended", class_id: "c1", scheduled_at: "2026-12-02T07:30:00Z", scheduled_end_at: "2026-12-02T07:50:00Z", created_at: "" }],
+      },
+    };
+    render(<StudentTodayWidget showEmpty />);
+    expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+    expect(screen.queryByText(/Phòng mở lúc|Chờ giáo viên/)).toBeNull();
   });
 
   it("bài có end_time hỏng: bỏ qua dòng đó, không sập", () => {
@@ -164,7 +194,7 @@ describe("StudentTodayWidget", () => {
       };
       render(<StudentTodayWidget showEmpty />);
       expect(screen.queryByText(/^Live:/)).toBeNull();
-      expect(screen.getAllByRole("link", { name: /Vào phòng|Vào lớp live/ })).toHaveLength(1);
+      expect(screen.getAllByRole("link", { name: /Vào phòng/ })).toHaveLength(1);
     });
   });
 });

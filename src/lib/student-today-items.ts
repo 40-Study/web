@@ -51,7 +51,8 @@ export function todayClassItems(
         start: new Date(ev.startTime),
         end: new Date(ev.endTime),
         title: ev.title,
-        detail: ev.location,
+        // Phòng của lớp và ghi chú của buổi (vd "Địa điểm: Phòng A101" của buổi bù).
+        detail: [ev.location, ev.description].filter(Boolean).join(" · ") || undefined,
         sessionId,
         sessionStatus: sessionId ? statusBySession.get(sessionId) : undefined,
         room: ev.room,

@@ -1,11 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { Radio } from "lucide-react";
 import { QueryState } from "@/components/common/query-state";
 import { buttonVariants } from "@/components/ui/button";
 import { ClassLiveRecordings, sessionTimeLabel } from "@/components/meet/class-live-recordings";
 import { useLiveSessions } from "@/hooks/queries/use-live-sessions";
+import { useVnNow } from "@/hooks/use-vn-now";
+import { liveSessionRoomEntry } from "@/lib/live-session-countdown";
+import { LiveRoomEntryAction } from "@/components/livestream/live-room-entry-action";
 import { cn } from "@/lib/utils";
 import { classActiveLives } from "./class-student-model";
 
@@ -18,11 +20,12 @@ export function useClassLiveSessions(classId: string) {
 }
 
 /**
- * Buổi live của lớp: đang diễn ra ("Vào lớp live") và sắp tới, rồi bản ghi các buổi đã kết thúc (dùng lại khối bản ghi
+ * Buổi live của lớp: đang diễn ra và sắp tới (lối vào phòng theo quy tắc chung `liveRoomEntry`), rồi bản ghi các buổi đã kết thúc (dùng lại khối bản ghi
  * của trang lớp giảng viên, cùng API `/livestream?class_id=` mà học viên được gọi).
  */
 export function ClassStudentLivePane({ classId }: { classId: string }) {
   const live = useClassLiveSessions(classId);
+  const { realNow, vnNow } = useVnNow();
   const sessions = classActiveLives(live.data?.sessions ?? [], classId);
 
   return (
@@ -48,14 +51,14 @@ export function ClassStudentLivePane({ classId }: { classId: string }) {
                   <p className="line-clamp-2 break-words text-sm font-medium text-foreground">{s.title}</p>
                   <p className="text-xs text-muted-foreground">{s.status === "live" ? "Đang diễn ra" : sessionTimeLabel(s)}</p>
                 </div>
-                {s.status === "live" && (
-                  <Link
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <LiveRoomEntryAction
+                    entry={liveSessionRoomEntry(s, realNow)}
                     href={`/rooms/${encodeURIComponent(s.id)}`}
-                    className={cn(buttonVariants({ size: "sm" }), "min-h-[44px] sm:min-h-0")}
-                  >
-                    Vào lớp live
-                  </Link>
-                )}
+                    now={vnNow}
+                    buttonClassName={cn(buttonVariants({ size: "sm" }), "min-h-[44px] gap-1 sm:min-h-0")}
+                  />
+                </div>
               </li>
             ))}
           </ul>

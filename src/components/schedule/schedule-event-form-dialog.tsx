@@ -300,7 +300,8 @@ export default function ScheduleEventFormDialog({
             </p>
           )}
 
-          {/* Location */}
+          {/* Phòng học: chỉ sửa được ở buổi live. Buổi học lẻ/buổi bù mới tạo dùng phòng của lớp. */}
+          {isEditing && (
           <div className="space-y-2">
             <Label htmlFor="event-location">Phòng học</Label>
             <div className="relative">
@@ -315,6 +316,7 @@ export default function ScheduleEventFormDialog({
               />
             </div>
           </div>
+          )}
 
           <div className="rounded-lg bg-blue-50 p-3 text-xs text-blue-900 flex gap-2 dark:bg-blue-500/10 dark:text-blue-300"><Bell className="w-4 h-4 shrink-0" /><span>Tự động nhắc trước 15 phút và khi đến giờ cho giáo viên, học sinh của lớp và phụ huynh đã liên kết.</span></div>
           {confirmDelete && <p role="alert" className="text-xs text-red-600 dark:text-red-400">Huỷ buổi học này? Lịch nhắc học của buổi cũng sẽ ngừng.</p>}

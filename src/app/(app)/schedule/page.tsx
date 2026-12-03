@@ -349,7 +349,7 @@ export default function SchedulePage() {
     const classEvents = timetableEntriesToEvents(timetable?.entries ?? [], { range, cancelled: timetable?.cancelled, audience: "student" }).map(event => ({ ...event, teacher: undefined }));
     // Phòng đã gắn vào một buổi lớp thì buổi lớp đã có nút "Vào phòng": không vẽ thêm khối live trùng.
     const attachedRooms = classRoomIds(timetable?.entries ?? []);
-    const liveEvents = (sessions?.sessions ?? []).filter(session => !attachedRooms.has(session.id)).map(session => ({ ...liveSessionToEvent(session), teacher: undefined, meetingUrl: session.status === "live" ? `/rooms/${session.id}` : undefined, recordingsUrl: liveRecordingsHref(session) }));
+    const liveEvents = (sessions?.sessions ?? []).filter(session => !attachedRooms.has(session.id)).map(session => ({ ...liveSessionToEvent(session), teacher: undefined, room: { sessionId: session.id, status: session.status }, recordingsUrl: liveRecordingsHref(session) }));
     const personal: ScheduleEvent[] = notes.map(note => ({ id: note.id, title: note.title, startTime: new Date(`${note.dateStr}T${String(note.startH).padStart(2,"0")}:${String(note.startM).padStart(2,"0")}:00`).toISOString(), endTime: new Date(`${note.dateStr}T${String(note.endH).padStart(2,"0")}:${String(note.endM).padStart(2,"0")}:00`).toISOString(), type: "hybrid", kind: "personal-note", status: "upcoming", location: note.location, description: note.description }));
     return [...classEvents, ...liveEvents, ...personal];
   }, [timetable, range, sessions, notes]);

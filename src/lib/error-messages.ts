@@ -60,6 +60,12 @@ const CODE_MESSAGES: Record<string, string> = {
   SYSTEM_ROLE_PROTECTED: "Đây là vai trò hệ thống dựng sẵn, không thể xoá. Chỉ có thể xoá vai trò tự tạo.",
   // Ghi vào lớp lưu trữ (409): message của backend là lý do thật nên được ưu tiên (GENERIC_CODES), câu này chỉ là dự phòng.
   CLASS_ARCHIVED: "Lớp đã lưu trữ nên chỉ xem được. Hãy mở lại lớp để chỉnh sửa.",
+  // Sổ điểm theo cột (backend grades.column_id, 409). Message backend là tiếng Anh nên câu của web luôn được dùng.
+  GRADE_ALREADY_IN_COLUMN: "Học viên đã có điểm ở cột này. Hãy sửa điểm hiện có thay vì nhập điểm mới.",
+  GRADES_FINALIZED: "Điểm của lớp đã chốt nên không thể sửa điểm, cột điểm hay điểm tổng kết nữa.",
+  NO_GRADES_TO_FINALIZE: "Chưa có học viên nào có điểm nên chưa thể chốt điểm tổng kết.",
+  GRADE_COLUMN_HAS_GRADES:
+    "Cột điểm này đã có điểm. Không thể xoá cột, và muốn đổi điểm tối đa thì cần xác nhận (điểm đã nhập giữ nguyên).",
   // Chọn lớp khi mua/ghi danh (contract class-selection): lớp vừa hết chỗ (409) hoặc không còn mở (400). Câu của web là lý do
   // đủ rõ; nơi gọi tự nêu tên lớp khi biết (lib/class-selection.ts).
   CLASS_FULL: "Lớp này vừa hết chỗ. Vui lòng chọn lớp khác.",
@@ -329,7 +335,9 @@ export function translateApiErrorMessage(
   status: number,
   code: string | undefined,
   message: string | undefined,
-  fallback?: string
+  fallback?: string,
+  /** `message` của body khi `message` ở trên lấy từ field `error`: dùng nếu là tiếng Việt và câu kia không có bản dịch. */
+  serverMessage?: string
 ): string {
   const byCode = code ? CODE_MESSAGES[code] : undefined;
   if (byCode && !GENERIC_CODES.has(code as string)) return byCode;
@@ -351,6 +359,10 @@ export function translateApiErrorMessage(
       if (match) return toMessage(match);
     }
   }
+
+  // Câu ở `error` (tiếng Anh) không có bản dịch: backend đã viết câu tiếng Việt cho người dùng ở `message` thì hiện câu đó.
+  const server = serverMessage?.trim();
+  if (server && HAS_VIETNAMESE_DIACRITICS.test(server)) return server;
 
   if (byCode) return byCode;
   // Không khớp bảng: câu dự phòng của nơi gọi (biết ngữ cảnh, vd. "Không thể thêm học viên"), rồi
@@ -401,7 +413,7 @@ export function getErrorMessage(error: unknown, fallback?: string): string {
     if (error.code === "FRIEND_REQUEST_COOLDOWN" && typeof wait === "number" && wait > 0) {
       return `Bạn chưa thể gửi lời mời cho người này lúc này. Hãy thử lại sau ${formatWaitDuration(wait)}.`;
     }
-    return translateApiErrorMessage(error.status, error.code, error.message, fallback);
+    return translateApiErrorMessage(error.status, error.code, error.message, fallback, error.serverMessage);
   }
   if (error instanceof Error && HAS_VIETNAMESE_DIACRITICS.test(error.message)) return error.message;
   return fallback ?? GENERIC_ERROR_MESSAGE;

@@ -84,6 +84,15 @@ describe("todayClassItems", () => {
     expect(items[0].start).toEqual(new Date(2026, 11, 2, 19, 0));
   });
 
+  it("ghi chú của buổi bù (địa điểm giảng viên nhập) hiện cạnh phòng của lớp", () => {
+    const items = todayClassItems(
+      [entry({ session_id: "s38", date: "2026-12-02", room: "P.301", notes: "Địa điểm: Phòng A101" })],
+      [],
+      vnNow,
+    );
+    expect(items[0].detail).toBe("P.301 · Địa điểm: Phòng A101");
+  });
+
   it("lịch lặp tuần rơi vào hôm nay vẫn hiện (không có sessionId), ngày đã huỷ thì không", () => {
     const weekly = entry({ schedule_id: "w1", effective_from: "2026-09-01", effective_until: "2026-12-31" });
     expect(todayClassItems([weekly], [], vnNow).map((i) => i.sessionId)).toEqual([undefined]);

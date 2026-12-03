@@ -118,10 +118,10 @@ describe("/my-classes/[classId]", () => {
     expect(screen.queryByText("17:00–18:00")).toBeNull();
   });
 
-  it("?tab=live: 'Vào lớp live' cho buổi đang diễn ra + bản ghi của lớp", async () => {
+  it("?tab=live: 'Vào phòng' cho buổi đang diễn ra + bản ghi của lớp", async () => {
     nav.search = "tab=live";
     renderWithProviders(<MyClassDetailPage />);
-    expect((await screen.findByRole("link", { name: "Vào lớp live" })).getAttribute("href")).toBe("/rooms/l1");
+    expect((await screen.findByRole("link", { name: "Vào phòng" })).getAttribute("href")).toBe("/rooms/l1");
     expect(screen.getByText("Bản ghi của K2")).toBeTruthy();
     // Backend lọc theo lớp, không tải mọi lớp rồi lọc ở web.
     expect(liveParams.calls.at(-1)).toEqual({ class_id: "K2", page_size: 50 });

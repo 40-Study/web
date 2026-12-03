@@ -21,12 +21,12 @@ import type { EventFormData } from "@/components/schedule/schedule-event-form-di
 import { useAuthStore } from "@/stores/auth.store";
 import {
   useLiveSessions,
-  useCreateLiveSession,
   useUpdateLiveSession,
   useDeleteLiveSession,
 } from "@/hooks/queries/use-live-sessions";
 import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
-import { useCancelSession } from "@/hooks/queries/use-sessions";
+import { useCancelSession, useCreateOneOffClassSession } from "@/hooks/queries/use-sessions";
+import { oneOffClassSessionDto } from "@/lib/one-off-class-session";
 import {
   liveSessionToEvent,
   teacherScheduleClickTarget,
@@ -67,7 +67,7 @@ export default function TeacherSchedulePage() {
     refetch: refetchTimetable,
   } = useMyTimetableEntries(range, source);
   const cancelSession = useCancelSession(cancelling?.cancelTarget?.classId ?? "");
-  const createLiveSession = useCreateLiveSession();
+  const createClassSession = useCreateOneOffClassSession();
   const updateLiveSession = useUpdateLiveSession();
   const deleteLiveSession = useDeleteLiveSession();
 
@@ -149,17 +149,10 @@ export default function TeacherSchedulePage() {
         return;
       }
       if (!data.classId) return;
-      await createLiveSession.mutateAsync({
-        title: data.title,
-        description: data.description || undefined,
-        class_id: data.classId,
-        course_id: data.courseId || undefined,
-        scheduled_at: vnWallClockToIso(new Date(data.startTime)),
-        scheduled_end_at: vnWallClockToIso(new Date(data.endTime)),
-        location: location || undefined,
-      });
+      // Buổi lẻ/buổi bù của một lớp là buổi học thật (điểm danh, phòng tự mở T-15, thông báo), không phải phiên live trần.
+      await createClassSession.mutateAsync({ classId: data.classId, data: oneOffClassSessionDto(data) });
     },
-    [createLiveSession, updateLiveSession, events]
+    [createClassSession, updateLiveSession, events]
   );
 
   const handleDelete = useCallback(
@@ -238,6 +231,7 @@ export default function TeacherSchedulePage() {
         onOpenChange={open => { if (!open) setDetail(null); }}
         onCancelSession={(event) => { setDetail(null); setCancelling(event); }}
         onDeleteLiveSession={(event) => { setDetail(null); setDeletingLive(event); }}
+        viewer="teacher"
       />
       <ConfirmDialog
         open={deletingLive !== null}

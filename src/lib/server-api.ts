@@ -33,7 +33,7 @@ export class HttpError extends Error {
      * `message` ở ĐÂY (property của Error) vẫn giữ format cũ ("API Error: ...") để không đổi
      * hành vi những nơi đã dựa vào nó; nơi cần phân biệt lý do 403 đọc `body?.message`.
      */
-    public body?: { message?: string; error?: string }
+    public body?: { message?: string; error?: string; code?: string }
   ) {
     super(message);
     this.name = "HttpError";

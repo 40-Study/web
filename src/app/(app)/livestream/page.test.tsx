@@ -1,6 +1,6 @@
 /**
  * A-08: trang danh sách buổi livestream của học viên. Giờ hiển thị theo giờ Việt Nam (không lệch 7 giờ),
- * chỉ buổi đang live mới có nút "Vào lớp", trạng thái bằng tiếng Việt. Hai tab theo ?tab= ("Sắp diễn ra" mặc định, đang
+ * nút "Vào phòng" theo cửa sổ vào phòng của backend (liveRoomEntry), trạng thái bằng tiếng Việt. Hai tab theo ?tab= ("Sắp diễn ra" mặc định, đang
  * live lên đầu; "Đã kết thúc" dạng dòng gọn + bản ghi), thẻ có tên lớp và đếm ngược. Đồng hồ ghim ở 10:00 giờ VN
  * thứ Sáu 03/10/2026 (chỉ giả `Date`).
  */
@@ -57,7 +57,7 @@ afterEach(() => {
 });
 
 describe("StudentLivestreamPage", () => {
-  it("tab Sắp diễn ra (mặc định): đang live lên đầu có 'Vào lớp', buổi sắp tới có tên lớp, giờ VN đúng và nhãn bắt đầu", async () => {
+  it("tab Sắp diễn ra (mặc định): đang live lên đầu có 'Vào phòng', buổi sắp tới có tên lớp, giờ VN đúng và nhãn bắt đầu", async () => {
     mockSessions([
       { ...base, id: "soon", title: "Live hỏi đáp Next.js", class_name: "Lớp ReactJS K12", status: "scheduled", scheduled_at: "2026-10-05T20:30:00+07:00", scheduled_end_at: "2026-10-05T22:00:00+07:00", location: "Phòng A101" },
       { ...base, id: "now", title: "Buổi đang diễn ra", status: "live", scheduled_at: "2026-10-03T09:00:00+07:00" },
@@ -73,10 +73,10 @@ describe("StudentLivestreamPage", () => {
     expect(screen.getByText("Bắt đầu T2 05/10 20:30")).toBeTruthy();
     // Đang live lên đầu danh sách.
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Buổi đang diễn ra", "Live hỏi đáp Next.js"]);
-    // Tab mặc định không lẫn buổi đã kết thúc; chỉ buổi đang live có nút Vào lớp.
+    // Tab mặc định không lẫn buổi đã kết thúc; chỉ buổi đang live có nút Vào phòng.
     expect(screen.queryByText("Buổi đã xong")).toBeNull();
     expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: /Vào lớp/ }).getAttribute("href")).toBe("/rooms/now");
+    expect(screen.getByRole("link", { name: /Vào phòng/ }).getAttribute("href")).toBe("/rooms/now");
     expect(screen.getByRole("tab", { name: "Sắp diễn ra (2)" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("tab", { name: "Đã kết thúc (1)" })).toBeTruthy();
   });
@@ -92,7 +92,7 @@ describe("StudentLivestreamPage", () => {
     expect(screen.queryByText("Chưa bắt đầu")).toBeNull();
   });
 
-  it("'Vào lớp' theo cửa sổ vào phòng của backend: từ 15 phút trước giờ bắt đầu và cả khi quá giờ, không phải chỉ khi live", async () => {
+  it("'Vào phòng' theo cửa sổ vào phòng của backend: từ 15 phút trước giờ bắt đầu và cả khi quá giờ, không phải chỉ khi live", async () => {
     mockSessions([
       { ...base, id: "w1", title: "Còn 14 phút", status: "scheduled", scheduled_at: "2026-10-03T10:14:00+07:00" },
       { ...base, id: "w2", title: "Còn 16 phút", status: "scheduled", scheduled_at: "2026-10-03T10:16:00+07:00" },
@@ -100,7 +100,7 @@ describe("StudentLivestreamPage", () => {
     ]);
     renderWithProviders(<StudentLivestreamPage />);
     await screen.findByText("Còn 16 phút");
-    const links = screen.getAllByRole("link", { name: /Vào lớp/ }).map((l) => l.getAttribute("href"));
+    const links = screen.getAllByRole("link", { name: /Vào phòng/ }).map((l) => l.getAttribute("href"));
     expect(links.sort()).toEqual(["/rooms/w1", "/rooms/w3"]);
     // Buổi còn 14 phút vừa có nhãn đếm ngược vừa có nút vào.
     expect(screen.getByText("Bắt đầu sau 14 phút")).toBeTruthy();
@@ -139,7 +139,7 @@ describe("StudentLivestreamPage", () => {
     expect(screen.queryByRole("button", { name: "Tải thêm buổi" })).toBeNull();
   });
 
-  it("tab Đã kết thúc (?tab=past): dòng gọn có 'Xem bản ghi', không có 'Vào lớp'; bản huỷ chỉ có nhãn", async () => {
+  it("tab Đã kết thúc (?tab=past): dòng gọn có 'Xem bản ghi', không có 'Vào phòng'; bản huỷ chỉ có nhãn", async () => {
     nav.search = "tab=past";
     mockSessions([
       { ...base, id: "now", title: "Buổi đang diễn ra", status: "live", scheduled_at: "2026-10-03T09:00:00+07:00" },
@@ -151,7 +151,7 @@ describe("StudentLivestreamPage", () => {
     expect(await screen.findByText("Buổi đã xong")).toBeTruthy();
     expect(screen.getByText(/Lớp Python K3/)).toBeTruthy();
     expect(screen.queryByText("Buổi đang diễn ra")).toBeNull();
-    expect(screen.queryByRole("link", { name: /Vào lớp/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Vào phòng/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Xem bản ghi" }).getAttribute("href")).toBe("/rooms/old/recordings");
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.getByText("Đã huỷ")).toBeTruthy();

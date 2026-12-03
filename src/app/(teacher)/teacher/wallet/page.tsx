@@ -34,6 +34,11 @@ import { BankInfoDialog } from "./bank-info-dialog";
 import { WithdrawalSection } from "./withdrawal-section";
 import { TransactionCardList } from "./transaction-card-list";
 import {
+  entryBalanceEffect,
+  entryDate,
+  entryDirection,
+  entryKey,
+  entryNetAmount,
   formatDate,
   formatMoney,
   getStatusConfig,
@@ -89,13 +94,8 @@ export default function TeacherWalletPage() {
   const transactions: TeacherTransaction[] = txResponse?.transactions ?? [];
   const totalPages = Math.max(1, txResponse?.total_pages ?? 1);
 
-  // QA-B-14: đơn đã huỷ không đem lại tiền nhưng chiếm chỗ trong bảng, làm giảng viên cộng bảng không ra tổng.
-  // Mặc định ẩn (trong trang đang xem, vì backend chưa lọc theo trạng thái) và nói rõ đã ẩn bao nhiêu.
-  const [showCancelled, setShowCancelled] = useState(false);
   // Tìm kiếm phía client chồng lên bộ lọc loại giao dịch của server; bảng và file CSV dùng chung một bộ lọc.
-  const searchedTransactions = visibleWalletTransactions(transactions, searchQuery, true);
-  const hiddenCancelled = showCancelled ? 0 : searchedTransactions.filter((tx) => tx.status === "cancelled").length;
-  const filteredTransactions = visibleWalletTransactions(transactions, searchQuery, showCancelled);
+  const filteredTransactions = visibleWalletTransactions(transactions, searchQuery);
 
   // Bank info display
   const hasBankInfo = wallet?.bank_name && wallet?.bank_account_number;
@@ -119,18 +119,20 @@ export default function TeacherWalletPage() {
         nextPage += 1;
       } while (nextPage <= pages);
 
-      // Q8-T03: CSV khớp bảng đang xem (cùng ô tìm kiếm, đơn đã huỷ chỉ có khi bật "Hiện đơn đã huỷ").
-      const exported = visibleWalletTransactions(all, searchQuery, showCancelled);
+      // Q8-T03: CSV khớp bảng đang xem (cùng ô tìm kiếm).
+      const exported = visibleWalletTransactions(all, searchQuery);
       const rows: CsvCell[][] = [
-        ["Mã GD", "Ngày", "Khoá học", "Người mua", "Loại", "Số tiền", "Trạng thái"],
+        ["Mã GD", "Ngày", "Khoá học", "Người mua", "Loại", "Giá bán", "Phí nền tảng", "Thực nhận", "Trạng thái"],
         ...exported.map((tx) => [
           tx.order_number,
-          formatDate(tx.created_at),
+          formatDate(entryDate(tx)),
           tx.course_name,
           tx.buyer_name,
-          tx.type === "expense" ? "Hoàn tiền" : "Thu nhập",
-          // Hoàn tiền ghi số âm để cộng cột ra đúng số thực nhận.
-          tx.type === "expense" ? -Number(tx.amount) : Number(tx.amount),
+          entryDirection(tx) === "out" ? "Hoàn tiền" : "Thu nhập",
+          Number(tx.amount),
+          Number(tx.platform_fee ?? 0),
+          // Có dấu (hoàn tiền âm): cộng cột ra đúng tổng thu nhập trên thẻ ví.
+          entryBalanceEffect(tx),
           getStatusConfig(tx.status).label,
         ]),
       ];
@@ -301,21 +303,11 @@ export default function TeacherWalletPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-              <input
-                type="checkbox"
-                className="h-4 w-4 rounded border-input"
-                checked={showCancelled}
-                onChange={(e) => setShowCancelled(e.target.checked)}
-              />
-              Hiện đơn đã huỷ
-            </label>
           </div>
-          {/* Số tiền trong bảng là giá bán của đơn; "Tổng thu nhập" ở trên là phần giảng viên nhận sau phí nền tảng.
-              Backend chưa trả số thực nhận từng đơn nên không tự tính ở đây (tránh đoán sai tỉ lệ phí). */}
+          {/* Số thực nhận (net_amount) do backend tính từ phí đã chốt của đơn, nên cộng các dòng ra đúng Tổng thu nhập. */}
           <p className="mb-2 text-xs text-muted-foreground">
-            Cột &quot;Giá bán&quot; là số tiền học viên trả cho đơn. Tổng thu nhập ở trên đã trừ phí nền tảng.
-            {hiddenCancelled > 0 && ` Đã ẩn ${hiddenCancelled} đơn đã huỷ trong trang này.`}
+            Cột &quot;Thực nhận&quot; là phần của bạn sau phí nền tảng; cộng các dòng ra đúng Tổng thu nhập. Đơn bị hoàn
+            tiền có hai dòng: thu nhập và hoàn tiền trừ lại.
           </p>
 
           {/* Table */}
@@ -345,7 +337,7 @@ export default function TeacherWalletPage() {
                   <th className="p-3 text-xs font-medium text-muted-foreground">KHOÁ HỌC</th>
                   <th className="p-3 text-xs font-medium text-muted-foreground">NGƯỜI MUA</th>
                   <th className="p-3 text-xs font-medium text-muted-foreground text-right">
-                    GIÁ BÁN
+                    THỰC NHẬN
                   </th>
                   <th className="p-3 text-xs font-medium text-muted-foreground">TRẠNG THÁI</th>
                 </tr>
@@ -362,16 +354,21 @@ export default function TeacherWalletPage() {
                     const cfg = getStatusConfig(tx.status);
                     const { sign: amountSign, className: amountClassName } = transactionAmountDisplay(tx);
                     return (
-                      <tr key={`${tx.order_id}-${tx.course_id}`} className="border-b last:border-0 hover:bg-muted/50">
+                      <tr key={entryKey(tx)} className="border-b last:border-0 hover:bg-muted/50">
                         <td className="p-3 text-sm font-medium">{tx.order_number}</td>
                         <td className="p-3 text-sm text-muted-foreground">
-                          {formatDate(tx.created_at)}
+                          {formatDate(entryDate(tx))}
                         </td>
                         <td className="p-3 text-sm">{tx.course_name}</td>
                         <td className="p-3 text-sm text-muted-foreground">{tx.buyer_name}</td>
                         <td className={`p-3 text-sm text-right font-medium ${amountClassName}`}>
                           {amountSign}
-                          {formatMoney(tx.amount)}
+                          {formatMoney(entryNetAmount(tx))}
+                          {(tx.platform_fee ?? 0) > 0 && (
+                            <span className="block text-xs font-normal text-muted-foreground">
+                              Giá bán {formatMoney(tx.amount)}
+                            </span>
+                          )}
                         </td>
                         <td className="p-3">
                           <Badge variant={cfg.variant} className="whitespace-nowrap">

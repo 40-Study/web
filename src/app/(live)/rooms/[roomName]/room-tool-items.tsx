@@ -1,0 +1,79 @@
+import {
+  Bot,
+  ClipboardCheck,
+  Code,
+  FileText,
+  LayoutPanelLeft,
+  MessageSquare,
+  PencilRuler,
+  Shuffle,
+  Sparkles,
+  Timer,
+} from "lucide-react";
+import type { ReactNode } from "react";
+
+/** Các tab của ngăn bên cạnh video; chỉ một tab mở tại một thời điểm. */
+export type SideTab = "chat" | "ai" | "assistant" | "participants";
+
+export interface ToolItem {
+  id: string;
+  /** Nhãn ngắn hiện ngay dưới biểu tượng. */
+  label: string;
+  /** Tên đầy đủ cho tooltip và trình đọc màn hình. */
+  title: string;
+  active: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  badge?: number;
+  show: boolean;
+}
+
+export interface ToolItemInput {
+  isHost: boolean;
+  /** Trợ giảng AI chỉ có khi đã biết chắc người dùng là giáo viên của buổi. */
+  hasAssistant: boolean;
+  sideTab: SideTab | null;
+  toggleSideTab: (tab: SideTab) => void;
+  showWhiteboard: boolean;
+  toggleWhiteboard: () => void;
+  showSandbox: boolean;
+  toggleSandbox: () => void;
+  showExercises: boolean;
+  toggleExercises: () => void;
+  showAssignmentList: boolean;
+  toggleAssignmentList: () => void;
+  pendingAssignmentCount: number;
+  showTimer: boolean;
+  toggleTimer: () => void;
+  showRandom: boolean;
+  toggleRandom: () => void;
+  sharedBoardActive: boolean;
+  openSharedBoard: () => void;
+}
+
+const ICON_SIZE = 20;
+
+/** Danh sách công cụ của thanh bên phải; vai trò quyết định công cụ nào hiện (`show`). */
+export function buildToolItems(s: ToolItemInput): ToolItem[] {
+  return [
+    { id: "whiteboard", label: "Bảng vẽ", title: "Bảng vẽ", active: s.showWhiteboard, onClick: s.toggleWhiteboard, icon: <PencilRuler size={ICON_SIZE} aria-hidden="true" />, show: true },
+    { id: "chat", label: "Chat", title: "Chat lớp học", active: s.sideTab === "chat", onClick: () => s.toggleSideTab("chat"), icon: <MessageSquare size={ICON_SIZE} aria-hidden="true" />, show: true },
+    { id: "aiQa", label: "Hỏi AI", title: "Hỏi AI về bài giảng", active: s.sideTab === "ai", onClick: () => s.toggleSideTab("ai"), icon: <Sparkles size={ICON_SIZE} aria-hidden="true" />, show: true },
+    { id: "assistant", label: "Trợ giảng", title: "Trợ giảng AI", active: s.sideTab === "assistant", onClick: () => s.toggleSideTab("assistant"), icon: <Bot size={ICON_SIZE} aria-hidden="true" />, show: s.isHost && s.hasAssistant },
+    { id: "sandbox", label: "Code", title: "Trình soạn code", active: s.showSandbox, onClick: s.toggleSandbox, icon: <Code size={ICON_SIZE} aria-hidden="true" />, show: true },
+    { id: "exercises", label: "Bài tập", title: "Giao bài tập", active: s.showExercises, onClick: s.toggleExercises, icon: <FileText size={ICON_SIZE} aria-hidden="true" />, show: s.isHost },
+    {
+      id: "myAssignments",
+      label: "Bài tập",
+      title: "Bài tập của tôi",
+      active: s.showAssignmentList,
+      onClick: s.toggleAssignmentList,
+      badge: s.pendingAssignmentCount > 0 ? s.pendingAssignmentCount : undefined,
+      icon: <ClipboardCheck size={ICON_SIZE} aria-hidden="true" />,
+      show: !s.isHost,
+    },
+    { id: "timer", label: "Bấm giờ", title: "Bấm giờ", active: s.showTimer, onClick: s.toggleTimer, icon: <Timer size={ICON_SIZE} aria-hidden="true" />, show: s.isHost },
+    { id: "random", label: "Quay tên", title: "Quay tên ngẫu nhiên", active: s.showRandom, onClick: s.toggleRandom, icon: <Shuffle size={ICON_SIZE} aria-hidden="true" />, show: s.isHost },
+    { id: "sharedBoard", label: "Ghi chú", title: "Bảng ghi chú chung", active: s.sharedBoardActive, onClick: s.openSharedBoard, icon: <LayoutPanelLeft size={ICON_SIZE} aria-hidden="true" />, show: true },
+  ];
+}

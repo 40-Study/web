@@ -5,6 +5,7 @@ import { organizationsFromRoles } from "@/components/teacher/class-organization-
 import { useMyRoles } from "@/hooks/queries/use-auth";
 import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
 import { useMyClasses } from "@/hooks/queries/use-classes";
+import { isPendingSubstituteClass, isSubstituteOnlyClass } from "@/lib/class-teacher-role";
 import { useMyCourses } from "@/hooks/queries/use-courses";
 import { classSourceLabel } from "@/components/classes/class-source-badge";
 import type { ScheduleLoadState } from "@/components/classes/teacher-class-card";
@@ -34,7 +35,10 @@ export function useTeacherClassListData() {
   const scheduleState: ScheduleLoadState = timetableQuery.isSuccess ? "ready" : timetableQuery.isError ? "error" : "loading";
 
   const derived = useMemo(() => {
-    const classes = classesQuery.data ?? [];
+    const allClasses = classesQuery.data ?? [];
+    // Thẻ lớp chỉ cho lớp mở được: dòng dạy thay chưa tới cửa sổ truy cập (dòng tối giản, trang lớp còn 404) không thành
+    // thẻ; buổi của nó vẫn hiện ở lịch / khối Hôm nay với nhãn "Dạy thay".
+    const classes = allClasses.filter((c) => !isPendingSubstituteClass(c));
     const courseTitles = new Map((Array.isArray(courses) ? courses : []).map((c) => [c.id, c.title]));
     const orgNames = new Map(organizationsFromRoles(roles?.roles).map((o) => [o.id, o.name]));
     const entries = timetable?.entries ?? [];
@@ -58,11 +62,12 @@ export function useTeacherClassListData() {
       organizationName: (id: string) => classSourceLabel(id, orgNames),
       weekly,
       nextByClass,
-      // `ownClass`: lớp có trong /classes/me (điểm danh được). Không có = buổi dạy thay lớp người khác. Mục thiếu
+      // `ownClass`: lớp được phân công trong /classes/me (điểm danh được). Không có, hoặc chỉ là lớp dạy thay
+      // (`teacher_role: "substitute"`) = buổi dạy thay lớp người khác. Mục thiếu
       // `class_name` thì lấy tên từ danh sách lớp thay vì để dòng trống.
       today: occurrencesOn(occurrences, now).map((o) => {
-        const own = classes.find((c) => c.id === o.classId);
-        return { ...o, ownClass: !!own, className: o.className || own?.name || "Lịch học của lớp" };
+        const own = allClasses.find((c) => c.id === o.classId);
+        return { ...o, ownClass: !!own && !isSubstituteOnlyClass(own), className: o.className || own?.name || "Lịch học của lớp" };
       }),
       courseOptions,
       sourceOptions,

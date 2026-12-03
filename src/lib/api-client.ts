@@ -146,6 +146,15 @@ function readRetryAfterSeconds(
   return undefined;
 }
 
+/**
+ * Gắn `message` của body (câu backend viết cho người dùng) vào lỗi, tách khỏi `.message` của lỗi (vẫn ưu tiên `error` như
+ * cũ vì nhiều nơi so khớp câu tiếng Anh ở đó). getErrorMessage dùng nó khi câu ở `error` không có bản dịch.
+ */
+function withServerMessage<E extends ApiError>(err: E, data: ErrorResponseBody | undefined): E {
+  if (typeof data?.message === "string" && data.message.trim()) err.serverMessage = data.message.trim();
+  return err;
+}
+
 // ─── Response interceptor: 401 → refresh → retry ───────────────────────────
 
 // Review PR #25 (item 3 — MAJOR): `error`/`message` từ backend CHỈ an toàn
@@ -202,14 +211,14 @@ api.interceptors.response.use(
           }
           window.dispatchEvent(new Event("fortex:auth-session-expired"));
         }
-        throw new AuthError(extractErrorMessage(data, "Authentication required"), data?.code);
+        throw withServerMessage(new AuthError(extractErrorMessage(data, "Authentication required"), data?.code), data);
       }
     }
 
     // Normalize errors
     switch (status) {
       case 401:
-        throw new AuthError(extractErrorMessage(data, "Authentication required"), data?.code);
+        throw withServerMessage(new AuthError(extractErrorMessage(data, "Authentication required"), data?.code), data);
       case 403:
         // Phí sàn hết hạn: báo khung giảng viên / tổ chức chuyển về trang Phí sàn (lỗi vẫn ném cho nơi gọi).
         if (data?.code === PLATFORM_FEE_EXPIRED_CODE && typeof window !== "undefined") {
@@ -223,21 +232,24 @@ api.interceptors.response.use(
             })
           );
         }
-        throw new ForbiddenError(extractErrorMessage(data, "Insufficient permissions"), data?.code);
+        throw withServerMessage(new ForbiddenError(extractErrorMessage(data, "Insufficient permissions"), data?.code), data);
       case 404:
-        throw new NotFoundError(extractErrorMessage(data, "Resource not found"));
+        throw withServerMessage(new NotFoundError(extractErrorMessage(data, "Resource not found")), data);
       case 422:
         // 422 nghiệp vụ của backend luôn có `code` (COURSE_EMPTY, COURSE_LESSON_NO_CONTENT...):
         // giữ code/message/payload để nơi gọi dịch được. 422 không code = lỗi validate field như cũ.
-        throw new ValidationError(
-          data?.details ?? {},
-          data?.code
-            ? {
-                code: data.code,
-                message: extractErrorMessage(data, "Validation failed"),
-                payload: data as Record<string, unknown>,
-              }
-            : undefined
+        throw withServerMessage(
+          new ValidationError(
+            data?.details ?? {},
+            data?.code
+              ? {
+                  code: data.code,
+                  message: extractErrorMessage(data, "Validation failed"),
+                  payload: data as Record<string, unknown>,
+                }
+              : undefined
+          ),
+          data
         );
       case 429:
         // 429 có `code` nghiệp vụ (vd. ERR_INVITATION_DAILY_LIMIT) giữ code + câu của backend; limiter thuần không có code.
@@ -253,14 +265,20 @@ api.interceptors.response.use(
         // khác nằm ngoài dải 4xx) → CHỈ thông báo chung, không đọc data?.error
         // /data?.message (xem GENERIC_SERVER_ERROR_MESSAGE).
         const isClientError = status >= 400 && status < 500;
-        throw new ApiError(
-          status,
-          data?.code ?? "UNKNOWN",
-          isClientError || isUserFacingServerErrorCode(data?.code)
-            ? extractErrorMessage(data, "Something went wrong")
-            : GENERIC_SERVER_ERROR_MESSAGE,
-          undefined,
-          isClientError && data && typeof data === "object" ? (data as Record<string, unknown>) : undefined
+        throw withServerMessage(
+          new ApiError(
+            status,
+            data?.code ?? "UNKNOWN",
+            isClientError || isUserFacingServerErrorCode(data?.code)
+              ? extractErrorMessage(data, "Something went wrong")
+              : GENERIC_SERVER_ERROR_MESSAGE,
+            undefined,
+            // 5xx có mã viết cho người dùng (vd. 503 ERR_LIVE_UNAVAILABLE) giữ body để đọc `reason` (thiếu cấu hình hay không kết nối được).
+            (isClientError || isUserFacingServerErrorCode(data?.code)) && data && typeof data === "object"
+              ? (data as Record<string, unknown>)
+              : undefined
+          ),
+          data
         );
       }
     }

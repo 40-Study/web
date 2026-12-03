@@ -8,12 +8,18 @@ export class ApiError extends Error {
     public code: string,
     message: string,
     public details?: Record<string, string[]>,
-    /** Nguyên body của lỗi 4xx (vd. 409 sinh buổi kèm `skipped[]`); không có với 5xx. */
+    /** Nguyên body của lỗi 4xx (vd. 409 sinh buổi kèm `skipped[]`) và của 5xx có mã viết cho người dùng; không có với 5xx khác. */
     public responseBody?: Record<string, unknown>
   ) {
     super(message);
     this.name = "ApiError";
   }
+
+  /**
+   * `message` nguyên văn của body lỗi. `.message` của lỗi ưu tiên field `error` (thường là câu tiếng Anh nhiều nơi so khớp),
+   * còn backend viết câu tiếng Việt cho người dùng ở `message`; getErrorMessage dùng câu này khi `error` không có bản dịch.
+   */
+  public serverMessage?: string;
 }
 
 /** Mã ổn định backend trả (429) khi hết hạn mức mời phụ huynh trong ngày (Q10 #148 M1). */

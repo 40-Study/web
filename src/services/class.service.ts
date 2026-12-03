@@ -26,11 +26,20 @@ export interface Class {
   student_count?: number;
   teacher_count?: number;
   /**
-   * Chỉ có ở chi tiết lớp (GET /classes/:id), do backend tính bằng đúng hàm kiểm của thao tác ghi.
+   * Có ở chi tiết lớp (GET /classes/:id) và từng dòng GET /classes/me, do backend tính bằng đúng hàm kiểm của thao tác ghi.
    * Vắng = không có quyền; UI không được tự suy ra quyền từ vai trò.
    */
   can_manage?: boolean;
   can_assign_teachers?: boolean;
+  /** Chỉ GET /classes/me: vai của người gọi trong lớp (primary / assistant), hoặc "substitute" khi chỉ dạy thay một buổi. */
+  teacher_role?: string;
+  /** Chỉ GET /classes/me: tên khoá của lớp. */
+  course_name?: string;
+  /**
+   * Chỉ GET /classes/me, dòng dạy thay mà cửa sổ truy cập CHƯA mở: lúc mở (RFC3339). Dòng như vậy là dòng tối giản (id, tên,
+   * khoá, vai, hai cờ false), không có trạng thái/sĩ số; chi tiết lớp còn 404 tới lúc đó nên không được dẫn link vào lớp.
+   */
+  access_opens_at?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -152,7 +161,10 @@ type R<T> = { message: string; data: T };
 export const classService = {
   // ── Classes CRUD ──────────────────────────────────────────────────────────
 
-  /** GET /classes/me — mọi lớp giảng viên đang phụ trách (backend bọc trong `data.classes`). */
+  /**
+   * GET /classes/me — lớp giảng viên được phân công (backend bọc trong `data.classes`), cùng lớp chỉ dạy thay một buổi đang
+   * trong cửa sổ truy cập (`teacher_role: "substitute"`, chỉ đọc). Chỗ chọn lớp để quản lý dùng `assignedClasses`.
+   */
   listMine: () =>
     api.get<R<{ classes: Class[] | null }>>("/classes/me").then((r) => r.data.data?.classes ?? []),
 

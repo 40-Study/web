@@ -250,6 +250,8 @@ export function timetableEntriesToEvents(entries: TimetableEntry[], options: Tim
         type: "video",
         status: e.status === "completed" ? "completed" : e.status === "in_progress" ? "ongoing" : "upcoming",
         location: e.room || undefined,
+        // Ghi chú của buổi (mô tả, "Địa điểm: ..." của buổi lẻ/buổi bù) hiện ở hộp chi tiết.
+        description: e.notes?.trim() || undefined,
         ...classLabels(e, audience),
         kind: "class-session",
         room: roomOf(e),
