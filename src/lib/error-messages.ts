@@ -99,6 +99,12 @@ const CODE_MESSAGES: Record<string, string> = {
   ERR_INVALID_REQUEST: INVALID_INPUT_MESSAGE,
   ERR_INVALID_BODY: INVALID_INPUT_MESSAGE,
   ERR_VALIDATION: INVALID_INPUT_MESSAGE,
+  // Mã chung theo status của backend #216 (lỗi Go/Fiber không có mã riêng); message backend (nếu có) được ưu tiên qua GENERIC_CODES.
+  ERR_METHOD_NOT_ALLOWED: "Thao tác này không được hỗ trợ.",
+  ERR_TIMEOUT: "Yêu cầu mất quá nhiều thời gian, vui lòng thử lại.",
+  ERR_UNSUPPORTED_MEDIA_TYPE: "Định dạng dữ liệu gửi lên không được hỗ trợ.",
+  ERR_UPGRADE_REQUIRED: "Địa chỉ này chỉ nhận kết nối thời gian thực (WebSocket).",
+  ERR_NOT_IMPLEMENTED: "Chức năng này chưa được hỗ trợ.",
   HARD_DELETE_FORBIDDEN: FORBIDDEN_MESSAGE,
   INVALID_COURSE_STATUS: "Trạng thái khoá học đã thay đổi. Vui lòng tải lại trang.",
   COURSE_STATUS_CHANGE_NOT_ALLOWED: "Không thể đổi trạng thái trực tiếp, hãy dùng chức năng gửi duyệt.",
@@ -139,6 +145,8 @@ const CODE_MESSAGES: Record<string, string> = {
   // Quyền điểm danh theo buổi: người không liên quan tới lớp (403, trước đây 404) hoặc chỉ có quyền xem (trợ giảng, người tạo lớp, chủ khoá).
   ATTENDANCE_READ_FORBIDDEN: "Bạn không có quyền xem điểm danh của buổi học này.",
   ATTENDANCE_WRITE_FORBIDDEN: "Bạn chỉ có quyền xem điểm danh buổi này.",
+  // Điểm danh trùng (409, backend #216): cả khi hai lượt ghi song song. `error` của backend là câu tiếng Anh nên dùng câu này.
+  ATTENDANCE_ALREADY_RECORDED: "Học viên này đã được điểm danh ở buổi học này. Hãy sửa bản điểm danh đã có thay vì tạo mới.",
   // Round 2 (R4): huỷ buổi đã bắt đầu (422); trước đó web đã ẩn nút, mã này chỉ gặp khi trang cũ hoặc giờ lệch.
   ERR_SESSION_ALREADY_STARTED: "Buổi học đã bắt đầu nên không thể huỷ. Hãy tải lại lịch để xem trạng thái mới nhất.",
   ERR_DUE_DATE_IN_PAST: "Hạn nộp phải ở tương lai. Hãy chọn lại hạn nộp.",
@@ -168,6 +176,11 @@ const GENERIC_CODES = new Set([
   "ERR_INVALID_REQUEST",
   "ERR_INVALID_BODY",
   "ERR_VALIDATION",
+  "ERR_METHOD_NOT_ALLOWED",
+  "ERR_TIMEOUT",
+  "ERR_UNSUPPORTED_MEDIA_TYPE",
+  "ERR_UPGRADE_REQUIRED",
+  "ERR_NOT_IMPLEMENTED",
   "CLASS_ARCHIVED",
   "ASSIGNMENT_DEADLINE_PASSED",
   "ASSIGNMENT_LATE_WINDOW_CLOSED",
