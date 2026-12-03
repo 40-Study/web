@@ -10,6 +10,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { liveStartErrorMessage } from "@/lib/live-start-error-message";
 import {
   liveSessionService,
   type CreateLiveSessionDTO,
@@ -104,7 +105,8 @@ export function useStartLiveSession() {
       toast.success("Buổi học trực tiếp đã bắt đầu!");
     },
     onError: (error: Error) => {
-      toast.error("Không thể bắt đầu buổi học trực tiếp", { description: error.message });
+      // Cùng câu theo lý do với hộp "Bắt đầu và vào phòng" (LiveKit không kết nối được / chưa cấu hình / từ chối).
+      toast.error("Không thể bắt đầu buổi học trực tiếp", { description: liveStartErrorMessage(error).message });
     },
   });
 }
