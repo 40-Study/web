@@ -5,9 +5,12 @@ import { AlertTriangle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
-import { SELECT_CLASS_NAME } from "@/components/classes/class-schedule-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { PlanRow } from "@/lib/schedule-plan-draft";
 import type { ProposedLesson } from "@/services/schedule-plan.service";
+
+/** Radix SelectItem không nhận value rỗng: "không gắn bài" dùng giá trị này, đổi về "" ở ranh giới state. */
+const NO_LESSON = "__none__";
 
 /**
  * Các buổi của bản đề xuất, sửa được trước khi xác nhận: ngày, giờ, bài học; xoá buổi (vd ngày nghỉ lễ). `errors[i]` là lỗi của buổi
@@ -79,19 +82,22 @@ export function ClassSchedulePlanTable({
                   )}
                 </td>
                 <td className="px-2 py-1.5">
-                  <select
-                    aria-label={`Bài học buổi ${i + 1}`}
-                    value={row.lesson_id}
-                    onChange={(e) => onChange(i, { lesson_id: e.target.value })}
-                    className={`${SELECT_CLASS_NAME} h-8 min-w-[12rem] py-1`}
+                  <Select
+                    value={row.lesson_id || NO_LESSON}
+                    onValueChange={(v) => onChange(i, { lesson_id: v === NO_LESSON ? "" : v })}
                   >
-                    <option value="">Không gắn bài</option>
-                    {lessons.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.section_title} · {l.title}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger aria-label={`Bài học buổi ${i + 1}`} className="h-8 min-w-[12rem] py-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_LESSON}>Không gắn bài</SelectItem>
+                      {lessons.map((l) => (
+                        <SelectItem key={l.id} value={l.id}>
+                          {`${l.section_title} · ${l.title}`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </td>
                 <td className="px-1 py-1.5">
                   <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label={`Xoá buổi ${i + 1}`}

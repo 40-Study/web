@@ -12,8 +12,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
-import { SELECT_CLASS_NAME, ScheduleField } from "@/components/classes/class-schedule-field";
+import { ScheduleField } from "@/components/classes/class-schedule-field";
 import { useCreateSchedule, useUpdateSchedule } from "@/hooks/queries/use-sessions";
 import {
   WEEKDAY_OPTIONS,
@@ -92,12 +93,16 @@ export function ClassScheduleForm({
         </DialogHeader>
         <div className="space-y-3">
           <ScheduleField id="schedule-day" label="Thứ trong tuần" error={errors.dayOfWeek}>
-            <select id="schedule-day" value={values.dayOfWeek} onChange={set("dayOfWeek")} className={SELECT_CLASS_NAME}>
-              <option value="">Chọn thứ</option>
-              {WEEKDAY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
+            <Select value={values.dayOfWeek} onValueChange={(v) => setField("dayOfWeek", v)}>
+              <SelectTrigger id="schedule-day">
+                <SelectValue placeholder="Chọn thứ" />
+              </SelectTrigger>
+              <SelectContent>
+                {WEEKDAY_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={String(o.value)}>{o.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </ScheduleField>
           <div className="grid grid-cols-2 gap-3">
             <ScheduleField id="schedule-start" label="Giờ bắt đầu" error={errors.startTime}>

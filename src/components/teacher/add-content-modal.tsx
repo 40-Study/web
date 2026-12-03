@@ -544,9 +544,9 @@ export function AddContentModal({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           {contentType && (
-            <button onClick={handleBack} className="absolute left-4 top-4 p-1 rounded hover:bg-muted">
+            <Button variant="ghost" size="icon" aria-label="Quay lại" onClick={handleBack} className="absolute left-4 top-4 h-auto w-auto rounded p-1">
               <ChevronLeft className="w-5 h-5" />
-            </button>
+            </Button>
           )}
           <DialogTitle className="text-center">
             {!contentType
@@ -574,16 +574,17 @@ export function AddContentModal({
               {CONTENT_TYPES.map((ct) => {
                 const Icon = ct.icon;
                 return (
-                  <button
+                  <Button
                     key={ct.type}
+                    variant="outline"
                     onClick={() => setContentType(ct.type)}
-                    className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-input hover:border-primary-400 hover:shadow-md transition-all"
+                    className="h-auto flex-col gap-3 whitespace-normal rounded-xl border-2 border-input p-6 hover:border-primary-400 hover:bg-transparent hover:shadow-md"
                   >
                     <div className={cn("p-4 rounded-xl", ct.bg, ct.color)}>
                       <Icon className="w-8 h-8" />
                     </div>
                     <span className="font-medium">{ct.label}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -686,6 +687,7 @@ export function AddContentModal({
                       <p className="text-xs text-muted-foreground mt-1">MP4, WebM, tối đa 500MB</p>
                     </div>
                   )}
+                  {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được vùng kéo thả mở */}
                   <input
                     ref={videoInputRef}
                     type="file"
@@ -937,16 +939,17 @@ export function AddContentModal({
               {EXERCISE_TYPES.map((et) => {
                 const Icon = et.icon;
                 return (
-                  <button
+                  <Button
                     key={et.type}
+                    variant="outline"
                     onClick={() => setExerciseType(et.type)}
-                    className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-input hover:border-primary-400 hover:shadow-md transition-all"
+                    className="h-auto flex-col gap-3 whitespace-normal rounded-xl border-2 border-input p-6 hover:border-primary-400 hover:bg-transparent hover:shadow-md"
                   >
                     <div className="p-4 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
                       <Icon className="w-8 h-8" />
                     </div>
                     <span className="font-medium">{et.label}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -1153,6 +1156,7 @@ function DocumentsPanel({
         <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
         <p className="text-sm text-muted-foreground">Upload tài liệu (PDF, DOC, PPT, hình ảnh...)</p>
       </div>
+      {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được vùng kéo thả mở */}
       <input
         ref={inputRef}
         type="file"

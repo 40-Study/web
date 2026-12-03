@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { Copy, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useDuplicateQuizContent } from "@/hooks/queries/use-duplicate-quiz-content";
 
 interface QuizDuplicateButtonProps {
@@ -23,15 +24,16 @@ export function QuizDuplicateButton({ lessonId, quizId, isMandatory = true }: Qu
     duplicate.mutate({ quizId, isMandatory }, { onSettled: () => (inFlight.current = false) });
   };
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       onClick={handleClick}
       disabled={duplicate.isPending}
-      className="p-0.5 text-muted-foreground hover:text-primary-600 disabled:opacity-50 dark:hover:text-primary-400"
+      className="h-auto w-auto rounded p-0.5 text-muted-foreground hover:bg-transparent hover:text-primary-600 dark:hover:text-primary-400"
       title="Nhân bản bài trắc nghiệm"
       aria-label="Nhân bản bài trắc nghiệm"
     >
       {duplicate.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Copy className="w-3 h-3" />}
-    </button>
+    </Button>
   );
 }

@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Paperclip,
 } from "lucide-react";
+import { Badge, BadgeRemoveButton } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -214,6 +215,7 @@ export function DocumentUpload({
             : "border-input hover:border-primary-300 hover:bg-muted/50 dark:hover:border-primary-500/30"
         )}
       >
+        {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được vùng kéo thả mở */}
         <input
           ref={fileInputRef}
           type="file"
@@ -325,24 +327,23 @@ export function DocumentUploadInline({
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         {documents.map((doc) => (
-          <div
+          <Badge
             key={doc.id}
-            className="flex items-center gap-2 bg-primary-50 text-primary-700 px-3 py-1.5 rounded-full text-sm dark:bg-primary-500/10 dark:text-primary-300"
+            size="lg"
+            className="gap-2 py-1.5 font-normal dark:bg-primary-500/10"
           >
             <Paperclip className="h-3.5 w-3.5" />
             <span className="max-w-[150px] truncate">{doc.name}</span>
-            <button
-              type="button"
+            <BadgeRemoveButton
+              aria-label={`Gỡ tệp ${doc.name}`}
               onClick={() => onRemove(doc.id)}
-              className="hover:text-primary-900 dark:hover:text-primary-300"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
+            />
+          </Badge>
         ))}
         <label className="flex items-center gap-1 px-3 py-1.5 text-sm text-primary-600 hover:underline cursor-pointer dark:text-primary-400">
           <Paperclip className="h-3.5 w-3.5" />
           Đính kèm tệp
+          {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn nằm trong nhãn "Đính kèm tệp" */}
           <input
             ref={inputRef}
             type="file"

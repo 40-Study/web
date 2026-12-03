@@ -16,11 +16,11 @@ import {
   MessageSquare,
   AlertTriangle,
   Loader2,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Badge, BadgeRemoveButton } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectTrigger,
@@ -301,14 +301,13 @@ export function AssignmentManagement({
           <thead className="bg-muted/50">
             <tr>
               <th className="w-12 p-3">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  aria-label="Chọn tất cả học viên"
                   checked={
                     selectedStudents.size === filteredSubmissions.length &&
                     filteredSubmissions.length > 0
                   }
-                  onChange={toggleSelectAll}
-                  className="rounded border-input"
+                  onCheckedChange={toggleSelectAll}
                 />
               </th>
               <th className="text-left p-3 text-sm font-medium">Học viên</th>
@@ -334,25 +333,28 @@ export function AssignmentManagement({
                     )}
                   >
                     <td className="p-3">
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        aria-label={`Chọn ${submission.studentName}`}
                         checked={selectedStudents.has(submission.studentId)}
-                        onChange={() => toggleSelectStudent(submission.studentId)}
-                        className="rounded border-input"
+                        onCheckedChange={() => toggleSelectStudent(submission.studentId)}
                       />
                     </td>
                     <td className="p-3">
                       <div className="flex items-center gap-3">
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={isExpanded ? "Thu gọn" : "Mở rộng"}
+                          aria-expanded={isExpanded}
                           onClick={() => toggleExpandRow(submission.studentId)}
-                          className="text-muted-foreground hover:text-foreground"
+                          className="h-6 w-6 text-muted-foreground hover:bg-transparent hover:text-foreground"
                         >
                           {isExpanded ? (
                             <ChevronDown className="h-4 w-4" />
                           ) : (
                             <ChevronRight className="h-4 w-4" />
                           )}
-                        </button>
+                        </Button>
                         <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium text-sm dark:bg-primary-500/15 dark:text-primary-300">
                           {submission.studentName.charAt(0)}
                         </div>
@@ -486,12 +488,11 @@ export function AssignmentManagement({
                   return (
                     <Badge key={studentId} variant="secondary" className="gap-1">
                       {student?.studentName}
-                      <button
+                      <BadgeRemoveButton
+                        aria-label={`Bỏ chọn ${student?.studentName ?? "học viên"}`}
                         onClick={() => toggleSelectStudent(studentId)}
                         className="ml-1 hover:text-destructive"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
+                      />
                     </Badge>
                   );
                 })}

@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import Link from "next/link";
 import { Archive, ArchiveRestore, ClipboardCheck, Loader2, MoreHorizontal, Pencil, PlayCircle, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 /**
  * Nút ở đầu trang lớp: MỘT nút chính theo trạng thái (nháp: Kích hoạt lớp · đang hoạt động: Điểm danh · lưu trữ:
@@ -46,7 +46,6 @@ export function ClassHeaderActions({
   /** "Sửa thông tin lớp" (tên, mô tả, sĩ số, ngày) trong menu "⋯" (chỉ có khi `canWrite`); vắng thì không có mục. */
   onEditInfo?: () => void;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const spinner = (busy: boolean, Icon: typeof PlayCircle) =>
     busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" /> : <Icon className="mr-1 h-4 w-4" aria-hidden="true" />;
@@ -99,46 +98,40 @@ export function ClassHeaderActions({
       )}
       {/* Chủ/quản trị tổ chức chỉ được lưu trữ lớp, không xoá (xoá vĩnh viễn là việc của quản trị viên hệ thống). */}
       {canWrite && (
-        <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-          <PopoverTrigger asChild>
-            <Button ref={menuButtonRef} variant="outline" size="icon" aria-label="Thao tác khác" aria-haspopup="menu">
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button ref={menuButtonRef} variant="outline" size="icon" aria-label="Thao tác khác">
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-52 p-1" role="menu">
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
             {onEditInfo && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
+              <DropdownMenuItem
+                className="gap-2 px-3 py-2"
+                onSelect={() => {
                   // Như "Lưu trữ lớp": trả focus về nút ⋯ trước khi mở hộp để đóng hộp xong focus quay lại đó.
                   menuButtonRef.current?.focus();
-                  setMenuOpen(false);
                   onEditInfo();
                 }}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 Sửa thông tin lớp
-              </button>
+              </DropdownMenuItem>
             )}
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
+            <DropdownMenuItem
+              className="gap-2 px-3 py-2"
+              onSelect={() => {
                 // Đưa focus về nút ⋯ trước khi mở hộp xác nhận: mục menu sắp bị gỡ khỏi DOM nên Dialog không có
                 // chỗ để trả focus; nhờ vậy đóng hộp xác nhận (Huỷ/Esc/xong) focus quay về nút ⋯.
                 menuButtonRef.current?.focus();
-                setMenuOpen(false);
                 onArchive();
               }}
-              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Archive className="h-4 w-4" aria-hidden="true" />
               Lưu trữ lớp
-            </button>
-          </PopoverContent>
-        </Popover>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
       {primary}
     </>

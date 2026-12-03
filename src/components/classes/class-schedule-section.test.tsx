@@ -51,6 +51,12 @@ beforeEach(() => {
   toastError.mockClear();
 });
 
+/** Ô "Thứ trong tuần" là Select (Radix): mở ô rồi chọn mục theo tên. */
+async function pickWeekday(label: string) {
+  await userEvent.click(screen.getByRole("combobox", { name: "Thứ trong tuần" }));
+  await userEvent.click(await screen.findByRole("option", { name: label }));
+}
+
 describe("ClassScheduleSection", () => {
   it("liệt kê lịch hằng tuần (nhãn thứ tiếng Việt, giờ, phòng) và các buổi học đã có", async () => {
     serve({
@@ -90,7 +96,7 @@ describe("ClassScheduleSection", () => {
     renderWithProviders(<ClassScheduleSection classId={CLASS_ID} canWrite />);
     await userEvent.click(await screen.findByRole("button", { name: /Thêm lịch học/ }));
 
-    await userEvent.selectOptions(screen.getByLabelText("Thứ trong tuần"), "1");
+    await pickWeekday("Thứ hai");
     await userEvent.type(screen.getByLabelText("Giờ bắt đầu"), "18:00");
     await userEvent.type(screen.getByLabelText("Giờ kết thúc"), "17:00");
     await userEvent.type(screen.getByLabelText("Áp dụng từ ngày"), "2026-11-02");
@@ -105,7 +111,7 @@ describe("ClassScheduleSection", () => {
     renderWithProviders(<ClassScheduleSection classId={CLASS_ID} canWrite />);
     await userEvent.click(await screen.findByRole("button", { name: /Thêm lịch học/ }));
 
-    await userEvent.selectOptions(screen.getByLabelText("Thứ trong tuần"), "1");
+    await pickWeekday("Thứ hai");
     await userEvent.type(screen.getByLabelText("Giờ bắt đầu"), "1150");
     await userEvent.type(screen.getByLabelText("Giờ kết thúc"), "0050");
     await userEvent.type(screen.getByLabelText("Áp dụng từ ngày"), "2026-11-02");
@@ -131,7 +137,7 @@ describe("ClassScheduleSection", () => {
     renderWithProviders(<ClassScheduleSection classId={CLASS_ID} canWrite />);
     await userEvent.click(await screen.findByRole("button", { name: /Thêm lịch học/ }));
 
-    await userEvent.selectOptions(screen.getByLabelText("Thứ trong tuần"), "0");
+    await pickWeekday("Chủ nhật");
     await userEvent.type(screen.getByLabelText("Giờ bắt đầu"), "08:30");
     await userEvent.type(screen.getByLabelText("Giờ kết thúc"), "10:00");
     await userEvent.type(screen.getByLabelText("Phòng học (không bắt buộc)"), "P2");

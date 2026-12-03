@@ -2,6 +2,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 
 /**
@@ -77,11 +78,10 @@ export function ExerciseTestCaseEditor({ testCases, onChange, disabled = false }
             )}
           </div>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={tc.hidden}
               disabled={disabled}
-              onChange={(e) => update(tc.id, { hidden: e.target.checked })}
+              onCheckedChange={(checked) => update(tc.id, { hidden: checked === true })}
             />
             Test ẩn {idx + 1}
           </label>

@@ -1,10 +1,12 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { AttendanceStatus } from "@/services/session.service";
 import {
   ATTENDANCE_STATUSES,
   ATTENDANCE_STATUS_META,
+  statusToggleClass,
 } from "./attendance-status-badge";
 import type { AttendanceRow } from "./use-attendance-draft";
 
@@ -60,21 +62,17 @@ export function AttendanceTable({
                     const meta = ATTENDANCE_STATUS_META[status];
                     const active = row.status === status;
                     return (
-                      <button
+                      <Button
                         key={status}
                         type="button"
+                        variant="outline"
                         disabled={disabled}
                         onClick={() => onStatusChange(row.studentId, status)}
                         aria-pressed={active}
-                        className={cn(
-                          "rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:opacity-50",
-                          active
-                            ? meta.button
-                            : "border-border bg-card text-muted-foreground hover:bg-muted"
-                        )}
+                        className={statusToggleClass(status, active, "py-1")}
                       >
                         {meta.label}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -96,14 +94,14 @@ export function AttendanceTable({
               </td>
 
               <td className="px-4 py-3">
-                <input
+                <Input
                   type="text"
                   value={row.note ?? ""}
                   disabled={disabled}
                   onChange={(e) => onNoteChange(row.studentId, e.target.value)}
                   placeholder="Ghi chú…"
                   aria-label={`Ghi chú cho ${row.name}`}
-                  className="w-full rounded-md border border-border px-2.5 py-1.5 text-sm outline-none focus:border-primary-500 disabled:bg-muted/50"
+                  className="h-auto px-2.5 py-1.5 text-sm"
                 />
               </td>
             </tr>

@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { useQuizQuestions, useUpdateQuizQuestion } from "@/hooks/queries/use-quiz";
 import { getErrorMessage } from "@/lib/error-messages";
@@ -73,26 +75,33 @@ function QuestionRow({ quizId, question, index, onDirtyChange }: QuestionRowProp
           <p className="text-xs text-muted-foreground">
             {multiple ? "Chọn các đáp án đúng." : "Bấm vào ký hiệu bên trái để chọn đáp án đúng."}
           </p>
-          {draft.answers.map((a, j) => (
-            <div key={j} className={cn("flex items-center gap-2 rounded-lg border p-2", a.isCorrect && "border-primary bg-primary/5")}>
-              <input
-                type={multiple ? "checkbox" : "radio"}
-                name={`correct-${question.id}`}
-                checked={a.isCorrect}
-                onChange={() => setCorrect(j)}
-                aria-label={`Chọn phương án ${String.fromCharCode(65 + j)} làm đáp án đúng của câu ${n}`}
-              />
-              <Input
-                aria-label={`Phương án ${String.fromCharCode(65 + j)} câu ${n}`}
-                value={a.text}
-                // Câu Đúng/Sai: nhãn cố định, chỉ đổi đáp án đúng.
-                disabled={question.question_type === "true_false"}
-                onChange={(e) =>
-                  setDraft({ ...draft, answers: draft.answers.map((x, k) => (k === j ? { ...x, text: e.target.value } : x)) })
-                }
-              />
-            </div>
-          ))}
+          <RadioGroup
+            value={multiple ? "" : String(draft.answers.findIndex((a) => a.isCorrect))}
+            onValueChange={(v) => setCorrect(Number(v))}
+            className="gap-0 space-y-2"
+          >
+            {draft.answers.map((a, j) => {
+              const correctLabel = `Chọn phương án ${String.fromCharCode(65 + j)} làm đáp án đúng của câu ${n}`;
+              return (
+                <div key={j} className={cn("flex items-center gap-2 rounded-lg border p-2", a.isCorrect && "border-primary bg-primary/5")}>
+                  {multiple ? (
+                    <Checkbox checked={a.isCorrect} onCheckedChange={() => setCorrect(j)} aria-label={correctLabel} />
+                  ) : (
+                    <RadioGroupItem value={String(j)} aria-label={correctLabel} />
+                  )}
+                  <Input
+                    aria-label={`Phương án ${String.fromCharCode(65 + j)} câu ${n}`}
+                    value={a.text}
+                    // Câu Đúng/Sai: nhãn cố định, chỉ đổi đáp án đúng.
+                    disabled={question.question_type === "true_false"}
+                    onChange={(e) =>
+                      setDraft({ ...draft, answers: draft.answers.map((x, k) => (k === j ? { ...x, text: e.target.value } : x)) })
+                    }
+                  />
+                </div>
+              );
+            })}
+          </RadioGroup>
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">Đáp án của loại câu hỏi này chưa sửa được tại đây; chỉ sửa được nội dung và giải thích.</p>
