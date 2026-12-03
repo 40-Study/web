@@ -25,12 +25,22 @@ export function StudyTeacherPanel({
   onTranscriptReady,
   participantNames = {},
   startedAt,
+  micTrack,
+  micMuted = false,
+  serverNotesOn = false,
+  onRecordingChange,
 }: {
   scope: StudyScope;
   live?: boolean;
   onTranscriptReady?: (file: File) => Promise<void>;
   participantNames?: Record<string, string>;
   startedAt?: string | null;
+  /** The teacher's open LiveKit microphone track; the AI mic clones it instead of asking permission again. */
+  micTrack?: MediaStreamTrack | null;
+  micMuted?: boolean;
+  /** Room-wide server note-taking is on: the browser mic pauses so the lesson is not transcribed twice. */
+  serverNotesOn?: boolean;
+  onRecordingChange?: (recording: boolean) => void;
 }) {
   const [open, setOpen] = useState(!live);
   const [segments, setSegments] = useState<StudySegment[]>([]);
@@ -90,8 +100,13 @@ export function StudyTeacherPanel({
       setSegments((s) => [...s, ...incoming].slice(-1000));
       void syncLectureContext(incoming, materialsRef.current, true);
     },
-    startedAt
+    startedAt,
+    { track: micTrack, paused: micMuted || serverNotesOn }
   );
+  useEffect(() => {
+    onRecordingChange?.(microphone.recording && !microphone.paused);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [microphone.recording, microphone.paused]);
   useEffect(() => {
     mounted.current = true;
     if (live && !resolvedLessonId.current) {
@@ -332,7 +347,11 @@ export function StudyTeacherPanel({
               </Button>
               <p className="text-sm text-muted-foreground">
                 {microphone.recording
-                  ? "Mic AI đang gửi âm thanh để chép lời, độc lập với nút tắt mic trong lớp. Câu hỏi được tạo nền mỗi 3 phút."
+                  ? microphone.paused
+                    ? serverNotesOn
+                      ? "AI máy chủ đang ghi chép cả lớp nên mic AI trên trình duyệt tạm nghỉ."
+                      : "Mic trong lớp đang tắt nên mic AI tạm dừng và tự chạy lại khi bạn bật mic."
+                    : "Mic AI dùng chính mic đang mở trong lớp để chép lời và tự dừng khi bạn tắt mic. Câu hỏi được tạo nền mỗi 3 phút."
                   : "Chỉ âm thanh của giáo viên được gửi đến Gipformer khi bật mic AI."}
               </p>
               {microphone.error && (
