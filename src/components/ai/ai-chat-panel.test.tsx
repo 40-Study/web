@@ -74,6 +74,25 @@ describe("AiChatPanel", () => {
     expect(input().value).toBe("");
   });
 
+  it("gửi kèm các lượt đã hoàn tất làm history (không gồm câu đang hỏi) để AI khôi phục khi mất lịch sử phiên", async () => {
+    stream.mockImplementation(async (_input: unknown, onChunk: (s: string) => void) => {
+      onChunk("Trả lời");
+      return { outcome: "completed" };
+    });
+    renderPanel();
+    sendText("câu một");
+    await screen.findByText("Trả lời");
+    await waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
+    expect((stream.mock.calls[0][0] as { history?: unknown }).history).toBeUndefined();
+    await waitFor(() => expect((screen.getByRole("button", { name: /Gửi/ }) as HTMLButtonElement).disabled).toBe(true));
+    sendText("câu hai");
+    await waitFor(() => expect(stream).toHaveBeenCalledTimes(2));
+    expect((stream.mock.calls[1][0] as { history: unknown }).history).toEqual([
+      { role: "user", content: "câu một" },
+      { role: "assistant", content: "Trả lời" },
+    ]);
+  });
+
   it("AI 503: tin trả lời báo tạm không khả dụng + thử lại gửi lại đúng câu hỏi, cùng session", async () => {
     stream.mockRejectedValueOnce(new AiUnavailableError());
     renderPanel();
@@ -101,7 +120,14 @@ describe("AiChatPanel", () => {
     await waitFor(() => expect(JSON.parse(localStorage.getItem(chatStorageKey("u1"))!).sessionId).toBe("srv-7"));
     sendText("hai");
     await waitFor(() => expect(stream).toHaveBeenCalledTimes(2));
-    expect(stream.mock.calls[1][0]).toEqual({ session_id: "srv-7", message: "hai" });
+    expect(stream.mock.calls[1][0]).toEqual({
+      session_id: "srv-7",
+      message: "hai",
+      history: [
+        { role: "user", content: "một" },
+        { role: "assistant", content: "ok" },
+      ],
+    });
   });
 
   it("stream không hỗ trợ -> rơi về POST /ai/chat, lưu data.session_id và gửi lại ở lượt sau", async () => {
@@ -114,8 +140,12 @@ describe("AiChatPanel", () => {
     await waitFor(() => expect(JSON.parse(localStorage.getItem(chatStorageKey("u1"))!).sessionId).toBe("srv"));
     sendText("hỏi tiếp");
     await waitFor(() => expect(chat).toHaveBeenCalledTimes(2));
-    expect(stream.mock.calls[1][0]).toEqual({ session_id: "srv", message: "hỏi tiếp" });
-    expect(chat.mock.calls[1][0]).toEqual({ session_id: "srv", message: "hỏi tiếp" });
+    const history = [
+      { role: "user", content: "hỏi" },
+      { role: "assistant", content: "Trả lời đầy đủ" },
+    ];
+    expect(stream.mock.calls[1][0]).toEqual({ session_id: "srv", message: "hỏi tiếp", history });
+    expect(chat.mock.calls[1][0]).toEqual({ session_id: "srv", message: "hỏi tiếp", history });
   });
 
   it("nút Dừng huỷ luồng, câu trả lời ghi 'Đã dừng'", async () => {

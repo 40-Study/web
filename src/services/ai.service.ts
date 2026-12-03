@@ -92,6 +92,13 @@ export interface AiChatRequest {
   context?: string;
   page?: AiChatPage;
   attachments?: AiChatAttachment[];
+  /** Các lượt gần nhất đang hiển thị (cũ → mới, không gồm `message`); chỉ để khôi phục khi phía AI mất lịch sử phiên. */
+  history?: AiChatTurn[];
+}
+
+export interface AiChatTurn {
+  role: "user" | "assistant";
+  content: string;
 }
 
 export interface AiChatResponse {

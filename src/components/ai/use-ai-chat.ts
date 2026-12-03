@@ -9,8 +9,10 @@ import {
   type AiChatAction,
   type AiChatPage,
   type AiChatRequest,
+  type AiChatTurn,
 } from "@/services/ai.service";
 import { StreamNotSupportedError, streamChat } from "./chat-stream-client";
+import { buildChatHistory } from "./chat-history";
 import { finalizeThinkingSteps, mergeThinkingStep } from "./chat-thinking";
 import {
   chatStorageKey,
@@ -33,11 +35,17 @@ export interface ChatTurnContext {
   attachments?: AiAttachmentItem[];
 }
 
-function buildRequest(text: string, sessionId: string, context?: ChatTurnContext): AiChatRequest {
+function buildRequest(
+  text: string,
+  sessionId: string,
+  context?: ChatTurnContext,
+  history?: AiChatTurn[]
+): AiChatRequest {
   const attachments = toRequestAttachments(context?.attachments);
   return {
     session_id: sessionId,
     message: text,
+    ...(history && history.length > 0 ? { history } : {}),
     ...(context?.page ? { page: context.page } : {}),
     ...(attachments ? { attachments } : {}),
   };
@@ -119,9 +127,10 @@ export function useAiChat(userId: string) {
       const startedAt = Date.now();
       setIsSending(true);
       let received = false;
+      const history = buildChatHistory(chatRef.current.messages, replyId);
       try {
         const result = await streamChat(
-          buildRequest(text, sessionId, context),
+          buildRequest(text, sessionId, context, history),
           (piece) => {
             received = true;
             patchMessage(replyId, (m) => ({ content: m.content + piece }));
@@ -147,7 +156,7 @@ export function useAiChat(userId: string) {
         adoptSessionId(sessionId, result.sessionId);
       } catch (error) {
         if (error instanceof StreamNotSupportedError && !received) {
-          await fallback(text, sessionId, replyId, abort.signal, context);
+          await fallback(text, sessionId, replyId, abort.signal, context, history);
         } else {
           markFailed(replyId, error, startedAt);
         }
@@ -165,10 +174,11 @@ export function useAiChat(userId: string) {
     sessionId: string,
     replyId: string,
     signal: AbortSignal,
-    context?: ChatTurnContext
+    context?: ChatTurnContext,
+    history?: AiChatTurn[]
   ) {
     try {
-      const out = await aiService.chat(buildRequest(text, sessionId, context), signal);
+      const out = await aiService.chat(buildRequest(text, sessionId, context, history), signal);
       patchMessage(replyId, {
         content: out.response,
         status: "done",
