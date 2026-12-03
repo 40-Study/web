@@ -140,7 +140,29 @@ export function parseBlocks(source: string): Block[] {
   return blocks;
 }
 
-/** `code`, **đậm**, ~~gạch~~ và *nghiêng* trong một dòng; phần còn lại là chữ thuần (React tự escape). */
+function renderInlineCodeOnly(text: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const pattern = /`([^`\n]+)`/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  let n = 0;
+  while ((match = pattern.exec(text))) {
+    if (match.index > last) nodes.push(text.slice(last, match.index));
+    nodes.push(
+      <code
+        key={n++}
+        className="rounded-md border border-gray-200/80 bg-gray-100/90 px-1.5 py-0.5 font-mono text-[0.85em] font-normal text-foreground"
+      >
+        {match[1]}
+      </code>
+    );
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+  return nodes;
+}
+
+/** `code`, **đậm** (hỗ trợ `code` lồng bên trong), ~~gạch~~ và *nghiêng*; phần còn lại là chữ thuần (React tự escape). */
 export function renderInline(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   const pattern = /(`[^`\n]+`|\*\*[^*\n]+\*\*|~~[^~\n]+~~|\*(?!\s)[^*\n]+?(?<!\s)\*)/g;
@@ -162,19 +184,19 @@ export function renderInline(text: string): ReactNode[] {
     } else if (token.startsWith("**")) {
       nodes.push(
         <strong key={n++} className="font-semibold text-foreground">
-          {token.slice(2, -2)}
+          {renderInlineCodeOnly(token.slice(2, -2))}
         </strong>
       );
     } else if (token.startsWith("~~")) {
       nodes.push(
         <del key={n++} className="text-muted-foreground line-through">
-          {token.slice(2, -2)}
+          {renderInlineCodeOnly(token.slice(2, -2))}
         </del>
       );
     } else {
       nodes.push(
         <em key={n++} className="italic">
-          {token.slice(1, -1)}
+          {renderInlineCodeOnly(token.slice(1, -1))}
         </em>
       );
     }

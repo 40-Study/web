@@ -258,7 +258,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
   return (
     <section
       aria-label="Hỏi đáp AI theo bài giảng live"
-      className={cn("flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-muted/50 text-foreground", className)}
+      className={cn("flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-slate-50 text-foreground dark:bg-slate-950", className)}
     >
       {/* Header gọn gàng kiểu AIZ */}
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200/80 bg-card px-3.5 py-2.5">
@@ -297,7 +297,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
       </header>
 
       {/* Thanh trạng thái bám sát lời giảng live */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200/70 bg-muted/50 px-3.5 py-2 text-[11px]">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200/80 bg-slate-100/90 px-3.5 py-2 text-[11px] dark:bg-slate-900">
         {hasContext ? (
           <div className="flex min-w-0 items-center gap-1.5 text-emerald-700">
             <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -382,7 +382,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
       </div>
 
       {/* Khung nhập thẻ trắng nổi kiểu AIZ */}
-      <div className="shrink-0 border-t border-gray-200/70 bg-muted/50 px-3 py-2.5">
+      <div className="shrink-0 border-t border-gray-200/80 bg-slate-50 px-3 py-2.5 dark:bg-slate-950">
         <form
           onSubmit={(e) => {
             e.preventDefault();

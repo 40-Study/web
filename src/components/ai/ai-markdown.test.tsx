@@ -92,4 +92,16 @@ describe("AiMarkdown — hiển thị an toàn", () => {
     expect(table?.querySelector("tbody em")?.textContent).toBe("component bọc ngoài");
     expect(container.querySelector("blockquote strong")?.textContent).toBe("ghi chú giảng dạy");
   });
+
+  it("hỗ trợ `code` inline lồng bên trong chữ **đậm**", () => {
+    const { container } = render(
+      <AiMarkdown text="**Chủ đề: React Hooks — `useState` & `useEffect`**" />
+    );
+    const strong = container.querySelector("strong");
+    expect(strong).not.toBeNull();
+    const codes = strong?.querySelectorAll("code") ?? [];
+    expect(codes.length).toBe(2);
+    expect(codes[0].textContent).toBe("useState");
+    expect(codes[1].textContent).toBe("useEffect");
+  });
 });
