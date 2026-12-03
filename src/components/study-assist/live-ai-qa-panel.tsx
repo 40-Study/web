@@ -258,7 +258,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
   return (
     <section
       aria-label="Hỏi đáp AI theo bài giảng live"
-      className={cn("flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-white text-foreground dark:bg-slate-950", className)}
+      className={cn("flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-card text-foreground", className)}
     >
       {/* Header tinh gọn — không nhiều đường kẻ ngang */}
       <header className="flex shrink-0 items-center justify-between gap-2 px-4 pt-3.5 pb-2">
@@ -278,7 +278,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
             disabled={chat.messages.length === 0}
             title="Cuộc trò chuyện mới"
             aria-label="Cuộc trò chuyện mới"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-slate-100 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-slate-800"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           >
             <SquarePen className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -288,7 +288,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
               onClick={onClose}
               title="Đóng"
               aria-label="Đóng bảng Hỏi AI"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-slate-100 hover:text-foreground dark:hover:bg-slate-800"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -303,7 +303,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
             "flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[11px]",
             hasContext
               ? "bg-emerald-50/90 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-              : "bg-slate-100/80 text-muted-foreground dark:bg-slate-900"
+              : "bg-muted text-muted-foreground"
           )}
         >
           {hasContext ? (
@@ -315,14 +315,14 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
                   : "Đã có học liệu / tóm tắt bài giảng"}
               </span>
               {contextInfo?.has_materials && (
-                <span className="shrink-0 rounded-md bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200">
+                <span className="shrink-0 rounded-md bg-card/90 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200">
                   + Học liệu
                 </span>
               )}
             </div>
           ) : (
             <div className="flex min-w-0 items-center gap-1.5">
-              <BookOpen className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <BookOpen className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="truncate">Chờ giáo viên bật chép lời hoặc cập nhật nội dung giảng…</span>
             </div>
           )}
@@ -354,7 +354,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
             </div>
 
             {summary.length > 0 && (
-              <div className="rounded-2xl bg-slate-50 p-3.5 text-xs text-foreground dark:bg-slate-900">
+              <div className="rounded-2xl bg-muted p-3.5 text-xs text-foreground">
                 <p className="mb-1.5 font-semibold text-foreground">Ý chính thầy/cô vừa giảng:</p>
                 <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
                   {summary.slice(0, 4).map((line, i) => (
@@ -370,7 +370,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
                   key={s}
                   type="button"
                   onClick={() => send(s)}
-                  className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-left text-xs text-foreground transition-colors hover:bg-blue-50/70 hover:text-blue-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                  className="rounded-xl bg-muted px-3.5 py-2.5 text-left text-xs text-foreground transition-colors hover:bg-blue-50/70 hover:text-blue-700 dark:hover:bg-accent"
                 >
                   {s}
                 </button>
@@ -391,7 +391,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
       </div>
 
       {/* Khung nhập nổi gọn gàng — không viền kẻ ngang, không hộp focus xanh vuông */}
-      <div className="shrink-0 bg-white px-3.5 pb-3.5 pt-1 dark:bg-slate-950">
+      <div className="shrink-0 bg-card px-3.5 pb-3.5 pt-1">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -400,10 +400,10 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
         >
           <div
             className={cn(
-              "rounded-2xl bg-slate-50 px-3.5 py-2.5 ring-1 transition-all dark:bg-slate-900",
+              "rounded-2xl bg-muted px-3.5 py-2.5 ring-1 transition-all",
               tooLong
                 ? "ring-red-400"
-                : "ring-slate-200/80 focus-within:bg-white focus-within:ring-blue-500/40 focus-within:shadow-sm dark:ring-slate-800 dark:focus-within:bg-slate-900"
+                : "ring-border focus-within:bg-card focus-within:ring-blue-500/40 focus-within:shadow-sm"
             )}
           >
             <textarea
@@ -419,16 +419,16 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
                   send();
                 }
               }}
-              className="max-h-28 w-full resize-none border-0 bg-transparent px-0.5 py-0.5 text-sm leading-relaxed text-foreground !shadow-none outline-none placeholder:text-slate-400 focus:!shadow-none focus:outline-none focus-visible:!shadow-none focus-visible:outline-none"
+              className="max-h-28 w-full resize-none border-0 bg-transparent px-0.5 py-0.5 text-sm leading-relaxed text-foreground !shadow-none outline-none placeholder:text-muted-foreground focus:!shadow-none focus:outline-none focus-visible:!shadow-none focus-visible:outline-none"
             />
             <div className="mt-1.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] text-slate-400">Enter để gửi</span>
+              <span className="text-[11px] text-muted-foreground">Enter để gửi</span>
               {isSending ? (
                 <button
                   type="button"
                   onClick={stop}
                   aria-label="Dừng"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-white hover:bg-slate-800"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-foreground text-background hover:opacity-90"
                 >
                   <Square className="h-3 w-3 fill-current" aria-hidden="true" />
                 </button>
@@ -441,7 +441,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
                     "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
                     canSend
                       ? "bg-blue-600 text-white hover:bg-blue-700"
-                      : "cursor-not-allowed bg-slate-200/80 text-slate-400 dark:bg-slate-800"
+                      : "cursor-not-allowed bg-muted-foreground/20 text-muted-foreground"
                   )}
                 >
                   <ArrowUp className="h-4 w-4" aria-hidden="true" />
