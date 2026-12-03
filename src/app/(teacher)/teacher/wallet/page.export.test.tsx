@@ -1,6 +1,6 @@
 /**
- * Q8-T03: "Xuất CSV" phải khớp bảng đang xem. Trước đây file xuất mọi dòng của tab, kể cả đơn đã huỷ (bảng đang ẩn)
- * và bỏ qua ô tìm kiếm, nên cộng cột "Số tiền" ra thừa 499.000. Dữ liệu đi qua walletService thật (mock ở mức service).
+ * Q8-T03: "Xuất CSV" phải khớp bảng đang xem (cùng ô tìm kiếm), và cột "Thực nhận" có dấu cộng ra đúng tổng thu nhập.
+ * Dữ liệu đi qua walletService thật (mock ở mức service).
  */
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -30,6 +30,14 @@ import TeacherWalletPage from "./page";
 
 function tx(overrides: Partial<TeacherTransaction>): TeacherTransaction {
   return {
+    id: `sale:${overrides.order_id ?? "o"}`,
+    entry_type: "sale",
+    direction: "in",
+    order_item_id: "i",
+    platform_fee: 10000,
+    net_amount: 90000,
+    balance_effect: 90000,
+    occurred_at: "2026-09-01T00:00:00Z",
     order_id: "o",
     order_number: "DH-OK",
     course_name: "Python cho Người mới",
@@ -46,7 +54,8 @@ function tx(overrides: Partial<TeacherTransaction>): TeacherTransaction {
 
 const ALL = [
   tx({ order_id: "1", order_number: "DH-OK" }),
-  tx({ order_id: "2", order_number: "DH-HUY", status: "cancelled", amount: 499000 }),
+  tx({ order_id: "2", order_number: "DH-HOAN", status: "refunded" }),
+  tx({ order_id: "2", id: "refund:2", order_number: "DH-HOAN", status: "refunded", entry_type: "refund", direction: "out", type: "expense", balance_effect: -90000 }),
   tx({ order_id: "3", order_number: "DH-KHAC", course_name: "Git cơ bản", buyer_name: "Trần Thị D" }),
 ];
 
@@ -63,18 +72,15 @@ describe("/teacher/wallet — Xuất CSV khớp bảng (Q8-T03)", () => {
     getTeacherTransactions.mockResolvedValue({ transactions: ALL, total_count: 3, page: 1, limit: 100, total_pages: 1 });
   });
 
-  it("mặc định không có đơn đã huỷ trong file", async () => {
+  it("cột Thực nhận có dấu: cộng lại ra đúng tổng thu nhập (dòng hoàn tiền trừ lại phần đã ghi có)", async () => {
     render(<TeacherWalletPage />);
-    const csv = await exportedCsv();
-    expect(csv).toContain("DH-OK");
-    expect(csv).toContain("DH-KHAC");
-    expect(csv).not.toContain("DH-HUY");
-  });
-
-  it("bật 'Hiện đơn đã huỷ' thì file có đơn đã huỷ", async () => {
-    render(<TeacherWalletPage />);
-    fireEvent.click(screen.getByRole("checkbox"));
-    expect(await exportedCsv()).toContain("DH-HUY");
+    const lines = (await exportedCsv()).trim().split(/\r?\n/);
+    expect(lines[0]).toContain("Thực nhận");
+    expect(lines).toHaveLength(5);
+    const net = lines.slice(1).map((l) => Number(l.split(",").at(-2)?.replace(/"/g, "")));
+    expect(net).toEqual([90000, 90000, -90000, 90000]);
+    expect(net.reduce((a, b) => a + b, 0)).toBe(180000);
+    expect(lines[3]).toContain("Hoàn tiền");
   });
 
   it("áp dụng ô tìm kiếm (không dấu): 'nguoi moi' chỉ còn đơn khoá Python", async () => {

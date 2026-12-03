@@ -68,14 +68,35 @@ export interface TeacherWalletResponse {
   has_open_withdrawal: boolean;
 }
 
+/** Bút toán ví giảng viên: "sale" ghi có khi bán, "refund" ghi nợ lại đúng phần đó khi đơn bị hoàn. */
+export type TeacherEntryType = "sale" | "refund";
+/** in = cộng vào ví, out = trừ khỏi ví, none = chưa có tiền (đơn chưa thanh toán, chỉ khi lọc ?status=). */
+export type TeacherEntryDirection = "in" | "out" | "none";
+
 export interface TeacherTransaction {
+  /** Duy nhất và ổn định cho từng bút toán ("sale:<order_item_id>" / "refund:<order_item_id>"). */
+  id: string;
+  entry_type: TeacherEntryType;
+  direction: TeacherEntryDirection;
+  order_item_id: string;
+  /** Phần phí nền tảng của dòng này (phí đã chốt của đơn, chia theo giá bán). */
+  platform_fee: number;
+  /** Phần giảng viên nhận = amount − platform_fee. */
+  net_amount: number;
+  /** net_amount có dấu theo direction; cộng mọi dòng mặc định ra đúng total_earnings. */
+  balance_effect: number;
+  /** Lúc bút toán xảy ra: lúc thanh toán (sale) hoặc lúc hoàn tiền (refund). */
+  occurred_at: string;
+  refunded_at?: string;
   order_id: string;
   order_number: string;
   course_name: string;
   course_id: string;
   buyer_name: string;
+  /** Giá bán (gộp) của khoá trong đơn. */
   amount: number;
   currency: string;
+  /** Trường cũ: "expense" cho dòng hoàn tiền. Dùng entry_type/direction thay thế. */
   type: TransactionType;
   status: string;
   payment_method?: string;

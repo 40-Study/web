@@ -4,7 +4,7 @@ import { formatDate, formatMoney, getStatusConfig, transactionAmountDisplay } fr
 
 /**
  * Q4-T18: dưới md, bảng giao dịch 6 cột (min-w 640px) đẩy "Giá bán" và "Trạng thái" vào thanh cuộn ngang. Mỗi giao
- * dịch là một thẻ có đủ mã, ngày, khoá, người mua, giá bán và trạng thái.
+ * dịch là một thẻ có đủ mã, ngày, khoá, người mua, số thực nhận (kèm giá bán khi có phí) và trạng thái.
  */
 export function TransactionCardList({ transactions }: { transactions: TeacherTransaction[] }) {
   if (transactions.length === 0) {
@@ -16,16 +16,19 @@ export function TransactionCardList({ transactions }: { transactions: TeacherTra
         const amount = transactionAmountDisplay(tx);
         const cfg = getStatusConfig(tx.status);
         return (
-          <li key={`${tx.order_id}-${tx.course_id}`} className="space-y-1 py-3">
+          <li key={tx.id} className="space-y-1 py-3">
             <div className="flex items-start justify-between gap-2">
               <p className="min-w-0 text-sm font-medium">{tx.course_name}</p>
-              <span className={`whitespace-nowrap text-sm font-medium ${amount.className}`}>
+              <span className={`whitespace-nowrap text-right text-sm font-medium ${amount.className}`}>
                 {amount.sign}
-                {formatMoney(tx.amount)}
+                {formatMoney(tx.net_amount)}
+                {tx.platform_fee > 0 && (
+                  <span className="block text-xs font-normal text-muted-foreground">Giá bán {formatMoney(tx.amount)}</span>
+                )}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              {tx.order_number} · {formatDate(tx.created_at)}
+              {tx.order_number} · {formatDate(tx.occurred_at)}
             </p>
             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               <span className="min-w-0 truncate">Người mua: {tx.buyer_name}</span>

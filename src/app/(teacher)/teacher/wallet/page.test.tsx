@@ -51,13 +51,22 @@ vi.mock("./withdrawal-section", () => ({
 import TeacherWalletPage from "./page";
 
 function txFixture(overrides: Partial<TeacherTransaction>): TeacherTransaction {
+  const amount = overrides.amount ?? 499000;
   return {
+    id: `sale:${overrides.order_id ?? "order-1"}`,
+    entry_type: "sale",
+    direction: "in",
+    order_item_id: "item-1",
+    platform_fee: 0,
+    net_amount: amount,
+    balance_effect: amount,
+    occurred_at: "2026-09-01T00:00:00Z",
     order_id: "order-1",
     order_number: "DH001",
     course_name: "Khoá test",
     course_id: "course-1",
     buyer_name: "Học viên A",
-    amount: 499000,
+    amount,
     currency: "VND",
     type: "income",
     status: "completed",
@@ -98,22 +107,9 @@ describe("/teacher/wallet — các con số số dư cộng lại được (revi
 });
 
 describe("/teacher/wallet — đơn huỷ không hiện như đã nhận tiền (review đối kháng PR #27)", () => {
-  // QA-B-14: đơn đã huỷ mặc định ẩn khỏi bảng (giảng viên cộng bảng không ra tổng), có ghi chú số đơn đã ẩn.
-  it("đơn 'cancelled' mặc định ẩn, ghi rõ đã ẩn bao nhiêu đơn", () => {
-    mockTransactions = [
-      txFixture({ order_id: "cancelled-1", status: "cancelled", type: "income", order_number: "DH-HUY" }),
-      txFixture({ order_id: "completed-1", status: "completed", type: "income", order_number: "DH-OK" }),
-    ];
+  it("bút toán chưa có tiền (direction none, vd đơn huỷ khi lọc theo trạng thái): KHÔNG dấu '+', KHÔNG màu xanh", () => {
+    mockTransactions = [txFixture({ order_id: "cancelled-1", status: "cancelled", direction: "none", balance_effect: 0 })];
     render(<TeacherWalletPage />);
-    expect(screen.queryByText("DH-HUY")).toBeNull();
-    expect(screen.getByText("DH-OK")).toBeTruthy();
-    expect(screen.getByText(/Đã ẩn 1 đơn đã huỷ/)).toBeTruthy();
-  });
-
-  it("đơn 'cancelled': KHÔNG dấu '+', KHÔNG màu xanh (text-green-700), badge 'Đã huỷ'", () => {
-    mockTransactions = [txFixture({ order_id: "cancelled-1", status: "cancelled", type: "income" })];
-    render(<TeacherWalletPage />);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Hiện đơn đã huỷ" }));
 
     expect(screen.getByText("Đã huỷ")).toBeTruthy();
     const amountCell = screen.getByText(/499\.000/);
@@ -121,20 +117,35 @@ describe("/teacher/wallet — đơn huỷ không hiện như đã nhận tiền 
     expect(amountCell.className).not.toContain("text-green-700");
   });
 
-  it("đơn 'completed' (income): CÓ dấu '+' và màu xanh — đối chứng, không phải mọi đơn đều trung tính", () => {
-    mockTransactions = [txFixture({ order_id: "completed-1", status: "completed", type: "income" })];
+  it("thu nhập (direction in): CÓ dấu '+' và màu xanh — đối chứng, không phải mọi dòng đều trung tính", () => {
+    mockTransactions = [txFixture({ order_id: "completed-1", status: "completed" })];
     render(<TeacherWalletPage />);
 
     const amountCell = screen.getByText(/\+.*499\.000/);
     expect(amountCell.className).toContain("text-green-700");
   });
 
-  it("đơn hoàn tiền (type=expense): dấu '-' và màu đỏ, bất kể status", () => {
-    mockTransactions = [txFixture({ order_id: "refund-1", status: "completed", type: "expense" })];
+  it("đơn bị hoàn: hai dòng cùng đơn (thu nhập '+' và hoàn tiền '-' đỏ), không trùng key", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockTransactions = [
+      txFixture({ id: "refund:item-1", entry_type: "refund", direction: "out", type: "expense", status: "refunded", balance_effect: -499000 }),
+      txFixture({ id: "sale:item-1", status: "refunded" }),
+    ];
     render(<TeacherWalletPage />);
 
-    const amountCell = screen.getByText(/-.*499\.000/);
-    expect(amountCell.className).toContain("text-red-500");
+    expect(screen.getByText(/-.*499\.000/).className).toContain("text-red-500");
+    expect(screen.getByText(/\+.*499\.000/).className).toContain("text-green-700");
+    expect(errors.mock.calls.some((c) => String(c[0]).includes("same key"))).toBe(false);
+    errors.mockRestore();
+  });
+
+  it("hiện số thực nhận sau phí, kèm giá bán khi có phí", () => {
+    mockTransactions = [txFixture({ amount: 500000, platform_fee: 50000, net_amount: 450000, balance_effect: 450000 })];
+    render(<TeacherWalletPage />);
+
+    expect(screen.getByRole("columnheader", { name: "THỰC NHẬN" })).toBeTruthy();
+    const amountCell = screen.getByText(/\+.*450\.000/);
+    expect(amountCell.textContent).toContain("Giá bán 500.000");
   });
 });
 
