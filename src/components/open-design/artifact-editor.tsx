@@ -1,6 +1,9 @@
 "use client";
 import { CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -9,7 +12,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { TeachingArtifact, TeachingSlide } from "@/lib/open-design/project";
-const input = "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm";
+/** Giá trị đại diện cho "chưa đặt": SelectItem không nhận chuỗi rỗng. */
+const UNSET = "__unset__";
 export function ArtifactEditor({
   artifact,
   onChange,
@@ -37,12 +41,11 @@ export function ArtifactEditor({
         <label className="mb-2 block text-sm font-semibold" htmlFor="artifact-title">
           Tên {artifact.kind === "slides" ? "bộ slide" : "bài trắc nghiệm"}
         </label>
-        <input
+        <Input
           id="artifact-title"
           maxLength={160}
           value={artifact.title}
           onChange={(e) => onChange({ ...artifact, title: e.target.value })}
-          className={input}
         />
       </div>
       {artifact.kind === "slides" ? (
@@ -107,22 +110,22 @@ export function ArtifactEditor({
               </div>
               <label className="block text-sm">
                 Tiêu đề slide
-                <input
+                <Input
                   aria-label="Tiêu đề slide"
                   maxLength={140}
                   value={slide.title}
                   onChange={(e) => updateSlide({ title: e.target.value })}
-                  className={`${input} mt-2`}
+                  className="mt-2"
                 />
               </label>
               <label className="block text-sm">
                 Mô tả ngắn
-                <textarea
+                <Textarea
                   aria-label="Mô tả ngắn"
                   maxLength={320}
                   value={slide.subtitle}
                   onChange={(e) => updateSlide({ subtitle: e.target.value })}
-                  className={`${input} mt-2`}
+                  className="mt-2 min-h-0 resize-y"
                   rows={2}
                 />
               </label>
@@ -156,17 +159,18 @@ export function ArtifactEditor({
                 <p className="mb-2 text-sm">Ý chính (tối đa 6)</p>
                 {slide.bullets.map((b, i) => (
                   <div key={i} className="mb-2 flex items-center gap-2">
-                    <input
-                      aria-label={`Ý chính ${i + 1}`}
-                      maxLength={240}
-                      value={b}
-                      onChange={(e) =>
-                        updateSlide({
-                          bullets: slide.bullets.map((v, j) => (j === i ? e.target.value : v)),
-                        })
-                      }
-                      className={input}
-                    />
+                    <div className="min-w-0 flex-1">
+                      <Input
+                        aria-label={`Ý chính ${i + 1}`}
+                        maxLength={240}
+                        value={b}
+                        onChange={(e) =>
+                          updateSlide({
+                            bullets: slide.bullets.map((v, j) => (j === i ? e.target.value : v)),
+                          })
+                        }
+                      />
+                    </div>
                     <Button
                       type="button"
                       size="icon"
@@ -192,68 +196,75 @@ export function ArtifactEditor({
               </div>
               <label className="block text-sm">
                 Ghi nhớ (khối nhấn trên slide)
-                <input
+                <Input
                   aria-label="Ghi nhớ"
                   maxLength={300}
                   value={slide.highlight ?? ""}
                   placeholder="Ý cốt lõi, công thức hoặc ví dụ đắt giá (tuỳ chọn)"
                   onChange={(e) => updateSlide({ highlight: e.target.value || undefined })}
-                  className={`${input} mt-2`}
+                  className="mt-2"
                 />
               </label>
-              {(slide.layout === "cards" || slide.layout === "kpi" || (slide.items && slide.items.length > 0)) && (
+              {(slide.layout === "cards" ||
+                slide.layout === "kpi" ||
+                (slide.items && slide.items.length > 0)) && (
                 <div className="space-y-2">
                   <p className="text-sm font-medium">
-                    {slide.layout === "kpi" ? "Các chỉ số nổi bật (tối đa 6)" : "Các thẻ nội dung (tối đa 6)"}
+                    {slide.layout === "kpi"
+                      ? "Các chỉ số nổi bật (tối đa 6)"
+                      : "Các thẻ nội dung (tối đa 6)"}
                   </p>
                   {(slide.items ?? []).map((item, idx) => (
                     <div key={idx} className="space-y-2 rounded-lg border border-border p-3">
                       <div className="flex items-center gap-2">
                         {slide.layout === "kpi" ? (
-                          <input
-                            aria-label={`Giá trị chỉ số ${idx + 1}`}
-                            maxLength={40}
-                            placeholder="Giá trị (vd: 95%, O(log n))"
-                            value={item.value ?? ""}
-                            onChange={(e) =>
-                              updateSlide({
-                                items: (slide.items ?? []).map((it, j) =>
-                                  j === idx ? { ...it, value: e.target.value } : it
-                                ),
-                              })
-                            }
-                            className={input}
-                          />
+                          <div className="min-w-0 flex-1">
+                            <Input
+                              aria-label={`Giá trị chỉ số ${idx + 1}`}
+                              maxLength={40}
+                              placeholder="Giá trị (vd: 95%, O(log n))"
+                              value={item.value ?? ""}
+                              onChange={(e) =>
+                                updateSlide({
+                                  items: (slide.items ?? []).map((it, j) =>
+                                    j === idx ? { ...it, value: e.target.value } : it
+                                  ),
+                                })
+                              }
+                            />
+                          </div>
                         ) : (
-                          <input
-                            aria-label={`Tiêu đề thẻ ${idx + 1}`}
-                            maxLength={120}
-                            placeholder="Tiêu đề thẻ"
-                            value={item.title ?? ""}
+                          <div className="min-w-0 flex-1">
+                            <Input
+                              aria-label={`Tiêu đề thẻ ${idx + 1}`}
+                              maxLength={120}
+                              placeholder="Tiêu đề thẻ"
+                              value={item.title ?? ""}
+                              onChange={(e) =>
+                                updateSlide({
+                                  items: (slide.items ?? []).map((it, j) =>
+                                    j === idx ? { ...it, title: e.target.value } : it
+                                  ),
+                                })
+                              }
+                            />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <Input
+                            aria-label={`Nhãn mục ${idx + 1}`}
+                            maxLength={60}
+                            placeholder={slide.layout === "kpi" ? "Tên chỉ số" : "Nhãn (tuỳ chọn)"}
+                            value={item.label ?? ""}
                             onChange={(e) =>
                               updateSlide({
                                 items: (slide.items ?? []).map((it, j) =>
-                                  j === idx ? { ...it, title: e.target.value } : it
+                                  j === idx ? { ...it, label: e.target.value } : it
                                 ),
                               })
                             }
-                            className={input}
                           />
-                        )}
-                        <input
-                          aria-label={`Nhãn mục ${idx + 1}`}
-                          maxLength={60}
-                          placeholder={slide.layout === "kpi" ? "Tên chỉ số" : "Nhãn (tuỳ chọn)"}
-                          value={item.label ?? ""}
-                          onChange={(e) =>
-                            updateSlide({
-                              items: (slide.items ?? []).map((it, j) =>
-                                j === idx ? { ...it, label: e.target.value } : it
-                              ),
-                            })
-                          }
-                          className={input}
-                        />
+                        </div>
                         <Button
                           type="button"
                           size="icon"
@@ -268,7 +279,7 @@ export function ArtifactEditor({
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
-                      <input
+                      <Input
                         aria-label={`Mô tả mục ${idx + 1}`}
                         maxLength={320}
                         placeholder={slide.layout === "kpi" ? "Ghi chú ngắn" : "Nội dung mô tả"}
@@ -284,7 +295,6 @@ export function ArtifactEditor({
                             ),
                           })
                         }
-                        className={input}
                       />
                     </div>
                   ))}
@@ -299,7 +309,13 @@ export function ArtifactEditor({
                           ...(slide.items ?? []),
                           slide.layout === "kpi"
                             ? { value: "100%", label: "Chỉ số mới", note: "", title: "", text: "" }
-                            : { title: "Thẻ mới", text: "Mô tả ngắn gọn", label: "", value: "", note: "" },
+                            : {
+                                title: "Thẻ mới",
+                                text: "Mô tả ngắn gọn",
+                                label: "",
+                                value: "",
+                                note: "",
+                              },
                         ],
                       })
                     }
@@ -326,28 +342,30 @@ export function ArtifactEditor({
                   {slide.code ? (
                     <div className="space-y-2 rounded-lg border border-border p-3">
                       <div className="flex gap-2">
-                        <input
-                          aria-label="Ngôn ngữ mã"
-                          maxLength={32}
-                          placeholder="Ngôn ngữ (tsx, python...)"
-                          value={slide.code.language ?? ""}
-                          onChange={(e) =>
-                            updateSlide({ code: { ...slide.code!, language: e.target.value } })
-                          }
-                          className={input}
-                        />
-                        <input
-                          aria-label="Chú thích mã"
-                          maxLength={160}
-                          placeholder="Chú thích ngắn"
-                          value={slide.code.caption ?? ""}
-                          onChange={(e) =>
-                            updateSlide({ code: { ...slide.code!, caption: e.target.value } })
-                          }
-                          className={input}
-                        />
+                        <div className="min-w-0 flex-1">
+                          <Input
+                            aria-label="Ngôn ngữ mã"
+                            maxLength={32}
+                            placeholder="Ngôn ngữ (tsx, python...)"
+                            value={slide.code.language ?? ""}
+                            onChange={(e) =>
+                              updateSlide({ code: { ...slide.code!, language: e.target.value } })
+                            }
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <Input
+                            aria-label="Chú thích mã"
+                            maxLength={160}
+                            placeholder="Chú thích ngắn"
+                            value={slide.code.caption ?? ""}
+                            onChange={(e) =>
+                              updateSlide({ code: { ...slide.code!, caption: e.target.value } })
+                            }
+                          />
+                        </div>
                       </div>
-                      <textarea
+                      <Textarea
                         aria-label="Nội dung mã"
                         maxLength={2400}
                         rows={5}
@@ -355,7 +373,7 @@ export function ArtifactEditor({
                         onChange={(e) =>
                           updateSlide({ code: { ...slide.code!, content: e.target.value } })
                         }
-                        className={`${input} font-mono text-xs`}
+                        className="min-h-0 resize-y font-mono text-xs"
                       />
                     </div>
                   ) : (
@@ -377,24 +395,24 @@ export function ArtifactEditor({
               {(slide.layout === "visual" || Boolean(slide.visual_html)) && (
                 <label className="block text-sm">
                   Mã trực quan HTML/CSS/SVG (1280×720, không script/URL ngoài)
-                  <textarea
+                  <Textarea
                     aria-label="Mã trực quan HTML/SVG"
                     maxLength={16000}
                     value={slide.visual_html ?? ""}
                     onChange={(e) => updateSlide({ visual_html: e.target.value || undefined })}
-                    className={`${input} mt-2 font-mono text-xs`}
+                    className="mt-2 min-h-0 resize-y font-mono text-xs"
                     rows={6}
                   />
                 </label>
               )}
               <label className="block text-sm">
                 Ghi chú giảng viên
-                <textarea
+                <Textarea
                   aria-label="Ghi chú giảng viên"
                   maxLength={3000}
                   value={slide.notes}
                   onChange={(e) => updateSlide({ notes: e.target.value })}
-                  className={`${input} mt-2`}
+                  className="mt-2 min-h-0 resize-y"
                   rows={4}
                 />
               </label>
@@ -449,7 +467,7 @@ export function ArtifactEditor({
               </div>
               <label className="block text-sm">
                 Câu hỏi
-                <textarea
+                <Textarea
                   aria-label={`Câu hỏi ${index + 1}`}
                   maxLength={1000}
                   rows={2}
@@ -462,7 +480,7 @@ export function ArtifactEditor({
                       ),
                     })
                   }
-                  className={`${input} mt-2`}
+                  className="mt-2 min-h-0 resize-y"
                 />
               </label>
               <fieldset className="space-y-2">
@@ -470,78 +488,91 @@ export function ArtifactEditor({
                   <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
                   Chọn một đáp án đúng
                 </legend>
-                {q.options.map((option, j) => (
-                  <div key={j} className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name={`correct-${index}`}
-                      aria-label={`Câu ${index + 1}: đáp án ${String.fromCharCode(65 + j)} đúng`}
-                      checked={q.correct_answer === j}
-                      onChange={() =>
-                        onChange({
-                          ...artifact,
-                          questions: artifact.questions.map((item, i) =>
-                            i === index ? { ...item, correct_answer: j } : item
-                          ),
-                        })
-                      }
-                      className="accent-green-600"
-                    />
-                    <span className="text-xs font-semibold">{String.fromCharCode(65 + j)}</span>
-                    <input
-                      aria-label={`Câu ${index + 1}, lựa chọn ${String.fromCharCode(65 + j)}`}
-                      maxLength={500}
-                      value={option}
-                      onChange={(e) =>
-                        onChange({
-                          ...artifact,
-                          questions: artifact.questions.map((item, i) =>
-                            i === index
-                              ? {
-                                  ...item,
-                                  options: item.options.map((o, k) =>
-                                    k === j ? e.target.value : o
-                                  ),
-                                }
-                              : item
-                          ),
-                        })
-                      }
-                      className={input}
-                    />
-                  </div>
-                ))}
+                <RadioGroup
+                  name={`correct-${index}`}
+                  value={String(q.correct_answer)}
+                  className="gap-0 space-y-2"
+                  onValueChange={(value) =>
+                    onChange({
+                      ...artifact,
+                      questions: artifact.questions.map((item, i) =>
+                        i === index ? { ...item, correct_answer: Number(value) } : item
+                      ),
+                    })
+                  }
+                >
+                  {q.options.map((option, j) => (
+                    <div key={j} className="flex items-center gap-2">
+                      <RadioGroupItem
+                        value={String(j)}
+                        aria-label={`Câu ${index + 1}: đáp án ${String.fromCharCode(65 + j)} đúng`}
+                        className="border-green-600 text-green-600 [&_svg]:fill-green-600"
+                      />
+                      <span className="text-xs font-semibold">{String.fromCharCode(65 + j)}</span>
+                      <div className="min-w-0 flex-1">
+                        <Input
+                          aria-label={`Câu ${index + 1}, lựa chọn ${String.fromCharCode(65 + j)}`}
+                          maxLength={500}
+                          value={option}
+                          onChange={(e) =>
+                            onChange({
+                              ...artifact,
+                              questions: artifact.questions.map((item, i) =>
+                                i === index
+                                  ? {
+                                      ...item,
+                                      options: item.options.map((o, k) =>
+                                        k === j ? e.target.value : o
+                                      ),
+                                    }
+                                  : item
+                              ),
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </RadioGroup>
               </fieldset>
               <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
                 <label className="block text-sm">
                   Độ khó
-                  <select
-                    aria-label={`Độ khó câu ${index + 1}`}
-                    value={q.difficulty ?? ""}
-                    onChange={(e) =>
+                  <Select
+                    value={q.difficulty ?? UNSET}
+                    onValueChange={(value) =>
                       onChange({
                         ...artifact,
                         questions: artifact.questions.map((item, i) =>
                           i === index
                             ? {
                                 ...item,
-                                difficulty: (e.target.value || undefined) as typeof item.difficulty,
+                                difficulty: (value === UNSET
+                                  ? undefined
+                                  : value) as typeof item.difficulty,
                               }
                             : item
                         ),
                       })
                     }
-                    className={`${input} mt-2`}
                   >
-                    <option value="">Chưa đặt</option>
-                    <option value="easy">Dễ</option>
-                    <option value="medium">Trung bình</option>
-                    <option value="hard">Khó</option>
-                  </select>
+                    <SelectTrigger
+                      aria-label={`Độ khó câu ${index + 1}`}
+                      className="mt-2 bg-background"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={UNSET}>Chưa đặt</SelectItem>
+                      <SelectItem value="easy">Dễ</SelectItem>
+                      <SelectItem value="medium">Trung bình</SelectItem>
+                      <SelectItem value="hard">Khó</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </label>
                 <label className="block text-sm">
                   Chủ đề
-                  <input
+                  <Input
                     aria-label={`Chủ đề câu ${index + 1}`}
                     maxLength={80}
                     value={q.topic ?? ""}
@@ -553,13 +584,13 @@ export function ArtifactEditor({
                         ),
                       })
                     }
-                    className={`${input} mt-2`}
+                    className="mt-2"
                   />
                 </label>
               </div>
               <label className="block text-sm">
                 Giải thích đáp án
-                <textarea
+                <Textarea
                   aria-label={`Giải thích câu ${index + 1}`}
                   maxLength={1600}
                   value={q.explanation}
@@ -572,7 +603,7 @@ export function ArtifactEditor({
                       ),
                     })
                   }
-                  className={`${input} mt-2`}
+                  className="mt-2 min-h-0 resize-y"
                 />
               </label>
             </section>

@@ -1,10 +1,13 @@
 "use client";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { EXERCISE_LANGUAGES, type TeachingArtifact } from "@/lib/open-design/project";
 
 type LessonPart = Extract<TeachingArtifact, { kind: "outline" | "reading" | "exercise" }>;
-const input = "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm";
 const KIND_NAME = { outline: "dàn ý", reading: "bài đọc", exercise: "bài tập" } as const;
 
 /** Mỗi dòng của ô nhập là một phần tử; dòng trống bị bỏ khi lưu vào bản nháp. */
@@ -33,11 +36,10 @@ export function LessonPartEditor({
   return (
     <fieldset disabled={disabled} className="space-y-5 p-4 sm:p-6">
       <Field label={`Tên ${KIND_NAME[artifact.kind]}`}>
-        <input
+        <Input
           maxLength={160}
           value={artifact.title}
           onChange={(e) => onChange({ ...artifact, title: e.target.value })}
-          className={input}
         />
       </Field>
       {artifact.kind === "outline" && <OutlineFields artifact={artifact} onChange={onChange} />}
@@ -61,9 +63,9 @@ function OutlineFields({ artifact, onChange }: Props<"outline">) {
   return (
     <>
       <Field label="Mục tiêu bài học (mỗi dòng một mục tiêu)">
-        <textarea
+        <Textarea
           rows={4}
-          className={input}
+          className="min-h-0 resize-y"
           value={fromLines(outline.objectives)}
           onChange={(e) => set({ objectives: toLines(e.target.value) })}
         />
@@ -83,35 +85,32 @@ function OutlineFields({ artifact, onChange }: Props<"outline">) {
             </Button>
           </div>
           <Field label="Tên phần">
-            <input
+            <Input
               maxLength={160}
-              className={input}
               value={section.title}
               onChange={(e) => setSection(i, { title: e.target.value })}
             />
           </Field>
           <Field label="Thời lượng (phút)">
-            <input
+            <Input
               type="number"
               min={0}
               max={300}
-              className={input}
               value={section.minutes}
               onChange={(e) => setSection(i, { minutes: Number(e.target.value) || 0 })}
             />
           </Field>
           <Field label="Ý chính (mỗi dòng một ý)">
-            <textarea
+            <Textarea
               rows={3}
-              className={input}
+              className="min-h-0 resize-y"
               value={fromLines(section.points)}
               onChange={(e) => setSection(i, { points: toLines(e.target.value) })}
             />
           </Field>
           <Field label="Hoạt động trên lớp">
-            <input
+            <Input
               maxLength={400}
-              className={input}
               value={section.activity}
               onChange={(e) => setSection(i, { activity: e.target.value })}
             />
@@ -161,25 +160,24 @@ function ReadingFields({ artifact, onChange }: Props<"reading">) {
             </Button>
           </div>
           <Field label="Tiêu đề mục">
-            <input
+            <Input
               maxLength={160}
-              className={input}
               value={section.heading}
               onChange={(e) => setSection(i, { heading: e.target.value })}
             />
           </Field>
           <Field label="Đoạn văn (cách nhau bằng một dòng trống)">
-            <textarea
+            <Textarea
               rows={6}
-              className={input}
+              className="min-h-0 resize-y"
               value={section.paragraphs.join("\n\n")}
               onChange={(e) => setSection(i, { paragraphs: e.target.value.split(/\n{2,}/) })}
             />
           </Field>
           <Field label="Gạch đầu dòng (mỗi dòng một ý)">
-            <textarea
+            <Textarea
               rows={3}
-              className={input}
+              className="min-h-0 resize-y"
               value={fromLines(section.bullets)}
               onChange={(e) =>
                 setSection(i, { bullets: e.target.value ? toLines(e.target.value) : [] })
@@ -205,9 +203,9 @@ function ReadingFields({ artifact, onChange }: Props<"reading">) {
         <Plus className="mr-1.5 h-3.5 w-3.5" /> Thêm mục
       </Button>
       <Field label="Ý cần nhớ (mỗi dòng một ý)">
-        <textarea
+        <Textarea
           rows={3}
-          className={input}
+          className="min-h-0 resize-y"
           value={fromLines(reading.key_takeaways)}
           onChange={(e) => set({ key_takeaways: e.target.value ? toLines(e.target.value) : [] })}
         />
@@ -225,48 +223,56 @@ function ExerciseFields({ artifact, onChange }: Props<"exercise">) {
   return (
     <>
       <Field label="Đề bài">
-        <textarea
+        <Textarea
           rows={8}
           maxLength={6000}
-          className={input}
+          className="min-h-0 resize-y"
           value={exercise.description}
           onChange={(e) => set({ description: e.target.value })}
         />
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Độ khó">
-          <select
-            className={input}
+          <Select
             value={exercise.difficulty}
-            onChange={(e) => set({ difficulty: e.target.value as typeof exercise.difficulty })}
+            onValueChange={(value) => set({ difficulty: value as typeof exercise.difficulty })}
           >
-            <option value="easy">Dễ</option>
-            <option value="medium">Trung bình</option>
-            <option value="hard">Khó</option>
-          </select>
+            <SelectTrigger aria-label="Độ khó">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="easy">Dễ</SelectItem>
+              <SelectItem value="medium">Trung bình</SelectItem>
+              <SelectItem value="hard">Khó</SelectItem>
+            </SelectContent>
+          </Select>
         </Field>
         <Field label="Ngôn ngữ chính">
-          <select
-            className={input}
+          <Select
             value={exercise.languages[0]}
-            onChange={(e) => {
-              const first = e.target.value as (typeof EXERCISE_LANGUAGES)[number];
+            onValueChange={(value) => {
+              const first = value as (typeof EXERCISE_LANGUAGES)[number];
               set({ languages: [first, ...exercise.languages.filter((l) => l !== first)] });
             }}
           >
-            {EXERCISE_LANGUAGES.map((language) => (
-              <option key={language} value={language}>
-                {language}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger aria-label="Ngôn ngữ chính">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {EXERCISE_LANGUAGES.map((language) => (
+                <SelectItem key={language} value={language}>
+                  {language}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Field>
       </div>
       <Field label="Mã khởi đầu">
-        <textarea
+        <Textarea
           rows={5}
           maxLength={4000}
-          className={`${input} font-mono`}
+          className="min-h-0 resize-y font-mono"
           value={exercise.starter_code}
           onChange={(e) => set({ starter_code: e.target.value })}
         />
@@ -286,26 +292,25 @@ function ExerciseFields({ artifact, onChange }: Props<"exercise">) {
             </Button>
           </div>
           <Field label={`Đầu vào test ${i + 1}`}>
-            <textarea
+            <Textarea
               rows={2}
-              className={`${input} font-mono`}
+              className="min-h-0 resize-y font-mono"
               value={test.input}
               onChange={(e) => setTest(i, { input: e.target.value })}
             />
           </Field>
           <Field label={`Kết quả mong đợi test ${i + 1}`}>
-            <textarea
+            <Textarea
               rows={2}
-              className={`${input} font-mono`}
+              className="min-h-0 resize-y font-mono"
               value={test.expected_output}
               onChange={(e) => setTest(i, { expected_output: e.target.value })}
             />
           </Field>
           <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={test.is_hidden}
-              onChange={(e) => setTest(i, { is_hidden: e.target.checked })}
+              onCheckedChange={(checked) => setTest(i, { is_hidden: checked === true })}
             />
             Test ẩn (học viên không thấy)
           </label>

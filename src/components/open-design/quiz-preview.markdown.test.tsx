@@ -27,7 +27,7 @@ describe("QuizPreview: Markdown trong câu hỏi và giải thích", () => {
 
   it("giải thích hiện mã và chữ đậm đã định dạng", () => {
     render(<QuizPreview title="Vòng lặp" questions={[question]} />);
-    fireEvent.click(screen.getByRole("button", { name: /Đáp án/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Đáp án/ }));
     const explain = document.querySelector("[data-part=explanation]");
     expect(explain?.textContent).not.toMatch(/`|\*\*/);
     expect(explain?.querySelector("code")?.textContent).toBe("range(3)");

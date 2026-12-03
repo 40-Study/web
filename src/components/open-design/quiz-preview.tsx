@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Check, KeyRound, Lightbulb, PlayCircle, RotateCcw, X } from "lucide-react";
 import { AiMarkdown } from "@/components/ai/ai-markdown";
 import { Button } from "@/components/ui/button";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { gradeQuiz, type TeachingQuestion } from "@/lib/open-design/project";
 import {
@@ -57,9 +59,11 @@ export function QuizPreview({
         eyebrow={`Trắc nghiệm · ${questions.length} câu`}
         title={title}
         aside={
-          <div
-            className="inline-flex rounded-full bg-muted p-1"
-            role="group"
+          <ToggleGroup
+            type="single"
+            value={mode}
+            onValueChange={(value) => value && setMode(value as "practice" | "key")}
+            className="inline-flex gap-0 rounded-full bg-muted p-1"
             aria-label="Chế độ xem"
           >
             {(
@@ -68,24 +72,16 @@ export function QuizPreview({
                 ["key", "Đáp án", KeyRound],
               ] as const
             ).map(([value, label, Icon]) => (
-              <button
+              <ToggleGroupItem
                 key={value}
-                type="button"
-                aria-pressed={mode === value}
-                onClick={() => setMode(value)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                  mode === value
-                    ? "bg-background text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
+                value={value}
+                className="h-auto gap-1.5 rounded-full px-3 py-1 text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs"
               >
                 <Icon className="h-4 w-4" />
                 {label}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         }
       >
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -155,7 +151,13 @@ export function QuizPreview({
             <div data-part="question" className="mb-4 text-base font-semibold leading-relaxed">
               <AiMarkdown text={q.question} className="space-y-2 break-words" />
             </div>
-            <div className="space-y-2">
+            <RadioGroup
+              className="gap-0 space-y-2"
+              name={`preview-question-${i}`}
+              value={picked === undefined ? "" : String(picked)}
+              disabled={submitted || mode === "key"}
+              onValueChange={(value) => setAnswers({ ...answers, [i]: Number(value) })}
+            >
               {q.options.map((option, j) => {
                 const correct = reveal && j === q.correct_answer;
                 const wrong = submitted && picked === j && j !== q.correct_answer;
@@ -173,14 +175,10 @@ export function QuizPreview({
                       mode === "key" && "cursor-default"
                     )}
                   >
-                    <input
-                      type="radio"
+                    <RadioGroupItem
+                      value={String(j)}
                       className="sr-only"
-                      name={`preview-question-${i}`}
                       aria-label={`Câu ${i + 1}, ${String.fromCharCode(65 + j)}: ${option}`}
-                      checked={picked === j}
-                      disabled={submitted || mode === "key"}
-                      onChange={() => setAnswers({ ...answers, [i]: j })}
                     />
                     <span
                       className={cn(
@@ -198,7 +196,7 @@ export function QuizPreview({
                   </label>
                 );
               })}
-            </div>
+            </RadioGroup>
             {reveal && (
               <div
                 data-part="explanation"

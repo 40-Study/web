@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { StudioHistoryDrawer } from "./studio-history-drawer";
 import { StudioToolbar } from "./studio-toolbar";
@@ -46,12 +46,12 @@ describe("AI Studio: ngăn lịch sử hội thoại", () => {
     render(<Harness />);
     const toggle = screen.getByRole("button", { name: "Lịch sử hội thoại" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(document.getElementById(toggle.getAttribute("aria-controls")!)).toBeTruthy();
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(document.getElementById(toggle.getAttribute("aria-controls")!)).toBeTruthy();
   });
 
-  it("mở thì tiêu điểm vào ngăn, Escape đóng và trả tiêu điểm về nút mở", () => {
+  it("mở thì tiêu điểm vào ngăn, Escape đóng và trả tiêu điểm về nút mở", async () => {
     render(<Harness />);
     const toggle = screen.getByRole("button", { name: "Lịch sử hội thoại" });
     toggle.focus();
@@ -60,7 +60,7 @@ describe("AI Studio: ngăn lịch sử hội thoại", () => {
     expect(document.activeElement).toBe(drawer);
     fireEvent.keyDown(drawer, { key: "Escape" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(document.activeElement).toBe(toggle);
+    await waitFor(() => expect(document.activeElement).toBe(toggle));
   });
 
   it("chọn hội thoại khác và xoá hội thoại đang mở gọi đúng callback", () => {
@@ -93,8 +93,9 @@ describe("AI Studio: chuyển Hội thoại / Kết quả trên màn hình hẹp
         onSkills={() => {}}
       />
     );
-    expect(screen.getByRole("button", { name: "Hội thoại" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Kết quả" }));
+    expect(screen.getByRole("radio", { name: "Hội thoại" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Kết quả" }).getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(screen.getByRole("radio", { name: "Kết quả" }));
     expect(onMobileView).toHaveBeenCalledWith("result");
   });
 });

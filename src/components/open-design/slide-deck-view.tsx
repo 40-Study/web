@@ -125,13 +125,14 @@ export function SlideDeckView({
             >
               {i + 1}
             </span>
-            <button
+            <Button
               type="button"
+              variant="ghost"
               aria-label={`Chọn slide ${i + 1}`}
               aria-current={index === i ? "true" : undefined}
               title={`${i + 1}. ${item.title}`}
               onClick={() => onSlideIndex(i)}
-              className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+              className="absolute inset-0 h-auto w-full rounded-lg p-0 hover:bg-transparent focus-visible:ring-primary focus-visible:ring-offset-1 active:scale-100"
             />
           </div>
         ))}

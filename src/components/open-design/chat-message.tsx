@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowUpRight, Check, Copy, FileText, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   KIND_META,
@@ -85,10 +86,11 @@ export function StudioChatMessage({
           className="space-y-2.5 break-words text-sm leading-relaxed text-foreground"
         />
         {artifact && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={onOpen}
-            className="mt-3 flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left shadow-xs transition-colors hover:border-input hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="mt-3 h-auto w-full justify-start gap-3 whitespace-normal rounded-xl border bg-card p-3 text-left text-base font-normal shadow-xs hover:border-input hover:bg-muted/50 focus-visible:ring-primary"
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
               <KindIcon kind={artifact.kind} className="h-5 w-5" />
@@ -104,7 +106,7 @@ export function StudioChatMessage({
               </small>
             </span>
             <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-          </button>
+          </Button>
         )}
         {artifact && save && (
           <SaveToLessonCard
@@ -118,10 +120,11 @@ export function StudioChatMessage({
           />
         )}
         <div className="mt-2 flex items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant="ghost"
             aria-label="Sao chép câu trả lời"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="h-auto gap-1.5 px-2 py-1 text-xs font-normal text-muted-foreground hover:text-foreground focus-visible:ring-primary"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(message.text);
@@ -134,7 +137,7 @@ export function StudioChatMessage({
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? "Đã sao chép" : "Sao chép"}
-          </button>
+          </Button>
           {copyError && (
             <span role="status" className="text-xs text-muted-foreground">
               Chưa sao chép được. Bạn có thể chọn văn bản để sao chép.
