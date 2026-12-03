@@ -49,6 +49,22 @@ describe("(admin)/layout — RoleGuard", () => {
     expect(screen.getByText("Trang quản trị")).toBeTruthy();
   });
 
+  it("menu quản trị có mục \"AI Studio\" trỏ tới /admin/ai, như menu giảng viên có AI Studio", async () => {
+    useAuthStore.getState().setSessionStatus("authenticated");
+    useAuthStore.getState().setActiveRole("SYSTEM_ADMIN");
+
+    renderWithProviders(
+      <AdminLayout>
+        <div>NOI DUNG ADMIN</div>
+      </AdminLayout>
+    );
+
+    await screen.findByText("NOI DUNG ADMIN");
+    const links = screen.getAllByRole("link", { name: /AI Studio/ });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link.getAttribute("href")).toBe("/admin/ai");
+  });
+
   it("menu quản trị có mục \"Cuộc thi\" trỏ tới /admin/contests (contract contest-feature §7)", async () => {
     useAuthStore.getState().setSessionStatus("authenticated");
     useAuthStore.getState().setActiveRole("SYSTEM_ADMIN");

@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { Check, FileUp, ListChecks, Plus, Presentation, Sparkles, Trash2 } from "lucide-react";
+import { Check, FileUp, Plus, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -11,6 +11,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BUILTIN_SKILLS, teachingSkillSchema, type TeachingSkill } from "@/lib/open-design/skills";
+import { KIND_META, OUTPUT_KINDS, type OutputKind } from "@/lib/open-design/project";
+import { KindIcon } from "./kind-icon";
 export function SkillsDialog({
   open,
   onOpenChange,
@@ -31,7 +33,7 @@ export function SkillsDialog({
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const [instructions, setInstructions] = useState("");
-  const [output, setOutput] = useState<"slides" | "quiz">("slides");
+  const [output, setOutput] = useState<OutputKind>("slides");
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
   function save() {
@@ -85,14 +87,17 @@ export function SkillsDialog({
               <div className="mt-2">
                 <Select
                   value={output}
-                  onValueChange={(value) => setOutput(value as "slides" | "quiz")}
+                  onValueChange={(value) => setOutput(value as OutputKind)}
                 >
                   <SelectTrigger aria-label="Đầu ra của skill" className="bg-background">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="slides">Slide</SelectItem>
-                    <SelectItem value="quiz">Trắc nghiệm</SelectItem>
+                    {OUTPUT_KINDS.map((kind) => (
+                      <SelectItem value={kind} key={kind}>
+                        {KIND_META[kind].label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -162,11 +167,7 @@ export function SkillsDialog({
                   }}
                 >
                   <span className="rounded-lg bg-muted p-2">
-                    {skill.output === "slides" ? (
-                      <Presentation className="h-4 w-4" />
-                    ) : (
-                      <ListChecks className="h-4 w-4" />
-                    )}
+                    <KindIcon kind={skill.output} className="h-4 w-4" />
                   </span>
                   <span className="flex-1">
                     <span className="block text-sm font-semibold">{skill.name}</span>

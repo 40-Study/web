@@ -39,6 +39,17 @@ function stepIcon(step: ThinkingStep): LucideIcon {
   return Sparkles;
 }
 
+/**
+ * Tên bước hiện cho giáo viên: không bao giờ là tên kỹ thuật của công cụ. Lịch sử cũ còn lưu tiêu đề dạng
+ * "Dùng công cụ get_course_outline" hoặc không có tiêu đề; các bước đó hiện câu chung.
+ */
+export function stepTitle(step: Pick<ThinkingStep, "title">) {
+  const title = (step.title ?? "").trim();
+  return !title || /^Dùng công cụ(\s|$)/.test(title) || /^[a-z0-9]+(_[a-z0-9]+)+$/.test(title)
+    ? "Đang xử lý"
+    : title;
+}
+
 function latency(ms?: number) {
   if (!ms) return "";
   return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
@@ -69,7 +80,7 @@ function StepRow({ step, last }: { step: ThinkingStep; last: boolean }) {
       </span>
       <div className="od-think-body">
         <div className="od-think-title">
-          <span>{step.title || step.tool || step.phase}</span>
+          <span>{stepTitle(step)}</span>
           {failed && (
             <span className="od-think-chip od-think-chip--failed">
               <X className="h-2.5 w-2.5" />
@@ -159,7 +170,9 @@ export function ThinkingTimeline({
         )}
         <span className="od-think-heading">
           {running
-            ? current?.title || "Đang suy nghĩ"
+            ? current?.title
+              ? stepTitle(current)
+              : "Đang suy nghĩ"
             : failed
               ? "Dừng lại khi đang xử lý"
               : `Đã suy nghĩ${elapsed ? ` trong ${formatDuration(elapsed)}` : ""}`}

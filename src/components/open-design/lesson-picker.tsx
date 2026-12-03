@@ -16,9 +16,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { MAX_CONTEXT_LESSONS } from "@/lib/open-design/project";
+import { KIND_META, MAX_CONTEXT_LESSONS } from "@/lib/open-design/project";
+import { KindIcon } from "./kind-icon";
+import { COURSE_UNDER_REVIEW } from "./save-to-lesson-confirm-dialog";
 import type { OutputKind, SaveTarget, SavedRecord } from "@/lib/open-design/project";
+import { normalizeRole } from "@/lib/routes";
 import { openDesignService } from "@/services/open-design.service";
+import { useAuthStore } from "@/stores/auth.store";
 
 export interface PickedLesson {
   id: string;
@@ -26,6 +30,8 @@ export interface PickedLesson {
   course_id: string;
   course_title: string;
   section_title: string;
+  /** Trạng thái khoá học chứa bài giảng (draft, pending_review, published…). */
+  course_status?: string;
 }
 
 const typeLabel: Record<string, string> = {
@@ -45,6 +51,7 @@ export function LessonPickerDialog({
   confirmLabel,
   initialLessonId,
   multiple = false,
+  lockReviewCourses = false,
   initialLessonIds,
   onConfirmMany,
   busy = false,
@@ -57,6 +64,8 @@ export function LessonPickerDialog({
   confirmLabel: string;
   initialLessonId?: string;
   multiple?: boolean;
+  /** Chọn nơi LƯU: bài giảng của khoá đang chờ duyệt bị khoá (backend từ chối nội dung mới). */
+  lockReviewCourses?: boolean;
   initialLessonIds?: string[];
   onConfirmMany?: (lessons: PickedLesson[]) => void;
   busy?: boolean;
@@ -89,6 +98,7 @@ export function LessonPickerDialog({
             title: lesson.title,
             course_id: course.id,
             course_title: course.title,
+            course_status: course.status,
             section_title: section.title,
             types: lesson.content_types ?? [],
           });
@@ -163,6 +173,7 @@ export function LessonPickerDialog({
                     aria-checked={selected.includes(lesson.id)}
                     disabled={
                       busy ||
+                      (lockReviewCourses && lesson.course_status === COURSE_UNDER_REVIEW) ||
                       (multiple &&
                         selected.length >= MAX_CONTEXT_LESSONS &&
                         !selected.includes(lesson.id))
@@ -172,6 +183,11 @@ export function LessonPickerDialog({
                   >
                     <BookOpen className="h-4 w-4 shrink-0 opacity-60" />
                     <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
+                    {lockReviewCourses && lesson.course_status === COURSE_UNDER_REVIEW && (
+                      <span className="od-picker-type" title="Khoá học đang chờ duyệt nên chưa thể lưu thêm nội dung">
+                        Đang chờ duyệt
+                      </span>
+                    )}
                     {lesson.types.slice(0, 3).map((t) => (
                       <span key={t} className="od-picker-type">
                         {typeLabel[t] ?? t}
@@ -226,7 +242,7 @@ export function SaveToLessonCard({
   onSave: (target: SaveTarget) => void;
   onChoose: () => void;
 }) {
-  const KindIcon = kind === "slides" ? Presentation : ListChecks;
+  const isAdmin = useAuthStore((s) => normalizeRole(s.activeRole) === "SYSTEM_ADMIN");
   if (saved)
     return (
       <div className="od-save-card od-save-card--done">
@@ -239,24 +255,25 @@ export function SaveToLessonCard({
             {saved.course_title} › {saved.lesson_title}
           </small>
         </span>
-        <Link className="od-save-link" href={`/teacher/courses/${saved.course_id}/edit`}>
-          Mở khoá học <ExternalLink className="h-3 w-3" />
-        </Link>
+        {/* Trang sửa khoá học thuộc khu giảng viên, quản trị viên không vào được. */}
+        {!isAdmin && (
+          <Link className="od-save-link" href={`/teacher/courses/${saved.course_id}/edit`}>
+            Mở khoá học <ExternalLink className="h-3 w-3" />
+          </Link>
+        )}
       </div>
     );
   return (
     <div className={cn("od-save-card", !target && "od-save-card--muted")}>
       <span className="od-save-icon">
-        {target ? <BookmarkPlus className="h-4 w-4" /> : <KindIcon className="h-4 w-4" />}
+        {target ? <BookmarkPlus className="h-4 w-4" /> : <KindIcon kind={kind} className="h-4 w-4" />}
       </span>
       <span className="min-w-0 flex-1">
         <strong>{target ? "Lưu vào bài giảng đề xuất" : "Đưa bản nháp vào bài giảng"}</strong>
         <small className="truncate">
           {target
             ? `${target.course_title} › ${target.lesson_title}${target.reason ? ` · ${target.reason}` : ""}`
-            : kind === "slides"
-              ? "Lưu thành bài đọc trong một bài giảng của bạn"
-              : "Lưu thành quiz có đáp án trong một bài giảng của bạn"}
+            : `Lưu thành ${KIND_META[kind].savedAs} trong một bài giảng của bạn`}
         </small>
       </span>
       {target && (

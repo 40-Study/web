@@ -58,6 +58,8 @@ export function StudioComposer({
   const file = useRef<HTMLInputElement>(null);
   const [menu, setMenu] = useState(false);
   const locked = busy || uploading;
+  // Ô số lượng chỉ áp dụng cho slide và trắc nghiệm.
+  const counted = skill.output === "slides" || skill.output === "quiz";
   return (
     <form
       className={`od-composer ${compact ? "od-composer--compact" : ""}`}
@@ -186,19 +188,21 @@ export function StudioComposer({
           <span className="max-w-[130px] truncate">{skill.name}</span>
           <ChevronDown className="h-3 w-3" />
         </button>
-        <label className="od-count">
-          <span className="sr-only">{skill.output === "slides" ? "Số slide" : "Số câu hỏi"}</span>
-          <input
-            aria-label={skill.output === "slides" ? "Số slide" : "Số câu hỏi"}
-            type="number"
-            min={1}
-            max={skill.output === "slides" ? 20 : 30}
-            value={count}
-            disabled={locked}
-            onChange={(e) => onCount(Number(e.target.value))}
-          />
-          <span>{skill.output === "slides" ? "slide" : "câu"}</span>
-        </label>
+        {counted && (
+          <label className="od-count">
+            <span className="sr-only">{skill.output === "slides" ? "Số slide" : "Số câu hỏi"}</span>
+            <input
+              aria-label={skill.output === "slides" ? "Số slide" : "Số câu hỏi"}
+              type="number"
+              min={1}
+              max={skill.output === "slides" ? 20 : 30}
+              value={count}
+              disabled={locked}
+              onChange={(e) => onCount(Number(e.target.value))}
+            />
+            <span>{skill.output === "slides" ? "slide" : "câu"}</span>
+          </label>
+        )}
         <span className="od-model">
           <span className={configured ? "bg-green-500" : "bg-amber-500"} />
           ForteX AI
@@ -227,9 +231,10 @@ export function StudioComposer({
               locked ||
               !configured ||
               !prompt.trim() ||
-              !Number.isInteger(count) ||
-              count < 1 ||
-              count > (skill.output === "slides" ? 20 : 30)
+              (counted &&
+                (!Number.isInteger(count) ||
+                  count < 1 ||
+                  count > (skill.output === "slides" ? 20 : 30)))
             }
           >
             <ArrowUp className="h-5 w-5" />

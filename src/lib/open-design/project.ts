@@ -46,7 +46,106 @@ export const questionSchema = z
     (q) => new Set(q.options.map((v) => v.trim().toLocaleLowerCase())).size === 4,
     "Các lựa chọn phải khác nhau."
   );
+/** Danh sách dòng chữ; dòng trống (đang gõ dở trong ô sửa) được bỏ khi kiểm, không làm hỏng bản nháp. */
+const lines = (min: number, max: number, each: number) =>
+  z.preprocess(
+    (value) =>
+      Array.isArray(value)
+        ? value.filter((item) => typeof item !== "string" || item.trim() !== "")
+        : value,
+    z.array(text(each)).min(min).max(max)
+  );
+export const outlineSchema = z.object({
+  summary: z.string().max(600).optional().default(""),
+  objectives: lines(1, 8, 300),
+  sections: z
+    .array(
+      z.object({
+        title: text(160),
+        minutes: z.number().int().min(0).max(300).optional().default(0),
+        points: lines(1, 8, 300),
+        activity: z.string().max(400).optional().default(""),
+      })
+    )
+    .min(1)
+    .max(12),
+});
+export const readingSchema = z.object({
+  summary: z.string().max(600).optional().default(""),
+  sections: z
+    .array(
+      z
+        .object({
+          heading: text(160),
+          paragraphs: lines(0, 8, 2000).optional().default([]),
+          bullets: lines(0, 8, 300).optional().default([]),
+          code: slideCodeSchema.nullable().optional(),
+        })
+        .refine(
+          (section) => section.paragraphs.length + section.bullets.length > 0 || !!section.code,
+          "Mỗi mục cần có nội dung."
+        )
+    )
+    .min(1)
+    .max(15),
+  key_takeaways: lines(0, 8, 300).optional().default([]),
+});
+/** Ngôn ngữ máy chấm chạy được (khớp CodeLanguageID ở backend). */
+export const EXERCISE_LANGUAGES = [
+  "python",
+  "javascript",
+  "typescript",
+  "c",
+  "cpp",
+  "java",
+  "go",
+  "rust",
+  "ruby",
+  "php",
+  "kotlin",
+  "swift",
+  "sql",
+] as const;
+const testText = z.string().min(1).max(2000);
+export const exerciseSchema = z
+  .object({
+    description: text(6000),
+    difficulty: z.enum(["easy", "medium", "hard"]),
+    languages: z.array(z.enum(EXERCISE_LANGUAGES)).min(1).max(5),
+    starter_code: z.string().max(4000).optional().default(""),
+    test_cases: z
+      .array(
+        z.object({
+          input: testText,
+          expected_output: testText,
+          is_hidden: z.boolean().optional().default(false),
+        })
+      )
+      .min(1)
+      .max(20),
+  })
+  .refine((e) => new Set(e.languages).size === e.languages.length, "Ngôn ngữ bị trùng.")
+  .refine((e) => e.test_cases.some((t) => !t.is_hidden), "Cần ít nhất một test mẫu công khai.");
+export const OUTPUT_KINDS = ["slides", "quiz", "outline", "reading", "exercise"] as const;
+/** Tên hiển thị và nơi lưu của từng loại học liệu. */
+export const KIND_META: Record<
+  (typeof OUTPUT_KINDS)[number],
+  { label: string; newTitle: string; savedAs: string }
+> = {
+  slides: { label: "Slide bài giảng", newTitle: "Bộ slide mới", savedAs: "bài đọc" },
+  quiz: { label: "Trắc nghiệm", newTitle: "Bài trắc nghiệm mới", savedAs: "quiz có đáp án" },
+  outline: { label: "Dàn ý", newTitle: "Dàn ý bài học mới", savedAs: "bài đọc (dàn ý)" },
+  reading: { label: "Bài đọc", newTitle: "Bài đọc mới", savedAs: "bài đọc" },
+  exercise: {
+    label: "Bài tập lập trình",
+    newTitle: "Bài tập lập trình mới",
+    savedAs: "bài tập lập trình có test chấm tự động",
+  },
+};
 export const artifactSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("outline"), title: text(160), outline: outlineSchema }),
+  z.object({ kind: z.literal("reading"), title: text(160), reading: readingSchema }),
+  z.object({ kind: z.literal("exercise"), title: text(160), exercise: exerciseSchema }),
   z.object({
     kind: z.literal("slides"),
     title: text(160),
@@ -63,6 +162,9 @@ export type TeachingSlide = z.infer<typeof slideSchema>;
 export type TeachingSlideItem = z.infer<typeof slideItemSchema>;
 export type TeachingSlideCode = z.infer<typeof slideCodeSchema>;
 export type TeachingQuestion = z.infer<typeof questionSchema>;
+export type TeachingOutline = z.infer<typeof outlineSchema>;
+export type TeachingReading = z.infer<typeof readingSchema>;
+export type TeachingExercise = z.infer<typeof exerciseSchema>;
 export type OutputKind = TeachingArtifact["kind"];
 export type SlideTheme = "blue" | "ink" | "forest" | "ocean" | "sunset";
 /** Một bước trong timeline "thinking" của agent (sự kiện ai_studio.thinking từ backend). */
@@ -93,7 +195,7 @@ export const savedRecordSchema = z.object({
   lesson_title: z.string(),
   course_id: z.string(),
   course_title: z.string(),
-  kind: z.enum(["slides", "quiz"]),
+  kind: z.enum(OUTPUT_KINDS),
   saved_at: z.string(),
 });
 export type SavedRecord = z.infer<typeof savedRecordSchema>;
@@ -143,7 +245,7 @@ export const projectSchema = z.object({
     .default([]),
   id: z.string(),
   title: text(160),
-  kind: z.enum(["slides", "quiz"]),
+  kind: z.enum(OUTPUT_KINDS),
   versions: z.array(versionSchema).max(10),
   activeVersion: z.string().nullable(),
   theme: z.enum(["blue", "ink", "forest", "ocean", "sunset"]),
@@ -251,7 +353,7 @@ export function saveProjects(userID: string, projects: DesignProject[]): void {
 export function newProject(kind: OutputKind = "slides"): DesignProject {
   return {
     id: crypto.randomUUID(),
-    title: kind === "slides" ? "Bộ slide mới" : "Bài trắc nghiệm mới",
+    title: KIND_META[kind].newTitle,
     kind,
     versions: [],
     activeVersion: null,
@@ -268,4 +370,21 @@ export function gradeQuiz(questions: TeachingQuestion[], answers: Record<number,
     (score, q, index) => score + (answers[index] === q.correct_answer ? 1 : 0),
     0
   );
+}
+/** Một dòng mô tả bản nháp: số slide / câu / mục / test. Dùng trong câu tóm tắt và hộp xác nhận lưu. */
+export function artifactSummary(artifact: TeachingArtifact): string {
+  switch (artifact.kind) {
+    case "slides":
+      return `${artifact.slides.length} slide`;
+    case "quiz":
+      return `${artifact.questions.length} câu hỏi`;
+    case "outline":
+      return `${artifact.outline.objectives.length} mục tiêu, ${artifact.outline.sections.length} phần`;
+    case "reading":
+      return `${artifact.reading.sections.length} mục`;
+    case "exercise": {
+      const hidden = artifact.exercise.test_cases.filter((t) => t.is_hidden).length;
+      return `${artifact.exercise.test_cases.length} test (${hidden} ẩn)`;
+    }
+  }
 }
