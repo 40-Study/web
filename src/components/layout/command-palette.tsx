@@ -4,7 +4,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Keyboard
 import { useRouter } from "next/navigation";
 import { CornerDownLeft, Search, type LucideIcon } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { filterByQuery } from "@/lib/text-search";
 import { cn } from "@/lib/utils";
 
@@ -108,19 +110,20 @@ export function CommandPalette({ items, areaLabel }: CommandPaletteProps) {
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="outline"
         onClick={openPalette}
         aria-haspopup="dialog"
         aria-label={`Tìm chức năng (${shortcutLabel})`}
-        className="flex h-9 items-center gap-2 rounded-lg border border-border bg-muted/60 px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:w-56 md:px-3"
+        className="h-9 justify-start gap-2 bg-muted/60 px-2.5 text-sm font-normal text-muted-foreground hover:bg-muted hover:text-foreground md:w-56 md:px-3"
       >
         <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="hidden flex-1 text-left md:inline">Tìm chức năng...</span>
         <kbd className="hidden h-5 items-center rounded border border-border bg-card px-1.5 text-[10px] leading-none md:inline-flex" aria-hidden="true">
           {shortcutLabel}
         </kbd>
-      </button>
+      </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         {/* Đặt sát phía trên (không giữa màn) để danh sách dài ra không đẩy ô nhập chạy theo. */}
@@ -128,7 +131,8 @@ export function CommandPalette({ items, areaLabel }: CommandPaletteProps) {
           <DialogTitle className="sr-only">Tìm chức năng trong {areaLabel}</DialogTitle>
           <div className="flex items-center gap-2 border-b border-border px-4">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <input
+            <div className="min-w-0 flex-1">
+            <Input
               type="text"
               role="combobox"
               aria-expanded={results.length > 0}
@@ -146,8 +150,9 @@ export function CommandPalette({ items, areaLabel }: CommandPaletteProps) {
               autoComplete="off"
               spellCheck={false}
               // 16px trên mobile để iOS không tự phóng to khi focus.
-              className="h-12 min-w-0 flex-1 border-none bg-transparent p-0 text-base text-foreground shadow-none outline-none placeholder:text-muted-foreground focus:ring-0 focus-visible:shadow-none sm:text-sm"
+              className="h-12 rounded-none border-none bg-transparent p-0 text-base text-foreground shadow-none outline-none placeholder:text-muted-foreground hover:border-transparent focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-none sm:text-sm"
             />
+            </div>
             <kbd className="hidden h-5 items-center rounded border border-border px-1.5 text-[10px] leading-none text-muted-foreground sm:inline-flex" aria-hidden="true">
               Esc
             </kbd>

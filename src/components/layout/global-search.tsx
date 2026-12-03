@@ -10,6 +10,9 @@ import { useState, useEffect, useRef, useCallback, type ReactNode } from "react"
 import { useRouter } from "next/navigation";
 import { Search, BookOpen, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { courseService, type ApiCourse } from "@/services/course.service";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -151,19 +154,9 @@ export function GlobalSearch({
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Close when clicking outside
-  useEffect(() => {
-    if (!open) return;
-    function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        closeModal();
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open, closeModal]);
-
   return (
+    <Popover open={open} onOpenChange={(next) => !next && closeModal()}>
+    <PopoverAnchor asChild>
     <div ref={containerRef} className={cn("relative hidden md:block", className)}>
       {/* Search input - always visible, dạng pill bo tròn hoàn toàn kiểu F8 */}
       <div
@@ -181,7 +174,8 @@ export function GlobalSearch({
         ) : (
           <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" />
         )}
-        <input
+        <div className="min-w-0 flex-1">
+        <Input
           ref={inputRef}
           type="text"
           value={query}
@@ -195,16 +189,20 @@ export function GlobalSearch({
           placeholder="Tìm khoá học..."
           aria-label="Tìm khoá học"
           // Khung ngoài đã có vòng focus; tắt box-shadow focus-visible toàn cục của input để không hiện vòng thứ hai khi click.
-          className="flex-1 min-w-0 p-0 bg-transparent border-none outline-none shadow-none focus:ring-0 focus-visible:shadow-none text-sm text-foreground placeholder:text-muted-foreground"
+          className="h-auto rounded-none border-none bg-transparent p-0 text-sm text-foreground shadow-none outline-none placeholder:text-muted-foreground hover:border-transparent focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-none"
         />
+        </div>
         {open ? (
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             onClick={closeModal}
-            className="flex items-center justify-center w-5 h-5 rounded text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
+            className="h-5 w-5 flex-shrink-0 rounded text-muted-foreground hover:bg-transparent hover:text-foreground"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         ) : (
           <kbd
             className="hidden lg:inline-flex items-center h-5 text-[10px] leading-none text-muted-foreground dark:text-muted-foreground bg-muted border border-border rounded px-1.5 flex-shrink-0"
@@ -215,9 +213,21 @@ export function GlobalSearch({
         )}
       </div>
 
-      {/* Dropdown results */}
-      {open && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-popover rounded-2xl shadow-raised border border-border overflow-hidden z-50">
+    </div>
+    </PopoverAnchor>
+
+      {/* Dropdown results: focus ở lại ô nhập, click vào chính khung tìm kiếm không đóng */}
+      <PopoverContent
+        align="start"
+        sideOffset={8}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        onInteractOutside={(e) => {
+          if (containerRef.current?.contains(e.target as Node)) e.preventDefault();
+        }}
+        className="w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-2xl p-0"
+      >
+        <div>
           {/* Results list */}
           {results.length > 0 && (
             <div className="py-2 max-h-80 overflow-y-auto">
@@ -225,13 +235,15 @@ export function GlobalSearch({
                 Khoá học
               </p>
               {results.map((item, idx) => (
-                <button
+                <Button
                   key={item.id}
+                  type="button"
+                  variant="ghost"
                   onClick={() => navigateTo(item.href)}
                   onMouseEnter={() => setActiveIndex(idx)}
                   className={cn(
-                    "w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors",
-                    idx === activeIndex ? "bg-primary-50 dark:bg-primary-900/30" : "hover:bg-muted"
+                    "h-auto w-full justify-start gap-3 whitespace-normal rounded-none px-4 py-2.5 text-left font-normal active:scale-100",
+                    idx === activeIndex ? "bg-primary-50 dark:bg-primary-900/30" : ""
                   )}
                 >
                   <div className="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center flex-shrink-0">
@@ -241,7 +253,7 @@ export function GlobalSearch({
                     <p className="text-sm font-medium text-foreground truncate">{item.title}</p>
                     <p className="text-xs text-muted-foreground truncate">{item.subtitle}</p>
                   </div>
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -260,7 +272,7 @@ export function GlobalSearch({
             <span><kbd className="font-mono">Esc</kbd> đóng</span>
           </div>
         </div>
-      )}
-    </div>
+      </PopoverContent>
+    </Popover>
   );
 }

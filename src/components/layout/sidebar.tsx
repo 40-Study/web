@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import { TEACHER_MENU_ITEMS } from "./teacher-menu";
@@ -115,21 +116,22 @@ export function Sidebar() {
       </nav>
 
       {/* Toggle button - centered vertically on the right edge */}
-      <button
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
         onClick={toggle}
         className={cn(
           "absolute top-1/2 -translate-y-1/2 -right-3 z-50",
-          "w-6 h-6 rounded-full bg-card border border-border shadow-xs",
-          "flex items-center justify-center",
-          "hover:bg-muted transition-colors",
+          "h-6 w-6 rounded-full bg-card shadow-xs",
+          "hover:bg-muted",
           "text-muted-foreground hover:text-foreground",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
         )}
         title={isExpanded ? "Thu gọn" : "Mở rộng"}
         aria-label={isExpanded ? "Thu gọn menu" : "Mở rộng menu"}
       >
         {isExpanded ? <ChevronLeft className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-      </button>
+      </Button>
 
     </aside>
   );
