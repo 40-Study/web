@@ -13,9 +13,12 @@ const TooltipTrigger = TooltipPrimitive.Trigger
 
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
-  <TooltipPrimitive.Portal>
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content> & {
+  /** Phần tử chứa popup (mặc định document.body); đặt khi popup phải nằm trong phần tử fullscreen. */
+  container?: HTMLElement | null
+  }
+>(({ className, sideOffset = 4, container, ...props }, ref) => (
+  <TooltipPrimitive.Portal container={container}>
     <TooltipPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}

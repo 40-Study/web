@@ -4,7 +4,10 @@ import * as React from "react";
 import * as SliderPrimitive from "@radix-ui/react-slider";
 import { cn } from "@/lib/utils";
 
-type SliderProps = React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>;
+type SliderProps = Omit<React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>, "aria-label"> & {
+  /** Một tên cho mọi thumb, hoặc mảng tên theo thứ tự thumb (slider khoảng: ["Giá tối thiểu", "Giá tối đa"]). */
+  "aria-label"?: string | string[];
+};
 
 /**
  * shadcn Slider. Radix đặt role=slider trên Thumb nên `aria-label`/`aria-labelledby` của Root (không có tác dụng
@@ -25,7 +28,7 @@ const Slider = React.forwardRef<React.ElementRef<typeof SliderPrimitive.Root>, S
         {Array.from({ length: thumbCount }, (_, index) => (
           <SliderPrimitive.Thumb
             key={index}
-            aria-label={ariaLabel}
+            aria-label={Array.isArray(ariaLabel) ? ariaLabel[index] : ariaLabel}
             aria-labelledby={ariaLabelledby}
             className="block h-5 w-5 rounded-full border border-primary/50 bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
           />
