@@ -33,3 +33,26 @@ describe("assignmentService.getByClass", () => {
     expect(mockApi.get).toHaveBeenCalledWith("/classes/class-1/assignments", { params: { page: 2, page_size: 10 } });
   });
 });
+
+describe("assignmentService.getAllByClass", () => {
+  const rows = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: `a${from + i}` }));
+
+  it("đọc lần lượt các trang 100 dòng tới khi đủ total", async () => {
+    mockApi.get
+      .mockResolvedValueOnce({ data: { data: rows(0, 100), total: 230, page: 1, page_size: 100 } })
+      .mockResolvedValueOnce({ data: { data: rows(100, 100), total: 230, page: 2, page_size: 100 } })
+      .mockResolvedValueOnce({ data: { data: rows(200, 30), total: 230, page: 3, page_size: 100 } });
+
+    const result = await assignmentService.getAllByClass("class-1");
+
+    expect(result).toHaveLength(230);
+    expect(mockApi.get).toHaveBeenCalledTimes(3);
+    expect(mockApi.get).toHaveBeenLastCalledWith("/classes/class-1/assignments", { params: { page: 3, page_size: 100 } });
+  });
+
+  it("một trang là đủ thì chỉ gọi một lần", async () => {
+    mockApi.get.mockResolvedValue({ data: { data: rows(0, 3), total: 3, page: 1, page_size: 100 } });
+    expect(await assignmentService.getAllByClass("class-1")).toHaveLength(3);
+    expect(mockApi.get).toHaveBeenCalledTimes(1);
+  });
+});

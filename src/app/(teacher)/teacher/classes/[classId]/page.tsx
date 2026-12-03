@@ -60,7 +60,7 @@ export default function TeacherClassManagePage() {
               <>
                 Giao bài trong{" "}
                 <Link
-                  href={cls?.course_id ? `/teacher/assignments?courseId=${cls.course_id}` : "/teacher/assignments"}
+                  href={cls?.course_id ? `/teacher/assignments?courseId=${cls.course_id}&classId=${classId}` : "/teacher/assignments"}
                   className="font-medium text-primary-600 hover:underline"
                 >
                   Quản lý bài tập

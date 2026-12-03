@@ -13,7 +13,15 @@ vi.mock("@/hooks/queries/use-courses", () => ({
 vi.mock("@/hooks/queries/use-livestream-v2", () => ({
   useTeacherLivestreamsForCourse: () => ({ data: [], isLoading: false }),
 }));
+// Mỗi khoá một lớp quản lý được: bước "Lớp học" tự chọn sẵn lớp đó.
+vi.mock("@/hooks/queries/use-classes", () => ({
+  useMyClasses: () => ({
+    data: [{ id: "class-1", name: "Lớp A", course_id: "c1", can_manage: true, teacher_role: "primary" }],
+    isLoading: false,
+  }),
+}));
 vi.mock("@/hooks/queries/use-assignments", () => ({
+  useAllAssignmentsByClass: () => ({ data: undefined, isLoading: false, isError: false }),
   useAssignmentsBySession: () => ({ data: undefined, isLoading: false, isError: false }),
   useCreateAssignment: () => ({ mutate: vi.fn(), isPending: false }),
   usePublishAssignment: () => ({ mutate: vi.fn(), isPending: false }),

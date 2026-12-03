@@ -40,10 +40,13 @@ vi.mock("@/components/classes/class-manage-panel", async (importOriginal) => {
 // C3: danh sách bản ghi buổi live có test riêng; ở đây chỉ kiểm điều hướng của trang.
 vi.mock("@/components/meet/class-live-recordings", () => ({ ClassLiveRecordings: () => null }));
 vi.mock("@/components/classes/class-assignments-list", () => ({
-  ClassAssignmentsList: ({ hrefFor, emptyTitle }: { hrefFor: (id: string) => string; emptyTitle?: string }) => (
-    <a data-testid="assignments" href={hrefFor("a-1")} data-empty={emptyTitle}>
-      bài tập
-    </a>
+  ClassAssignmentsList: (p: { hrefFor: (id: string) => string; emptyTitle?: string; emptyDescription?: React.ReactNode }) => (
+    <>
+      <a data-testid="assignments" href={p.hrefFor("a-1")} data-empty={p.emptyTitle}>
+        bài tập
+      </a>
+      {p.emptyDescription}
+    </>
   ),
 }));
 
@@ -84,6 +87,13 @@ describe("TeacherClassManagePage", () => {
     expect(screen.getByTestId("assignments").getAttribute("href")).toBe("/teacher/assignments/a-1/submissions");
     // Câu báo rỗng viết cho giảng viên, không dùng câu mặc định của khu tổ chức.
     expect(screen.getByTestId("assignments").getAttribute("data-empty")).toBe("Chưa có bài tập nào cho lớp này.");
+  });
+
+  it("lối 'Quản lý bài tập' chọn sẵn khoá và lớp này (?courseId=&classId=)", () => {
+    render(<TeacherClassManagePage />);
+    expect(screen.getByRole("link", { name: "Quản lý bài tập" }).getAttribute("href")).toBe(
+      "/teacher/assignments?courseId=course-9&classId=class-1"
+    );
   });
 
   it("?tab=schedule (link cũ từ trang điểm danh) mở thẳng tab Lịch & buổi học", () => {

@@ -146,6 +146,25 @@ export const assignmentService = {
       .get<AssignmentListDTO>(`/classes/${classId}/assignments`, { params: { page, page_size: pageSize } })
       .then((r) => r.data),
 
+  /**
+   * Mọi bài của lớp: đọc lần lượt các trang (100 dòng/trang, trần của backend) tới khi đủ `total`.
+   * Bài gắn buổi cũng mang class_id nên chỉ đọc trang 1 có thể đẩy bài không gắn buổi ra ngoài.
+   */
+  getAllByClass: async (classId: string): Promise<AssignmentResponseDTO[]> => {
+    const PAGE_SIZE = 100;
+    const MAX_PAGES = 50;
+    const rows: AssignmentResponseDTO[] = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const { data: res } = await api.get<AssignmentListDTO>(`/classes/${classId}/assignments`, {
+        params: { page, page_size: PAGE_SIZE },
+      });
+      const batch = res.data ?? [];
+      rows.push(...batch);
+      if (batch.length < PAGE_SIZE || rows.length >= (res.total ?? 0)) break;
+    }
+    return rows;
+  },
+
   /** POST /assignments — create */
   create: (dto: CreateAssignmentDTO) =>
     api.post<R<AssignmentResponseDTO>>("/assignments", dto).then((r) => r.data.data),
