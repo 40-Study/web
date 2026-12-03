@@ -6,9 +6,10 @@ import { ArrowUpRight, Check, CircleHelp, Loader2, MessageSquareText, Send } fro
 import { getErrorMessage } from "@/lib/error-messages";
 import { ApiError } from "@/lib/errors";
 import { showError, showSuccess } from "@/lib/toast-helpers";
-import type { AiChatAction } from "@/services/ai.service";
+import { isOpenActionKind, type AiChatAction } from "@/services/ai.service";
 import { conversationService } from "@/services/conversation.service";
 import type { ChatActionStatus } from "../chat-storage";
+import { AbsenceDecisionCard } from "./ai-absence-decision-card";
 
 const MESSAGE_MAX_LENGTH = 2000;
 
@@ -17,6 +18,12 @@ const FALLBACK_LABELS: Record<AiChatAction["kind"], string> = {
   message_child: "Nhắn cho con",
   open_course: "Mở khoá học",
   open_lesson: "Mở bài học",
+  message_student: "Nhắn cho học sinh",
+  approve_absence_request: "Duyệt đơn xin nghỉ",
+  reject_absence_request: "Từ chối đơn xin nghỉ",
+  open_class: "Mở lớp học",
+  open_grading: "Mở trang chấm bài",
+  open_absence_requests: "Mở đơn xin nghỉ",
 };
 
 interface CardProps {
@@ -179,7 +186,7 @@ function MessageActionCard({ action, status, onStatus }: CardProps) {
   );
 }
 
-/** Thẻ điều hướng: chỉ là liên kết nội bộ tới khoá học/bài học, không thay đổi dữ liệu. */
+/** Thẻ điều hướng: chỉ là liên kết nội bộ (khoá học, bài học, lớp, trang chấm bài...), không thay đổi dữ liệu. */
 function OpenActionCard({ action }: { action: AiChatAction }) {
   if (!action.href) return null;
   return (
@@ -206,18 +213,16 @@ export function AiActionCards({ actions, statuses, onStatus }: Props) {
   if (actions.length === 0) return null;
   return (
     <ul aria-label="Hành động được đề xuất" className="mt-3 space-y-2">
-      {actions.map((action, index) =>
-        action.kind === "open_course" || action.kind === "open_lesson" ? (
-          <OpenActionCard key={`${action.kind}:${action.target_id}:${index}`} action={action} />
-        ) : (
-          <MessageActionCard
-            key={`${action.kind}:${action.target_id}:${index}`}
-            action={action}
-            status={statuses?.[index] ?? "pending"}
-            onStatus={(status) => onStatus(index, status)}
-          />
-        )
-      )}
+      {actions.map((action, index) => {
+        const key = `${action.kind}:${action.target_id}:${index}`;
+        const status = statuses?.[index] ?? "pending";
+        const setStatus = (next: ChatActionStatus) => onStatus(index, next);
+        if (isOpenActionKind(action.kind)) return <OpenActionCard key={key} action={action} />;
+        if (action.kind === "approve_absence_request" || action.kind === "reject_absence_request") {
+          return <AbsenceDecisionCard key={key} action={action} status={status} onStatus={setStatus} />;
+        }
+        return <MessageActionCard key={key} action={action} status={status} onStatus={setStatus} />;
+      })}
     </ul>
   );
 }
