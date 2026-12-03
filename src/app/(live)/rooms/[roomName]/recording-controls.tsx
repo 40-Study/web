@@ -21,16 +21,14 @@ const STATUS_TEXT: Partial<Record<RecordingUiState, string>> = {
   failed: "Bản ghi gần nhất bị lỗi.",
 };
 
-const sidebarButtonStyle = {
-  border: "none",
-  borderRadius: "10px",
-  width: "34px",
-  height: "34px",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  cursor: "pointer",
-} as const;
+/** Nhãn ngắn hiện ngay dưới biểu tượng của nút ghi hình theo trạng thái. */
+const BUTTON_LABEL: Record<RecordingUiState, string> = {
+  idle: "Ghi hình",
+  starting: "Đang bắt đầu",
+  active: "Dừng ghi",
+  stopping: "Đang lưu",
+  failed: "Ghi lại",
+};
 
 /** Nút ghi hình (chỉ host) — thay state giả trước đây bằng start/stop thật của contract C3. */
 function RecordButton({ sessionId, onOpenList }: { sessionId: string; onOpenList: () => void }) {
@@ -40,7 +38,7 @@ function RecordButton({ sessionId, onOpenList }: { sessionId: string; onOpenList
   const status = error ?? STATUS_TEXT[state];
 
   return (
-    <div style={{ position: "relative" }}>
+    <>
       <button
         type="button"
         onClick={toggle}
@@ -49,50 +47,25 @@ function RecordButton({ sessionId, onOpenList }: { sessionId: string; onOpenList
         aria-label={BUTTON_TITLE[state]}
         aria-pressed={recording}
         data-state={state}
-        className={`rc-sidebar-btn ${recording ? "active" : ""}`}
-        style={{
-          ...sidebarButtonStyle,
-          background: recording ? "rgba(255,60,60,0.2)" : "transparent",
-          color: recording ? "#ff4040" : "#fff",
-          cursor: busy ? "progress" : "pointer",
-          opacity: busy ? 0.7 : 1,
-        }}
+        className="rl-tool"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill={recording ? "#ff4040" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill={recording ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
           {recording ? <rect x="9" y="9" width="6" height="6" rx="1" fill="#fff" stroke="none" /> : <circle cx="12" cy="12" r="4" fill="currentColor" />}
         </svg>
+        <span className="rl-tool__label">{BUTTON_LABEL[state]}</span>
       </button>
       {status && (
-        <div
-          role={error ? "alert" : "status"}
-          style={{
-            position: "absolute",
-            right: "44px",
-            top: "50%",
-            transform: "translateY(-50%)",
-            whiteSpace: "nowrap",
-            maxWidth: "280px",
-            background: error ? "rgba(127,29,29,0.95)" : "rgba(20,20,20,0.92)",
-            border: "1px solid rgba(255,255,255,0.1)",
-            borderRadius: "10px",
-            padding: "6px 10px",
-            color: "#fff",
-            fontSize: "12px",
-            display: "flex",
-            gap: "8px",
-            alignItems: "center",
-          }}
-        >
-          <span style={{ whiteSpace: "normal" }}>{status}</span>
+        <div role={error ? "alert" : "status"} className="rl-rail__status" data-error={error ? "true" : undefined}>
+          <span>{status}</span>
           {state === "idle" && !error ? null : (
-            <button type="button" onClick={onOpenList} style={{ background: "none", border: "none", color: "#93c5fd", cursor: "pointer", fontSize: "12px" }}>
+            <button type="button" onClick={onOpenList} className="rl-rail__status-link">
               Bản ghi
             </button>
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -154,7 +127,7 @@ function RecordingsPanel({
       role="dialog"
       aria-modal="true"
       aria-labelledby="recordings-panel-title"
-      className="dark fixed bottom-24 right-20 z-[400] max-h-[70vh] w-[min(420px,calc(100vw-6rem))] overflow-y-auto rounded-2xl border border-white/10 bg-neutral-900/95 p-4 text-gray-100 shadow-2xl backdrop-blur"
+      className="dark fixed bottom-24 right-3 z-[400] max-h-[70vh] w-[min(420px,calc(100vw-1.5rem))] md:right-24 overflow-y-auto rounded-2xl border border-white/10 bg-neutral-900/95 p-4 text-gray-100 shadow-2xl backdrop-blur"
     >
       <div className="mb-3 flex items-center justify-between">
         <h2 id="recordings-panel-title" className="text-sm font-semibold">
@@ -192,13 +165,13 @@ export function RecordingControls({ sessionId, canManage }: { sessionId: string;
         aria-label="Bản ghi buổi học"
         aria-expanded={open}
         aria-haspopup="dialog"
-        className={`rc-sidebar-btn ${open ? "active" : ""}`}
-        style={{ ...sidebarButtonStyle, background: "transparent", color: "#fff" }}
+        className="rl-tool"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="2" y="5" width="15" height="14" rx="2" />
           <path d="m17 10 5-3v10l-5-3z" />
         </svg>
+        <span className="rl-tool__label">Bản ghi</span>
       </button>
       <RecordingsPanel open={open} onClose={close} returnFocusTo={triggerRef}>
         <RecordingList query={list} />

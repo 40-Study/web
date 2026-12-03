@@ -12,7 +12,6 @@ import { TimerModal, MinimizedTimer, RandomPickerModal, HandRaisedNotification, 
 import SharedBoardPanel, { StudentMiniBoard, BoardData } from './tabs/SharedBoardPanel';
 import { api, MeetApiError } from '@/lib/meet/api';
 import { resolveTimerRestartDuration } from './room-timer';
-import { useIsMobile } from '@/lib/meet/use-is-mobile';
 import { applyWhiteboardLock } from './whiteboard-lock';
 import { parseSessionSettings } from './session-settings';
 import { RecordingControls } from './recording-controls';
@@ -24,6 +23,10 @@ import { mapOrgRoleToSystemRole } from '@/lib/role-resolution';
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { StudyTeacherPanel } from "@/components/study-assist/study-teacher-panel";
 import { LiveAiQaPanel } from "@/components/study-assist/live-ai-qa-panel";
+import { RoomToolRail } from './room-tool-rail';
+import { buildToolItems, type SideTab } from './room-tool-items';
+import type { RoomHeaderInfo } from './room-header';
+import './room-layout.css';
 
 interface AssignmentNotification {
   assignment_id: string;
@@ -55,11 +58,10 @@ export default function RoomClient({
   const router = useRouter();
   const activeRole = useAuthStore((s) => s.activeRole);
   const roles = useAuthStore((s) => s.roles);
-  // Layout dựng bằng inline style nên không dùng được breakpoint Tailwind — panel
-  // Chat/Whiteboard/Sandbox chuyển sang gần full màn hình trên mobile (H-07).
-  const isMobile = useIsMobile();
-  const [showChat, setShowChat] = useState(false);
-  const [showAiQa, setShowAiQa] = useState(false);
+  // Ngăn bên cạnh video (chat, hỏi AI, trợ giảng, người tham gia): chỉ một tab mở một lúc. Desktop gắn cạnh video,
+  // mobile mở thành ngăn kéo phủ vùng nội dung — do CSS (room-layout.css) quyết định.
+  const [sideTab, setSideTab] = useState<SideTab | null>(null);
+  const [sessionInfo, setSessionInfo] = useState<RoomHeaderInfo>({});
   const [showSandbox, setShowSandbox] = useState(false);
   const [showWhiteboard, setShowWhiteboard] = useState(false);
   const [showExercises, setShowExercises] = useState(false);
@@ -194,6 +196,8 @@ export default function RoomClient({
       .then((res: any) => {
         const hid = res?.data?.host_id || res?.host_id || '';
         setHostId(hid);
+        const detail = res?.data ?? res;
+        setSessionInfo({ title: detail?.title, className: detail?.class_name, startedAt: detail?.started_at });
         setHostIdError(false);
         const { whiteboardLocked: locked } = parseSessionSettings(res?.data?.settings ?? res?.settings);
         setWhiteboardPublished(!locked);
@@ -716,505 +720,186 @@ export default function RoomClient({
   }, [notification]);
 
   const isOverlay = !!activeAssignment;
+  const toggleSideTab = (tab: SideTab) => setSideTab((current) => (current === tab ? null : tab));
+  const pendingAssignmentCount = assignmentList.filter((a) => !submittedAssignments.has(a.assignment_id)).length;
 
-  const sidebarItems = [
-    {
-      id: 'whiteboard',
-      label: 'Bảng vẽ',
-      active: showWhiteboard,
-      onClick: () => setShowWhiteboard(!showWhiteboard),
-      icon: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 19l7-7 3 3-7 7-3-3z"/>
-          <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
-          <path d="M2 2l7.586 7.586"/>
-          <circle cx="11" cy="11" r="2"/>
-        </svg>
-      ),
-      show: true,
-    },
-    {
-      id: 'chat',
-      label: 'Chat',
-      active: showChat,
-      onClick: () => {
-        setShowChat(!showChat);
-        if (!showChat) setShowAiQa(false);
-      },
-      icon: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-        </svg>
-      ),
-      show: true,
-    },
-    {
-      id: 'aiQa',
-      label: 'Hỏi AI',
-      active: showAiQa,
-      onClick: () => {
-        setShowAiQa(!showAiQa);
-        if (!showAiQa) setShowChat(false);
-      },
-      icon: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/>
-        </svg>
-      ),
-      show: true,
-    },
-    {
-      id: 'sandbox',
-      label: 'Code',
-      active: showSandbox,
-      onClick: () => setShowSandbox(!showSandbox),
-      icon: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="16 18 22 12 16 6"/>
-          <polyline points="8 6 2 12 8 18"/>
-        </svg>
-      ),
-      show: true,
-    },
-    {
-      id: 'exercises',
-      label: 'Bài tập',
-      active: showExercises,
-      onClick: () => setShowExercises(!showExercises),
-      icon: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="16" y1="13" x2="8" y2="13"/>
-          <line x1="16" y1="17" x2="8" y2="17"/>
-        </svg>
-      ),
-      show: isHost,
-    },
-    {
-      id: 'myAssignments',
-      label: 'Bài của tôi',
-      active: showAssignmentList,
-      onClick: () => setShowAssignmentList(!showAssignmentList),
-      badge: assignmentList.filter(a => !submittedAssignments.has(a.assignment_id)).length > 0
-        ? assignmentList.filter(a => !submittedAssignments.has(a.assignment_id)).length
-        : undefined,
-      icon: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
-          <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
-          <path d="M9 14l2 2 4-4"/>
-        </svg>
-      ),
-      show: !isHost,
-    },
-    {
-      id: 'timer',
-      label: 'Bấm giờ',
-      active: showTimer,
-      onClick: handleToggleTimer,
-      icon: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10"/>
-          <polyline points="12 6 12 12 16 14"/>
-        </svg>
-      ),
-      show: isHost,
-    },
-    {
-      id: 'random',
-      label: 'Quay tên',
-      active: showRandom,
-      onClick: handleToggleRandom,
-      icon: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="16 3 21 3 21 8"/>
-          <line x1="4" y1="20" x2="21" y2="3"/>
-          <polyline points="21 16 21 21 16 21"/>
-          <line x1="15" y1="15" x2="21" y2="21"/>
-          <line x1="4" y1="4" x2="9" y2="9"/>
-        </svg>
-      ),
-      show: isHost,
-    },
-    {
-      id: 'sharedBoard',
-      label: 'Bảng ghi chú',
-      active: showSharedBoard || sharedBoardPublished,
-      onClick: () => setShowSharedBoard(true),
-      icon: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="3" y="3" width="18" height="18" rx="2"/>
-          <path d="M9 3v18"/>
-          <path d="M14 9h3"/>
-          <path d="M14 14h3"/>
-        </svg>
-      ),
-      show: true, // Show for both host and students
-    },
-  ];
+  const toolItems = buildToolItems({
+    isHost,
+    hasAssistant: !!hostId,
+    sideTab,
+    toggleSideTab,
+    showWhiteboard,
+    toggleWhiteboard: () => setShowWhiteboard((v) => !v),
+    showSandbox,
+    toggleSandbox: () => setShowSandbox((v) => !v),
+    showExercises,
+    toggleExercises: () => setShowExercises((v) => !v),
+    showAssignmentList,
+    toggleAssignmentList: () => setShowAssignmentList((v) => !v),
+    pendingAssignmentCount,
+    showTimer,
+    toggleTimer: handleToggleTimer,
+    showRandom,
+    toggleRandom: handleToggleRandom,
+    sharedBoardActive: showSharedBoard || sharedBoardPublished,
+    openSharedBoard: () => setShowSharedBoard(true),
+  });
+
+  // Nội dung ngăn bên cho các tab do RoomClient sở hữu; tab "người tham gia" do VideoTab tự dựng (cần hook LiveKit).
+  let sideContent: React.ReactNode = null;
+  if (sideTab === 'chat') {
+    sideContent = (
+      <ChatTab
+        sessionId={sessionId}
+        onClose={() => setSideTab(null)}
+        broadcast={whiteboardBroadcastRef.current || undefined}
+        onChatMessage={handleChatMessageRegister}
+      />
+    );
+  } else if (sideTab === 'ai') {
+    // Live AI Q&A (AIZ Light) — hỏi đáp bám sát nội dung giáo viên đang giảng
+    sideContent = <LiveAiQaPanel key={sessionId} scope={{ session_id: sessionId }} onClose={() => setSideTab(null)} />;
+  } else if (sideTab === 'assistant' && hostId && isHost) {
+    sideContent = (
+      <div className="p-2">
+        <StudyTeacherPanel
+          key={sessionId}
+          scope={{ session_id: sessionId }}
+          live
+          participantNames={Object.fromEntries(participants.map((p) => [p.identity, p.name]))}
+        />
+      </div>
+    );
+  }
+
+  // Bảng vẽ phủ đúng vùng video: ngăn bên và thanh công cụ nằm ngoài nên không cần tính lề thủ công.
+  const whiteboardOverlay = showWhiteboard ? (
+    <WhiteboardTab
+      sessionId={sessionId}
+      remoteWhiteboardEvent={remoteWhiteboardEvent}
+      isHost={isHost}
+      whiteboardShared={whiteboardShared}
+      whiteboardPublished={whiteboardPublished}
+      onClose={() => setShowWhiteboard(false)}
+      onBroadcast={(event) => whiteboardBroadcastRef.current?.(event)}
+      onToggleLock={handleToggleWhiteboardLock}
+      currentUserId={currentUserId || ''}
+      currentUserName={currentUserName}
+    />
+  ) : null;
 
   return (
-    <div style={{ height: '100dvh', width: '100%', maxWidth: '100vw', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#0a0a0a', color: '#fff' }}>
-      <style>{`
-        .rc-sidebar-btn {
-          opacity: 0.35;
-          transition: all 0.15s ease;
-        }
-        .rc-sidebar-btn:hover {
-          opacity: 0.9;
-          background: rgba(255,255,255,0.08);
-        }
-        .rc-sidebar-btn.active {
-          opacity: 1;
-          background: rgba(255,255,255,0.1);
-        }
-      `}</style>
-
+    <div className="dark rl-root">
       {/* I3 (review vòng 2 web PR #18): fetch host_id lỗi trước đây chỉ
           console.error rồi âm thầm chặn hết thao tác gate/duyệt — giờ báo rõ
           cho người dùng. hostId vẫn giữ null (fail closed: chặn duyệt
           chia sẻ màn hình, vứt nét vẽ non-host) vì không xác định được host
           thì không thể xác thực các thao tác đó an toàn. */}
       {hostIdError && (
-        <div
-          style={{
-            background: 'rgba(248,113,113,0.15)',
-            borderBottom: '1px solid rgba(248,113,113,0.35)',
-            color: '#f87171',
-            fontSize: '0.8rem',
-            fontWeight: 500,
-            padding: '0.5rem 1rem',
-            textAlign: 'center',
-            flexShrink: 0,
-          }}
-        >
+        <div className="rl-notice" role="alert">
           Không thể xác định giáo viên của buổi học. Một số chức năng (duyệt chia sẻ màn hình, bảng vẽ) có thể không hoạt động — hãy tải lại trang.
         </div>
       )}
 
-      {/* Main content */}
-      {hostId && isHost && (
-        <div className="absolute left-3 top-14 z-[90] max-h-[75vh] w-[calc(100%-5rem)] max-w-sm overflow-y-auto rounded-2xl shadow-xl">
-          <StudyTeacherPanel
-            key={sessionId}
-            scope={{ session_id: sessionId }}
-            live
-            participantNames={Object.fromEntries(participants.map((p) => [p.identity, p.name]))}
+      <div className="rl-main">
+        <div key={isOverlay ? 'pip' : 'full'} className={isOverlay ? 'rl-pip' : 'rl-live'}>
+          <VideoTab
+            token={token}
+            serverUrl={serverUrl}
+            onAssignmentReceived={handleAssignmentReceived}
+            onWhiteboardEvent={handleWhiteboardEvent}
+            onWhiteboardBroadcasterReady={handleWhiteboardBroadcasterReady}
+            onParticipantsChange={setParticipants}
+            onParticipantLeft={(p) => {
+              if (isHost) {
+                setParticipantLeftName(p.name);
+                setTimeout(() => setParticipantLeftName(null), 4000);
+              }
+            }}
+            onLeave={handleLeave}
+            onKicked={handleKicked}
+            pip={isOverlay}
+            isHost={isHost}
+            hostId={hostId || undefined}
+            currentUserName={currentUserName}
+            whiteboardLocked={!whiteboardPublished}
+            header={sessionInfo}
+            sideTab={sideTab}
+            onSideTabChange={setSideTab}
+            sideContent={sideContent}
+            stageOverlay={whiteboardOverlay}
+            toolRail={
+              <RoomToolRail items={toolItems}>
+                {/* Ghi hình thật (contract C3): nút start/stop chỉ host thấy, danh sách bản ghi mọi người trong phòng xem được. */}
+                <RecordingControls sessionId={sessionId} canManage={canManageRecording} />
+              </RoomToolRail>
+            }
           />
         </div>
-      )}
-      <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
-            <div
-              key={isOverlay ? 'pip' : 'full'}
-              style={{
-                position: 'absolute',
-                ...(isOverlay
-                  ? {
-                      width: '200px',
-                      height: '112px',
-                      bottom: '12px',
-                      right: '12px',
-                      top: 'auto',
-                      left: 'auto',
-                      borderRadius: '12px',
-                      overflow: 'hidden',
-                      boxShadow: '0 4px 24px rgba(0,0,0,0.6)',
-                      border: '2px solid rgba(255,255,255,0.12)',
-                      zIndex: 10,
-                    }
-                  : { inset: 0, zIndex: 1 }),
-              }}
-            >
-              <VideoTab
-                token={token}
-                serverUrl={serverUrl}
-                onAssignmentReceived={handleAssignmentReceived}
-                onWhiteboardEvent={handleWhiteboardEvent}
-                onWhiteboardBroadcasterReady={handleWhiteboardBroadcasterReady}
-                onParticipantsChange={setParticipants}
-                onParticipantLeft={(p) => {
-                  if (isHost) {
-                    setParticipantLeftName(p.name);
-                    setTimeout(() => setParticipantLeftName(null), 4000);
-                  }
-                }}
-                onLeave={handleLeave}
-                onKicked={handleKicked}
-                pip={isOverlay}
-                isHost={isHost}
-                hostId={hostId || undefined}
-                currentUserName={currentUserName}
-                whiteboardLocked={!whiteboardPublished}
-              />
-            </div>
 
-            {/* Sandbox - floating panel */}
-            {showSandbox && (
-              <SandboxTab sessionId={sessionId} onClose={() => setShowSandbox(false)} />
-            )}
+        {/* Sandbox - floating panel */}
+        {showSandbox && (
+          <SandboxTab sessionId={sessionId} onClose={() => setShowSandbox(false)} />
+        )}
 
-            {/* Chat panel - full-screen bottom sheet trên mobile, sidebar bên phải trên desktop (H-07) */}
-            {showChat && (
-              <div
-                style={
-                  isMobile
-                    ? {
-                        position: 'absolute',
-                        inset: '8px',
-                        bottom: '60px',
-                        width: 'auto',
-                        zIndex: 20,
-                        background: '#0e0e0e',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        overflow: 'hidden',
-                        borderRadius: '16px',
-                        border: '1px solid rgba(72,72,71,0.3)',
-                        boxShadow: '0 16px 48px rgba(0,0,0,0.5)',
-                      }
-                    : {
-                        position: 'absolute',
-                        top: '8px',
-                        right: '56px',
-                        bottom: '64px',
-                        width: 'min(360px, calc(100% - 68px))',
-                        maxWidth: 'calc(100% - 68px)',
-                        zIndex: 20,
-                        background: '#0e0e0e',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        overflow: 'hidden',
-                        borderRadius: '16px',
-                        border: '1px solid rgba(72,72,71,0.3)',
-                        boxShadow: '0 16px 48px rgba(0,0,0,0.5)',
-                      }
-                }
-              >
-                <ChatTab
-                  sessionId={sessionId}
-                  onClose={() => setShowChat(false)}
-                  broadcast={whiteboardBroadcastRef.current || undefined}
-                  onChatMessage={handleChatMessageRegister}
-                />
-              </div>
-            )}
+        {/* Timer Modal */}
+        {showTimer && !timerMinimized && (
+          <TimerModal
+            isHost={isHost}
+            timeLeft={timerLeft}
+            totalTime={timerTotal}
+            isRunning={timerRunning}
+            isPaused={timerPaused}
+            position={timerPosition}
+            onStart={handleTimerStart}
+            onPause={handleTimerPause}
+            onResume={handleTimerResume}
+            onStop={handleTimerStop}
+            onRestart={handleTimerRestart}
+            zIndex={panelZIndex.timer}
+            onFocus={() => bringToFront('timer')}
+            onClose={() => {
+              if (isHost) {
+                handleTimerStop();
+                whiteboardBroadcastRef.current?.({ type: 'timer', action: 'hide' });
+              }
+              setShowTimer(false);
+              setTimerMinimized(false);
+            }}
+            onMinimize={() => setTimerMinimized(true)}
+            onPositionChange={isHost ? handleTimerPositionChange : undefined}
+          />
+        )}
 
-            {/* Live AI Q&A panel (AIZ Light style) — hỏi đáp bám sát nội dung giáo viên đang giảng */}
-            {showAiQa && (
-              <div
-                style={
-                  isMobile
-                    ? {
-                        position: 'absolute',
-                        inset: '8px 8px 64px 8px',
-                        width: 'auto',
-                        zIndex: 40,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        overflow: 'hidden',
-                        borderRadius: '18px',
-                        boxShadow: '0 20px 50px rgba(0,0,0,0.45)',
-                      }
-                    : {
-                        position: 'absolute',
-                        top: '8px',
-                        right: '56px',
-                        bottom: '64px',
-                        width: 'min(390px, calc(100% - 68px))',
-                        maxWidth: 'calc(100% - 68px)',
-                        zIndex: 25,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        overflow: 'hidden',
-                        borderRadius: '18px',
-                        boxShadow: '0 20px 50px rgba(0,0,0,0.45)',
-                      }
-                }
-              >
-                <LiveAiQaPanel
-                  key={sessionId}
-                  scope={{ session_id: sessionId }}
-                  onClose={() => setShowAiQa(false)}
-                />
-              </div>
-            )}
+        {/* Minimized Timer */}
+        {showTimer && timerMinimized && (
+          <MinimizedTimer
+            timeLeft={timerLeft}
+            onClick={() => setTimerMinimized(false)}
+          />
+        )}
 
-            {/* Whiteboard - full-screen trên mobile, chừa chỗ cho toolbar/chat trên desktop (H-07) */}
-            {showWhiteboard && (
-              <div
-                style={
-                  isMobile
-                    ? {
-                        position: 'absolute',
-                        inset: '8px',
-                        bottom: '60px',
-                        zIndex: 15,
-                        background: '#000',
-                        overflow: 'hidden',
-                        borderRadius: '12px',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        boxShadow: '0 8px 40px rgba(0,0,0,0.6)',
-                      }
-                    : {
-                        position: 'absolute',
-                        top: '8px',
-                        left: '8px',
-                        right: showChat ? '404px' : showAiQa ? '464px' : '56px',
-                        bottom: '60px',
-                        zIndex: 15,
-                        background: '#000',
-                        overflow: 'hidden',
-                        borderRadius: '12px',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        boxShadow: '0 8px 40px rgba(0,0,0,0.6)',
-                      }
-                }
-              >
-                <WhiteboardTab
-                  sessionId={sessionId}
-                  remoteWhiteboardEvent={remoteWhiteboardEvent}
-                  isHost={isHost}
-                  whiteboardShared={whiteboardShared}
-                  whiteboardPublished={whiteboardPublished}
-                  onClose={() => setShowWhiteboard(false)}
-                  onBroadcast={(event) => whiteboardBroadcastRef.current?.(event)}
-                  onToggleLock={handleToggleWhiteboardLock}
-                  currentUserId={currentUserId || ''}
-                  currentUserName={currentUserName}
-                />
-              </div>
-            )}
-
-            {/* Timer Modal */}
-            {showTimer && !timerMinimized && (
-              <TimerModal
-                isHost={isHost}
-                timeLeft={timerLeft}
-                totalTime={timerTotal}
-                isRunning={timerRunning}
-                isPaused={timerPaused}
-                position={timerPosition}
-                onStart={handleTimerStart}
-                onPause={handleTimerPause}
-                onResume={handleTimerResume}
-                onStop={handleTimerStop}
-                onRestart={handleTimerRestart}
-                zIndex={panelZIndex.timer}
-                onFocus={() => bringToFront('timer')}
-                onClose={() => {
-                  if (isHost) {
-                    handleTimerStop();
-                    whiteboardBroadcastRef.current?.({ type: 'timer', action: 'hide' });
-                  }
-                  setShowTimer(false);
-                  setTimerMinimized(false);
-                }}
-                onMinimize={() => setTimerMinimized(true)}
-                onPositionChange={isHost ? handleTimerPositionChange : undefined}
-              />
-            )}
-
-            {/* Minimized Timer */}
-            {showTimer && timerMinimized && (
-              <MinimizedTimer
-                timeLeft={timerLeft}
-                onClick={() => setTimerMinimized(false)}
-              />
-            )}
-
-            {/* Random Picker Modal */}
-            {showRandom && (
-              <RandomPickerModal
-                isHost={isHost}
-                participants={participants}
-                position={randomPosition}
-                onPick={handleRandomPick}
-                onClose={() => {
-                  if (isHost) {
-                    whiteboardBroadcastRef.current?.({ type: 'random', action: 'hide' });
-                  }
-                  setShowRandom(false);
-                  setRandomResult(null);
-                }}
-                onPositionChange={isHost ? handleRandomPositionChange : undefined}
-                result={randomResult}
-                isSpinning={randomSpinning}
-                zIndex={panelZIndex.randomPicker}
-                onFocus={() => bringToFront('randomPicker')}
-              />
-            )}
-
-        {/* Right sidebar - floating pill */}
-        <div
-          style={{
-            position: 'absolute',
-            right: '10px',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            zIndex: 30,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '2px',
-            padding: '6px',
-            background: 'rgba(20,20,20,0.85)',
-            backdropFilter: 'blur(12px)',
-            borderRadius: '16px',
-            border: '1px solid rgba(255,255,255,0.06)',
-          }}
-        >
-          {sidebarItems.filter(item => item.show).map((item) => (
-            <button
-              key={item.id}
-              onClick={item.onClick}
-              title={item.label}
-              className={`rc-sidebar-btn ${item.active ? 'active' : ''}`}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                borderRadius: '10px',
-                width: '34px',
-                height: '34px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                color: '#fff',
-                position: 'relative',
-              }}
-            >
-              {item.icon}
-              {item.badge && (
-                <span style={{
-                  position: 'absolute',
-                  top: '2px',
-                  right: '2px',
-                  background: '#ff6352',
-                  color: '#fff',
-                  fontSize: '9px',
-                  fontWeight: 700,
-                  minWidth: '14px',
-                  height: '14px',
-                  borderRadius: '7px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '0 3px',
-                }}>
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          ))}
-
-          {/* Divider */}
-          <div style={{ width: '20px', height: '1px', background: 'rgba(255,255,255,0.1)', margin: '4px 0' }} />
-
-          {/* Ghi hình thật (contract C3): nút start/stop chỉ host thấy, danh sách bản ghi mọi người trong phòng xem được. */}
-          <RecordingControls sessionId={sessionId} canManage={canManageRecording} />
-
-        </div>
+        {/* Random Picker Modal */}
+        {showRandom && (
+          <RandomPickerModal
+            isHost={isHost}
+            participants={participants}
+            position={randomPosition}
+            onPick={handleRandomPick}
+            onClose={() => {
+              if (isHost) {
+                whiteboardBroadcastRef.current?.({ type: 'random', action: 'hide' });
+              }
+              setShowRandom(false);
+              setRandomResult(null);
+            }}
+            onPositionChange={isHost ? handleRandomPositionChange : undefined}
+            result={randomResult}
+            isSpinning={randomSpinning}
+            zIndex={panelZIndex.randomPicker}
+            onFocus={() => bringToFront('randomPicker')}
+          />
+        )}
       </div>
 
       {/* Notification toast */}
