@@ -6,6 +6,8 @@ import { QueryState } from "@/components/common/query-state";
 import { Can } from "@/components/guards";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useRevealForm } from "../_lib/use-reveal-form";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 
 const FLAT_LIST_TITLE = "Tất cả quyền";
 
@@ -101,18 +103,20 @@ export default function AdminPermissionsPage() {
                       key={perm.id}
                       className={`rounded-lg border border-border px-3 py-2 ${selected?.id === perm.id ? "ring-2 ring-primary-200" : ""}`}
                     >
-                      <button className="w-full text-left" onClick={() => setSelectedId(perm.id)}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="h-auto w-full flex-col items-stretch justify-start whitespace-normal rounded-none p-0 text-left font-normal hover:bg-transparent"
+                        onClick={() => setSelectedId(perm.id)}
+                      >
                         <p className="text-sm font-medium text-foreground">{perm.name}</p>
                         <p className="text-xs text-muted-foreground">{perm.description || "Không có mô tả"}</p>
-                      </button>
+                      </Button>
                       <Can permission={PERMISSIONS.MANAGE_ROLES}>
                         <div className="mt-2 flex gap-2">
-                          <button
-                            onClick={() => startEdit(perm)}
-                            className="rounded bg-primary-100 px-3 py-1 text-xs font-medium text-primary-700 dark:bg-primary-500/15 dark:text-primary-300"
-                          >
+                          <Button type="button" variant="secondary" size="sm" className="h-7 px-3 text-xs" onClick={() => startEdit(perm)}>
                             Sửa mô tả
-                          </button>
+                          </Button>
                         </div>
                       </Can>
                     </div>
@@ -130,28 +134,20 @@ export default function AdminPermissionsPage() {
               <form ref={formRef} onSubmit={onSubmit} className="scroll-mt-4 rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800 dark:bg-gray-950">
                 <h2 className="text-base font-semibold text-foreground dark:text-gray-100">Sửa mô tả quyền</h2>
                 <div className="mt-3 space-y-2">
-                  <textarea
+                  <Textarea
                     placeholder="Mô tả"
                     aria-label="Mô tả quyền"
                     value={form.description}
                     onChange={(e) => setForm((prev) => (prev ? { ...prev, description: e.target.value } : prev))}
-                    className="h-24 w-full rounded border border-border px-3 py-2 text-sm dark:bg-gray-900"
+                    className="h-24"
                   />
                   <div className="flex gap-2">
-                    <button
-                      type="submit"
-                      disabled={updatePermission.isPending}
-                      className="rounded bg-primary-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
-                    >
+                    <Button type="submit" disabled={updatePermission.isPending}>
                       Lưu
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setForm(null)}
-                      className="rounded bg-muted px-3 py-2 text-sm font-medium"
-                    >
+                    </Button>
+                    <Button type="button" variant="secondary" onClick={() => setForm(null)}>
                       Huỷ
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </form>

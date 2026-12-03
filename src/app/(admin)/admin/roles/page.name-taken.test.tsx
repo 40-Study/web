@@ -32,8 +32,8 @@ beforeEach(() => {
   useAuthStore.getState().setPermissions(["ROLES_MANAGE_SYSTEM"]);
 });
 
-/** Vùng của ô tên (không lẫn với các alert khác của trang, vd bộ chọn người dùng). */
-const nameField = () => (screen.getByLabelText("Tên vai trò") as HTMLInputElement).parentElement as HTMLElement;
+/** Vùng form tạo vai trò (không lẫn với các alert khác của trang, vd bộ chọn người dùng). */
+const nameField = () => screen.getByLabelText("Tên vai trò").closest("form") as HTMLElement;
 
 async function submitName(name: string) {
   renderWithProviders(<RolesPage />);

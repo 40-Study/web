@@ -9,6 +9,7 @@ import { QueryState } from "@/components/common/query-state";
 import { formatVnd } from "@/lib/vnd-format";
 import { REVENUE_PERIOD_DAYS, revenueReportRange, successRateHint, successRateValue, type RevenuePeriod } from "@/lib/revenue-report";
 import { ORDER_STATUS_LABEL } from "@/services/order.service";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 // ─── Local types ──────────────────────────────────────────────────────────────
 
@@ -64,21 +65,24 @@ export default function AdminReportsPage() {
 
       {/* Filter khoảng thời gian */}
       <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
-        <div className="flex gap-2">
+        <ToggleGroup
+          type="single"
+          aria-label="Khoảng thời gian báo cáo"
+          value={period}
+          // Radix trả "" khi bấm lại mục đang chọn: kỳ báo cáo luôn phải có một giá trị.
+          onValueChange={(next) => next && setPeriod(next as PeriodFilter)}
+          className="justify-start gap-2"
+        >
           {(["7days", "30days", "90days"] as PeriodFilter[]).map((p) => (
-            <button
+            <ToggleGroupItem
               key={p}
-              onClick={() => setPeriod(p)}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
-                period === p
-                  ? "bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300"
-                  : "bg-muted text-muted-foreground"
-              }`}
+              value={p}
+              className="h-auto rounded-lg bg-muted px-3 py-1.5 text-muted-foreground data-[state=on]:bg-primary-100 data-[state=on]:text-primary-700 dark:data-[state=on]:bg-primary-900/40 dark:data-[state=on]:text-primary-300"
             >
               {PERIOD_DAYS[p]} ngày gần nhất
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       </section>
 
       <QueryState hasData={!!report} isLoading={isLoading} isError={isError} error={error} onRetry={() => refetch()}>

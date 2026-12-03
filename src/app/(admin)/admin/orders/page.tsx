@@ -13,6 +13,10 @@ import { OrderCardList } from "./_components/order-card-list";
 import { OrderStatusCell } from "./_components/order-status-cell";
 import { STICKY_ACTION_CELL, STICKY_ACTION_HEAD } from "@/app/(admin)/admin/_lib/sticky-action-column";
 import { lastPageToClampTo } from "@/app/(admin)/admin/_lib/clamp-page";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 // ─── Local types ──────────────────────────────────────────────────────────────
 
@@ -28,6 +32,11 @@ const STATUS_LIST: OrderStatus[] = [
 ];
 
 const STATUS_LABEL = ORDER_STATUS_LABEL;
+
+const STATUS_OPTIONS = [
+  { value: "", label: "Tất cả trạng thái" },
+  ...STATUS_LIST.map((s) => ({ value: s, label: STATUS_LABEL[s] })),
+];
 
 function parseStatus(value: string | null): StatusFilter {
   return value && (STATUS_LIST as string[]).includes(value) ? (value as OrderStatus) : "";
@@ -122,26 +131,18 @@ function AdminOrdersContent() {
       {/* Filters */}
       <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
         <div className="grid gap-3 sm:grid-cols-2">
-          <input
+          <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm theo mã đơn, email hoặc tên người mua..."
             aria-label="Tìm đơn hàng"
-            className="h-10 rounded-lg border border-border px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
           />
-          <select
+          <OptionSelect
             value={status}
             aria-label="Lọc theo trạng thái đơn hàng"
-            onChange={(e) => setStatus(e.target.value as StatusFilter)}
-            className="h-10 rounded-lg border border-border px-3 text-sm dark:bg-gray-900"
-          >
-            <option value="">Tất cả trạng thái</option>
-            {STATUS_LIST.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABEL[s]}
-              </option>
-            ))}
-          </select>
+            onValueChange={(next) => setStatus(next as StatusFilter)}
+            options={STATUS_OPTIONS}
+          />
         </div>
       </section>
 
@@ -158,52 +159,49 @@ function AdminOrdersContent() {
         <OrderCardList items={items} />
         <section className="hidden overflow-hidden rounded-xl border bg-card shadow-sm dark:border-gray-800 sm:block">
           <div className="overflow-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="px-3 py-3 2xl:px-4 text-left">Mã đơn</th>
-                  <th className="px-3 py-3 2xl:px-4 text-left">Học viên</th>
-                  <th className="px-3 py-3 2xl:px-4 text-left">Khoá học</th>
-                  <th className="px-3 py-3 2xl:px-4 text-left">Tổng tiền</th>
-                  <th className="whitespace-nowrap px-3 py-3 2xl:px-4 text-left">Trạng thái</th>
-                  <th className="px-3 py-3 2xl:px-4 text-left">Ngày tạo</th>
-                  <th className={`px-3 py-3 2xl:px-4 text-left ${STICKY_ACTION_HEAD}`} />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="min-w-full text-sm">
+              <TableHeader className="bg-muted/50">
+                <TableRow className="border-0">
+                  <TableHead className="px-3 py-3 2xl:px-4 text-left">Mã đơn</TableHead>
+                  <TableHead className="px-3 py-3 2xl:px-4 text-left">Học viên</TableHead>
+                  <TableHead className="px-3 py-3 2xl:px-4 text-left">Khoá học</TableHead>
+                  <TableHead className="px-3 py-3 2xl:px-4 text-left">Tổng tiền</TableHead>
+                  <TableHead className="whitespace-nowrap px-3 py-3 2xl:px-4 text-left">Trạng thái</TableHead>
+                  <TableHead className="px-3 py-3 2xl:px-4 text-left">Ngày tạo</TableHead>
+                  <TableHead className={`px-3 py-3 2xl:px-4 text-left ${STICKY_ACTION_HEAD}`} />
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {items.map((order) => (
-                  <tr key={order.id}>
-                    <td className="max-w-[11rem] truncate px-3 py-3 2xl:px-4 font-medium" title={order.order_number}>
+                  <TableRow key={order.id} className="border-0">
+                    <TableCell className="max-w-[11rem] truncate px-3 py-3 2xl:px-4 font-medium" title={order.order_number}>
                       {order.order_number}
-                    </td>
-                    <td className="max-w-[10rem] truncate px-3 py-3 2xl:px-4" title={order.user_email}>
+                    </TableCell>
+                    <TableCell className="max-w-[10rem] truncate px-3 py-3 2xl:px-4" title={order.user_email}>
                       {order.user_email}
-                    </td>
-                    <td
+                    </TableCell>
+                    <TableCell
                       className="max-w-[16rem] px-3 py-3 text-muted-foreground dark:text-gray-400 2xl:px-4"
                       title={courseTitles(order) || undefined}
                     >
-                      {/* Không dùng `truncate` trên <td>: nowrap đặt bề rộng tối thiểu của cột bằng max-width. Cho chữ
+                      {/* Không dùng `truncate` trên <TableCell>: nowrap đặt bề rộng tối thiểu của cột bằng max-width. Cho chữ
                           xuống dòng và cắt ở 2 dòng trong div (line-clamp không dùng được trên table-cell). */}
                       <div className="line-clamp-2 break-words">{courseTitles(order) || "-"}</div>
-                    </td>
-                    <td className="px-3 py-3 2xl:px-4 font-medium">{formatVnd(order.total_amount)}</td>
-                    <td className="px-3 py-3 2xl:px-4">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 2xl:px-4 font-medium">{formatVnd(order.total_amount)}</TableCell>
+                    <TableCell className="px-3 py-3 2xl:px-4">
                       <OrderStatusCell order={order} />
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 2xl:px-4 text-muted-foreground">{formatVnDateTime(order.created_at)}</td>
-                    <td className={`px-3 py-3 2xl:px-4 ${STICKY_ACTION_CELL}`}>
-                      <Link
-                        href={`/admin/orders/${order.id}`}
-                        className="whitespace-nowrap rounded bg-muted px-2 py-1 text-xs font-medium hover:bg-muted dark:bg-gray-800"
-                      >
-                        Chi tiết
-                      </Link>
-                    </td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap px-3 py-3 2xl:px-4 text-muted-foreground">{formatVnDateTime(order.created_at)}</TableCell>
+                    <TableCell className={`px-3 py-3 2xl:px-4 ${STICKY_ACTION_CELL}`}>
+                      <Button asChild variant="secondary" className="h-7 px-2 text-xs">
+                        <Link href={`/admin/orders/${order.id}`}>Chi tiết</Link>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </section>
 
@@ -214,20 +212,12 @@ function AdminOrdersContent() {
               Trang {data.page}/{data.total_pages} — {data.total_count} đơn
             </span>
             <div className="flex gap-2">
-              <button
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
-              >
+              <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
                 Trước
-              </button>
-              <button
-                disabled={page >= data.total_pages}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
-              >
+              </Button>
+              <Button type="button" variant="outline" size="sm" disabled={page >= data.total_pages} onClick={() => setPage((p) => p + 1)}>
                 Sau
-              </button>
+              </Button>
             </div>
           </div>
         )}

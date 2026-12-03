@@ -15,6 +15,7 @@ import type { Organization } from "@/services/organization.service";
 import { EMPTY_ORG_FORM, OrganizationForm, type OrgFormState } from "./_components/organization-form";
 import { OrganizationDetail, OrgStatusBadge } from "./_components/organization-detail";
 import { DeleteOrganizationDialog } from "./_components/delete-organization-dialog";
+import { Button } from "@/components/ui/button";
 
 const PAGE_SIZE = 20;
 // Từ `xl` chi tiết nằm cột phải cạnh danh sách; dưới đó là một cột và chi tiết ở sau form tạo (QA4-A03).
@@ -97,8 +98,10 @@ export default function OrganizationsPage() {
                   selectedFresh?.id === org.id && "ring-2 ring-primary-300"
                 )}
               >
-                <button
-                  className="w-full text-left"
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto w-full flex-col items-stretch justify-start whitespace-normal rounded-none p-0 text-left text-base font-normal hover:bg-transparent"
                   aria-pressed={selectedFresh?.id === org.id}
                   onClick={() => selectOrg(org)}
                 >
@@ -109,21 +112,27 @@ export default function OrganizationsPage() {
                   <span className="mt-1 line-clamp-2 block break-words text-sm text-muted-foreground">
                     {org.description?.trim() || "Chưa có mô tả"}
                   </span>
-                </button>
+                </Button>
                 <Can permission={PERMISSIONS.MANAGE_ORGANIZATIONS}>
                   <div className="mt-3 flex gap-2">
-                    <button
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="h-7 px-3 text-xs"
                       onClick={() => setForm({ id: org.id, name: org.name, description: org.description ?? "" })}
-                      className="rounded bg-primary-100 px-3 py-1 text-xs font-medium text-primary-700 dark:bg-primary-500/15 dark:text-primary-300"
                     >
                       Sửa
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructiveGhost"
+                      size="sm"
+                      className="h-7 bg-red-50 px-3 text-xs dark:bg-red-500/15"
                       onClick={() => setConfirmDelete(org)}
-                      className="rounded bg-red-100 px-3 py-1 text-xs font-medium text-red-700 dark:bg-red-500/15 dark:text-red-300"
                     >
                       Xoá
-                    </button>
+                    </Button>
                   </div>
                 </Can>
               </div>

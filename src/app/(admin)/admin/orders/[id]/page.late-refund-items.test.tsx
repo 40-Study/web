@@ -10,6 +10,9 @@ import AdminOrderDetailPage from "./page";
 
 const mockLateRefundMutate = vi.fn();
 
+// Checkbox shadcn là <button role="checkbox">: trạng thái nằm ở aria-checked.
+const isChecked = (el: HTMLElement) => el.getAttribute("aria-checked") === "true";
+
 const BASE = {
   id: "order-1",
   order_number: "ORD-TEST-1",
@@ -62,9 +65,9 @@ describe("AdminOrderDetailPage — từng khoản tiền về muộn", () => {
     fireEvent.click(screen.getByRole("button", { name: "Đánh dấu đã hoàn tiền" }));
     // Khoản đã hoàn từ trước không có ô chọn.
     expect(screen.queryByLabelText("Khoản L6-OLD")).toBeNull();
-    const a = screen.getByLabelText("Khoản L6-A") as HTMLInputElement;
-    const b = screen.getByLabelText("Khoản L6-B") as HTMLInputElement;
-    expect(a.checked && b.checked).toBe(true); // mặc định chọn tất cả
+    const a = screen.getByLabelText("Khoản L6-A");
+    const b = screen.getByLabelText("Khoản L6-B");
+    expect(isChecked(a) && isChecked(b)).toBe(true); // mặc định chọn tất cả
     fireEvent.click(b);
     fireEvent.change(screen.getByLabelText(/Mã giao dịch hoàn/i), { target: { value: "FT-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận đã hoàn tiền" }));
@@ -99,10 +102,10 @@ describe("AdminOrderDetailPage — từng khoản tiền về muộn", () => {
     mockOrder = withNewItem; // refetch: một khoản mới về
     rerender(<AdminOrderDetailPage />);
     const fresh = screen.getByTestId("late-refund-new-items");
-    const c = within(fresh).getByLabelText("Khoản L6-C") as HTMLInputElement;
-    expect(c.checked).toBe(false);
+    const c = within(fresh).getByLabelText("Khoản L6-C");
+    expect(isChecked(c)).toBe(false);
     // Hai khoản admin đã thấy lúc mở vẫn được chọn sẵn và nằm ngoài nhóm "mới".
-    expect((screen.getByLabelText("Khoản L6-A") as HTMLInputElement).checked).toBe(true);
+    expect(isChecked(screen.getByLabelText("Khoản L6-A"))).toBe(true);
     expect(within(fresh).queryByLabelText("Khoản L6-A")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận đã hoàn tiền" }));

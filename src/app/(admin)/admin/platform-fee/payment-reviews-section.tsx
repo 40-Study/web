@@ -17,7 +17,14 @@ import {
   type PaymentReviewStatus,
   type PlatformFeePaymentReview,
 } from "@/services/platform-fee.service";
-import { SELECT_CLASS } from "./tier-form-dialog";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+const REVIEW_STATUS_FILTERS = [
+  { value: "OPEN", label: "Chờ xử lý" },
+  { value: "RESOLVED", label: "Đã xử lý" },
+  { value: "", label: "Tất cả" },
+];
 
 const ACTION_COPY: Record<PaymentReviewAction, { title: string; description: string; label: string }> = {
   EXTEND: {
@@ -48,19 +55,16 @@ export function PaymentReviewsSection() {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <OptionSelect
           aria-label="Lọc theo trạng thái đối soát"
-          className={`${SELECT_CLASS} sm:w-56`}
+          className="sm:w-56"
           value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as PaymentReviewStatus | "");
+          onValueChange={(next) => {
+            setStatus(next as PaymentReviewStatus | "");
             setPage(1);
           }}
-        >
-          <option value="OPEN">Chờ xử lý</option>
-          <option value="RESOLVED">Đã xử lý</option>
-          <option value="">Tất cả</option>
-        </select>
+          options={REVIEW_STATUS_FILTERS}
+        />
         <p className="text-xs text-muted-foreground">
           Khoản chuyển cho hoá đơn đã huỷ, hết hạn hoặc sai số tiền không được tự gia hạn.
         </p>
@@ -75,34 +79,34 @@ export function PaymentReviewsSection() {
         emptyTitle="Không có khoản chuyển cần đối soát"
       >
         <div className="overflow-x-auto rounded-xl border bg-card">
-          <table className="w-full min-w-[820px] text-sm">
-            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="p-3">Đối tác</th>
-                <th className="p-3">Mã hoá đơn</th>
-                <th className="p-3 text-right">Đã chuyển / hoá đơn</th>
-                <th className="p-3">Lý do</th>
-                <th className="p-3">Ngày chuyển</th>
-                <th className="p-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+          <Table className="w-full min-w-[820px] text-sm">
+            <TableHeader className="bg-muted/50 text-left text-xs text-muted-foreground">
+              <TableRow className="border-0">
+                <TableHead className="p-3">Đối tác</TableHead>
+                <TableHead className="p-3">Mã hoá đơn</TableHead>
+                <TableHead className="p-3 text-right">Đã chuyển / hoá đơn</TableHead>
+                <TableHead className="p-3">Lý do</TableHead>
+                <TableHead className="p-3">Ngày chuyển</TableHead>
+                <TableHead className="p-3" />
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y">
               {items.map((rv) => (
-                <tr key={rv.id}>
-                  <td className="p-3">
+                <TableRow key={rv.id} className="border-0">
+                  <TableCell className="p-3">
                     <p className="font-medium">{rv.owner_name || "—"}</p>
                     <p className="text-xs text-muted-foreground">{PLATFORM_FEE_TARGET_LABELS[rv.owner_type]}</p>
-                  </td>
-                  <td className="p-3 font-mono text-xs">{rv.payment_code}</td>
-                  <td className="p-3 text-right">
+                  </TableCell>
+                  <TableCell className="p-3 font-mono text-xs">{rv.payment_code}</TableCell>
+                  <TableCell className="p-3 text-right">
                     {formatCurrency(toMoney(rv.amount))}
                     <span className="block text-xs text-muted-foreground">{formatCurrency(toMoney(rv.invoice_amount))}</span>
-                  </td>
-                  <td className="p-3">
+                  </TableCell>
+                  <TableCell className="p-3">
                     <Badge variant="warning">{PAYMENT_REVIEW_REASON_LABELS[rv.reason]}</Badge>
-                  </td>
-                  <td className="p-3">{formatVnDate(rv.transaction_at ?? rv.created_at)}</td>
-                  <td className="p-3 text-right">
+                  </TableCell>
+                  <TableCell className="p-3">{formatVnDate(rv.transaction_at ?? rv.created_at)}</TableCell>
+                  <TableCell className="p-3 text-right">
                     {rv.status === "OPEN" ? (
                       <div className="flex justify-end gap-2">
                         <Button size="sm" variant="outline" onClick={() => setPending({ review: rv, action: "REFUND" })}>
@@ -118,11 +122,11 @@ export function PaymentReviewsSection() {
                     ) : (
                       <Badge variant="outline">{rv.resolution === "EXTEND" ? "Đã gia hạn" : "Đã hoàn tiền"}</Badge>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <PaginationControls page={page} totalCount={reviews.data?.total ?? 0} pageSize={20} onPageChange={setPage} />
       </QueryState>

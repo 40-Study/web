@@ -53,7 +53,7 @@ describe("AdminContestsPage — QA7-A08 bộ lọc trên URL", () => {
     render(<AdminContestsPage />);
 
     expect(screen.getByTestId("tab-all").getAttribute("aria-selected")).toBe("true");
-    expect((screen.getByLabelText("Lọc theo trạng thái") as HTMLSelectElement).value).toBe("PUBLISHED");
+    expect(screen.getByLabelText("Lọc theo trạng thái").textContent).toContain("Đã công bố");
     expect((screen.getByLabelText("Tìm cuộc thi") as HTMLInputElement).value).toBe("toan");
     expect(lastParams()).toMatchObject({ status: "PUBLISHED", q: "toan", page: 2 });
   });
@@ -76,7 +76,8 @@ describe("AdminContestsPage — QA7-A08 bộ lọc trên URL", () => {
   it("đổi bộ lọc trạng thái ghi ?status= và về trang 1", () => {
     mockSearch = "tab=all&page=3";
     render(<AdminContestsPage />);
-    fireEvent.change(screen.getByLabelText("Lọc theo trạng thái"), { target: { value: "PUBLISHED" } });
+    fireEvent.click(screen.getByLabelText("Lọc theo trạng thái"));
+    fireEvent.click(screen.getByRole("option", { name: "Đã công bố" }));
 
     expect(replace).toHaveBeenCalledWith("/admin/contests?tab=all&status=PUBLISHED", { scroll: false });
   });

@@ -63,6 +63,11 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Nội dung"), "Hệ thống bảo trì lúc 22h");
 }
 
+async function pickType(user: ReturnType<typeof userEvent.setup>, label: string) {
+  await user.click(screen.getByRole("combobox", { name: "Loại thông báo" }));
+  await user.click(await screen.findByRole("option", { name: label }));
+}
+
 const submitButton = () => screen.getByRole("button", { name: "Gửi thông báo" });
 
 beforeEach(() => {
@@ -134,7 +139,7 @@ describe("AdminBroadcastNotificationsPage", () => {
     renderWithProviders(<AdminBroadcastNotificationsPage />);
     await screen.findByText("Sẽ gửi tới 123 người.");
     await fillForm(user);
-    await user.selectOptions(screen.getByLabelText("Loại thông báo"), "promotion");
+    await pickType(user, "Khuyến mãi");
 
     await user.click(submitButton());
     const dialog = await screen.findByRole("dialog");
@@ -342,10 +347,10 @@ describe("AdminBroadcastNotificationsPage", () => {
     const hint = /đã tắt nhận thông báo khuyến mãi/i;
     expect(screen.queryByText(hint)).toBeNull();
 
-    await user.selectOptions(screen.getByLabelText("Loại thông báo"), "promotion");
+    await pickType(user, "Khuyến mãi");
     expect(screen.getByText(hint)).toBeTruthy();
 
-    await user.selectOptions(screen.getByLabelText("Loại thông báo"), "system");
+    await pickType(user, "Hệ thống");
     expect(screen.queryByText(hint)).toBeNull();
   });
 
@@ -355,7 +360,7 @@ describe("AdminBroadcastNotificationsPage", () => {
     renderWithProviders(<AdminBroadcastNotificationsPage />);
     expect(await screen.findByText("Sẽ gửi tới 123 người.")).toBeTruthy();
 
-    await user.selectOptions(screen.getByLabelText("Loại thông báo"), "promotion");
+    await pickType(user, "Khuyến mãi");
     expect(await screen.findByText("Sẽ gửi tới 80 người.")).toBeTruthy();
     expect(mockApi.post).toHaveBeenCalledWith(PREVIEW_URL, { audience: "all", roles: undefined, notification_type: "promotion" });
   });

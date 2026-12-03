@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { useDeleteCourse } from "@/hooks/queries/use-courses";
+import { Button } from "@/components/ui/button";
 
 interface CourseDeleteActionProps {
   courseId: string;
@@ -21,9 +22,9 @@ export function CourseDeleteAction({ courseId, title, className }: CourseDeleteA
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} data-testid="course-delete" className={className}>
+      <Button type="button" variant="destructiveGhost" onClick={() => setOpen(true)} data-testid="course-delete" className={className}>
         Xoá
-      </button>
+      </Button>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}

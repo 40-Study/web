@@ -3,6 +3,7 @@ import { formatVnd } from "@/lib/vnd-format";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import type { AdminOrderListItem } from "@/services/admin-order.service";
 import { OrderStatusCell } from "./order-status-cell";
+import { Button } from "@/components/ui/button";
 
 /**
  * Đơn hàng dạng thẻ cho màn hẹp (QA-C-21): ở 390px bảng 7 cột chỉ hiện được mã đơn, còn tiền, trạng thái, ngày nằm
@@ -24,12 +25,9 @@ export function OrderCardList({ items }: { items: AdminOrderListItem[] }) {
           </div>
           <div className="mt-3 flex items-center justify-between gap-3">
             <span className="text-xs text-muted-foreground">{formatVnDateTime(order.created_at)}</span>
-            <Link
-              href={`/admin/orders/${order.id}`}
-              className="whitespace-nowrap rounded bg-muted px-3 py-1.5 text-xs font-medium hover:bg-muted-foreground/20"
-            >
-              Chi tiết
-            </Link>
+            <Button asChild variant="secondary" size="sm" className="h-8 px-3 text-xs">
+              <Link href={`/admin/orders/${order.id}`}>Chi tiết</Link>
+            </Button>
           </div>
         </li>
       ))}

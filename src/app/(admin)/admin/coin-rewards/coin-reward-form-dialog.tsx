@@ -15,6 +15,8 @@ import {
   validateCoinRewardForm,
   type CoinRewardFormValues,
 } from "./coin-reward-form-model";
+import { Checkbox } from "@/components/ui/checkbox";
+import { OptionSelect } from "@/components/admin/option-select";
 
 /** Danh sách voucher để chọn khi tạo (GET /vouchers của admin, 100 mã mới nhất). */
 function useVoucherOptions(enabled: boolean) {
@@ -69,20 +71,18 @@ export function CoinRewardFormDialog({
           {creating ? (
             <div className="space-y-1.5">
               <Label htmlFor="reward-voucher">Voucher cấp khi đổi</Label>
-              <select
+              <OptionSelect
                 id="reward-voucher"
                 value={values.voucher_id}
-                onChange={(e) => set("voucher_id", e.target.value)}
-                className="h-10 w-full rounded-md border border-border bg-card px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-              >
-                <option value="">{vouchers.isLoading ? "Đang tải voucher…" : "Chọn voucher"}</option>
-                {vouchers.data?.vouchers.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.code} · {v.name}
-                    {v.is_active ? "" : " (đang tắt)"}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(next) => set("voucher_id", next)}
+                options={[
+                  { value: "", label: vouchers.isLoading ? "Đang tải voucher…" : "Chọn voucher" },
+                  ...(vouchers.data?.vouchers ?? []).map((v) => ({
+                    value: v.id,
+                    label: `${v.code} · ${v.name}${v.is_active ? "" : " (đang tắt)"}`,
+                  })),
+                ]}
+              />
               {vouchers.isError && <p className="text-xs text-red-600 dark:text-red-400">Không tải được danh sách voucher.</p>}
             </div>
           ) : (
@@ -121,10 +121,10 @@ export function CoinRewardFormDialog({
             </div>
           </div>
           {!creating && (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={values.is_active} onChange={(e) => set("is_active", e.target.checked)} />
+            <Label className="flex items-center gap-2 text-sm leading-normal font-normal">
+              <Checkbox checked={values.is_active} onCheckedChange={(checked) => set("is_active", checked)} />
               Đang bật (học viên thấy và đổi được)
-            </label>
+            </Label>
           )}
           {error && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">

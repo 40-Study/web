@@ -37,6 +37,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { PIN_BELOW_SM_AND_FROM_2XL } from "../_lib/sticky-action-column";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 const LIMIT = 20;
 
@@ -69,15 +71,16 @@ function SortButton({
   const active = sort.key === sortKey;
   const Icon = !active ? ChevronsUpDown : sort.direction === "asc" ? ChevronUp : ChevronDown;
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       onClick={() => onSort(sortKey)}
       title="Sắp xếp trong trang đang xem"
-      className="inline-flex items-center gap-1 whitespace-nowrap font-medium hover:text-foreground"
+      className="h-auto gap-1 rounded-none p-0 text-sm font-medium hover:bg-transparent hover:text-foreground"
     >
       {label}
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-    </button>
+    </Button>
   );
 }
 
@@ -449,17 +452,16 @@ export default function AdminUsersPage() {
             Tài khoản sẽ bị đăng xuất khỏi TẤT CẢ thiết bị ngay lập tức. Vui lòng nhập lý do khoá (bắt buộc).
           </DialogDescription>
           <div className="mt-2">
-            <label htmlFor="lock-reason" className="mb-1 block text-sm font-medium text-foreground">
+            <Label htmlFor="lock-reason" className="mb-1 block text-sm font-medium text-foreground leading-normal">
               Lý do khoá <span className="text-red-600 dark:text-red-400">*</span>
-            </label>
-            <textarea
+            </Label>
+            <Textarea
               id="lock-reason"
               value={lockReason}
               onChange={(e) => setLockReason(e.target.value)}
               maxLength={500}
               rows={3}
               placeholder="Ví dụ: Vi phạm điều khoản sử dụng"
-              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-border"
             />
             <p className="mt-1 text-right text-xs text-muted-foreground">{lockReason.length}/500</p>
           </div>

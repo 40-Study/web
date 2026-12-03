@@ -13,6 +13,10 @@ import {
 import { formatVnd } from "@/lib/vnd-format";
 import { formatLateRefundAmount } from "@/lib/late-refund";
 import type { LateRefundItem } from "@/services/order.service";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 const NOTE_MAX_LEN = 500;
 const TRANSACTION_REF_MAX_LEN = 100;
@@ -76,19 +80,18 @@ export function LateRefundDialog({ orderId, orderNumber, totalAmount, pendingIte
     });
 
   const renderItem = (item: LateRefundItem) => (
-    <label
+    <Label
       key={item.ref}
-      className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2"
+      className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 leading-normal font-normal"
     >
-      <input
-        type="checkbox"
+      <Checkbox
         checked={selected.has(item.ref)}
-        onChange={() => toggle(item.ref)}
+        onCheckedChange={() => toggle(item.ref)}
         aria-label={`Khoản ${item.transaction_id || item.ref}`}
       />
       <span className="font-mono text-xs">{item.transaction_id || "(không có mã giao dịch)"}</span>
       <span className="ml-auto font-medium">{formatLateRefundAmount(item.amount)}</span>
-    </label>
+    </Label>
   );
 
   const confirm = () => {
@@ -154,29 +157,27 @@ export function LateRefundDialog({ orderId, orderNumber, totalAmount, pendingIte
 
           <div className="mt-4 space-y-3 text-sm">
             <div>
-              <label htmlFor="late-refund-ref" className="mb-1 block font-medium text-foreground">
+              <Label htmlFor="late-refund-ref" className="mb-1 block font-medium text-foreground leading-normal">
                 Mã giao dịch hoàn (không bắt buộc)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="late-refund-ref"
                 value={transactionRef}
                 onChange={(e) => setTransactionRef(e.target.value)}
                 maxLength={TRANSACTION_REF_MAX_LEN}
                 placeholder="VD: FT26271123456789 (mã trên sao kê ngân hàng)"
-                className="h-10 w-full rounded-lg border border-border px-3 text-sm dark:bg-gray-900"
               />
             </div>
             <div>
-              <label htmlFor="late-refund-note" className="mb-1 block font-medium text-foreground">
+              <Label htmlFor="late-refund-note" className="mb-1 block font-medium text-foreground leading-normal">
                 Ghi chú (không bắt buộc)
-              </label>
-              <textarea
+              </Label>
+              <Textarea
                 id="late-refund-note"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={NOTE_MAX_LEN}
                 rows={3}
-                className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:bg-gray-900"
               />
               <p className="mt-1 text-right text-xs text-muted-foreground dark:text-gray-400">
                 {note.length}/{NOTE_MAX_LEN}
