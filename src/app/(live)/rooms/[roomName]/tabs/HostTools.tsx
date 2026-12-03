@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 
 // Unified color palette (same as ExercisePanel and SharedBoardPanel)
 const COLORS = {
@@ -205,8 +208,8 @@ export function DraggableModal({
       >
         {/* Close button (host only) */}
         {canClose && onClose && (
-          <button
-            onClick={onClose}
+          <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
+            type="button" aria-label="Đóng" onClick={onClose}
             style={{
               background: 'transparent',
               border: 'none',
@@ -222,7 +225,7 @@ export function DraggableModal({
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
             </svg>
-          </button>
+          </Button>
         )}
       </div>
       {/* Content */}
@@ -273,8 +276,8 @@ function DigitInput({ value, label, onIncrement, onDecrement }: {
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <button
-        onClick={onIncrement}
+      <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
+        type="button" aria-label={`Tăng ${label}`} onClick={onIncrement}
         style={{
           background: 'transparent', border: 'none', color: COLORS.textDim,
           cursor: 'pointer', padding: '4px',
@@ -283,7 +286,7 @@ function DigitInput({ value, label, onIncrement, onDecrement }: {
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 8l-6 6h12z"/>
         </svg>
-      </button>
+      </Button>
       <div style={{
         background: COLORS.surfaceHigh,
         borderRadius: '6px',
@@ -300,8 +303,8 @@ function DigitInput({ value, label, onIncrement, onDecrement }: {
           {value.toString().padStart(2, '0')}
         </span>
       </div>
-      <button
-        onClick={onDecrement}
+      <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
+        type="button" aria-label={`Giảm ${label}`} onClick={onDecrement}
         style={{
           background: 'transparent', border: 'none', color: COLORS.textDim,
           cursor: 'pointer', padding: '4px',
@@ -310,7 +313,7 @@ function DigitInput({ value, label, onIncrement, onDecrement }: {
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 16l6-6H6z"/>
         </svg>
-      </button>
+      </Button>
       <span style={{
         fontSize: '0.5rem',
         color: COLORS.textDim,
@@ -337,7 +340,7 @@ export function MinimizedTimer({
   const isLow = timeLeft <= 10 && timeLeft > 0;
 
   return (
-    <button
+    <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]"
       onClick={onClick}
       style={{
         position: 'fixed',
@@ -366,7 +369,7 @@ export function MinimizedTimer({
         animation: 'pulse 1s infinite',
       }} />
       {m}:{s}
-    </button>
+    </Button>
   );
 }
 
@@ -510,28 +513,28 @@ export function TimerModal({
         <div style={{ display: 'flex', gap: 8 }}>
           {/* Close - Red (host only) */}
           {isHost ? (
-            <button
-              onClick={onClose}
+            <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
+              type="button" aria-label="Đóng" onClick={onClose}
               style={{
                 width: 12, height: 12, borderRadius: '50%',
                 background: '#ff5f56', border: 'none', cursor: 'pointer',
                 fontSize: 8, color: hovered ? '#4d0000' : 'transparent',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}
-            >✕</button>
+            >✕</Button>
           ) : (
             <div style={{ width: 12, height: 12, borderRadius: '50%', background: COLORS.border }} />
           )}
           {/* Minimize - Yellow (everyone) */}
-          <button
-            onClick={onMinimize}
+          <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
+            type="button" aria-label="Thu nhỏ" onClick={onMinimize}
             style={{
               width: 12, height: 12, borderRadius: '50%',
               background: '#ffbd2e', border: 'none', cursor: 'pointer',
               fontSize: 9, color: hovered ? '#995700' : 'transparent',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
-          >−</button>
+          >−</Button>
         </div>
         <div style={{ flex: 1 }} />
       </div>
@@ -544,9 +547,9 @@ export function TimerModal({
             {/* Time picker */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0', marginBottom: '16px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <button onClick={() => setMinutes(m => Math.min(59, m + 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
+                <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" type="button" aria-label="Tăng phút" onClick={() => setMinutes(m => Math.min(59, m + 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8l-6 6h12z"/></svg>
-                </button>
+                </Button>
                 <span style={{
                   fontSize: '48px',
                   fontWeight: 200,
@@ -558,15 +561,15 @@ export function TimerModal({
                 }}>
                   {minutes.toString().padStart(2, '0')}
                 </span>
-                <button onClick={() => setMinutes(m => Math.max(0, m - 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
+                <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" type="button" aria-label="Giảm phút" onClick={() => setMinutes(m => Math.max(0, m - 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 16l6-6H6z"/></svg>
-                </button>
+                </Button>
               </div>
               <span style={{ fontSize: '48px', fontWeight: 200, color: COLORS.border, fontFamily: "var(--font-ui)" }}>:</span>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <button onClick={() => setSeconds(s => Math.min(59, s + 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
+                <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" type="button" aria-label="Tăng giây" onClick={() => setSeconds(s => Math.min(59, s + 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8l-6 6h12z"/></svg>
-                </button>
+                </Button>
                 <span style={{
                   fontSize: '48px',
                   fontWeight: 200,
@@ -578,14 +581,14 @@ export function TimerModal({
                 }}>
                   {seconds.toString().padStart(2, '0')}
                 </span>
-                <button onClick={() => setSeconds(s => Math.max(0, s - 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
+                <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" type="button" aria-label="Giảm giây" onClick={() => setSeconds(s => Math.max(0, s - 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 16l6-6H6z"/></svg>
-                </button>
+                </Button>
               </div>
             </div>
             {/* Start button */}
-            <button
-              onClick={handleStart}
+            <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
+              type="button" aria-label="Bắt đầu đếm giờ" onClick={handleStart}
               style={{
                 width: '48px',
                 height: '48px',
@@ -601,7 +604,7 @@ export function TimerModal({
               <svg width="18" height="18" viewBox="0 0 24 24" fill={COLORS.bg}>
                 <polygon points="6,4 20,12 6,20"/>
               </svg>
-            </button>
+            </Button>
           </div>
         ) : (
           // ===== RUNNING =====
@@ -668,8 +671,8 @@ export function TimerModal({
             {isHost && (
               <div style={{ display: 'flex', gap: '12px' }}>
                 {/* Cancel */}
-                <button
-                  onClick={onStop}
+                <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
+                  type="button" aria-label="Huỷ bộ đếm giờ" onClick={onStop}
                   style={{
                     width: '44px',
                     height: '44px',
@@ -685,12 +688,12 @@ export function TimerModal({
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={COLORS.text} strokeWidth="2" strokeLinecap="round">
                     <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                   </svg>
-                </button>
+                </Button>
 
                 {/* Pause/Play */}
                 {!isFinished ? (
-                  <button
-                    onClick={isPaused ? onResume : onPause}
+                  <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
+                    type="button" aria-label={isPaused ? 'Tiếp tục' : 'Tạm dừng'} onClick={isPaused ? onResume : onPause}
                     style={{
                       width: '44px',
                       height: '44px',
@@ -713,10 +716,10 @@ export function TimerModal({
                         <rect x="14" y="5" width="4" height="14" rx="1"/>
                       </svg>
                     )}
-                  </button>
+                  </Button>
                 ) : (
-                  <button
-                    onClick={onRestart}
+                  <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
+                    type="button" aria-label="Đặt lại bộ đếm giờ" onClick={onRestart}
                     style={{
                       width: '44px',
                       height: '44px',
@@ -732,7 +735,7 @@ export function TimerModal({
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={COLORS.bg} strokeWidth="2" strokeLinecap="round">
                       <path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
                     </svg>
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
@@ -946,7 +949,7 @@ export function RandomPickerModal({
 
         {/* Spin button */}
         {isHost && (
-          <button
+          <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
             onClick={onPick}
             disabled={isSpinning || participants.length === 0}
             style={{
@@ -965,7 +968,7 @@ export function RandomPickerModal({
             }}
           >
             {isSpinning ? 'Đang quay...' : 'Quay ngẫu nhiên'}
-          </button>
+          </Button>
         )}
 
         {/* Participant count */}
@@ -1013,12 +1016,12 @@ export function NoteNotification({ content, onClose }: { content: string; onClos
           </div>
           <div style={{ fontSize: '0.85rem', color: COLORS.text, lineHeight: 1.5 }}>{content}</div>
         </div>
-        <button onClick={onClose} style={{
+        <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]" type="button" aria-label="Đóng" onClick={onClose} style={{
           background: 'transparent', border: 'none', color: COLORS.textDim,
           cursor: 'pointer', padding: '0.2rem',
         }}>
           ✕
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1055,8 +1058,8 @@ export function HandRaisedNotification({ name, onClose }: { name: string; onClos
       `}</style>
       <span style={{ fontSize: '1.5rem', animation: 'handWave 0.5s ease-in-out infinite' }}>✋</span>
       <span style={{ fontSize: '14px', fontWeight: 600, color: COLORS.bg }}>{name} giơ tay</span>
-      <button
-        onClick={onClose}
+      <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
+        type="button" aria-label="Đóng" onClick={onClose}
         style={{
           background: 'rgba(0,0,0,0.1)',
           border: 'none',
@@ -1069,7 +1072,7 @@ export function HandRaisedNotification({ name, onClose }: { name: string; onClos
         }}
       >
         OK
-      </button>
+      </Button>
     </div>
   );
 }
@@ -1123,14 +1126,14 @@ export function LeaveRequestNotification({ name, onClose, onApprove, onReject }:
             <div style={{ fontSize: '1rem', fontWeight: 600, color: '#fff' }}>{name}</div>
           </div>
         </div>
-        <button onClick={onClose} style={{
+        <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]" type="button" aria-label="Đóng" onClick={onClose} style={{
           background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.4)',
           cursor: 'pointer', padding: '0.25rem',
         }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
-        </button>
+        </Button>
       </div>
 
       {/* Message */}
@@ -1145,7 +1148,7 @@ export function LeaveRequestNotification({ name, onClose, onApprove, onReject }:
 
       {/* Buttons */}
       <div style={{ display: 'flex', gap: '10px' }}>
-        <button
+        <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
           onClick={() => { onReject?.(); onClose(); }}
           style={{
             flex: 1,
@@ -1163,8 +1166,8 @@ export function LeaveRequestNotification({ name, onClose, onApprove, onReject }:
           onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(239,68,68,0.15)'; }}
         >
           Từ chối
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
           onClick={() => { onApprove?.(); onClose(); }}
           style={{
             flex: 1,
@@ -1182,7 +1185,7 @@ export function LeaveRequestNotification({ name, onClose, onApprove, onReject }:
           onMouseLeave={(e) => { e.currentTarget.style.background = '#10b981'; }}
         >
           Cho phép
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1239,14 +1242,14 @@ export function ShareRequestNotification({ name, onClose, onApprove, onReject, a
             <div style={{ fontSize: '1rem', fontWeight: 600, color: '#fff' }}>{name}</div>
           </div>
         </div>
-        <button onClick={onClose} style={{
+        <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]" type="button" aria-label="Đóng" onClick={onClose} style={{
           background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.4)',
           cursor: 'pointer', padding: '0.25rem',
         }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
-        </button>
+        </Button>
       </div>
 
       {/* Message */}
@@ -1261,7 +1264,7 @@ export function ShareRequestNotification({ name, onClose, onApprove, onReject, a
 
       {/* Buttons */}
       <div style={{ display: 'flex', gap: '10px' }}>
-        <button
+        <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
           onClick={() => onReject?.()}
           style={{
             flex: 1,
@@ -1279,8 +1282,8 @@ export function ShareRequestNotification({ name, onClose, onApprove, onReject, a
           onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(239,68,68,0.15)'; }}
         >
           Từ chối
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
           onClick={() => onApprove?.()}
           disabled={approving}
           style={{
@@ -1299,7 +1302,7 @@ export function ShareRequestNotification({ name, onClose, onApprove, onReject, a
           onMouseLeave={(e) => { if (!approving) e.currentTarget.style.background = '#3b82f6'; }}
         >
           {approving ? 'Đang duyệt...' : 'Cho phép'}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1371,14 +1374,14 @@ export function ResponseNotification({ type, approved, onClose }: {
           </div>
           <div style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.8)', lineHeight: 1.4 }}>{message}</div>
         </div>
-        <button onClick={onClose} style={{
+        <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]" type="button" aria-label="Đóng" onClick={onClose} style={{
           background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.4)',
           cursor: 'pointer', padding: '0.2rem',
         }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1396,64 +1399,42 @@ export function SendNotePanel({ onSend, onClose }: { onSend: (content: string) =
   };
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: '50%',
-      left: '50%',
-      transform: 'translate(-50%, -50%)',
-      zIndex: 300,
-      background: '#1a1a1a',
-      borderRadius: '16px',
-      padding: '1.25rem',
-      boxShadow: '0 16px 64px rgba(0,0,0,0.6)',
-      border: '1px solid rgba(255,255,255,0.1)',
-      width: '360px',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-        <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#fff' }}>Gửi ghi chú</span>
-        <button onClick={onClose} style={{
-          background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.4)',
-          cursor: 'pointer', padding: '0.2rem',
-        }}>
-          ✕
-        </button>
-      </div>
-      <textarea
-        value={note}
-        onChange={e => setNote(e.target.value)}
-        placeholder="Nhập ghi chú gửi cho học sinh..."
-        autoFocus
-        style={{
-          width: '100%',
-          background: '#0a0a0a',
-          border: '1px solid rgba(255,255,255,0.15)',
-          borderRadius: '8px',
-          padding: '0.75rem',
-          color: '#fff',
-          fontSize: '0.85rem',
-          resize: 'vertical',
-          minHeight: '100px',
-          fontFamily: 'inherit',
-        }}
-      />
-      <button
-        onClick={handleSend}
-        disabled={!note.trim()}
-        style={{
-          width: '100%',
-          marginTop: '0.75rem',
-          background: note.trim() ? '#10b981' : '#4b5563',
-          border: 'none',
-          borderRadius: '8px',
-          padding: '0.6rem',
-          color: '#fff',
-          fontSize: '0.85rem',
-          fontWeight: 600,
-          cursor: note.trim() ? 'pointer' : 'not-allowed',
-        }}
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent
+        showCloseButton={false}
+        className="dark w-[360px] max-w-[90vw] rounded-2xl border border-white/10 bg-[#1a1a1a] shadow-[0_16px_64px_rgba(0,0,0,0.6)] [&>div]:p-5"
       >
-        Gửi ghi chú
-      </button>
-    </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+          <DialogTitle className="text-[0.9rem] font-semibold text-white">Gửi ghi chú</DialogTitle>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Đóng"
+            onClick={onClose}
+            className="h-auto w-auto rounded p-[0.2rem] text-white/40 hover:bg-transparent hover:text-white/70"
+          >
+            ✕
+          </Button>
+        </div>
+        <Textarea
+          value={note}
+          onChange={e => setNote(e.target.value)}
+          placeholder="Nhập ghi chú gửi cho học sinh..."
+          aria-label="Ghi chú gửi cho học sinh"
+          autoFocus
+          className="min-h-[100px] resize-y rounded-lg border-white/15 bg-[#0a0a0a] p-3 text-[0.85rem] text-white dark:bg-[#0a0a0a]"
+        />
+        <Button
+          type="button"
+          onClick={handleSend}
+          disabled={!note.trim()}
+          className="mt-3 h-auto w-full rounded-lg p-[0.6rem] text-[0.85rem] font-semibold text-white"
+          style={{ background: note.trim() ? '#10b981' : '#4b5563' }}
+        >
+          Gửi ghi chú
+        </Button>
+      </DialogContent>
+    </Dialog>
   );
 }

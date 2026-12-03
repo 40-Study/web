@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useRef, useState } from "react";
 import { RecordingList } from "@/components/meet/recording-list";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { RecordingUiState } from "./recording-state";
 import { useLivestreamRecordings, useRecordingControl } from "./use-livestream-recording";
 
@@ -39,29 +40,30 @@ function RecordButton({ sessionId, onOpenList }: { sessionId: string; onOpenList
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="ghost"
         onClick={toggle}
         disabled={busy}
         title={BUTTON_TITLE[state]}
         aria-label={BUTTON_TITLE[state]}
         aria-pressed={recording}
         data-state={state}
-        className="rl-tool"
+        className="rl-tool h-auto"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill={recording ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
           {recording ? <rect x="9" y="9" width="6" height="6" rx="1" fill="#fff" stroke="none" /> : <circle cx="12" cy="12" r="4" fill="currentColor" />}
         </svg>
         <span className="rl-tool__label">{BUTTON_LABEL[state]}</span>
-      </button>
+      </Button>
       {status && (
         <div role={error ? "alert" : "status"} className="rl-rail__status" data-error={error ? "true" : undefined}>
           <span>{status}</span>
           {state === "idle" && !error ? null : (
-            <button type="button" onClick={onOpenList} className="rl-rail__status-link">
+            <Button type="button" variant="link" onClick={onOpenList} className="rl-rail__status-link h-auto">
               Bản ghi
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -69,77 +71,29 @@ function RecordButton({ sessionId, onOpenList }: { sessionId: string; onOpenList
   );
 }
 
-const FOCUSABLE = 'a[href], button:not([disabled]), video[controls], [tabindex]:not([tabindex="-1"])';
-
 /**
- * Panel "Bản ghi buổi học" (review #156): là hộp thoại thật — bắt focus (Tab vòng trong panel), Esc đóng, đóng thì trả
- * focus về nút mở. Không dùng `@/components/ui/dialog` vì lớp phủ của nó z-50 nằm dưới các lớp z-200/300 của phòng live;
- * render qua portal vào <body> vì thanh công cụ có backdrop-filter (phần tử `fixed` bên trong sẽ bị định vị theo thanh).
+ * Panel "Bản ghi buổi học" (review #156): hộp thoại thật của shadcn (Dialog) — bắt focus, Esc đóng, đóng thì trả focus về
+ * nút mở. Dialog render qua portal vào <body> nên mang class `dark` (phòng học luôn là giao diện tối); phòng có khung xếp
+ * chồng riêng (`.rl-root { isolation: isolate }`) nên lớp phủ của Dialog luôn nằm trên mọi bảng nổi của phòng.
  */
 function RecordingsPanel({
   open,
   onClose,
-  returnFocusTo,
   children,
 }: {
   open: boolean;
   onClose: () => void;
-  returnFocusTo: React.RefObject<HTMLElement>;
   children: React.ReactNode;
 }) {
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const panel = panelRef.current;
-    const trigger = returnFocusTo.current;
-    panel?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-      if (e.key !== "Tab" || !panel) return;
-      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      if (trigger?.isConnected) trigger.focus();
-    };
-  }, [open, onClose, returnFocusTo]);
-
-  if (!open || typeof document === "undefined") return null;
-  return createPortal(
-    <div
-      ref={panelRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="recordings-panel-title"
-      className="dark fixed bottom-24 right-3 z-[400] max-h-[70vh] w-[min(420px,calc(100vw-1.5rem))] md:right-24 overflow-y-auto rounded-2xl border border-white/10 bg-neutral-900/95 p-4 text-gray-100 shadow-2xl backdrop-blur"
-    >
-      <div className="mb-3 flex items-center justify-between">
-        <h2 id="recordings-panel-title" className="text-sm font-semibold">
-          Bản ghi buổi học
-        </h2>
-        <button type="button" onClick={onClose} aria-label="Đóng" className="text-gray-400 hover:text-white">
-          ✕
-        </button>
-      </div>
-      {children}
-    </div>,
-    document.body
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className="dark max-h-[85vh] max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-neutral-900 text-gray-100">
+        <DialogHeader>
+          <DialogTitle className="text-sm font-semibold">Bản ghi buổi học</DialogTitle>
+        </DialogHeader>
+        {children}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -157,23 +111,24 @@ export function RecordingControls({ sessionId, canManage }: { sessionId: string;
   return (
     <>
       {canManage && <RecordButton sessionId={sessionId} onOpenList={() => setOpen(true)} />}
-      <button
+      <Button
         ref={triggerRef}
         type="button"
+        variant="ghost"
         onClick={() => setOpen((v) => !v)}
         title="Bản ghi buổi học"
         aria-label="Bản ghi buổi học"
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="rl-tool"
+        className="rl-tool h-auto"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="2" y="5" width="15" height="14" rx="2" />
           <path d="m17 10 5-3v10l-5-3z" />
         </svg>
         <span className="rl-tool__label">Bản ghi</span>
-      </button>
-      <RecordingsPanel open={open} onClose={close} returnFocusTo={triggerRef}>
+      </Button>
+      <RecordingsPanel open={open} onClose={close}>
         <RecordingList query={list} />
       </RecordingsPanel>
     </>

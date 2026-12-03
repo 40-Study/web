@@ -10,6 +10,7 @@ import {
 import { Track, type Participant } from "livekit-client";
 import { Mic, MicOff } from "lucide-react";
 import { getInitials } from "@/lib/initials";
+import { Badge } from "@/components/ui/badge";
 import { avatarColorClass, resolveParticipantDisplay, type AvatarSize } from "./room-layout-rules";
 
 export interface ParticipantCardProps {
@@ -64,7 +65,7 @@ export function ParticipantCard({ participant, trackRef, hostId, size }: Partici
         <span className="rl-card__name" title={display.name}>
           {display.name}
         </span>
-        {(isTeacher || size === "lg") && <span className="rl-chip">{display.roleLabel}</span>}
+        {(isTeacher || size === "lg") && <Badge className="rl-chip">{display.roleLabel}</Badge>}
       </div>
     </div>
   );

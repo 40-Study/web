@@ -3,6 +3,12 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/meet/api';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 import { meetErrorMessage } from '@/lib/meet/error-message';
 import { codeJudgeErrorMessage } from '@/lib/meet/code-judge-error-message';
 import type { Assignment, TestCase, SandboxResponse, SubmissionResult } from '@/lib/meet/types-assignment';
@@ -169,17 +175,6 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
       setShowExitConfirm(true);
     }
   }, [submissionCounted, hasUnsubmitted, onClose]);
-
-  // Esc đóng màn làm bài (hoặc đóng hộp xác nhận thoát nếu đang mở), như mọi hộp thoại khác.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || alertModal) return;
-      if (showExitConfirm) setShowExitConfirm(false);
-      else handleRequestClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [alertModal, showExitConfirm, handleRequestClose]);
 
   // Parse essay config
   const essayConfig = useMemo(() => {
@@ -417,21 +412,16 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
   const totalCount = results?.test_results?.length ?? 0;
 
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      zIndex: 100,
-      background: 'rgba(0,0,0,0.7)',
-      // Màn này vốn chạy trong phòng live (chữ mặc định sáng); mở từ trang nền sáng thì tiêu đề/đề bài
-      // thừa kế màu chữ tối và chìm vào nền #121212. Đặt màu chữ tường minh để không phụ thuộc nơi mở.
-      color: '#fff',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      animation: 'fadeIn 0.2s ease',
-    }}
-    onClick={handleRequestClose}
-    >
+    <>
+    {/* Hộp thoại Radix (portal vào <body>): Esc/click nền gọi handleRequestClose; hộp xác nhận/cảnh báo là AlertDialog xếp chồng bên trên. */}
+    <Dialog open onOpenChange={(open) => { if (!open) handleRequestClose(); }}>
+      <DialogContent
+        showCloseButton={false}
+        className={timeStatus === 'active'
+          ? 'awo-modal dark flex h-[80vh] w-[90vw] max-w-[1100px] flex-col overflow-hidden rounded-xl bg-[#121212] text-white shadow-[0_8px_32px_rgba(0,0,0,0.5)] [&>div]:p-0'
+          : 'dark max-w-[400px] rounded-2xl bg-[#121212] text-center text-white [&>div]:p-12'}
+      >
+      {timeStatus !== 'active' && <DialogTitle className="sr-only">{title}</DialogTitle>}
       <style>{`
         @keyframes fadeIn {
           from { opacity: 0; }
@@ -441,7 +431,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
            làm vùng viết chỉ còn vài chục px ở 390px. Chiếm toàn màn hình, xếp các khu theo CHIỀU DỌC, cho cuộn,
            để vùng soạn bài rộng đủ dùng. Dùng !important vì kiểu cột đặt inline. */
         @media (max-width: 767px) {
-          .awo-modal { width: 100vw !important; max-width: none !important; height: 100dvh !important; border-radius: 0 !important; }
+          .awo-modal { width: 100vw !important; max-width: none !important; height: 100dvh !important; border-radius: 0 !important; margin: -1rem !important; }
           .awo-header { height: auto !important; min-height: 48px; flex-wrap: wrap; padding-top: 0.4rem !important; padding-bottom: 0.4rem !important; row-gap: 0.4rem; }
           .awo-body { flex-direction: column !important; overflow-y: auto !important; }
           .awo-body > * { flex-shrink: 0 !important; min-height: 280px; }
@@ -452,16 +442,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
 
       {/* Waiting overlay - before start_time */}
       {timeStatus === 'waiting' && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            background: '#121212',
-            borderRadius: '16px',
-            padding: '3rem',
-            textAlign: 'center',
-            maxWidth: '400px',
-          }}
-        >
+        <div>
           <div style={{
             width: '64px',
             height: '64px',
@@ -477,9 +458,9 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
               <polyline points="12 6 12 12 16 14"/>
             </svg>
           </div>
-          <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', fontWeight: 700 }}>
+          <p style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', fontWeight: 700 }}>
             Chờ mở bài
-          </h2>
+          </p>
           <p style={{ margin: '0 0 1.5rem', color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem' }}>
             Bài tập sẽ mở sau
           </p>
@@ -496,25 +477,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
 
       {/* Modal container - only show when active */}
       {timeStatus === 'active' && (
-      <div
-        className="awo-modal"
-        role="dialog"
-        // Hộp xác nhận/cảnh báo là phần tử anh em nằm ngoài khung này: khi chúng mở, khung chính không được
-        // khai báo aria-modal, nếu không trình đọc màn hình coi chúng là vùng bị vô hiệu hoá.
-        aria-modal={showExitConfirm || alertModal ? undefined : 'true'}
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-        style={{
-        background: '#121212',
-        borderRadius: '12px',
-        width: '90vw',
-        maxWidth: '1100px',
-        height: '80vh',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-      }}>
+      <>
       {/* Header */}
       <header className="awo-header" style={{
         background: 'rgba(20,20,20,0.95)',
@@ -527,7 +490,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
         gap: '0.75rem',
       }}>
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>{title}</span>
+          <DialogTitle asChild><span style={{ fontSize: '0.85rem', fontWeight: 700 }}>{title}</span></DialogTitle>
           {assignment && (
             <span style={{
               fontSize: '0.55rem',
@@ -607,7 +570,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
           </div>
         )}
 
-        <button
+        <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]"
           onClick={handleRequestClose}
           style={{
             background: 'rgba(255,255,255,0.06)',
@@ -640,7 +603,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
             <line x1="21" y1="12" x2="9" y2="12"/>
           </svg>
           Thoát
-        </button>
+        </Button>
       </header>
 
       {/* Body */}
@@ -712,7 +675,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                   }}>
                     {wordCount} / {essayConfig?.minWords || 0}-{essayConfig?.maxWords || 500} từ
                   </span>
-                  <button
+                  <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
                     onClick={handleSubmitEssay}
                     disabled={submitting}
                     style={{
@@ -727,7 +690,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                     }}
                   >
                     {submitting ? 'Đang nộp...' : 'Nộp bài'}
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div style={{ flex: 1, padding: '1rem', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
@@ -774,7 +737,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                   )}
                 </p>
               </div>
-              <button
+              <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
                 onClick={handleSubmitMC}
                 disabled={submitting}
                 style={{
@@ -789,7 +752,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                 }}
               >
                 {submitting ? 'Đang nộp...' : 'Nộp bài'}
-              </button>
+              </Button>
             </div>
 
             {/* Questions List */}
@@ -841,8 +804,10 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                       const isWrong = mySubmission && isSelected && q.correctIndex !== aIdx;
 
                       return (
-                        <button
+                        <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
                           key={aIdx}
+                          type="button"
+                          aria-pressed={isSelected}
                           onClick={() => {
                             setMcAnswers((prev) => {
                               const next = [...prev];
@@ -873,6 +838,10 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                             cursor: 'pointer',
                             textAlign: 'left',
                             transition: 'all 0.15s',
+                            height: 'auto',
+                            width: '100%',
+                            justifyContent: 'flex-start',
+                            whiteSpace: 'normal',
                           }}
                         >
                           <span style={{
@@ -919,7 +888,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                               <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                             </svg>
                           )}
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -942,30 +911,23 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
             gap: '0.75rem',
             flexShrink: 0,
           }}>
-            <select
-              value={language}
-              onChange={(e) => handleLangChange(e.target.value)}
-              style={{
-                background: '#111',
-                border: '1px solid rgba(255,255,255,0.12)',
-                borderRadius: '8px',
-                padding: '0.4rem 0.75rem',
-                color: '#fff',
-                fontSize: '0.8rem',
-                cursor: 'pointer',
-              }}
-            >
-              {languageOptions(assignment?.language).map((l) => (
-                <option key={l.id} value={l.id}>{l.label}</option>
-              ))}
-            </select>
+            <Select value={language} onValueChange={handleLangChange}>
+              <SelectTrigger aria-label="Ngôn ngữ lập trình" className="h-auto w-auto gap-2 rounded-lg border-white/[0.12] bg-[#111] px-3 py-1.5 text-[0.8rem] text-white sm:text-[0.8rem] dark:bg-[#111]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="dark">
+                {languageOptions(assignment?.language).map((l) => (
+                  <SelectItem key={l.id} value={l.id}>{l.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
             {manualGrading ? (
               <span data-testid="manual-grading-notice" style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)' }}>
                 {MANUAL_GRADING_NOTICE}
               </span>
             ) : (
-            <button
+            <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]"
               onClick={handleRun}
               disabled={running || submitting}
               style={{
@@ -982,10 +944,10 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
               }}
             >
               {running ? 'Đang chạy...' : 'Chạy thử'}
-            </button>
+            </Button>
             )}
 
-            <button
+            <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
               onClick={handleSubmit}
               disabled={submitting || running || previousStillGrading}
               title={previousStillGrading ? 'Bài nộp trước đang được chấm. Chờ có kết quả rồi hãy nộp tiếp.' : undefined}
@@ -1001,7 +963,7 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
               }}
             >
               {submitting ? 'Đang nộp...' : 'Nộp bài'}
-            </button>
+            </Button>
             {previousStillGrading && (
               // Dòng hiện rõ (không chỉ tooltip) để người dùng màn cảm ứng biết vì sao nút bị khoá.
               <span data-testid="submit-locked-hint" style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.6)' }}>
@@ -1071,24 +1033,20 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                 top: 0,
                 background: '#0d0d0d',
               }}>
-                {(['output', 'tests'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveResultTab(tab)}
-                    disabled={tab === 'tests' && !results.test_results}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      borderBottom: activeResultTab === tab ? '2px solid #ff6352' : '2px solid transparent',
-                      color: activeResultTab === tab ? '#fff' : 'rgba(255,255,255,0.35)',
-                      fontSize: '0.75rem',
-                      padding: '0.5rem 0.875rem',
-                      cursor: tab === 'tests' && !results.test_results ? 'not-allowed' : 'pointer',
-                    }}
-                  >
-                    {tab === 'output' ? 'Output' : 'Test Results'}
-                  </button>
-                ))}
+                <Tabs value={activeResultTab} onValueChange={(value) => setActiveResultTab(value as 'output' | 'tests')} className="w-auto">
+                  <TabsList className="h-auto rounded-none bg-transparent p-0">
+                    {(['output', 'tests'] as const).map((tab) => (
+                      <TabsTrigger
+                        key={tab}
+                        value={tab}
+                        disabled={tab === 'tests' && !results.test_results}
+                        className="rounded-none border-b-2 border-transparent px-3.5 py-2 text-xs font-normal text-white/35 hover:bg-transparent hover:text-white/35 data-[state=active]:border-[#ff6352] data-[state=active]:bg-transparent data-[state=active]:text-white data-[state=active]:shadow-none"
+                      >
+                        {tab === 'output' ? 'Output' : 'Test Results'}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
               </div>
 
               {/* Result content */}
@@ -1216,24 +1174,12 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                 }}>Nhập dữ liệu vào để chạy thử</span>
               </div>
               <div style={{ flex: 1, overflow: 'auto', padding: '0.75rem' }}>
-                <textarea
+                <Textarea
                   value={customInput}
                   onChange={(e) => setCustomInput(e.target.value)}
                   placeholder="Nhập input tại đây...&#10;VD:&#10;5&#10;1 2 3 4 5"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    minHeight: '80px',
-                    background: '#0d0d0d',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    borderRadius: '8px',
-                    padding: '0.6rem',
-                    color: 'rgba(255,255,255,0.9)',
-                    fontSize: '0.78rem',
-                    fontFamily: 'monospace',
-                    resize: 'none',
-                    outline: 'none',
-                  }}
+                  aria-label="Dữ liệu vào để chạy thử"
+                  className="h-full min-h-[80px] resize-none rounded-lg border-white/10 bg-[#0d0d0d] p-[0.6rem] font-mono text-[0.78rem] text-white/90 focus-visible:ring-0 focus-visible:ring-offset-0 sm:text-[0.78rem] dark:bg-[#0d0d0d]"
                 />
               </div>
             </div>
@@ -1242,229 +1188,84 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
           </>
         )}
       </div>
-      </div>
+      </>
       )}
+      </DialogContent>
+    </Dialog>
 
       {/* Exit Confirmation Dialog */}
-      {showExitConfirm && (
-        <div
-          onClick={() => setShowExitConfirm(false)}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'rgba(0,0,0,0.6)',
-            backdropFilter: 'blur(4px)',
+      <AlertDialog open={showExitConfirm} onOpenChange={(open) => { if (!open) setShowExitConfirm(false); }}>
+        <AlertDialogContent className="dark w-[360px] max-w-[90vw] gap-0 rounded-[20px] border-0 bg-gradient-to-br from-[#1e1e1e] to-[#161616] p-7 text-white shadow-[0_25px_80px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.06)] sm:rounded-[20px]">
+          <div style={{
+            width: '48px',
+            height: '48px',
+            borderRadius: '12px',
+            background: 'rgba(248,113,113,0.12)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            zIndex: 200,
-            animation: 'fadeIn 0.15s ease',
-          }}
-        >
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="awo-exit-confirm-title"
-            aria-describedby="awo-exit-confirm-desc"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: 'linear-gradient(145deg, #1e1e1e, #161616)',
-              borderRadius: '20px',
-              padding: '28px',
-              width: '360px',
-              maxWidth: '90vw',
-              boxShadow: '0 25px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.06)',
-              animation: 'slideUp 0.2s ease',
-            }}
-          >
-            <style>{`
-              @keyframes slideUp {
-                from { opacity: 0; transform: translateY(20px) scale(0.95); }
-                to { opacity: 1; transform: translateY(0) scale(1); }
-              }
-            `}</style>
-            <div style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '12px',
-              background: 'rgba(248,113,113,0.12)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: '16px',
-            }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f87171" strokeWidth="2">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                <line x1="12" y1="9" x2="12" y2="13"/>
-                <line x1="12" y1="17" x2="12.01" y2="17"/>
-              </svg>
-            </div>
-            <h3 id="awo-exit-confirm-title" style={{
-              margin: '0 0 8px',
-              fontSize: '17px',
-              fontWeight: 700,
-              color: '#fff',
-            }}>
-              Xác nhận thoát
-            </h3>
-            <p id="awo-exit-confirm-desc" style={{
-              margin: '0 0 24px',
-              fontSize: '13px',
-              color: 'rgba(255,255,255,0.5)',
-              lineHeight: 1.6,
-            }}>
-              {hasUnsubmitted ? EXIT_CONFIRM_CHANGED : EXIT_CONFIRM_UNSUBMITTED}
-            </p>
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <button
-                autoFocus
-                onClick={() => setShowExitConfirm(false)}
-                style={{
-                  flex: 1,
-                  padding: '12px',
-                  background: 'rgba(255,255,255,0.06)',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: '10px',
-                  color: '#fff',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgba(255,255,255,0.1)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
-                }}
-              >
-                Tiếp tục làm
-              </button>
-              <button
-                onClick={() => onClose(submissionCounted)}
-                style={{
-                  flex: 1,
-                  padding: '12px',
-                  background: 'linear-gradient(135deg, #f87171, #ef4444)',
-                  border: 'none',
-                  borderRadius: '10px',
-                  color: '#fff',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s',
-                  boxShadow: '0 4px 12px rgba(248,113,113,0.3)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-1px)';
-                  e.currentTarget.style.boxShadow = '0 6px 16px rgba(248,113,113,0.4)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(248,113,113,0.3)';
-                }}
-              >
-                Thoát
-              </button>
-            </div>
+            marginBottom: '16px',
+          }}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f87171" strokeWidth="2" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
           </div>
-        </div>
-      )}
+          <AlertDialogTitle className="mb-2 text-[17px] font-bold text-white">
+            Xác nhận thoát
+          </AlertDialogTitle>
+          <AlertDialogDescription className="mb-6 text-[13px] leading-relaxed text-white/50">
+            {hasUnsubmitted ? EXIT_CONFIRM_CHANGED : EXIT_CONFIRM_UNSUBMITTED}
+          </AlertDialogDescription>
+          <div className="flex gap-3">
+            <AlertDialogCancel className="mt-0 h-auto flex-1 rounded-[10px] border-white/10 bg-white/[0.06] p-3 text-[13px] font-semibold text-white hover:bg-white/10 dark:bg-white/[0.06]">
+              Tiếp tục làm
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => onClose(submissionCounted)}
+              className="h-auto flex-1 rounded-[10px] bg-gradient-to-br from-[#f87171] to-[#ef4444] p-3 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(248,113,113,0.3)] hover:-translate-y-px hover:shadow-[0_6px_16px_rgba(248,113,113,0.4)] hover:from-[#f87171] hover:to-[#ef4444]"
+            >
+              Thoát
+            </AlertDialogAction>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Alert Modal */}
-      {alertModal && (
-        <div
-          onClick={() => setAlertModal(null)}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'rgba(0,0,0,0.6)',
-            backdropFilter: 'blur(4px)',
+      <AlertDialog open={alertModal !== null} onOpenChange={(open) => { if (!open) setAlertModal(null); }}>
+        <AlertDialogContent
+          // Esc không đóng cảnh báo (giữ hành vi cũ): chỉ nút "Đã hiểu" đóng.
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          className="dark w-[340px] max-w-[90vw] gap-0 rounded-[20px] border-0 bg-gradient-to-br from-[#1e1e1e] to-[#161616] p-7 text-white shadow-[0_25px_80px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.06)] sm:rounded-[20px]"
+        >
+          <div style={{
+            width: '48px',
+            height: '48px',
+            borderRadius: '12px',
+            background: 'rgba(251,191,36,0.12)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            zIndex: 200,
-            animation: 'fadeIn 0.15s ease',
-          }}
-        >
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="awo-alert-title"
-            aria-describedby="awo-alert-desc"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: 'linear-gradient(145deg, #1e1e1e, #161616)',
-              borderRadius: '20px',
-              padding: '28px',
-              width: '340px',
-              maxWidth: '90vw',
-              boxShadow: '0 25px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.06)',
-              animation: 'slideUp 0.2s ease',
-            }}
-          >
-            <div style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '12px',
-              background: 'rgba(251,191,36,0.12)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: '16px',
-            }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" strokeWidth="2">
-                <circle cx="12" cy="12" r="10"/>
-                <line x1="12" y1="8" x2="12" y2="12"/>
-                <line x1="12" y1="16" x2="12.01" y2="16"/>
-              </svg>
-            </div>
-            <h3 id="awo-alert-title" style={{
-              margin: '0 0 8px',
-              fontSize: '17px',
-              fontWeight: 700,
-              color: '#fff',
-            }}>
-              {alertModal.title}
-            </h3>
-            <p id="awo-alert-desc" style={{
-              margin: '0 0 24px',
-              fontSize: '13px',
-              color: 'rgba(255,255,255,0.5)',
-              lineHeight: 1.6,
-            }}>
-              {alertModal.message}
-            </p>
-            <button
-              autoFocus
-              onClick={() => setAlertModal(null)}
-              style={{
-                width: '100%',
-                padding: '12px',
-                background: 'linear-gradient(135deg, #38bdf8, #0ea5e9)',
-                border: 'none',
-                borderRadius: '10px',
-                color: '#fff',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.15s',
-                boxShadow: '0 4px 12px rgba(56,189,248,0.3)',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-1px)';
-                e.currentTarget.style.boxShadow = '0 6px 16px rgba(56,189,248,0.4)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 4px 12px rgba(56,189,248,0.3)';
-              }}
-            >
-              Đã hiểu
-            </button>
+            marginBottom: '16px',
+          }}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" strokeWidth="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
           </div>
-        </div>
-      )}
-    </div>
+          <AlertDialogTitle className="mb-2 text-[17px] font-bold text-white">
+            {alertModal?.title}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="mb-6 text-[13px] leading-relaxed text-white/50">
+            {alertModal?.message}
+          </AlertDialogDescription>
+          <AlertDialogCancel className="mt-0 h-auto w-full rounded-[10px] border-0 bg-gradient-to-br from-[#38bdf8] to-[#0ea5e9] p-3 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(56,189,248,0.3)] hover:-translate-y-px hover:text-white hover:shadow-[0_6px_16px_rgba(56,189,248,0.4)]">
+            Đã hiểu
+          </AlertDialogCancel>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

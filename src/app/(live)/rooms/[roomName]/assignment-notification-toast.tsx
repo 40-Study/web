@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+
 interface AssignmentNotificationToastProps {
   title: string;
   onOpen: () => void;
@@ -50,12 +52,23 @@ export function AssignmentNotificationToast({ title, onOpen, onDismiss }: Assign
         </div>
       </div>
       <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
-        <button type="button" onClick={onOpen} style={{ background: '#ff6352', border: 'none', borderRadius: '10px', padding: '0.45rem 1rem', color: '#fff', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}>
+        <Button
+          type="button"
+          onClick={onOpen}
+          className="h-auto rounded-[10px] bg-[#ff6352] px-4 py-[0.45rem] text-[0.8rem] font-semibold text-white hover:bg-[#ff6352]/90 dark:hover:bg-[#ff6352]/90"
+        >
           Làm bài
-        </button>
-        <button type="button" onClick={onDismiss} aria-label="Đóng thông báo" title="Đóng thông báo" style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '10px', padding: '0.45rem 0.75rem', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem', cursor: 'pointer' }}>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onDismiss}
+          aria-label="Đóng thông báo"
+          title="Đóng thông báo"
+          className="h-auto rounded-[10px] border-white/10 bg-transparent px-3 py-[0.45rem] text-[0.8rem] text-white/40 hover:bg-white/10 hover:text-white/70 dark:bg-transparent"
+        >
           ✕
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { useRoleAwareHref } from "@/hooks/use-role-aware-href";
 
 /**
@@ -10,11 +11,10 @@ import { useRoleAwareHref } from "@/hooks/use-role-aware-href";
 export function BackToClassesLink({ to = "courses" }: { to?: "courses" | "schedule" }) {
   const roleAwareHref = useRoleAwareHref();
   return (
-    <Link
-      href={roleAwareHref(to === "schedule" ? "/schedule" : "/my-courses")}
-      className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-primary-600 px-6 py-2 text-sm font-medium text-white hover:bg-primary-700 sm:min-h-0"
-    >
-      {to === "schedule" ? "Về lịch học" : "Quay lại danh sách lớp học"}
-    </Link>
+    <Button asChild className="mt-6 h-auto min-h-11 px-6 py-2 text-sm sm:min-h-0">
+      <Link href={roleAwareHref(to === "schedule" ? "/schedule" : "/my-courses")}>
+        {to === "schedule" ? "Về lịch học" : "Quay lại danh sách lớp học"}
+      </Link>
+    </Button>
   );
 }

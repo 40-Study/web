@@ -4,6 +4,8 @@ import { useTrackToggle } from "@livekit/components-react";
 import { Track } from "livekit-client";
 import { Hand, LogOut, Mic, MicOff, MonitorUp, Users, Video, VideoOff } from "lucide-react";
 import type { ReactNode } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useRoomScreenShare } from "./use-room-screen-share";
 
 interface ActionButtonProps {
@@ -20,9 +22,10 @@ interface ActionButtonProps {
 
 function ActionButton({ label, title, icon, pressed, tone, disabled, badge, onClick }: ActionButtonProps) {
   return (
-    <button
+    <Button
       type="button"
-      className="rl-act"
+      variant="ghost"
+      className="rl-act h-auto"
       onClick={onClick}
       disabled={disabled}
       title={title ?? label}
@@ -32,8 +35,8 @@ function ActionButton({ label, title, icon, pressed, tone, disabled, badge, onCl
     >
       {icon}
       <span className="rl-act__label">{label}</span>
-      {badge !== undefined && <span className="rl-badge">{badge}</span>}
-    </button>
+      {badge !== undefined && <Badge variant="destructive" className="rl-badge">{badge}</Badge>}
+    </Button>
   );
 }
 

@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import type { ToolItem } from "./room-tool-items";
 
 /**
@@ -14,10 +16,11 @@ export function RoomToolRail({ items, children }: { items: ToolItem[]; children?
       {items
         .filter((item) => item.show)
         .map((item) => (
-          <button
+          <Button
             key={item.id}
             type="button"
-            className="rl-tool"
+            variant="ghost"
+            className="rl-tool h-auto"
             onClick={item.onClick}
             title={item.title}
             aria-label={item.title}
@@ -26,8 +29,8 @@ export function RoomToolRail({ items, children }: { items: ToolItem[]; children?
           >
             {item.icon}
             <span className="rl-tool__label">{item.label}</span>
-            {item.badge !== undefined && <span className="rl-badge">{item.badge}</span>}
-          </button>
+            {item.badge !== undefined && <Badge variant="destructive" className="rl-badge">{item.badge}</Badge>}
+          </Button>
         ))}
       <div className="rl-rail__divider" aria-hidden="true" />
       {children}

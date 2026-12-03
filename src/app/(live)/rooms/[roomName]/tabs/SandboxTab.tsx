@@ -7,6 +7,12 @@ import { api } from '@/lib/meet/api';
 import { describeExecuteResult, type ExecuteResponse } from '@/lib/meet/sandbox-execute-result';
 import { codeJudgeErrorMessage } from '@/lib/meet/code-judge-error-message';
 import { initialSandboxFrame } from './sandbox-frame';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
@@ -164,7 +170,7 @@ function TrafficLights({ onClose, onMinimize, onMaximize, isMaximized }: Traffic
       onMouseLeave={() => setHovered(false)}
     >
       {/* Close - Red */}
-      <button
+      <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
         onClick={onClose}
         title="Đóng"
         style={{
@@ -184,9 +190,9 @@ function TrafficLights({ onClose, onMinimize, onMaximize, isMaximized }: Traffic
         }}
       >
         ✕
-      </button>
+      </Button>
       {/* Minimize - Yellow */}
-      <button
+      <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
         onClick={onMinimize}
         title="Thu nhỏ"
         style={{
@@ -206,9 +212,9 @@ function TrafficLights({ onClose, onMinimize, onMaximize, isMaximized }: Traffic
         }}
       >
         −
-      </button>
+      </Button>
       {/* Maximize - Green */}
-      <button
+      <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
         onClick={onMaximize}
         title={isMaximized ? "Restore" : "Maximize"}
         style={{
@@ -228,7 +234,7 @@ function TrafficLights({ onClose, onMinimize, onMaximize, isMaximized }: Traffic
         }}
       >
         {isMaximized ? '⤓' : '⤢'}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -246,7 +252,7 @@ function ActivityBar({ sidebarOpen, onToggle }: { sidebarOpen: boolean; onToggle
       paddingTop: 10,
       flexShrink: 0,
     }}>
-      <button
+      <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
         onClick={onToggle}
         title="Trình quản lý tệp (Ctrl+B)"
         style={{
@@ -267,7 +273,7 @@ function ActivityBar({ sidebarOpen, onToggle }: { sidebarOpen: boolean; onToggle
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path d="M3 7V17C3 18.1 3.9 19 5 19H19C20.1 19 21 18.1 21 17V9C21 7.9 20.1 7 19 7H11L9 5H5C3.9 5 3 5.9 3 7Z"/>
         </svg>
-      </button>
+      </Button>
     </div>
   );
 }
@@ -281,61 +287,34 @@ interface ContextMenuProps {
 }
 
 function ContextMenu({ x, y, onClose, items }: ContextMenuProps) {
-  useEffect(() => {
-    const handler = () => onClose();
-    window.addEventListener('click', handler);
-    window.addEventListener('contextmenu', handler);
-    return () => {
-      window.removeEventListener('click', handler);
-      window.removeEventListener('contextmenu', handler);
-    };
-  }, [onClose]);
-
+  // Menu mở tại toạ độ chuột: phần tử neo 1x1 cố định làm trigger; Radix lo đóng khi click ngoài/Esc/chọn mục.
   return (
-    <div
-      style={{
-        position: 'fixed',
-        left: x,
-        top: y,
-        background: VS.sidebarBg,
-        border: `1px solid ${VS.borderDim}`,
-        borderRadius: 10,
-        padding: '6px',
-        minWidth: 180,
-        boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-        zIndex: 10000,
-      }}
-      onClick={(e) => e.stopPropagation()}
-    >
-      {items.map((item, i) => (
-        <button
-          key={i}
-          onClick={() => { item.onClick(); onClose(); }}
-          disabled={item.disabled}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            width: '100%',
-            padding: '8px 12px',
-            background: 'none',
-            border: 'none',
-            borderRadius: 6,
-            color: item.disabled ? VS.textMuted : item.danger ? VS.error : VS.text,
-            fontSize: 13,
-            cursor: item.disabled ? 'not-allowed' : 'pointer',
-            textAlign: 'left',
-            opacity: item.disabled ? 0.5 : 1,
-            transition: 'background 0.15s',
-          }}
-          onMouseEnter={(e) => !item.disabled && (e.currentTarget.style.background = VS.surfaceHigh)}
-          onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
-        >
-          {item.icon && <span style={{ width: 16, textAlign: 'center' }}>{item.icon}</span>}
-          {item.label}
-        </button>
-      ))}
-    </div>
+    <DropdownMenu open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DropdownMenuTrigger asChild>
+        <span aria-hidden="true" style={{ position: 'fixed', left: x, top: y, width: 1, height: 1, pointerEvents: 'none' }} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        side="bottom"
+        sideOffset={0}
+        // Ô đang đổi tên tự focus ngay sau khi chọn "Đổi tên": không trả focus về neo.
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        onContextMenu={(e) => e.preventDefault()}
+        className="dark min-w-[180px] rounded-[10px] border-[#2b2b2b] bg-[#1f1f1f] p-1.5 text-[13px] text-[#cccccc] shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
+      >
+        {items.map((item, i) => (
+          <DropdownMenuItem
+            key={i}
+            disabled={item.disabled}
+            onSelect={() => item.onClick()}
+            className={item.danger ? 'gap-2.5 px-3 py-2 text-red-400 focus:bg-white/10 focus:text-red-400' : 'gap-2.5 px-3 py-2 focus:bg-white/10 focus:text-white'}
+          >
+            {item.icon && <span style={{ width: 16, textAlign: 'center' }}>{item.icon}</span>}
+            {item.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -435,7 +414,7 @@ const Sidebar = memo(({ tabs, activeTabId, width, onSelectTab, onNewFile, onDele
             Trình soạn thảo đang mở
           </span>
           <div style={{ flex: 1 }} />
-          <button
+          <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]"
             onClick={(e) => { e.stopPropagation(); onNewFile(); }}
             style={{
               background: 'none',
@@ -452,7 +431,7 @@ const Sidebar = memo(({ tabs, activeTabId, width, onSelectTab, onNewFile, onDele
             <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
               <path d="M8 4v8M4 8h8" fill="none" stroke="currentColor" strokeWidth="1.5"/>
             </svg>
-          </button>
+          </Button>
         </div>
 
         {/* File List */}
@@ -484,8 +463,9 @@ const Sidebar = memo(({ tabs, activeTabId, width, onSelectTab, onNewFile, onDele
                 >
                   <FileIcon lang={tab.lang} size={14} />
                   {isEditing ? (
-                    <input
+                    <Input
                       ref={inputRef}
+                      aria-label="Tên tệp"
                       value={editingName}
                       onChange={(e) => setEditingName(e.target.value)}
                       onBlur={handleFinishRename}
@@ -494,15 +474,10 @@ const Sidebar = memo(({ tabs, activeTabId, width, onSelectTab, onNewFile, onDele
                         if (e.key === 'Escape') { setEditingId(null); setEditingName(''); }
                       }}
                       onClick={(e) => e.stopPropagation()}
+                      className="h-auto min-w-0 flex-1 rounded-sm bg-[#3c3c3c] px-1 py-px text-[13px] focus-visible:ring-0 focus-visible:ring-offset-0 sm:text-[13px]"
                       style={{
-                        flex: 1,
-                        background: '#3c3c3c',
                         border: `1px solid ${VS.accent}`,
-                        borderRadius: 2,
-                        padding: '1px 4px',
                         color: VS.text,
-                        fontSize: 13,
-                        outline: 'none',
                       }}
                     />
                   ) : (
@@ -521,7 +496,7 @@ const Sidebar = memo(({ tabs, activeTabId, width, onSelectTab, onNewFile, onDele
                     <span style={{ width: 8, height: 8, borderRadius: '50%', background: VS.textBright }} />
                   )}
                   {isHovered && !isEditing && (
-                    <button
+                    <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]"
                       onClick={(e) => { e.stopPropagation(); onDeleteTab(tab.id); }}
                       aria-label={`Xoá ${tab.fileName}`}
                       title={`Xoá ${tab.fileName}`}
@@ -539,7 +514,7 @@ const Sidebar = memo(({ tabs, activeTabId, width, onSelectTab, onNewFile, onDele
                       <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
                         <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="1.5"/>
                       </svg>
-                    </button>
+                    </Button>
                   )}
                 </div>
               );
@@ -647,7 +622,7 @@ const TabBar = memo(({ tabs, activeTabId, onSelectTab, onCloseTab }: {
             {tab.modified && (
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: VS.primary, flexShrink: 0 }} />
             )}
-            <button
+            <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]"
               onClick={(e) => { e.stopPropagation(); onCloseTab(tab.id); }}
               aria-label={`Đóng ${tab.fileName}`}
               title={`Đóng ${tab.fileName}`}
@@ -667,7 +642,7 @@ const TabBar = memo(({ tabs, activeTabId, onSelectTab, onCloseTab }: {
               <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
                 <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="1.5"/>
               </svg>
-            </button>
+            </Button>
           </div>
         );
       })}
@@ -723,27 +698,19 @@ const Panel = memo(({
         padding: '0 12px',
         gap: 4,
       }}>
-        {['OUTPUT', 'TERMINAL'].map(tab => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab.toLowerCase() as any)}
-            style={{
-              background: activeTab === tab.toLowerCase() ? VS.surfaceHigh : 'transparent',
-              border: 'none',
-              borderRadius: 6,
-              cursor: 'pointer',
-              color: activeTab === tab.toLowerCase() ? VS.text : VS.textMuted,
-              padding: '6px 12px',
-              fontSize: 11,
-              fontWeight: 600,
-              textTransform: 'uppercase',
-              letterSpacing: 0.5,
-              transition: 'all 0.15s',
-            }}
-          >
-            {tab}
-          </button>
-        ))}
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'output' | 'terminal')} className="w-auto">
+          <TabsList className="h-auto gap-1 rounded-none bg-transparent p-0">
+            {['OUTPUT', 'TERMINAL'].map(tab => (
+              <TabsTrigger
+                key={tab}
+                value={tab.toLowerCase()}
+                className="rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#858585] hover:bg-transparent hover:text-[#858585] data-[state=active]:bg-[#2d2d2d] data-[state=active]:text-[#cccccc] data-[state=active]:shadow-none"
+              >
+                {tab}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         <div style={{ flex: 1 }} />
         {output && (
           <span style={{
@@ -757,7 +724,7 @@ const Panel = memo(({
             {outputType === 'stderr' ? 'ERROR' : 'SUCCESS'}
           </span>
         )}
-        <button
+        <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]"
           onClick={onClear}
           title="Xoá kết quả"
           style={{
@@ -775,7 +742,7 @@ const Panel = memo(({
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M4 4l8 8M12 4l-8 8"/>
           </svg>
-        </button>
+        </Button>
       </div>
 
       {/* Panel Content */}
@@ -823,22 +790,16 @@ const Panel = memo(({
           }}>
             Dữ liệu vào (stdin)
           </div>
-          <textarea
+          <Textarea
             value={stdin}
             onChange={(e) => setStdin(e.target.value)}
             placeholder="Nhập dữ liệu vào..."
+            aria-label="Dữ liệu vào (stdin)"
             spellCheck={false}
+            className="min-h-0 flex-1 resize-none rounded-none border-0 bg-transparent px-2.5 py-2 font-mono text-xs leading-normal focus-visible:ring-0 focus-visible:ring-offset-0 sm:text-xs"
             style={{
-              flex: 1,
-              background: 'transparent',
-              border: 'none',
-              resize: 'none',
-              padding: '8px 10px',
               fontFamily: 'SF Mono, Monaco, monospace',
-              fontSize: 12,
-              lineHeight: 1.5,
               color: VS.text,
-              outline: 'none',
             }}
           />
         </div>
@@ -1169,24 +1130,16 @@ export default function SandboxTab({ sessionId, onClose }: Props) {
           {/* Toolbar - hidden when minimized */}
           {!isMinimized && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <select
-                value={activeTab?.lang.id || 'python'}
-                onChange={(e) => handleLangChange(e.target.value)}
-                style={{
-                  background: '#3c3c3c',
-                  border: 'none',
-                  borderRadius: 4,
-                  padding: '4px 8px',
-                  color: VS.text,
-                  fontSize: 12,
-                  cursor: 'pointer',
-                  outline: 'none',
-                }}
-              >
-                {LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
-              </select>
+              <Select value={activeTab?.lang.id || 'python'} onValueChange={handleLangChange}>
+                <SelectTrigger aria-label="Ngôn ngữ" className="h-auto w-auto gap-2 rounded bg-[#3c3c3c] px-2 py-1 text-xs sm:text-xs" style={{ color: VS.text, border: 'none' }}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="dark">
+                  {LANGUAGES.map(l => <SelectItem key={l.id} value={l.id}>{l.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
 
-              <button
+              <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]"
                 onClick={handleRun}
                 disabled={running}
                 style={{
@@ -1204,7 +1157,7 @@ export default function SandboxTab({ sessionId, onClose }: Props) {
                 }}
               >
                 {running ? '⏳' : '▶'} Run
-              </button>
+              </Button>
             </div>
           )}
         </div>

@@ -3,6 +3,7 @@
 import { useConnectionState, useParticipants } from "@livekit/components-react";
 import { Users } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { describeConnectionState, formatElapsed, resolveElapsedAnchor } from "./room-layout-rules";
 
 export interface RoomHeaderInfo {
@@ -38,14 +39,14 @@ export function RoomHeader({ title, className, startedAt }: RoomHeaderInfo) {
         <span className="rl-time" title="Thời gian đã học" aria-label={`Đã học ${elapsed}`}>
           {elapsed}
         </span>
-        <span className="rl-pill" data-tone={connection.tone} role="status" title={connection.label}>
+        <Badge variant="outline" className="rl-pill" data-tone={connection.tone} role="status" title={connection.label}>
           <span className="rl-pill__dot" aria-hidden="true" />
           <span>{connection.label}</span>
-        </span>
-        <span className="rl-pill" title="Số người trong phòng">
+        </Badge>
+        <Badge variant="outline" className="rl-pill" title="Số người trong phòng">
           <Users size={14} aria-hidden="true" />
           <span>{count}</span>
-        </span>
+        </Badge>
       </div>
     </header>
   );

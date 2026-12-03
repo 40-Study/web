@@ -6,6 +6,14 @@ import { getMe, type User } from '@/lib/meet/auth';
 import type { Assignment, CreateAssignment } from '@/lib/meet/types-assignment';
 import RichTextEditor, { RichTextViewer } from '@/components/meet/RichTextEditor';
 import { formatVnDateTime } from "@/lib/vn-datetime";
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { DifficultySelect } from './exercise-difficulty-select';
 
 // Modern color palette
 const COLORS = {
@@ -609,15 +617,6 @@ export default function ExercisePanel({
     return () => clearInterval(interval);
   }, [assignments, onBroadcast, currentUserId]);
 
-  const handleToggleLang = (langId: string) => {
-    setForm((f) => ({
-      ...f,
-      language: f.language.includes(langId)
-        ? f.language.filter((l) => l !== langId)
-        : [...f.language, langId],
-    }));
-  };
-
   const addTestCase = () => {
     setTestCases((prev) => [...prev, { ...DEFAULT_TEST_CASE }]);
   };
@@ -677,7 +676,7 @@ export default function ExercisePanel({
               Quản lý <span style={{ color: COLORS.primary }}>bài tập</span>
             </h3>
           </div>
-          <button
+          <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
             type="button"
             onClick={onClose}
             aria-label="Đóng bài tập"
@@ -708,7 +707,7 @@ export default function ExercisePanel({
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
             </svg>
-          </button>
+          </Button>
         </div>
         <p style={{
           margin: 0,
@@ -733,35 +732,14 @@ export default function ExercisePanel({
         </p>
       </div>
 
-      {/* Create form - Center Modal */}
+      {/* Create form - hộp thoại giữa màn hình (Dialog, portal vào <body>) */}
       {screen === 'create' && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.3)',
-            zIndex: 400,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-          }}
-        >
-          <div
-            style={{
-              background: COLORS.surface,
-              borderRadius: '16px',
-              width: exerciseType === 'essay' ? '850px' : exerciseType === 'code' ? '800px' : '800px',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              border: `1px solid ${COLORS.borderDim}`,
-              boxShadow: '0 24px 48px rgba(0,0,0,0.5)',
-              pointerEvents: 'auto',
-            }}
-            onClick={(e) => e.stopPropagation()}
+        <Dialog open onOpenChange={(open) => { if (!open) { setScreen('list'); setEditingId(null); } }}>
+          <DialogContent
+            showCloseButton={false}
+            // Nền không đóng hộp thoại khi bấm ra ngoài (form đang nhập dở), như bản trước.
+            onInteractOutside={(e) => e.preventDefault()}
+            className={`dark max-h-[90vh] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-[#484847]/30 bg-[#1a1a1a] shadow-[0_24px_48px_rgba(0,0,0,0.5)] [&>div]:p-0 ${exerciseType === 'essay' ? 'w-[850px]' : 'w-[800px]'}`}
           >
             {/* Modal Header */}
             <div style={{
@@ -772,7 +750,7 @@ export default function ExercisePanel({
               justifyContent: 'space-between',
             }}>
               <div>
-                <h2 style={{
+                <DialogTitle style={{
                   margin: 0,
                   fontSize: '18px',
                   fontWeight: 700,
@@ -780,9 +758,9 @@ export default function ExercisePanel({
                   fontFamily: "var(--font-ui)",
                 }}>
                   {editingId ? 'Sửa bài tập' : exerciseType === 'code' ? 'Tạo bài Code' : exerciseType === 'essay' ? 'Tạo bài Tự luận' : 'Tạo trắc nghiệm'}
-                </h2>
+                </DialogTitle>
                 {!editingId && (
-                  <button
+                  <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
                     type="button"
                     onClick={() => setScreen('select-type')}
                     style={{
@@ -796,10 +774,12 @@ export default function ExercisePanel({
                     }}
                   >
                     Đổi loại bài tập →
-                  </button>
+                  </Button>
                 )}
               </div>
-              <button
+              <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
+                type="button"
+                aria-label="Đóng"
                 onClick={() => { setScreen('list'); setEditingId(null); }}
                 style={{
                   background: COLORS.surfaceHigh,
@@ -816,7 +796,7 @@ export default function ExercisePanel({
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                 </svg>
-              </button>
+              </Button>
             </div>
 
             {/* Modal Body */}
@@ -826,7 +806,8 @@ export default function ExercisePanel({
             <form onSubmit={handleCreateEssay} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div>
                 <label style={labelStyle}>Tiêu đề *</label>
-                <input
+                <Input
+                  className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                   type="text"
                   value={essayForm.title}
                   onChange={(e) => setEssayForm({ ...essayForm, title: e.target.value })}
@@ -848,19 +829,16 @@ export default function ExercisePanel({
               <div style={{ display: 'flex', gap: '16px' }}>
                 <div style={{ flex: 1 }}>
                   <label style={labelStyle}>Độ khó</label>
-                  <select
+                  <DifficultySelect
                     value={essayForm.difficulty}
-                    onChange={(e) => setEssayForm({ ...essayForm, difficulty: e.target.value as any })}
+                    onChange={(difficulty) => setEssayForm({ ...essayForm, difficulty })}
                     style={{ ...inputStyle, cursor: 'pointer' }}
-                  >
-                    <option value="easy">Dễ</option>
-                    <option value="medium">Trung bình</option>
-                    <option value="hard">Khó</option>
-                  </select>
+                  />
                 </div>
                 <div style={{ flex: 1 }}>
                   <label style={labelStyle}>Thời gian (phút)</label>
-                  <input
+                  <Input
+                    className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                     type="number"
                     value={Math.floor(essayForm.timeLimit / 60)}
                     onChange={(e) => setEssayForm({ ...essayForm, timeLimit: (parseInt(e.target.value) || 10) * 60 })}
@@ -873,7 +851,8 @@ export default function ExercisePanel({
               <div style={{ display: 'flex', gap: '16px' }}>
                 <div style={{ flex: 1 }}>
                   <label style={labelStyle}>Số từ tối thiểu</label>
-                  <input
+                  <Input
+                    className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                     type="number"
                     value={essayForm.minWords}
                     onChange={(e) => setEssayForm({ ...essayForm, minWords: parseInt(e.target.value) || 0 })}
@@ -883,7 +862,8 @@ export default function ExercisePanel({
                 </div>
                 <div style={{ flex: 1 }}>
                   <label style={labelStyle}>Số từ tối đa</label>
-                  <input
+                  <Input
+                    className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                     type="number"
                     value={essayForm.maxWords}
                     onChange={(e) => setEssayForm({ ...essayForm, maxWords: parseInt(e.target.value) || 500 })}
@@ -894,7 +874,8 @@ export default function ExercisePanel({
               </div>
               <div>
                 <label style={labelStyle}>Hẹn giờ mở (để trống = mở ngay)</label>
-                <input
+                <Input
+                  className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                   type="text"
                   value={essayForm.scheduleTime || ''}
                   onChange={(e) => {
@@ -920,7 +901,7 @@ export default function ExercisePanel({
                   </span>
                 )}
               </div>
-              <button
+              <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
                 type="submit"
                 disabled={creating}
                 style={{
@@ -955,7 +936,7 @@ export default function ExercisePanel({
                 ) : (
                   'Tạo bài tự luận'
                 )}
-              </button>
+              </Button>
             </form>
           ) : exerciseType === 'multiple_choice' ? (
             // Multiple Choice Form with Multiple Questions
@@ -963,7 +944,8 @@ export default function ExercisePanel({
               {/* Title */}
               <div>
                 <label style={labelStyle}>Tiêu đề bài trắc nghiệm *</label>
-                <input
+                <Input
+                  className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                   type="text"
                   value={mcForm.title}
                   onChange={(e) => setMcForm({ ...mcForm, title: e.target.value })}
@@ -991,7 +973,7 @@ export default function ExercisePanel({
                           Câu {qIdx + 1}
                         </span>
                         {mcForm.questions.length > 1 && (
-                          <button
+                          <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]" aria-label={`Xoá câu ${qIdx + 1}`}
                             type="button"
                             onClick={() => {
                               const newQuestions = mcForm.questions.filter((_, i) => i !== qIdx);
@@ -1009,7 +991,7 @@ export default function ExercisePanel({
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                               <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                             </svg>
-                          </button>
+                          </Button>
                         )}
                       </div>
 
@@ -1032,7 +1014,7 @@ export default function ExercisePanel({
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                         {q.answers.map((answer, aIdx) => (
                           <div key={aIdx} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                            <button
+                            <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" aria-pressed={q.correctIndex === aIdx}
                               type="button"
                               onClick={() => {
                                 const newQuestions = [...mcForm.questions];
@@ -1060,8 +1042,9 @@ export default function ExercisePanel({
                               }}
                             >
                               {String.fromCharCode(65 + aIdx)}
-                            </button>
-                            <input
+                            </Button>
+                            <Input
+                              className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                               type="text"
                               value={answer}
                               onChange={(e) => {
@@ -1082,7 +1065,7 @@ export default function ExercisePanel({
                   ))}
 
                   {/* Add Question Button */}
-                  <button
+                  <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" aria-label="Thêm câu hỏi"
                     type="button"
                     onClick={() => setMcForm({
                       ...mcForm,
@@ -1112,7 +1095,7 @@ export default function ExercisePanel({
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={COLORS.textMuted} strokeWidth="2">
                       <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
                     </svg>
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -1120,19 +1103,16 @@ export default function ExercisePanel({
               <div style={{ display: 'flex', gap: '16px' }}>
                 <div style={{ flex: 1 }}>
                   <label style={labelStyle}>Độ khó</label>
-                  <select
+                  <DifficultySelect
                     value={mcForm.difficulty}
-                    onChange={(e) => setMcForm({ ...mcForm, difficulty: e.target.value as any })}
+                    onChange={(difficulty) => setMcForm({ ...mcForm, difficulty })}
                     style={{ ...inputStyle, cursor: 'pointer' }}
-                  >
-                    <option value="easy">Dễ</option>
-                    <option value="medium">Trung bình</option>
-                    <option value="hard">Khó</option>
-                  </select>
+                  />
                 </div>
                 <div style={{ flex: 1 }}>
                   <label style={labelStyle}>Thời gian (giây)</label>
-                  <input
+                  <Input
+                    className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                     type="number"
                     value={mcForm.timeLimit}
                     onChange={(e) => setMcForm({ ...mcForm, timeLimit: parseInt(e.target.value) || 60 })}
@@ -1144,7 +1124,7 @@ export default function ExercisePanel({
               </div>
 
               {/* Submit Button */}
-              <button
+              <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
                 type="submit"
                 disabled={creating}
                 style={{
@@ -1179,14 +1159,15 @@ export default function ExercisePanel({
                 ) : (
                   `Tạo bài trắc nghiệm (${mcForm.questions.length} câu)`
                 )}
-              </button>
+              </Button>
             </form>
           ) : (
             // Code Form
             <form onSubmit={editingId ? handleUpdate : handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div>
               <label style={labelStyle}>Tiêu đề *</label>
-              <input
+              <Input
+                className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                 type="text"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -1208,19 +1189,16 @@ export default function ExercisePanel({
             <div style={{ display: 'flex', gap: '16px' }}>
               <div style={{ flex: 1 }}>
                 <label style={labelStyle}>Độ khó</label>
-                <select
+                <DifficultySelect
                   value={form.difficulty}
-                  onChange={(e) => setForm({ ...form, difficulty: e.target.value as any })}
+                  onChange={(difficulty) => setForm({ ...form, difficulty })}
                   style={{ ...inputStyle, cursor: 'pointer' }}
-                >
-                  <option value="easy">Dễ</option>
-                  <option value="medium">Trung bình</option>
-                  <option value="hard">Khó</option>
-                </select>
+                />
               </div>
               <div style={{ flex: 1 }}>
                 <label style={labelStyle}>Thời gian (phút)</label>
-                <input
+                <Input
+                  className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                   type="number"
                   value={Math.floor((form.time_limit ?? 300) / 60)}
                   onChange={(e) => setForm({ ...form, time_limit: (parseInt(e.target.value) || 5) * 60 })}
@@ -1232,7 +1210,8 @@ export default function ExercisePanel({
             </div>
             <div>
               <label style={labelStyle}>Hẹn giờ mở (để trống = mở ngay)</label>
-              <input
+              <Input
+                className="h-auto focus-visible:ring-0 focus-visible:ring-offset-0"
                 type="text"
                 value={codeScheduleTime}
                 onChange={(e) => {
@@ -1273,32 +1252,28 @@ export default function ExercisePanel({
             </div>
             <div>
               <label style={labelStyle}>Ngôn ngữ</label>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              <ToggleGroup
+                type="multiple"
+                value={form.language}
+                onValueChange={(language) => setForm((f) => ({ ...f, language }))}
+                aria-label="Ngôn ngữ"
+                className="flex-wrap justify-start gap-2"
+              >
                 {LANGUAGES.map((l) => (
-                  <button
+                  <ToggleGroupItem
                     key={l.id}
-                    type="button"
-                    onClick={() => handleToggleLang(l.id)}
-                    style={{
-                      background: form.language.includes(l.id) ? COLORS.primary : COLORS.surface,
-                      border: `1px solid ${form.language.includes(l.id) ? COLORS.primary : COLORS.border}`,
-                      borderRadius: '8px',
-                      padding: '8px 14px',
-                      color: form.language.includes(l.id) ? '#000' : COLORS.textMuted,
-                      fontSize: '13px',
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                      transition: 'all 0.15s',
-                    }}
+                    value={l.id}
+                    className="h-auto rounded-lg border border-[#484847] bg-[#1a1a1a] px-3.5 py-2 text-[13px] font-medium text-[#adaaaa] hover:bg-[#262626] hover:text-[#adaaaa] data-[state=on]:border-[#ff8e80] data-[state=on]:bg-[#ff8e80] data-[state=on]:text-black"
                   >
                     {l.label}
-                  </button>
+                  </ToggleGroupItem>
                 ))}
-              </div>
+              </ToggleGroup>
             </div>
             <div>
               <label style={labelStyle}>Code khởi tạo</label>
-              <textarea
+              <Textarea
+                className="min-h-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                 value={form.starter_code}
                 onChange={(e) => setForm({ ...form, starter_code: e.target.value })}
                 rows={3}
@@ -1371,16 +1346,15 @@ export default function ExercisePanel({
                         borderRadius: '6px',
                         background: tc.is_hidden ? `${COLORS.warning}22` : 'transparent',
                       }}>
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={tc.is_hidden}
-                          onChange={(e) => updateTestCase(i, 'is_hidden', e.target.checked)}
-                          style={{ cursor: 'pointer', accentColor: COLORS.warning }}
+                          onCheckedChange={(checked) => updateTestCase(i, 'is_hidden', checked)}
+                          className="border-[#ffb020] bg-transparent data-[state=checked]:border-[#ffb020] data-[state=checked]:bg-[#ffb020] data-[state=checked]:text-black"
                         />
                         Ẩn
                       </label>
                       {testCases.length > 1 && (
-                        <button
+                        <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" aria-label="Xoá ca kiểm thử"
                           type="button"
                           onClick={() => removeTestCase(i)}
                           style={{
@@ -1399,13 +1373,14 @@ export default function ExercisePanel({
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                           </svg>
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
                   <div style={{ marginBottom: '10px' }}>
                     <label style={{ fontSize: '10px', color: COLORS.textDim, display: 'block', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Đầu vào</label>
-                    <textarea
+                    <Textarea
+                      className="min-h-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                       value={tc.input}
                       onChange={(e) => updateTestCase(i, 'input', e.target.value)}
                       rows={2}
@@ -1415,7 +1390,8 @@ export default function ExercisePanel({
                   </div>
                   <div>
                     <label style={{ fontSize: '10px', color: COLORS.textDim, display: 'block', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Đầu ra</label>
-                    <textarea
+                    <Textarea
+                      className="min-h-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                       value={tc.expected_output}
                       onChange={(e) => updateTestCase(i, 'expected_output', e.target.value)}
                       rows={2}
@@ -1427,7 +1403,7 @@ export default function ExercisePanel({
               ))}
 
               {/* Add Test Case Button */}
-              <button
+              <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" aria-label="Thêm ca kiểm thử"
                 type="button"
                 onClick={addTestCase}
                 style={{
@@ -1455,10 +1431,10 @@ export default function ExercisePanel({
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={COLORS.textMuted} strokeWidth="2">
                   <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
                 </svg>
-              </button>
+              </Button>
             </div>
 
-            <button
+            <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
               type="submit"
               disabled={creating}
               style={{
@@ -1497,19 +1473,19 @@ export default function ExercisePanel({
                   {editingId ? 'Lưu thay đổi' : 'Tạo bài tập'}
                 </>
               )}
-            </button>
+            </Button>
           </form>
           )}
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Screen: Select Type */}
       {screen === 'select-type' && (
         <div style={{ flex: 1, padding: '20px', display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
-            <button
+            <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]" aria-label="Quay lại danh sách bài tập"
               onClick={() => setScreen('list')}
               style={{
                 background: COLORS.surfaceHigh,
@@ -1524,28 +1500,28 @@ export default function ExercisePanel({
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M19 12H5M12 19l-7-7 7-7"/>
               </svg>
-            </button>
+            </Button>
             <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: COLORS.text }}>Chọn loại bài tập</h3>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <button onClick={() => handleSelectType('code')} style={{ background: COLORS.surface, border: `1px solid ${COLORS.borderDim}`, borderRadius: '12px', padding: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left' }}>
+            <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]" onClick={() => handleSelectType('code')} style={{ background: COLORS.surface, border: `1px solid ${COLORS.borderDim}`, borderRadius: '12px', padding: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left' }}>
               <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: `${COLORS.primary}22`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={COLORS.primary} strokeWidth="2"><polyline points="16,18 22,12 16,6"/><polyline points="8,6 2,12 8,18"/></svg>
               </div>
               <div><div style={{ color: COLORS.text, fontWeight: 600, fontSize: '14px' }}>Bài tập Code</div><div style={{ color: COLORS.textMuted, fontSize: '12px', marginTop: '2px' }}>Viết code với test cases</div></div>
-            </button>
-            <button onClick={() => handleSelectType('multiple_choice')} style={{ background: COLORS.surface, border: `1px solid ${COLORS.borderDim}`, borderRadius: '12px', padding: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left' }}>
+            </Button>
+            <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]" onClick={() => handleSelectType('multiple_choice')} style={{ background: COLORS.surface, border: `1px solid ${COLORS.borderDim}`, borderRadius: '12px', padding: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left' }}>
               <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: `${COLORS.accent}22`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={COLORS.accent} strokeWidth="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
               </div>
               <div><div style={{ color: COLORS.text, fontWeight: 600, fontSize: '14px' }}>Trắc nghiệm</div><div style={{ color: COLORS.textMuted, fontSize: '12px', marginTop: '2px' }}>Nhiều câu hỏi với 4 đáp án</div></div>
-            </button>
-            <button onClick={() => handleSelectType('essay')} style={{ background: COLORS.surface, border: `1px solid ${COLORS.borderDim}`, borderRadius: '12px', padding: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left' }}>
+            </Button>
+            <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]" onClick={() => handleSelectType('essay')} style={{ background: COLORS.surface, border: `1px solid ${COLORS.borderDim}`, borderRadius: '12px', padding: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left' }}>
               <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: `${COLORS.primary}22`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={COLORS.primary} strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
               </div>
               <div><div style={{ color: COLORS.text, fontWeight: 600, fontSize: '14px' }}>Tự luận</div><div style={{ color: COLORS.textMuted, fontSize: '12px', marginTop: '2px' }}>Câu hỏi mở, học sinh tự viết</div></div>
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -1652,7 +1628,7 @@ export default function ExercisePanel({
                           </span>
                         )}
                         {submissionCounts[a.id] !== undefined && (
-                          <button
+                          <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]"
                             onClick={() => handleViewSubmissions(a)}
                             style={{
                               fontSize: '10px',
@@ -1673,14 +1649,14 @@ export default function ExercisePanel({
                               <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
                             </svg>
                             {submissionCounts[a.id]} bài nộp
-                          </button>
+                          </Button>
                         )}
                       </>
                     )}
                   </div>
                 </div>
                 {/* Menu button */}
-                <button
+                <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]" aria-label="Tuỳ chọn bài tập"
                   onClick={() => {/* toggle menu */}}
                   style={{
                     background: 'transparent',
@@ -1704,7 +1680,7 @@ export default function ExercisePanel({
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                     <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
                   </svg>
-                </button>
+                </Button>
               </div>
 
               {/* Footer: info + actions */}
@@ -1724,7 +1700,7 @@ export default function ExercisePanel({
                   )}
                 </div>
                 <div style={{ display: 'flex', gap: '6px' }}>
-                  <button
+                  <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
                     onClick={() => handleEdit(a)}
                     title="Sửa"
                     style={{
@@ -1737,8 +1713,8 @@ export default function ExercisePanel({
                     }}
                   >
                     Sửa
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
                     onClick={() => setConfirmDeleteId(a.id)}
                     title="Xoá"
                     style={{
@@ -1751,9 +1727,9 @@ export default function ExercisePanel({
                     }}
                   >
                     Xoá
-                  </button>
+                  </Button>
                   {!a.is_published && (
-                    <button
+                    <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
                       onClick={() => handlePublishAssignment(a)}
                       style={{
                         background: COLORS.primary,
@@ -1767,7 +1743,7 @@ export default function ExercisePanel({
                       }}
                     >
                       Gửi
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -1778,7 +1754,7 @@ export default function ExercisePanel({
 
       {/* Add new button - Bottom */}
       <div style={{ padding: '20px', flexShrink: 0, borderTop: `1px solid ${COLORS.borderDim}` }}>
-        <button
+        <Button variant="ghost" className="h-auto whitespace-normal justify-start text-[length:inherit]"
           onClick={() => setScreen('select-type')}
           style={{
             width: '100%',
@@ -1823,37 +1799,17 @@ export default function ExercisePanel({
               Code hoặc trắc nghiệm
             </div>
           </div>
-        </button>
+        </Button>
       </div>
         </>
       )}
 
       {/* Submissions Viewer Modal */}
       {viewingSubmissions && (
-        <div
-          onClick={() => { setViewingSubmissions(null); setSelectedSubmission(null); }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.8)',
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: '#0a0a0a',
-              borderRadius: '16px',
-              width: '90vw',
-              maxWidth: '900px',
-              height: '80vh',
-              display: 'flex',
-              overflow: 'hidden',
-              border: '1px solid rgba(255,255,255,0.08)',
-            }}
+        <Dialog open onOpenChange={(open) => { if (!open) { setViewingSubmissions(null); setSelectedSubmission(null); } }}>
+          <DialogContent
+            showCloseButton={false}
+            className="dark flex h-[80vh] w-[90vw] max-w-[900px] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0a0a0a] [&>div]:flex-row [&>div]:p-0"
           >
             {/* Left: Submission list */}
             <div style={{
@@ -1866,9 +1822,9 @@ export default function ExercisePanel({
                 padding: '16px',
                 borderBottom: '1px solid rgba(255,255,255,0.08)',
               }}>
-                <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: '#fff' }}>
+                <DialogTitle style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: '#fff' }}>
                   {viewingSubmissions.title}
-                </h3>
+                </DialogTitle>
                 <p style={{ margin: '4px 0 0', fontSize: '12px', color: COLORS.textDim }}>
                   {submissions.length} bài nộp
                 </p>
@@ -1884,7 +1840,7 @@ export default function ExercisePanel({
                   </div>
                 ) : (
                   submissions.map((sub) => (
-                    <button
+                    <Button variant="ghost" className="h-auto whitespace-normal block text-[length:inherit]"
                       key={sub.id}
                       onClick={() => setSelectedSubmission(sub)}
                       style={{
@@ -1918,12 +1874,12 @@ export default function ExercisePanel({
                       <div style={{ fontSize: '11px', color: COLORS.textDim }}>
                         {sub.language === 'text' ? 'Tự luận' : sub.language} • {formatVnDateTime(sub.created_at)}
                       </div>
-                    </button>
+                    </Button>
                   ))
                 )}
               </div>
               <div style={{ padding: '12px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                <button
+                <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
                   onClick={() => { setViewingSubmissions(null); setSelectedSubmission(null); }}
                   style={{
                     width: '100%',
@@ -1938,7 +1894,7 @@ export default function ExercisePanel({
                   }}
                 >
                   Đóng
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -2177,8 +2133,8 @@ export default function ExercisePanel({
                 </div>
               )}
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       <style>{`
@@ -2199,75 +2155,28 @@ export default function ExercisePanel({
       `}</style>
     </DraggableExercisePanel>
 
-    {/* Xác nhận xoá bài tập (M-12) — overlay dark theo màu COLORS của phòng học */}
-    {confirmDeleteId && (
-      <div
-        style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(0,0,0,0.6)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: (zIndex ?? 200) + 100,
-        }}
-        onClick={() => setConfirmDeleteId(null)}
-      >
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Xác nhận xoá bài tập"
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            background: COLORS.surface,
-            border: `1px solid ${COLORS.border}`,
-            borderRadius: '12px',
-            padding: '20px',
-            width: '320px',
-            maxWidth: 'calc(100vw - 32px)',
-            boxShadow: '0 16px 48px rgba(0,0,0,0.6)',
-          }}
-        >
-          <p style={{ color: COLORS.text, fontSize: '14px', fontWeight: 600, marginBottom: '6px' }}>
-            Xoá bài tập này?
-          </p>
-          <p style={{ color: COLORS.textMuted, fontSize: '12px', marginBottom: '16px' }}>
-            Hành động này không thể hoàn tác.
-          </p>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-            <button
-              onClick={() => setConfirmDeleteId(null)}
-              style={{
-                background: 'transparent',
-                border: `1px solid ${COLORS.border}`,
-                color: COLORS.textMuted,
-                borderRadius: '8px',
-                padding: '6px 14px',
-                fontSize: '12px',
-                cursor: 'pointer',
-              }}
-            >
-              Huỷ
-            </button>
-            <button
-              onClick={() => confirmDeleteId && handleDelete(confirmDeleteId)}
-              style={{
-                background: COLORS.danger,
-                border: 'none',
-                color: '#fff',
-                borderRadius: '8px',
-                padding: '6px 14px',
-                fontSize: '12px',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              Xoá bài tập
-            </button>
-          </div>
+    {/* Xác nhận xoá bài tập (M-12) — AlertDialog tối theo màu COLORS của phòng học */}
+    <AlertDialog open={confirmDeleteId !== null} onOpenChange={(open) => { if (!open) setConfirmDeleteId(null); }}>
+      <AlertDialogContent className="dark w-[320px] max-w-[calc(100vw-32px)] gap-0 rounded-xl border border-[#484847] bg-[#1a1a1a] p-5 shadow-[0_16px_48px_rgba(0,0,0,0.6)] sm:rounded-xl">
+        <AlertDialogTitle className="mb-1.5 text-sm font-semibold text-white">
+          Xoá bài tập này?
+        </AlertDialogTitle>
+        <AlertDialogDescription className="mb-4 text-xs text-[#adaaaa]">
+          Hành động này không thể hoàn tác.
+        </AlertDialogDescription>
+        <div className="flex justify-end gap-2">
+          <AlertDialogCancel className="mt-0 h-auto rounded-lg border-[#484847] bg-transparent px-3.5 py-1.5 text-xs font-normal text-[#adaaaa] hover:bg-white/5 hover:text-[#adaaaa] dark:bg-transparent">
+            Huỷ
+          </AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => confirmDeleteId && handleDelete(confirmDeleteId)}
+            className="h-auto rounded-lg bg-[#ff6352] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#ff6352]/90 dark:hover:bg-[#ff6352]/90"
+          >
+            Xoá bài tập
+          </AlertDialogAction>
         </div>
-      </div>
-    )}
+      </AlertDialogContent>
+    </AlertDialog>
     </>
   );
 }
