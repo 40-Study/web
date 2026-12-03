@@ -59,20 +59,42 @@ function statusOf(status: LiveSession["status"]): ScheduleEvent["status"] {
   return "upcoming";
 }
 
-/** Một buổi livestream → sự kiện. Giờ kết thúc: giờ thật khi đã kết thúc, giờ dự kiến GV nhập, hoặc +1 giờ. */
+/**
+ * Cắt giờ kết thúc về cuối ngày của giờ bắt đầu (cả hai là ISO của Date có trường LOCAL = giờ đồng hồ hiển thị).
+ * Khối trên lưới giờ chỉ vẽ trong MỘT ngày: FullCalendar trải sự kiện kéo qua nhiều ngày thành cột kín từ 00:00 đến 24:00
+ * ở mọi ngày giữa, đè lên và ép các thẻ thật sang nửa cột (đúng lỗi "khối xanh dài" trên lịch tuần).
+ */
+export function clampEndToStartDay(startIso: string, endIso: string): string {
+  const start = new Date(startIso);
+  const end = new Date(endIso);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return endIso;
+  const nextMidnight = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+  return end > nextMidnight ? nextMidnight.toISOString() : endIso;
+}
+
+const sameWallDay = (a: Date, b: Date) => dayKey(a) === dayKey(b);
+
+/**
+ * Một buổi livestream → sự kiện. Giờ kết thúc: giờ thật khi đã kết thúc, giờ dự kiến GV nhập, hoặc +1 giờ.
+ * Buổi live là một khoảnh khắc trong ngày: giờ kết thúc không hợp lệ, không sau giờ bắt đầu, hoặc rơi sang ngày khác
+ * (phòng mở rồi quên đóng, `ended_at` cách `scheduled_at` nhiều ngày) bị bỏ qua và thử giờ còn lại, cuối cùng vẽ 1 giờ.
+ */
 export function liveSessionToEvent(s: LiveSession): ScheduleEvent {
   const start = new Date(s.scheduled_at ?? s.created_at);
   const planned = s.scheduled_end_at ? new Date(s.scheduled_end_at) : null;
   const actual = s.ended_at ? new Date(s.ended_at) : null;
-  const chosen = s.status === "ended" ? (actual ?? planned) : (planned ?? actual);
-  // Giờ kết thúc không hợp lệ hoặc không sau giờ bắt đầu thì vẽ khối 1 giờ, không vẽ khối âm.
-  const end = chosen && !Number.isNaN(chosen.getTime()) && chosen > start ? chosen : addHours(start, 1);
+  const preferred = s.status === "ended" ? [actual, planned] : [planned, actual];
+  const startWall = toVnWallClock(start);
+  const end =
+    preferred.find((c): c is Date => !!c && !Number.isNaN(c.getTime()) && c > start && sameWallDay(toVnWallClock(c), startWall)) ??
+    addHours(start, 1);
+  const startTime = startWall.toISOString();
   return {
     id: s.id,
     title: s.title,
     courseId: s.course_id,
-    startTime: toVnWallClock(start).toISOString(),
-    endTime: toVnWallClock(end).toISOString(),
+    startTime,
+    endTime: clampEndToStartDay(startTime, toVnWallClock(end).toISOString()),
     type: "livestream",
     status: statusOf(s.status),
     description: s.description || undefined,

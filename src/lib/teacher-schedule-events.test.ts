@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { LiveSession } from "@/services/live-session.service";
 import type { TimetableEntry } from "@/types/class-schedule";
 import {
+  clampEndToStartDay,
   teacherScheduleClickTarget,
   liveSessionToEvent,
   timetableEntriesToEvents,
@@ -64,6 +65,47 @@ describe("liveSessionToEvent", () => {
   it("giờ kết thúc không sau giờ bắt đầu không tạo khối âm", () => {
     const ev = liveSessionToEvent(live({ scheduled_at: "2026-10-05T14:00:00+07:00", scheduled_end_at: "2026-10-05T13:00:00+07:00" }));
     expect(new Date(ev.endTime).getTime()).toBeGreaterThan(new Date(ev.startTime).getTime());
+  });
+});
+
+describe("liveSessionToEvent: buổi kéo qua nhiều ngày", () => {
+  const dayOf = (iso: string) => format(new Date(iso), "yyyy-MM-dd");
+
+  it("phòng mở rồi quên đóng (ended_at sau vài ngày) không vẽ khối nhiều ngày: dùng giờ dự kiến cùng ngày", () => {
+    const ev = liveSessionToEvent(
+      live({
+        status: "ended",
+        scheduled_at: "2026-11-30T13:23:00+07:00",
+        scheduled_end_at: "2026-11-30T14:23:00+07:00",
+        ended_at: "2026-12-02T09:00:00+07:00",
+      })
+    );
+    expect(dayOf(ev.startTime)).toBe("2026-11-30");
+    expect(hhmm(ev.endTime)).toBe("14:23");
+    expect(dayOf(ev.endTime)).toBe("2026-11-30");
+  });
+
+  it("không có giờ dự kiến hợp lệ: vẽ 1 giờ từ giờ bắt đầu, vẫn trong ngày bắt đầu", () => {
+    const ev = liveSessionToEvent(
+      live({ status: "ended", scheduled_at: "2026-11-30T13:23:00+07:00", ended_at: "2026-12-02T09:00:00+07:00" })
+    );
+    expect(new Date(ev.endTime).getTime() - new Date(ev.startTime).getTime()).toBe(60 * 60_000);
+  });
+
+  it("bắt đầu sát nửa đêm: khối bị cắt ở 24:00 của ngày bắt đầu", () => {
+    const ev = liveSessionToEvent(live({ scheduled_at: "2026-11-30T23:30:00+07:00" }));
+    expect(dayOf(ev.startTime)).toBe("2026-11-30");
+    expect(new Date(ev.endTime).getTime()).toBe(new Date(2026, 11 - 1, 30 + 1).getTime());
+  });
+});
+
+describe("clampEndToStartDay", () => {
+  it("cắt giờ kết thúc ở ngày sau về 00:00 ngày đó, giữ nguyên giờ kết thúc cùng ngày", () => {
+    const start = new Date(2026, 10, 30, 13, 0).toISOString();
+    const sameDay = new Date(2026, 10, 30, 15, 0).toISOString();
+    const nextDay = new Date(2026, 11, 2, 9, 0).toISOString();
+    expect(clampEndToStartDay(start, sameDay)).toBe(sameDay);
+    expect(clampEndToStartDay(start, nextDay)).toBe(new Date(2026, 11, 1).toISOString());
   });
 });
 

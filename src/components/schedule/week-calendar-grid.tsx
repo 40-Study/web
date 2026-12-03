@@ -23,7 +23,7 @@ import type {
 import { Bell, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { addDays, addMonths, format, isSameDay, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
 import { vi } from "date-fns/locale";
-import { toVnWallClock } from "@/lib/teacher-schedule-events";
+import { clampEndToStartDay, toVnWallClock } from "@/lib/teacher-schedule-events";
 import type { ClassSessionRoom } from "@/lib/class-session-room";
 import { defaultCalendarView } from "@/lib/calendar-view";
 import { pickCalendarScrollTime } from "./calendar-scroll-time";
@@ -197,7 +197,8 @@ export function toFcEvents(events: ScheduleEvent[]) {
     return {
       ...common,
       start: ev.startTime,
-      end: ev.endTime,
+      // Sự kiện có giờ chỉ vẽ trong ngày bắt đầu: kéo qua nhiều ngày sẽ thành cột kín 00:00-24:00 đè lên thẻ khác.
+      end: ev.recurrenceRule ? ev.endTime : clampEndToStartDay(ev.startTime, ev.endTime),
       rrule: ev.recurrenceRule || undefined,
     };
   });
