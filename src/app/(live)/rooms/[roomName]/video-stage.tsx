@@ -29,6 +29,8 @@ const FINAL_DISCONNECT_REASONS: ReadonlySet<DisconnectReason> = new Set([
   DisconnectReason.ROOM_DELETED,
   DisconnectReason.CLIENT_INITIATED,
   DisconnectReason.PARTICIPANT_REMOVED,
+  // Cùng tài khoản vào ở tab khác: vào lại sẽ đá tab kia ra.
+  DisconnectReason.DUPLICATE_IDENTITY,
 ]);
 
 /** Giáo viên lên đầu, rồi đến chính mình, còn lại giữ thứ tự vào phòng. */

@@ -525,7 +525,7 @@
   border: none;
   border-radius: 0.5rem;
   background: hsl(var(--primary));
-  color: hsl(var(--foreground)); /* phòng luôn tối: foreground = slate-50, đủ tương phản trên màu avatar */
+  color: hsl(var(--primary-foreground));
   font-weight: 600;
   cursor: pointer;
 }
