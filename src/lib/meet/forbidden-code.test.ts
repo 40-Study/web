@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forbiddenFlagsFromCode } from "./forbidden-code";
+import { forbiddenCodeFromBody, forbiddenFlagsFromCode } from "./forbidden-code";
 
 /**
  * I4 (review vòng 2 web PR #18): reviewer đã chứng minh bằng mutation — ép
@@ -52,5 +52,15 @@ describe("forbiddenFlagsFromCode (I4)", () => {
       isKicked: false,
       isLocked: false,
     });
+  });
+});
+
+describe("forbiddenCodeFromBody", () => {
+  it("đọc code trước, rồi message; bỏ qua giá trị rỗng/sai kiểu", () => {
+    expect(forbiddenCodeFromBody({ message: "KICKED" })).toBe("KICKED");
+    expect(forbiddenCodeFromBody({ code: "KICKED", message: "Bạn đã bị mời ra khỏi buổi học." })).toBe("KICKED");
+    expect(forbiddenCodeFromBody({ code: "", message: "NOT_SESSION_MEMBER" })).toBe("NOT_SESSION_MEMBER");
+    expect(forbiddenCodeFromBody({ code: 1, message: undefined })).toBeUndefined();
+    expect(forbiddenCodeFromBody(undefined)).toBeUndefined();
   });
 });

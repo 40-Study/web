@@ -67,6 +67,17 @@ describe("joinLivestream (I4)", () => {
     expect(attempt.forbiddenCode).toBe("NOT_SESSION_MEMBER");
   });
 
+  it("403 của backend mới: đọc code trước, message có thể là câu tiếng Việt", async () => {
+    (serverApi.get as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "u1", username: "hs1" });
+    (serverApi.post as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new HttpError(403, "API Error: 403", { code: "KICKED", message: "Bạn đã bị mời ra khỏi buổi học." } as { message?: string })
+    );
+
+    const attempt = await joinLivestream("session-1");
+
+    expect(attempt.forbiddenCode).toBe("KICKED");
+  });
+
   it("lỗi không phải 403 (vd 401 chưa đăng nhập) -> forbiddenCode undefined", async () => {
     (serverApi.get as ReturnType<typeof vi.fn>).mockRejectedValue(new HttpError(401, "API Error: 401"));
 

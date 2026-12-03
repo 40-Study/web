@@ -329,7 +329,9 @@ export function translateApiErrorMessage(
   status: number,
   code: string | undefined,
   message: string | undefined,
-  fallback?: string
+  fallback?: string,
+  /** `message` của body khi `message` ở trên lấy từ field `error`: dùng nếu là tiếng Việt và câu kia không có bản dịch. */
+  serverMessage?: string
 ): string {
   const byCode = code ? CODE_MESSAGES[code] : undefined;
   if (byCode && !GENERIC_CODES.has(code as string)) return byCode;
@@ -351,6 +353,10 @@ export function translateApiErrorMessage(
       if (match) return toMessage(match);
     }
   }
+
+  // Câu ở `error` (tiếng Anh) không có bản dịch: backend đã viết câu tiếng Việt cho người dùng ở `message` thì hiện câu đó.
+  const server = serverMessage?.trim();
+  if (server && HAS_VIETNAMESE_DIACRITICS.test(server)) return server;
 
   if (byCode) return byCode;
   // Không khớp bảng: câu dự phòng của nơi gọi (biết ngữ cảnh, vd. "Không thể thêm học viên"), rồi
@@ -401,7 +407,7 @@ export function getErrorMessage(error: unknown, fallback?: string): string {
     if (error.code === "FRIEND_REQUEST_COOLDOWN" && typeof wait === "number" && wait > 0) {
       return `Bạn chưa thể gửi lời mời cho người này lúc này. Hãy thử lại sau ${formatWaitDuration(wait)}.`;
     }
-    return translateApiErrorMessage(error.status, error.code, error.message, fallback);
+    return translateApiErrorMessage(error.status, error.code, error.message, fallback, error.serverMessage);
   }
   if (error instanceof Error && HAS_VIETNAMESE_DIACRITICS.test(error.message)) return error.message;
   return fallback ?? GENERIC_ERROR_MESSAGE;

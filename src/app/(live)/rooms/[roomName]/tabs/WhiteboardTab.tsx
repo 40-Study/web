@@ -118,13 +118,13 @@ function WhiteboardTabInner({
       (err) => {
         if (err instanceof MeetApiError && err.status === 403) {
           setSaveError(
-            err.code === 'WHITEBOARD_LOCKED'
+            err.forbiddenCode === 'WHITEBOARD_LOCKED'
               ? 'Giáo viên đã khoá bảng vẽ. Thay đổi của bạn không được lưu.'
               : 'Bạn không thuộc phiên này nên bảng vẽ không được lưu.'
           );
           // Khoá lại UI vẽ ngay — đừng đợi sự kiện LiveKit "unpublish" tới
           // (có thể chưa gửi hoặc bị mất gói).
-          if (err.code === 'WHITEBOARD_LOCKED') setIsPublished(false);
+          if (err.forbiddenCode === 'WHITEBOARD_LOCKED') setIsPublished(false);
         }
       }
     );

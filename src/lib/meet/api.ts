@@ -1,5 +1,6 @@
 import { refreshSession } from "@/lib/api-client";
 import { DEFAULT_API_BASE_URL } from "@/lib/default-backend-url";
+import { forbiddenCodeFromBody } from "./forbidden-code";
 
 const API_URL = typeof window !== "undefined" ? "/api" : process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_BASE_URL;
 
@@ -25,11 +26,31 @@ export class MeetApiError extends Error {
     /** Trường `code` của body (vd. CLASS_ARCHIVED); khác `.code` ở trên vốn là `message` của envelope 403. */
     public bodyCode?: string,
     /** 429: số giây phải chờ (`retry_after` của body). */
-    public retryAfter?: number
+    public retryAfter?: number,
+    /**
+     * Chỉ với 403: mã uy quyền (`NOT_SESSION_MEMBER`, `KICKED`, `WHITEBOARD_LOCKED`, ...), đọc `body.code ?? body.message`
+     * (forbiddenCodeFromBody). Dùng thay `.code` để phân biệt lý do 403: đúng cả khi backend chuyển `message` sang tiếng Việt.
+     */
+    forbiddenCode?: string
   ) {
     super(message);
     this.name = 'MeetApiError';
+    // Lỗi dựng tay không truyền forbiddenCode: 403 thì mã nằm ở `.code` như trước.
+    this.forbiddenCode = forbiddenCode ?? (status === 403 ? code : undefined);
   }
+
+  public forbiddenCode?: string;
+}
+
+function meetApiErrorFrom(status: number, body: { error?: string; message?: string; code?: string; retry_after?: unknown }): MeetApiError {
+  return new MeetApiError(
+    status,
+    body.error ?? `HTTP ${status}`,
+    body.message,
+    body.code,
+    retryAfterOf(body),
+    status === 403 ? forbiddenCodeFromBody(body) : undefined
+  );
 }
 
 function retryAfterOf(body: { retry_after?: unknown }): number | undefined {
@@ -63,7 +84,7 @@ async function request<T>(
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: 'Unknown error' }));
-    throw new MeetApiError(res.status, body.error ?? `HTTP ${res.status}`, body.message, body.code, retryAfterOf(body));
+    throw meetApiErrorFrom(res.status, body);
   }
 
   return res.json();
@@ -85,7 +106,7 @@ export const api = {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({ error: 'Unknown error' }));
-      throw new MeetApiError(res.status, body.error ?? `HTTP ${res.status}`, body.message, body.code, retryAfterOf(body));
+      throw meetApiErrorFrom(res.status, body);
     }
     return res.json();
   },
