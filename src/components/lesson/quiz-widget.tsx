@@ -171,26 +171,28 @@ export function QuizWidget({
             const showCorrectness = isSubmitted && showExplanation;
 
             return (
-              <button
+              <Button
                 key={option.id}
+                type="button"
+                variant="ghost"
                 onClick={() => handleSelectAnswer(option.id)}
                 disabled={isSubmitted}
                 className={cn(
-                  "w-full p-4 text-left rounded-lg border-2 transition-all",
+                  "h-auto w-full justify-start whitespace-normal rounded-lg border-2 p-4 text-left text-[length:inherit] font-normal",
                   !isSubmitted && isSelected
-                    ? "border-primary-500 bg-primary-50 dark:bg-primary-900/30"
+                    ? "border-primary-500 bg-primary-50 hover:bg-primary-50 dark:bg-primary-900/30 dark:hover:bg-primary-900/30"
                     : "border-muted hover:border-muted-foreground/50",
                   showCorrectness &&
                     isCorrect &&
-                    "border-green-500 bg-green-50 dark:bg-green-900/30",
+                    "border-green-500 bg-green-50 hover:bg-green-50 dark:bg-green-900/30 dark:hover:bg-green-900/30",
                   showCorrectness &&
                     isSelected &&
                     !isCorrect &&
-                    "border-red-500 bg-red-50 dark:bg-red-900/30",
+                    "border-red-500 bg-red-50 hover:bg-red-50 dark:bg-red-900/30 dark:hover:bg-red-900/30",
                   isSubmitted && "cursor-default"
                 )}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex w-full items-center gap-3">
                   <span
                     className={cn(
                       "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium border",
@@ -209,7 +211,7 @@ export function QuizWidget({
                     <XCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
                   )}
                 </div>
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -275,20 +277,23 @@ export function QuizWidget({
             isSubmitted && answers[q.id] && answers[q.id] !== q.correctOptionId;
 
           return (
-            <button
+            <Button
               key={q.id}
+              type="button"
+              variant="ghost"
+              size="icon"
               onClick={() => {
                 setCurrentQuestion(idx);
                 setShowExplanation(isSubmitted);
               }}
               className={cn(
-                "w-3 h-3 rounded-full transition-all",
+                "h-3 min-w-0 w-3 rounded-full p-0",
                 isCurrent && "w-6",
-                !isSubmitted && isAnswered && "bg-primary-500",
-                !isSubmitted && !isAnswered && "bg-muted-foreground/30",
-                isCurrent && !isSubmitted && "bg-primary-600",
-                isCorrectAnswer && "bg-green-500",
-                isWrongAnswer && "bg-red-500"
+                !isSubmitted && isAnswered && "bg-primary-500 hover:bg-primary-500",
+                !isSubmitted && !isAnswered && "bg-muted-foreground/30 hover:bg-muted-foreground/30",
+                isCurrent && !isSubmitted && "bg-primary-600 hover:bg-primary-600",
+                isCorrectAnswer && "bg-green-500 hover:bg-green-500",
+                isWrongAnswer && "bg-red-500 hover:bg-red-500"
               )}
               aria-label={`Câu hỏi ${idx + 1}`}
             />

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { ChevronLeft, ChevronRight, Clock, Send, CheckCircle, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Send, CheckCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   UnsureToggle,
@@ -291,9 +292,9 @@ export function QuizLessonContent({
       <div role="alert" className="p-6">
         Bài kiểm tra chưa có câu hỏi.
         {onBack && (
-          <button onClick={onBack} className="ml-2 underline">
+          <Button type="button" variant="link" onClick={onBack} className="ml-2 h-auto p-0 text-[length:inherit] underline">
             Quay lại
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -365,14 +366,16 @@ export function QuizLessonContent({
                 ? selectedAnswer === option.id
                 : selectedAnswer === option.key;
               return (
-                <button
+                <Button
                   key={option.id}
+                  type="button"
+                  variant="ghost"
                   onClick={() => handleSelectAnswer(option.id, option.key)}
                   disabled={isSubmitted || isSubmitting}
                   className={cn(
-                    "w-full flex items-start gap-4 p-4 rounded-xl border-2 transition-all text-left",
+                    "h-auto w-full items-start justify-start gap-4 whitespace-normal p-4 rounded-xl border-2 text-left text-[length:inherit] font-normal",
                     isSelected
-                      ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10"
+                      ? "border-blue-500 bg-blue-50 hover:bg-blue-50 dark:bg-blue-500/10 dark:hover:bg-blue-500/10"
                       : "border-border hover:border-input hover:bg-muted/50",
                     isSubmitted && "cursor-not-allowed opacity-70"
                   )}
@@ -387,7 +390,7 @@ export function QuizLessonContent({
                   </span>
                   <span className="flex-1 text-foreground pt-1">{option.text}</span>
                   {isSelected && <CheckCircle className="w-5 h-5 text-blue-500 shrink-0 mt-1" />}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -396,19 +399,16 @@ export function QuizLessonContent({
         {/* Navigation Footer */}
         <div className="px-4 py-3 sm:px-6 sm:py-4 border-t border-border flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              type="button"
+              variant="outline"
               onClick={handlePrev}
               disabled={currentIndex === 0}
-              className={cn(
-                "flex items-center gap-2 px-4 py-2.5 rounded-lg border border-border text-sm font-medium transition-colors",
-                currentIndex === 0
-                  ? "text-gray-300 cursor-not-allowed"
-                  : "text-foreground hover:bg-muted/50"
-              )}
+              className="h-auto gap-2 px-4 py-2.5 text-sm"
             >
               <ChevronLeft className="w-4 h-4" />
               Câu trước
-            </button>
+            </Button>
             <UnsureToggle
               isUnsure={flagged.has(currentQuestion.id)}
               onToggle={handleToggleFlag}
@@ -416,19 +416,15 @@ export function QuizLessonContent({
             />
           </div>
 
-          <button
+          <Button
+            type="button"
             onClick={handleNext}
             disabled={currentIndex === totalQuestions - 1}
-            className={cn(
-              "flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors",
-              currentIndex === totalQuestions - 1
-                ? "bg-muted text-gray-300 cursor-not-allowed"
-                : "bg-blue-600 text-white hover:bg-blue-700"
-            )}
+            className="h-auto gap-2 px-5 py-2.5 text-sm"
           >
             Tiếp theo
             <ChevronRight className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -470,13 +466,15 @@ export function QuizLessonContent({
               const isFlagged = flagged.has(q.id);
 
               return (
-                <button
+                <Button
                   key={q.id}
+                  type="button"
+                  variant="ghost"
                   onClick={() => handleGoToQuestion(idx)}
                   className={cn(
-                    "w-10 h-10 rounded-lg text-sm font-semibold transition-all relative",
+                    "relative h-10 w-10 rounded-lg p-0 text-sm font-semibold",
                     isCurrent
-                      ? "bg-blue-500 text-white ring-2 ring-blue-300"
+                      ? "bg-blue-500 text-white ring-2 ring-blue-300 hover:bg-blue-500"
                       : isAnswered
                         ? "bg-blue-100 text-blue-600 hover:bg-blue-200 dark:bg-blue-500/15 dark:text-blue-400"
                         : "bg-muted text-muted-foreground hover:bg-muted-foreground/20"
@@ -486,7 +484,7 @@ export function QuizLessonContent({
                   {isFlagged && (
                     <span className="absolute -top-1 -right-1 w-3 h-3 bg-orange-500 rounded-full" />
                   )}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -516,28 +514,17 @@ export function QuizLessonContent({
               {submitError}
             </p>
           )}
-          <button
+          <Button
+            type="button"
             onClick={handleSubmitClick}
-            disabled={isSubmitted || isSubmitting}
-            className={cn(
-              "mt-auto w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-colors",
-              isSubmitted || isSubmitting
-                ? "bg-muted text-muted-foreground cursor-not-allowed"
-                : "bg-gray-900 text-white hover:bg-gray-800"
-            )}
+            disabled={isSubmitted}
+            isLoading={isSubmitting}
+            loadingText="Đang nộp..."
+            className="mt-auto h-auto w-full gap-2 rounded-xl bg-gray-900 py-3 text-sm font-semibold text-white hover:bg-gray-800 dark:bg-gray-900 dark:hover:bg-gray-800"
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Đang nộp...
-              </>
-            ) : (
-              <>
-                Nộp bài
-                <Send className="w-4 h-4" />
-              </>
-            )}
-          </button>
+            Nộp bài
+            <Send className="w-4 h-4" />
+          </Button>
         </div>
       </div>
       <QuizSubmitConfirmDialog

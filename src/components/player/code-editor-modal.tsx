@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { X, Maximize2, Minimize2 } from "lucide-react";
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 // Lazy-load the full IDE to avoid Monaco bundle hitting SSR
 const CodeEditor = dynamic(
@@ -23,45 +25,23 @@ interface CodeEditorModalProps {
 }
 
 /**
- * Floating modal wrapping the full CodeEditor (IDE).
- * Supports expand/collapse to fill screen.
+ * Hộp thoại bọc trình soạn code đầy đủ (IDE), phóng to/thu nhỏ được.
+ * Dialog (Radix) lo Esc, bấm nền để đóng, khoá cuộn trang và bẫy focus.
  */
 export function CodeEditorModal({ onClose }: CodeEditorModalProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const overlayRef = useRef<HTMLDivElement>(null);
-
-  // Close on Escape
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  // Prevent body scroll while modal is open
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
-  }, []);
 
   return (
-    // Backdrop
-    <div
-      ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-      onClick={(e) => {
-        // Close if clicking the backdrop directly (not modal content)
-        if (e.target === overlayRef.current) onClose();
-      }}
-    >
-      {/* Modal container */}
-      <div
-        className={
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      {/* Khối trong của DialogContent mặc định p-6: bỏ đệm để thanh tiêu đề và trình soạn tràn hết khung. */}
+      <DialogContent
+        showCloseButton={false}
+        className={cn(
+          "flex flex-col overflow-hidden bg-background text-foreground [&>div]:p-0",
           isExpanded
-            ? "fixed inset-0 flex flex-col bg-background text-foreground rounded-none"
-            : "w-full max-w-5xl h-[80vh] flex flex-col bg-background text-foreground rounded-xl overflow-hidden shadow-2xl"
-        }
+            ? "fixed inset-0 m-0 h-full max-w-none rounded-none"
+            : "h-[80vh] max-w-5xl rounded-xl"
+        )}
       >
         {/* Title bar */}
         <div className="flex items-center justify-between px-4 py-2.5 bg-gray-800 border-b border-gray-700 shrink-0">
@@ -70,30 +50,38 @@ export function CodeEditorModal({ onClose }: CodeEditorModalProps) {
             <span className="w-3 h-3 rounded-full bg-red-500" />
             <span className="w-3 h-3 rounded-full bg-yellow-400" />
             <span className="w-3 h-3 rounded-full bg-green-500" />
-            <span className="ml-3 text-sm text-gray-300 font-medium">Luyện code · Judge0</span>
+            <DialogTitle className="ml-3 text-sm font-medium text-gray-300 dark:text-gray-300">
+              Luyện code · Judge0
+            </DialogTitle>
           </div>
 
           <div className="flex items-center gap-1">
             {/* Expand / collapse */}
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
               onClick={() => setIsExpanded((v) => !v)}
-              className="p-1.5 rounded hover:bg-gray-700 text-gray-400 hover:text-white transition-colors"
+              className="h-7 w-7 rounded text-gray-400 hover:bg-gray-700 hover:text-white"
               aria-label={isExpanded ? "Thu nhỏ" : "Phóng to"}
             >
               {isExpanded
                 ? <Minimize2 className="w-4 h-4" />
                 : <Maximize2 className="w-4 h-4" />
               }
-            </button>
+            </Button>
 
             {/* Close */}
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
               onClick={onClose}
-              className="p-1.5 rounded hover:bg-gray-700 text-gray-400 hover:text-white transition-colors"
+              className="h-7 w-7 rounded text-gray-400 hover:bg-gray-700 hover:text-white"
               aria-label="Đóng"
             >
               <X className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -101,7 +89,7 @@ export function CodeEditorModal({ onClose }: CodeEditorModalProps) {
         <div className="flex-1 overflow-hidden">
           <CodeEditor />
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

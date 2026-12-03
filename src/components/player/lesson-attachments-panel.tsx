@@ -9,6 +9,7 @@
 
 import { Download, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/errors";
 import {
   isAttachmentUrlExpired,
@@ -54,13 +55,14 @@ export function LessonAttachmentsPanel({ lessonId }: { lessonId: string }) {
               : "Không tải được tài liệu."}
         </p>
         {status !== 403 && status !== 404 && (
-          <button
+          <Button
             type="button"
+            variant="link"
             onClick={() => refetch()}
-            className="font-medium text-primary-600 hover:underline dark:text-primary-400"
+            className="h-auto p-0 text-sm font-medium"
           >
             Thử lại
-          </button>
+          </Button>
         )}
       </div>
     );

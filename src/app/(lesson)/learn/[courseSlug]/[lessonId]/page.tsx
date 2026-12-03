@@ -5,6 +5,8 @@ import { useParams, useSearchParams, notFound, useRouter } from "next/navigation
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Loader2, Star } from "lucide-react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   PlayerHeader,
   PlayerLessonSidebar,
@@ -390,11 +392,11 @@ function VideoLessonContent({
                 của khoá. Bỏ chữ "Cập nhật gần đây" không có dữ liệu nào đứng sau. */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-sm text-muted-foreground">
               {course.reviewCount > 0 ? (
-                <div className="flex items-center gap-1 bg-muted rounded-full px-2.5 py-0.5 whitespace-nowrap">
+                <Badge className="gap-1 whitespace-nowrap bg-muted text-sm font-normal text-muted-foreground dark:bg-muted dark:text-muted-foreground">
                   <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
                   <span className="font-medium text-foreground">{course.rating.toFixed(1)}/5</span>
                   <span>({course.reviewCount} đánh giá)</span>
-                </div>
+                </Badge>
               ) : (
                 <span className="whitespace-nowrap">Chưa có đánh giá</span>
               )}
@@ -402,13 +404,12 @@ function VideoLessonContent({
             </div>
           </div>
           {next && (
-            <Link
-              href={`/learn/${courseSlug}/${next.id}`}
-              className="self-start flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary-600 text-white font-medium text-sm hover:bg-primary-700 transition-colors shrink-0 shadow-sm whitespace-nowrap"
-            >
-              Bài tiếp theo
-              <ChevronRight className="w-4 h-4" />
-            </Link>
+            <Button asChild className="h-auto shrink-0 gap-1.5 self-start rounded-full px-5 py-2.5 text-sm shadow-sm">
+              <Link href={`/learn/${courseSlug}/${next.id}`}>
+                Bài tiếp theo
+                <ChevronRight className="w-4 h-4" />
+              </Link>
+            </Button>
           )}
         </div>
         <div className="mt-4 border-t border-border/70 pt-1">
@@ -737,12 +738,14 @@ export default function CourseLessonPage() {
               <p className="text-sm text-muted-foreground">
                 Điểm: {Math.round(percentage)}% · Đúng {attemptSummary.correct}/{attemptSummary.total} câu
               </p>
-              <button
+              <Button
+                type="button"
+                variant="outline"
                 onClick={handleRetryQuiz}
-                className="mt-3 px-4 py-2 text-sm font-medium text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 dark:text-blue-400 dark:border-blue-500/30 dark:hover:bg-blue-500/10"
+                className="mt-3 h-auto border-blue-200 px-4 py-2 text-sm text-blue-600 hover:bg-blue-50 dark:border-blue-500/30 dark:text-blue-400 dark:hover:bg-blue-500/10"
               >
                 Làm lại
-              </button>
+              </Button>
             </div>
             <QuizAttemptReview
               answers={submittedAttempt.answers}
@@ -796,13 +799,16 @@ export default function CourseLessonPage() {
                 {quizError ?? "Không tải được bài kiểm tra này. Vui lòng tải lại trang."}
               </p>
             )}
-            <button
+            <Button
+              type="button"
               onClick={handleStartQuiz}
-              disabled={startQuizMutation.isPending || !lessonQuiz}
-              className="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={!lessonQuiz}
+              isLoading={startQuizMutation.isPending}
+              loadingText="Đang tải..."
+              className="h-auto px-6 py-3"
             >
-              {startQuizMutation.isPending ? "Đang tải..." : "Bắt đầu làm bài"}
-            </button>
+              Bắt đầu làm bài
+            </Button>
             {/* Trang riêng (contract §6): cùng bài quiz, thêm chế độ luyện tập
                 không tính điểm — link từ curriculum qua GET /lessons/:id/quizzes
                 đã fetch ở trên (`lessonQuiz`). */}
@@ -833,13 +839,12 @@ export default function CourseLessonPage() {
             onProgress={handleLessonProgress}
           />
           {next && (
-            <Link
-              href={`/learn/${courseSlug}/${next.id}`}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary-600 text-white font-medium text-sm hover:bg-primary-700 transition-colors shadow-sm whitespace-nowrap"
-            >
-              Bài tiếp theo
-              <ChevronRight className="w-4 h-4" />
-            </Link>
+            <Button asChild className="h-auto gap-1.5 rounded-full px-5 py-2.5 text-sm shadow-sm">
+              <Link href={`/learn/${courseSlug}/${next.id}`}>
+                Bài tiếp theo
+                <ChevronRight className="w-4 h-4" />
+              </Link>
+            </Button>
           )}
           <div className="bg-card rounded-2xl shadow-sm px-4 sm:px-6 pb-4">
             <PlayerTabs course={course} lessonQuizzes={tabQuizzes} lessonId={lessonId} />
@@ -869,13 +874,12 @@ export default function CourseLessonPage() {
             onProgress={handleLessonProgress}
           />}
           {next && (
-            <Link
-              href={`/learn/${courseSlug}/${next.id}`}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary-600 text-white font-medium text-sm hover:bg-primary-700 transition-colors shadow-sm whitespace-nowrap"
-            >
-              Bài tiếp theo
-              <ChevronRight className="w-4 h-4" />
-            </Link>
+            <Button asChild className="h-auto gap-1.5 rounded-full px-5 py-2.5 text-sm shadow-sm">
+              <Link href={`/learn/${courseSlug}/${next.id}`}>
+                Bài tiếp theo
+                <ChevronRight className="w-4 h-4" />
+              </Link>
+            </Button>
           )}
         </div>
       );

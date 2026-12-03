@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Clock } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { VideoQuiz } from "@/types/course-player";
 
@@ -56,9 +58,9 @@ export function VideoQuizOverlay({
       <div className="bg-card rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 flex items-center justify-between">
-          <span className="text-xs font-semibold text-primary-600 bg-primary-50 px-2.5 py-1 rounded dark:text-primary-400 dark:bg-primary-500/10">
+          <Badge className="rounded px-2.5 py-1 font-semibold text-primary-600 dark:text-primary-400 dark:bg-primary-500/10">
             QUESTION
-          </span>
+          </Badge>
           <div className="flex items-center gap-2 text-muted-foreground">
             <Clock className="w-4 h-4" />
             <span className="text-sm font-medium font-mono">{formatTime(timeLeft)}</span>
@@ -73,13 +75,15 @@ export function VideoQuizOverlay({
         {/* Options */}
         <div className="px-6 space-y-3">
           {quiz.options.map((option) => (
-            <button
+            <Button
               key={option.key}
+              type="button"
+              variant="ghost"
               onClick={() => setSelectedAnswer(option.key)}
               className={cn(
-                "w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left transition-all",
+                "h-auto w-full justify-start gap-3 whitespace-normal px-4 py-3 rounded-xl border-2 text-left font-normal",
                 selectedAnswer === option.key
-                  ? "border-primary-500 bg-primary-50 dark:bg-primary-500/10"
+                  ? "border-primary-500 bg-primary-50 hover:bg-primary-50 dark:bg-primary-500/10 dark:hover:bg-primary-500/10"
                   : "border-border hover:border-input hover:bg-muted/50"
               )}
             >
@@ -105,30 +109,28 @@ export function VideoQuizOverlay({
               >
                 {option.text}
               </span>
-            </button>
+            </Button>
           ))}
         </div>
 
         {/* Actions */}
         <div className="px-6 py-5 flex gap-3">
-          <button
+          <Button
+            type="button"
             onClick={handleSubmit}
             disabled={!selectedAnswer}
-            className={cn(
-              "flex-1 py-3 rounded-xl font-medium text-sm transition-colors",
-              selectedAnswer
-                ? "bg-primary-600 text-white hover:bg-primary-700"
-                : "bg-muted text-muted-foreground cursor-not-allowed"
-            )}
+            className="h-auto flex-1 rounded-xl py-3 text-sm"
           >
             Xác nhận
-          </button>
-          <button
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
             onClick={handleSkip}
-            className="px-6 py-3 rounded-xl font-medium text-sm text-muted-foreground bg-muted hover:bg-muted-foreground/20 transition-colors"
+            className="h-auto rounded-xl bg-muted px-6 py-3 text-sm text-muted-foreground hover:bg-muted-foreground/20 dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted-foreground/20"
           >
             Bỏ qua
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { TiptapEditor } from "@/components/editor";
 import { cn } from "@/lib/utils";
 import { formatVnDateTime } from "@/lib/vn-datetime";
@@ -65,17 +67,16 @@ export function LessonNotes({
         />
         <div className="flex items-center justify-between">
           {/* Timestamp toggle */}
-          <label className="flex items-center gap-2 text-sm cursor-pointer">
-            <input
-              type="checkbox"
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="lesson-note-include-timestamp"
               checked={includeTimestamp}
-              onChange={(e) => setIncludeTimestamp(e.target.checked)}
-              className="rounded border-muted-foreground"
+              onCheckedChange={setIncludeTimestamp}
             />
-            <span className="text-muted-foreground">
+            <Label htmlFor="lesson-note-include-timestamp" className="cursor-pointer text-sm font-normal text-muted-foreground">
               Gắn thời gian video ({formatTimestamp(currentVideoTime)})
-            </span>
-          </label>
+            </Label>
+          </div>
           <Button size="sm" onClick={handleAddNote} disabled={!newNote.trim()}>
             Lưu
           </Button>
@@ -94,12 +95,14 @@ export function LessonNotes({
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
                   {note.timestamp !== undefined && (
-                    <button
+                    <Button
+                      type="button"
+                      variant="link"
                       onClick={() => onSeekToTimestamp?.(note.timestamp!)}
-                      className="text-xs text-primary-600 hover:underline mb-1 inline-block dark:text-primary-400"
+                      className="mb-1 h-auto p-0 text-xs font-normal"
                     >
                       {formatTimestamp(note.timestamp)}
-                    </button>
+                    </Button>
                   )}
                   <div
                     className="text-sm prose prose-sm max-w-none break-words"

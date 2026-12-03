@@ -1,18 +1,21 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, type ReactNode } from "react";
 import {
   Play,
   Send,
-  ChevronDown,
   CheckCircle,
   XCircle,
   Eye,
   EyeOff,
   Lightbulb,
-  Loader2,
   Clock,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -192,6 +195,17 @@ function ProblemPanel({ exercise }: { exercise: ExerciseData }) {
   );
 }
 
+function ResultTabTrigger({ value, children }: { value: "testcases" | "results"; children: ReactNode }) {
+  return (
+    <TabsTrigger
+      value={value}
+      className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=active]:border-blue-600 data-[state=active]:bg-transparent data-[state=active]:text-blue-600 data-[state=active]:shadow-none dark:data-[state=active]:border-blue-400 dark:data-[state=active]:text-blue-400"
+    >
+      {children}
+    </TabsTrigger>
+  );
+}
+
 // ─── Code Editor Panel Component ─────────────────────────────────────────────
 
 function CodeEditorPanel({
@@ -226,7 +240,6 @@ function CodeEditorPanel({
   const [activeTab, setActiveTab] = useState<"testcases" | "results">("testcases");
   const [selectedCase, setSelectedCase] = useState(0);
 
-  const currentLang = exercise.supportedLanguages.find(l => l.id === selectedLanguage);
   const hasResults = testResults !== null || submitResult !== null;
   const displayResults = submitResult?.testResults || testResults || [];
 
@@ -235,59 +248,58 @@ function CodeEditorPanel({
       {/* Editor Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         {/* Language Selector */}
-        <div className="relative">
-          <button className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg text-sm font-medium text-foreground hover:bg-muted-foreground/20 transition-colors">
-            <span className="w-2 h-2 rounded-full bg-green-500" />
-            {currentLang?.name} ({currentLang?.version})
-            <ChevronDown className="w-4 h-4" />
-          </button>
-        </div>
+        <Select value={selectedLanguage} onValueChange={onLanguageChange}>
+          <SelectTrigger
+            aria-label="Ngôn ngữ bài tập"
+            className="h-auto w-auto gap-2 border-0 bg-muted px-3 py-1.5 font-medium text-foreground hover:bg-muted-foreground/20"
+          >
+            <span className="w-2 h-2 rounded-full bg-green-500" aria-hidden="true" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {exercise.supportedLanguages.map((l) => (
+              <SelectItem key={l.id} value={l.id}>
+                {l.name} ({l.version})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {/* Actions */}
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            type="button"
+            variant="secondary"
             onClick={onRun}
-            disabled={isRunning || isSubmitting}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors",
-              isRunning
-                ? "bg-muted text-muted-foreground cursor-not-allowed"
-                : "bg-muted text-foreground hover:bg-muted-foreground/20"
-            )}
+            disabled={isSubmitting}
+            isLoading={isRunning}
+            loadingText="Chạy thử"
+            className="gap-2 bg-muted text-sm text-foreground hover:bg-muted-foreground/20 dark:bg-muted dark:text-foreground dark:hover:bg-muted-foreground/20"
           >
-            {isRunning ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Play className="w-4 h-4" />
-            )}
+            <Play className="w-4 h-4" />
             Chạy thử
-          </button>
-          <button
+          </Button>
+          <Button
+            type="button"
             onClick={onSubmit}
-            disabled={isRunning || isSubmitting}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors",
-              isSubmitting
-                ? "bg-blue-400 text-white cursor-not-allowed"
-                : "bg-blue-600 text-white hover:bg-blue-700"
-            )}
+            disabled={isRunning}
+            isLoading={isSubmitting}
+            loadingText="Nộp bài"
+            className="gap-2 text-sm"
           >
-            {isSubmitting ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Send className="w-4 h-4" />
-            )}
+            <Send className="w-4 h-4" />
             Nộp bài
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Code Editor Area */}
       <div className="h-[280px] min-h-[200px] bg-gray-900 p-4 overflow-auto scrollbar-dark">
-        <textarea
+        <Textarea
           value={code}
           onChange={(e) => onCodeChange(e.target.value)}
-          className="w-full h-full bg-transparent text-gray-100 font-mono text-sm resize-none outline-none"
+          aria-label="Mã nguồn bài tập"
+          className="h-full min-h-0 rounded-none border-0 bg-transparent p-0 font-mono text-sm text-gray-100 hover:border-0 focus-visible:ring-0 focus-visible:ring-offset-0 dark:hover:border-0"
           placeholder="// Viết code của bạn ở đây..."
           spellCheck={false}
         />
@@ -303,54 +315,39 @@ function CodeEditorPanel({
       </div>
 
       {/* Test Results Panel */}
-      <div className="flex-1 min-h-[200px] flex flex-col">
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(v as "testcases" | "results")}
+        className="flex-1 min-h-[200px] flex flex-col"
+      >
         {/* Tabs */}
-        <div className="flex border-b border-border">
-          <button
-            onClick={() => setActiveTab("testcases")}
-            className={cn(
-              "px-4 py-3 text-sm font-medium transition-colors",
-              activeTab === "testcases"
-                ? "text-blue-600 border-b-2 border-blue-600 dark:text-blue-400"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            TESTCASES
-          </button>
-          <button
-            onClick={() => setActiveTab("results")}
-            className={cn(
-              "px-4 py-3 text-sm font-medium transition-colors",
-              activeTab === "results"
-                ? "text-blue-600 border-b-2 border-blue-600 dark:text-blue-400"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            KẾT QUẢ CHẠY THỬ
-          </button>
-        </div>
+        <TabsList className="h-auto w-full justify-start rounded-none border-b border-border bg-transparent p-0">
+          <ResultTabTrigger value="testcases">TESTCASES</ResultTabTrigger>
+          <ResultTabTrigger value="results">KẾT QUẢ CHẠY THỬ</ResultTabTrigger>
+        </TabsList>
 
-        {/* Tab Content */}
-        <div className="flex-1 overflow-y-auto p-4 scrollbar-thin">
+        {/* Tab Content: panel luôn ứng với tab đang chọn; nội dung còn phụ thuộc đã có kết quả hay chưa. */}
+        <TabsContent value={activeTab} className="mt-0 flex-1 overflow-y-auto p-4 scrollbar-thin">
           {activeTab === "testcases" && !hasResults && (
             <div className="space-y-4">
               {/* Test case buttons */}
-              <div className="flex flex-wrap gap-2">
+              <ToggleGroup
+                type="single"
+                value={String(selectedCase)}
+                onValueChange={(v) => v && setSelectedCase(Number(v))}
+                aria-label="Chọn testcase"
+                className="flex-wrap justify-start gap-2"
+              >
                 {exercise.testCases.map((tc, idx) => (
-                  <button
+                  <ToggleGroupItem
                     key={tc.id}
-                    onClick={() => setSelectedCase(idx)}
-                    className={cn(
-                      "px-3 py-1.5 rounded-lg text-sm font-medium transition-colors",
-                      selectedCase === idx
-                        ? "bg-muted-foreground/20 text-foreground"
-                        : "bg-muted text-muted-foreground hover:bg-muted-foreground/20"
-                    )}
+                    value={String(idx)}
+                    className="h-auto min-w-0 rounded-lg bg-muted px-3 py-1.5 text-muted-foreground hover:bg-muted-foreground/20 hover:text-muted-foreground data-[state=on]:bg-muted-foreground/20 data-[state=on]:text-foreground"
                   >
                     Case {idx + 1}
-                  </button>
+                  </ToggleGroupItem>
                 ))}
-              </div>
+              </ToggleGroup>
 
               {/* Selected case details */}
               {exercise.testCases[selectedCase] && (
@@ -401,20 +398,22 @@ function CodeEditorPanel({
               )}
 
               {/* Test case buttons with results */}
-              <div className="flex flex-wrap gap-2">
+              <ToggleGroup
+                type="single"
+                value={String(selectedCase)}
+                onValueChange={(v) => v && setSelectedCase(Number(v))}
+                aria-label="Chọn kết quả testcase"
+                className="flex-wrap justify-start gap-2"
+              >
                 {displayResults.map((result, idx) => (
-                  <button
+                  <ToggleGroupItem
                     key={result.caseId}
-                    onClick={() => setSelectedCase(idx)}
+                    value={String(idx)}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors",
-                      selectedCase === idx
-                        ? result.passed
-                          ? "bg-green-100 text-green-700 ring-2 ring-green-300 dark:bg-green-500/15 dark:text-green-300"
-                          : "bg-red-100 text-red-700 ring-2 ring-red-300 dark:bg-red-500/15 dark:text-red-300"
-                        : result.passed
-                        ? "bg-green-50 text-green-600 hover:bg-green-100 dark:bg-green-500/10 dark:text-green-400 dark:hover:bg-green-500/15"
-                        : "bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/15"
+                      "h-auto min-w-0 gap-1.5 rounded-lg px-3 py-1.5 data-[state=on]:ring-2",
+                      result.passed
+                        ? "bg-green-50 text-green-600 hover:bg-green-100 hover:text-green-600 data-[state=on]:bg-green-100 data-[state=on]:text-green-700 data-[state=on]:ring-green-300 dark:bg-green-500/10 dark:text-green-400 dark:hover:bg-green-500/15 dark:data-[state=on]:bg-green-500/15 dark:data-[state=on]:text-green-300"
+                        : "bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-600 data-[state=on]:bg-red-100 data-[state=on]:text-red-700 data-[state=on]:ring-red-300 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/15 dark:data-[state=on]:bg-red-500/15 dark:data-[state=on]:text-red-300"
                     )}
                   >
                     Case {idx + 1}
@@ -423,9 +422,9 @@ function CodeEditorPanel({
                     ) : (
                       <XCircle className="w-3.5 h-3.5" />
                     )}
-                  </button>
+                  </ToggleGroupItem>
                 ))}
-              </div>
+              </ToggleGroup>
 
               {/* Selected result details */}
               {displayResults[selectedCase] && (
@@ -465,14 +464,16 @@ function CodeEditorPanel({
               )}
             </div>
           )}
-        </div>
+        </TabsContent>
 
         {/* Solution Toggle Button */}
         {exercise.solution && (
           <div className="border-t border-border shrink-0">
-            <button
+            <Button
+              type="button"
+              variant="ghost"
               onClick={onToggleSolution}
-              className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-foreground hover:bg-muted/50 transition-colors"
+              className="h-auto w-full justify-between rounded-none px-4 py-3 text-sm hover:bg-muted/50"
             >
               <div className="flex items-center gap-2">
                 <CheckCircle className="w-4 h-4 text-green-500" />
@@ -491,10 +492,10 @@ function CodeEditorPanel({
                   </>
                 )}
               </div>
-            </button>
+            </Button>
           </div>
         )}
-      </div>
+      </Tabs>
 
       {/* Solution Panel - Slides up from bottom (outside overflow container) */}
       {exercise.solution && (
@@ -509,12 +510,16 @@ function CodeEditorPanel({
           <div className="p-4">
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-sm font-semibold text-foreground">Giải pháp mẫu</h4>
-              <button
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
                 onClick={onToggleSolution}
-                className="p-1 text-muted-foreground hover:text-muted-foreground hover:bg-muted rounded transition-colors"
+                aria-label="Ẩn giải pháp mẫu"
+                className="h-6 w-6 rounded text-muted-foreground"
               >
                 <EyeOff className="w-4 h-4" />
-              </button>
+              </Button>
             </div>
             <div className="bg-gray-900 rounded-lg p-4 overflow-x-auto max-h-[300px] overflow-y-auto scrollbar-dark">
               <pre className="text-sm font-mono text-gray-100">

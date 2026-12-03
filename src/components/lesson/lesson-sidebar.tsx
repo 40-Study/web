@@ -13,6 +13,7 @@ import {
   PlayCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Section, Lesson } from "@/types/course";
 
@@ -118,9 +119,12 @@ export function LessonSidebar({
           return (
             <div key={section.id} className="mb-2">
               {/* Section header */}
-              <button
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={() => toggleSection(section.id.toString())}
-                className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-muted rounded transition-colors"
+                aria-expanded={isExpanded}
+                className="h-auto w-full justify-between rounded px-3 py-2 text-left font-normal"
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <ChevronRight
@@ -136,7 +140,7 @@ export function LessonSidebar({
                 <span className="text-xs text-muted-foreground ml-2">
                   {sectionCompletedCount}/{section.lessons.length}
                 </span>
-              </button>
+              </Button>
 
               {/* Lessons */}
               {isExpanded && (

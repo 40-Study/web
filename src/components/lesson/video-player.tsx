@@ -13,9 +13,15 @@ import {
   Subtitles,
   PictureInPicture2,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { useHlsSource } from "@/hooks/use-hls-source";
+import { VideoControlMenu } from "./video-control-menu";
 import { VideoQualityMenu } from "./video-quality-menu";
+
+/** Nút trong thanh điều khiển video (nền tối): ghost trắng, kích thước gọn như bản tự dựng trước đây. */
+const CONTROL_BUTTON_CLASS = "h-auto rounded p-1.5 text-white hover:bg-white/20 hover:text-white";
 
 export interface CaptionTrack {
   lang: string;
@@ -74,6 +80,8 @@ export interface VideoPlayerHandle {
 }
 
 const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+/** Giá trị mục "Tắt" của menu phụ đề (SelectItem/RadioItem không nhận giá trị rỗng). */
+const CAPTION_OFF = "off";
 
 function formatTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -100,7 +108,7 @@ export function VideoPlayer({
   className,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const progressSaveInterval = useRef<NodeJS.Timeout | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -118,6 +126,12 @@ export function VideoPlayer({
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [showCaptionMenu, setShowCaptionMenu] = useState(false);
+  // Khung video để portal các menu (xem VideoControlMenu): lấy sau lần render đầu qua ref callback state.
+  const [menuContainer, setMenuContainer] = useState<HTMLDivElement | null>(null);
+  const setContainerNode = useCallback((node: HTMLDivElement | null) => {
+    containerRef.current = node;
+    setMenuContainer(node);
+  }, []);
 
   // Nạp HLS / video thường; tự xin URL ký mới một lần khi bị 403 (hết hạn) — xem useHlsSource.
   const {
@@ -281,15 +295,10 @@ export function VideoPlayer({
     }
   }, []);
 
-  const handleSeek = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      const video = videoRef.current;
-      const rect = e.currentTarget.getBoundingClientRect();
-      const percent = (e.clientX - rect.left) / rect.width;
-      if (video) video.currentTime = percent * duration;
-    },
-    [duration]
-  );
+  const handleSeek = useCallback((seconds: number) => {
+    const video = videoRef.current;
+    if (video) video.currentTime = seconds;
+  }, []);
 
   const handleTimeUpdate = useCallback(() => {
     const video = videoRef.current;
@@ -362,9 +371,12 @@ export function VideoPlayer({
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const active = document.activeElement;
       if (
-        document.activeElement?.tagName === "INPUT" ||
-        document.activeElement?.tagName === "TEXTAREA"
+        active?.tagName === "INPUT" ||
+        active?.tagName === "TEXTAREA" ||
+        // Slider (âm lượng/tiến độ) và menu Radix tự xử lý phím mũi tên/Space khi đang focus.
+        active?.closest('[role="slider"], [role="menu"]')
       ) {
         return;
       }
@@ -451,9 +463,12 @@ export function VideoPlayer({
     onToggleShortcutsHelp,
   ]);
 
+  const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
+  const safeCurrentTime = Number.isFinite(currentTime) ? currentTime : 0;
+
   return (
     <div
-      ref={containerRef}
+      ref={setContainerNode}
       className={cn(
         "relative aspect-video bg-black rounded-lg overflow-hidden group",
         className
@@ -509,47 +524,51 @@ export function VideoPlayer({
         )}
       >
         {/* Center play button */}
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
           onClick={togglePlay}
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+          className="absolute top-1/2 left-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/90 text-black shadow-lg hover:bg-white hover:text-black active:scale-100"
           aria-label={isPlaying ? "Tạm dừng" : "Phát"}
         >
-          <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center hover:bg-white transition-colors shadow-lg">
-            {isPlaying ? (
-              <Pause className="h-8 w-8 text-black" />
-            ) : (
-              <Play className="h-8 w-8 text-black ml-1" />
-            )}
-          </div>
-        </button>
+          {isPlaying ? (
+            <Pause className="h-8 w-8 text-black" />
+          ) : (
+            <Play className="h-8 w-8 text-black ml-1" />
+          )}
+        </Button>
 
         {/* Bottom controls */}
         <div className="absolute bottom-0 left-0 right-0 p-2 sm:p-4 space-y-2 sm:space-y-3">
-          {/* Progress bar */}
-          <div
-            className="h-1 bg-white/30 rounded-full cursor-pointer group/progress"
-            onClick={handleSeek}
-          >
-            {/* Buffered */}
-            <div
-              className="absolute h-1 bg-white/50 rounded-full"
-              style={{ width: `${buffered}%` }}
-            />
-            {/* Progress */}
-            <div
-              className="h-full bg-primary-500 rounded-full relative"
-              style={{ width: `${(currentTime / duration) * 100}%` }}
-            >
-              <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow opacity-0 group-hover/progress:opacity-100 transition-opacity" />
+          {/* Progress bar: Slider (kéo/bấm để tua), lớp đã tải sẵn nằm dưới. */}
+          <div className="group/progress relative flex h-4 items-center">
+            <div className="relative h-1 w-full rounded-full bg-white/30">
+              {/* Buffered */}
+              <div
+                className="absolute inset-y-0 left-0 rounded-full bg-white/50"
+                style={{ width: `${buffered}%` }}
+              />
+              <Slider
+                aria-label="Tiến độ video"
+                min={0}
+                max={safeDuration || 1}
+                step={0.1}
+                value={[Math.min(safeCurrentTime, safeDuration || 1)]}
+                onValueChange={([seconds]) => handleSeek(seconds)}
+                className="absolute inset-x-0 -top-2 h-5 [&>span:first-child]:h-1 [&>span:first-child]:bg-transparent [&>span:first-child>span]:bg-primary-500 [&_[role=slider]]:h-3 [&_[role=slider]]:w-3 [&_[role=slider]]:border-0 [&_[role=slider]]:bg-white [&_[role=slider]]:opacity-0 [&_[role=slider]]:transition-opacity focus-within:[&_[role=slider]]:opacity-100 group-hover/progress:[&_[role=slider]]:opacity-100"
+              />
             </div>
           </div>
 
           {/* Control buttons */}
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-white">
             <div className="flex items-center gap-1 sm:gap-3">
-              <button
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={togglePlay}
-                className="hover:bg-white/20 p-1.5 rounded"
+                className={CONTROL_BUTTON_CLASS}
                 aria-label={isPlaying ? "Tạm dừng" : "Phát"}
               >
                 {isPlaying ? (
@@ -557,29 +576,35 @@ export function VideoPlayer({
                 ) : (
                   <Play className="h-5 w-5" />
                 )}
-              </button>
+              </Button>
 
-              <button
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={skipBack}
-                className="hover:bg-white/20 p-1.5 rounded"
+                className={CONTROL_BUTTON_CLASS}
                 aria-label="Tua lùi 10 giây"
               >
                 <SkipBack className="h-5 w-5" />
-              </button>
+              </Button>
 
-              <button
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={skipForward}
-                className="hover:bg-white/20 p-1.5 rounded"
+                className={CONTROL_BUTTON_CLASS}
                 aria-label="Tua tới 10 giây"
               >
                 <SkipForward className="h-5 w-5" />
-              </button>
+              </Button>
 
               {/* Volume */}
               <div className="flex items-center gap-2">
-                <button
+                <Button
+                  type="button"
+                  variant="ghost"
                   onClick={toggleMute}
-                  className="hover:bg-white/20 p-1.5 rounded"
+                  className={CONTROL_BUTTON_CLASS}
                   aria-label={isMuted ? "Bật âm thanh" : "Tắt âm thanh"}
                 >
                   {isMuted || volume === 0 ? (
@@ -587,16 +612,15 @@ export function VideoPlayer({
                   ) : (
                     <Volume2 className="h-5 w-5" />
                   )}
-                </button>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.1"
-                  value={isMuted ? 0 : volume}
-                  onChange={(e) => changeVolume(parseFloat(e.target.value))}
-                  className="hidden sm:block w-20 h-1 accent-white cursor-pointer"
+                </Button>
+                <Slider
                   aria-label="Âm lượng"
+                  min={0}
+                  max={1}
+                  step={0.1}
+                  value={[isMuted ? 0 : volume]}
+                  onValueChange={([next]) => changeVolume(next)}
+                  className="hidden w-20 sm:flex [&>span:first-child]:h-1 [&>span:first-child]:bg-white/30 [&>span:first-child>span]:bg-white [&_[role=slider]]:h-3 [&_[role=slider]]:w-3 [&_[role=slider]]:border-0 [&_[role=slider]]:bg-white"
                 />
               </div>
 
@@ -608,85 +632,64 @@ export function VideoPlayer({
             <div className="flex items-center gap-1 sm:gap-2">
               {/* Captions */}
               {captions.length > 0 && (
-                <div className="relative">
-                  <button
-                    onClick={() => {
-                      setShowCaptionMenu(!showCaptionMenu);
+                <VideoControlMenu
+                  open={showCaptionMenu}
+                  onOpenChange={(next) => {
+                    setShowCaptionMenu(next);
+                    if (next) {
                       setShowSpeedMenu(false);
                       setShowQualityMenu(false);
-                    }}
-                    className={cn(
-                      "hover:bg-white/20 p-1.5 rounded",
-                      activeCaption && "text-primary-400"
-                    )}
-                    aria-label="Phụ đề"
-                  >
-                    <Subtitles className="h-5 w-5" />
-                  </button>
-                  {showCaptionMenu && (
-                    <div className="absolute bottom-full right-0 mb-2 bg-black/90 rounded-lg py-2 min-w-[120px]">
-                      <button
-                        onClick={() => {
-                          setActiveCaption(null);
-                          setShowCaptionMenu(false);
-                        }}
-                        className={cn(
-                          "w-full px-4 py-1.5 text-left text-sm hover:bg-white/10",
-                          !activeCaption && "text-primary-400"
-                        )}
-                      >
-                        Tắt
-                      </button>
-                      {captions.map((track) => (
-                        <button
-                          key={track.lang}
-                          onClick={() => {
-                            setActiveCaption(track.lang);
-                            setShowCaptionMenu(false);
-                          }}
-                          className={cn(
-                            "w-full px-4 py-1.5 text-left text-sm hover:bg-white/10",
-                            activeCaption === track.lang && "text-primary-400"
-                          )}
-                        >
-                          {track.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                    }
+                  }}
+                  container={menuContainer}
+                  value={activeCaption ?? CAPTION_OFF}
+                  onValueChange={(lang) => setActiveCaption(lang === CAPTION_OFF ? null : lang)}
+                  items={[
+                    { value: CAPTION_OFF, label: "Tắt" },
+                    ...captions.map((track) => ({ value: track.lang, label: track.label })),
+                  ]}
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className={cn(CONTROL_BUTTON_CLASS, activeCaption && "text-primary-400 hover:text-primary-400")}
+                      aria-label="Phụ đề"
+                    >
+                      <Subtitles className="h-5 w-5" />
+                    </Button>
+                  }
+                />
               )}
 
               {/* Playback Speed */}
-              <div className="relative">
-                <button
-                  onClick={() => {
-                    setShowSpeedMenu(!showSpeedMenu);
+              <VideoControlMenu
+                open={showSpeedMenu}
+                onOpenChange={(next) => {
+                  setShowSpeedMenu(next);
+                  if (next) {
                     setShowQualityMenu(false);
                     setShowCaptionMenu(false);
-                  }}
-                  className="hover:bg-white/20 px-2 py-1 rounded text-sm"
-                  aria-label="Tốc độ phát"
-                >
-                  {playbackRate}x
-                </button>
-                {showSpeedMenu && (
-                  <div className="absolute bottom-full right-0 mb-2 bg-black/90 rounded-lg py-2 min-w-[100px]">
-                    {PLAYBACK_RATES.map((rate) => (
-                      <button
-                        key={rate}
-                        onClick={() => changePlaybackRate(rate)}
-                        className={cn(
-                          "w-full px-4 py-1.5 text-left text-sm hover:bg-white/10",
-                          playbackRate === rate && "text-primary-400"
-                        )}
-                      >
-                        {rate}x {rate === 1 && "(Bình thường)"}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+                  }
+                }}
+                container={menuContainer}
+                minWidthClassName="min-w-[100px]"
+                value={String(playbackRate)}
+                onValueChange={(rate) => changePlaybackRate(Number(rate))}
+                items={PLAYBACK_RATES.map((rate) => ({
+                  value: String(rate),
+                  label: `${rate}x${rate === 1 ? " (Bình thường)" : ""}`,
+                }))}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className={cn(CONTROL_BUTTON_CLASS, "px-2 py-1 text-sm font-normal")}
+                    aria-label="Tốc độ phát"
+                  >
+                    {playbackRate}x
+                  </Button>
+                }
+              />
 
               {/* Chất lượng (G15): mức THẬT của manifest HLS, đổi `hls.currentLevel`. Không phải
                   HLS qua hls.js (mp4, Safari native) thì không có mức để chọn → ẩn hẳn, không để menu giả. */}
@@ -695,6 +698,7 @@ export function VideoPlayer({
                 selectedLevel={selectedLevel}
                 activeLevel={activeLevel}
                 open={showQualityMenu}
+                portalContainer={menuContainer}
                 onToggle={() => {
                   setShowQualityMenu(!showQualityMenu);
                   setShowSpeedMenu(false);
@@ -707,18 +711,22 @@ export function VideoPlayer({
               />
 
               {/* PiP */}
-              <button
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={togglePiP}
-                className="hidden sm:block hover:bg-white/20 p-1.5 rounded"
+                className={cn(CONTROL_BUTTON_CLASS, "hidden sm:inline-flex")}
                 aria-label="Thu nhỏ màn hình (Picture in Picture)"
               >
                 <PictureInPicture2 className="h-5 w-5" />
-              </button>
+              </Button>
 
               {/* Fullscreen */}
-              <button
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={toggleFullscreen}
-                className="hover:bg-white/20 p-1.5 rounded"
+                className={CONTROL_BUTTON_CLASS}
                 aria-label={isFullscreen ? "Thoát toàn màn hình" : "Toàn màn hình"}
               >
                 {isFullscreen ? (
@@ -726,7 +734,7 @@ export function VideoPlayer({
                 ) : (
                   <Maximize className="h-5 w-5" />
                 )}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

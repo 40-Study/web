@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronLeft, Focus } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
 import { resolveRoleAwareHref } from "@/lib/routes";
 import { mapOrgRoleToSystemRole } from "@/lib/role-resolution";
@@ -29,27 +30,32 @@ export function PlayerHeader({ courseTitle, courseSlug, exerciseCount = 0, onEnt
     <header className="h-14 bg-card border-b border-border flex items-center justify-between px-4 sm:px-6 shrink-0 z-20">
       {/* Left: Back arrow */}
       <div className="flex items-center">
-        <Link
-          href="/home"
-          className="flex items-center text-muted-foreground hover:text-foreground transition-colors"
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-muted-foreground hover:text-foreground"
         >
-          <ChevronLeft className="w-6 h-6" />
-        </Link>
+          <Link href="/home" aria-label="Về trang chủ">
+            <ChevronLeft className="w-6 h-6" />
+          </Link>
+        </Button>
       </div>
 
       {/* Right: My courses link + Exercises + avatar */}
       <div className="flex items-center gap-4 sm:gap-5">
         {onEnterFocusMode && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={onEnterFocusMode}
             title="Chế độ tập trung (phím T)"
             aria-label="Bật chế độ tập trung (phím T)"
-            className="flex items-center gap-1.5 rounded-full px-2 py-1 text-sm text-foreground/85 hover:bg-gray-100 hover:text-gray-900 transition-colors dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-100"
+            className="h-auto gap-1.5 rounded-full px-2 py-1 text-sm font-normal text-foreground/85 hover:text-foreground"
           >
             <Focus className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Tập trung</span>
-          </button>
+          </Button>
         )}
         <Link
           href={resolveRoleAwareHref("/my-courses", role)}

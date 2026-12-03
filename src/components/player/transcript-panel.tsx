@@ -15,6 +15,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, MessageSquarePlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { findActiveCue, formatCueTime, hasSubtitleSource, parseVtt } from "@/lib/vtt-parser";
 
@@ -94,16 +95,17 @@ export function TranscriptPanel({
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
         <h3 className="text-sm font-semibold text-foreground">Phụ đề</h3>
-        <button
+        <Button
           type="button"
+          variant="ghost"
           onClick={handleAddSelection}
           disabled={!onAddToNote}
-          className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-muted disabled:opacity-40"
+          className="h-auto gap-1 px-2 py-1 text-xs font-normal text-muted-foreground"
           title="Bôi đen một đoạn rồi bấm để lưu vào ghi chú"
         >
           <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
           Thêm vào ghi chú
-        </button>
+        </Button>
       </div>
 
       <div ref={containerRef} className="flex-1 overflow-y-auto px-4 py-3">
@@ -119,12 +121,15 @@ export function TranscriptPanel({
           <ul className="space-y-1">
             {cues.map((cue, index) => (
               <li key={cue.id} data-cue-index={index}>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => onSeek?.(cue.start)}
                   className={cn(
-                    "flex w-full gap-3 rounded-lg px-2 py-1.5 text-left transition-colors",
-                    index === activeIndex ? "bg-primary-50 dark:bg-primary-500/10" : "hover:bg-muted/50"
+                    "h-auto w-full justify-start gap-3 whitespace-normal px-2 py-1.5 text-left font-normal",
+                    index === activeIndex
+                      ? "bg-primary-50 hover:bg-primary-50 dark:bg-primary-500/10 dark:hover:bg-primary-500/10"
+                      : "hover:bg-muted/50"
                   )}
                 >
                   <span
@@ -143,7 +148,7 @@ export function TranscriptPanel({
                   >
                     {cue.text}
                   </span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

@@ -53,7 +53,7 @@ function renderTabs(lessonQuizzes?: Quiz[]) {
 describe("PlayerTabs", () => {
   it("tab Quiz liệt kê quiz của bài và dẫn tới trang làm bài", () => {
     renderTabs([quiz]);
-    fireEvent.click(screen.getByRole("button", { name: "Quiz (1)" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Quiz (1)" }));
     const link = screen.getByRole("link", { name: /Kiểm tra: Cài đặt và cấu hình Git/ });
     expect(link.getAttribute("href")).toBe("/quizzes/quiz-1");
     expect(screen.getByText(/15 phút · Tối đa 5 lần làm/)).toBeTruthy();
@@ -61,21 +61,21 @@ describe("PlayerTabs", () => {
 
   it("bài không có quiz -> thông báo rỗng tiếng Việt có dấu", () => {
     renderTabs([]);
-    fireEvent.click(screen.getByRole("button", { name: "Quiz" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Quiz" }));
     expect(screen.getByText("Bài học này chưa có bài kiểm tra.")).toBeTruthy();
   });
 
   it("tab Đánh giá dùng tổng số THẬT từ API và có form viết", () => {
     renderTabs();
-    expect(screen.queryByRole("button", { name: /318/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Đánh giá (2)" }));
+    expect(screen.queryByRole("tab", { name: /318/ })).toBeNull();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Đánh giá (2)" }));
     expect(screen.getByText("Viết đánh giá của bạn")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Gửi đánh giá" })).toBeTruthy();
   });
 
   it("không còn tab 'Hỏi & Đáp' giữ chỗ", () => {
     renderTabs();
-    expect(screen.queryByRole("button", { name: /Hỏi & Đáp/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Hỏi & Đáp/ })).toBeNull();
   });
 });
 

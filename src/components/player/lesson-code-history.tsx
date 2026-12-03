@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { CODE_VERDICT_LABELS } from "@/components/code-workspace/code-judge-result";
 import type { LessonCodeHistoryItem } from "@/services/lesson-code.service";
 import { formatVnDateTime } from "@/lib/vn-datetime";
@@ -77,15 +78,16 @@ export function LessonCodeHistory({
                     </time>
                   </td>
                   <td>
-                    <button
+                    <Button
                       type="button"
-                      className="whitespace-nowrap text-emerald-700 hover:underline disabled:opacity-50 dark:text-emerald-300"
+                      variant="link"
+                      className="h-auto p-0 text-[length:inherit] font-normal text-emerald-700 hover:underline dark:text-emerald-300"
                       disabled={disabled}
                       aria-label={`Mở lại mã bài nộp ${item.language} lúc ${formatVnDateTime(item.created_at)}`}
                       onClick={() => onOpen(item)}
                     >
                       Mở lại mã
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}

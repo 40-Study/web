@@ -7,6 +7,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { clickTab } from "@/test/utils";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestCodeResult } from "@/types/contest";
 import { ApiError } from "@/lib/errors";
@@ -106,7 +107,14 @@ function renderWorkspace() {
 }
 
 const editor = () => screen.getByLabelText("Mã nguồn bài tập") as HTMLTextAreaElement;
-const languageSelect = () => screen.getByLabelText("Ngôn ngữ bài tập") as HTMLSelectElement;
+const LANGUAGE_LABELS: Record<string, string> = { python: "Python 3", javascript: "JavaScript" };
+// Select là Radix: trigger là combobox, danh sách chỉ dựng khi mở.
+const languageSelect = () => screen.getByRole("combobox", { name: "Ngôn ngữ bài tập" });
+const expectLanguage = (id: string) => expect(languageSelect().textContent).toContain(LANGUAGE_LABELS[id]);
+async function chooseLanguage(id: string) {
+  await userEvent.click(languageSelect());
+  await userEvent.click(await screen.findByRole("option", { name: LANGUAGE_LABELS[id] }));
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -122,13 +130,13 @@ describe("LessonCodeWorkspace — bản nháp", () => {
   it("tải lại trang giữ ngôn ngữ đã chọn và mã nháp của ngôn ngữ đó", async () => {
     const first = renderWorkspace();
     await screen.findByLabelText("Mã nguồn bài tập");
-    fireEvent.change(languageSelect(), { target: { value: "javascript" } });
+    await chooseLanguage("javascript");
     fireEvent.change(editor(), { target: { value: "console.log(42)" } });
     first.unmount();
 
     renderWorkspace();
     await screen.findByLabelText("Mã nguồn bài tập");
-    await waitFor(() => expect(languageSelect().value).toBe("javascript"));
+    await waitFor(() => expectLanguage("javascript"));
     expect(editor().value).toBe("console.log(42)");
     expect(editor().dataset.language).toBe("javascript");
   });
@@ -136,12 +144,12 @@ describe("LessonCodeWorkspace — bản nháp", () => {
   it("đổi ngôn ngữ mà chưa gõ gì, tải lại trang -> vẫn mở ngôn ngữ đó", async () => {
     const first = renderWorkspace();
     await screen.findByLabelText("Mã nguồn bài tập");
-    fireEvent.change(languageSelect(), { target: { value: "javascript" } });
+    await chooseLanguage("javascript");
     first.unmount();
 
     renderWorkspace();
     await screen.findByLabelText("Mã nguồn bài tập");
-    await waitFor(() => expect(languageSelect().value).toBe("javascript"));
+    await waitFor(() => expectLanguage("javascript"));
   });
 
   it("đọc được bản nháp kiểu cũ (chỉ map ngôn ngữ -> mã) đã lưu trước bản sửa", async () => {
@@ -152,7 +160,7 @@ describe("LessonCodeWorkspace — bản nháp", () => {
     renderWorkspace();
     await screen.findByLabelText("Mã nguồn bài tập");
     await waitFor(() => expect(editor().value).toBe("print(0)"));
-    fireEvent.change(languageSelect(), { target: { value: "javascript" } });
+    await chooseLanguage("javascript");
     expect(editor().value).toBe("let old = 1");
   });
 
@@ -163,7 +171,7 @@ describe("LessonCodeWorkspace — bản nháp", () => {
     );
     renderWorkspace();
     await screen.findByLabelText("Mã nguồn bài tập");
-    expect(languageSelect().value).toBe("python");
+    expectLanguage("python");
     expect(editor().value).toBe("# viết lời giải");
   });
 });
@@ -176,8 +184,10 @@ describe("LessonCodeWorkspace — lần mở đầu tiên", () => {
     get.mockResolvedValue(d);
     renderWorkspace();
     await screen.findByLabelText("Mã nguồn bài tập");
-    await waitFor(() => expect(languageSelect().value).toBe("javascript"));
-    expect(Array.from(languageSelect().options).map((o) => o.value)).toEqual(["javascript", "python"]);
+    await waitFor(() => expectLanguage("javascript"));
+    await userEvent.click(languageSelect());
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["JavaScript", "Python 3"]);
+    await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(editor().value).toBe("function solve() {}"));
     expect(editor().dataset.language).toBe("javascript");
     expect((screen.getByRole("button", { name: /Chạy thử/ }) as HTMLButtonElement).disabled).toBe(false);
@@ -222,7 +232,7 @@ describe("LessonCodeWorkspace — lịch sử nộp bài", () => {
     expect(within(list).getByText("Chấp nhận")).toBeTruthy();
 
     fireEvent.click(within(list).getAllByRole("button", { name: /Mở lại mã/ })[0]);
-    await waitFor(() => expect(languageSelect().value).toBe("javascript"));
+    await waitFor(() => expectLanguage("javascript"));
     expect(editor().value).toBe("console.log(3)");
   });
 
@@ -242,10 +252,10 @@ describe("LessonCodeWorkspace — lịch sử nộp bài", () => {
     history.mockResolvedValue({ items: rows, total: rows.length });
     renderWorkspace();
     const list = await screen.findByRole("region", { name: "Lịch sử nộp bài" });
-    expect(languageSelect().value).toBe("python");
+    expectLanguage("python");
 
     fireEvent.click((await within(list).findAllByRole("button", { name: /Mở lại mã/ }))[1]);
-    expect(languageSelect().value).toBe("python");
+    expectLanguage("python");
     expect(editor().value).toBe("print(3)");
   });
 
@@ -255,7 +265,7 @@ describe("LessonCodeWorkspace — lịch sử nộp bài", () => {
     const { container } = renderWorkspace();
     const list = await screen.findByRole("region", { name: "Lịch sử nộp bài" });
     fireEvent.click(screen.getByRole("button", { name: /Chạy thử/ }));
-    const panel = container.querySelector(".code-panel-body") as HTMLElement;
+    const panel = container.querySelector(".code-panel-body:not([hidden])") as HTMLElement;
     await within(panel).findByText(/Máy chấm Judge0 đang không sẵn sàng/);
 
     fireEvent.click((await within(list).findAllByRole("button", { name: /Mở lại mã/ }))[1]);
@@ -324,7 +334,7 @@ describe("LessonCodeWorkspace — chấm bài", () => {
     await screen.findByLabelText("Mã nguồn bài tập");
     fireEvent.change(editor(), { target: { value: "print(3)" } });
     clickTab(screen.getByRole("tab", { name: /Kết quả/ }));
-    const panel = container.querySelector(".code-panel-body") as HTMLElement;
+    const panel = container.querySelector(".code-panel-body:not([hidden])") as HTMLElement;
     expect(within(panel).getByText("Chấp nhận")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /Nộp bài/ }));

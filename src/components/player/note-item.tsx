@@ -9,6 +9,8 @@
 
 import { useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { formatCueTime } from "@/lib/vtt-parser";
 import { MAX_NOTE_CONTENT_LENGTH, type Note } from "@/services/notes.service";
@@ -56,32 +58,37 @@ export function NoteItem({
   return (
     <li className="rounded-xl border border-border bg-card px-3 py-2.5">
       <div className="flex items-start justify-between gap-2">
-        <button
+        <Button
           type="button"
+          variant="secondary"
           onClick={() => onSeek(note.timestamp_seconds)}
-          className="rounded-md bg-primary-50 px-2 py-0.5 font-mono text-xs font-medium text-primary-600 hover:bg-primary-100 dark:bg-primary-500/10 dark:text-primary-400 dark:hover:bg-primary-500/15"
+          className="h-auto rounded-md bg-primary-50 px-2 py-0.5 font-mono text-xs text-primary-600 hover:bg-primary-100 dark:bg-primary-500/10 dark:text-primary-400 dark:hover:bg-primary-500/15"
           title="Tới đoạn này trong video"
         >
           {formatCueTime(note.timestamp_seconds)}
-        </button>
+        </Button>
 
         <div className="flex items-center gap-1">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => setIsEditing((v) => !v)}
-            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-muted-foreground"
+            className="h-6 w-6 rounded text-muted-foreground hover:text-muted-foreground"
             aria-label="Sửa ghi chú"
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => setIsConfirmingDelete(true)}
-            className="rounded p-1 text-muted-foreground hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
+            className="h-6 w-6 rounded text-muted-foreground hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
             aria-label="Xoá ghi chú"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -93,14 +100,14 @@ export function NoteItem({
 
       {isEditing ? (
         <div className="mt-2">
-          <textarea
+          <Textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             rows={3}
             maxLength={MAX_NOTE_CONTENT_LENGTH + 200}
             className={cn(
-              "w-full rounded-lg border px-2.5 py-2 text-sm text-foreground focus:outline-none",
-              isDraftTooLong ? "border-red-300 focus:border-red-400 dark:border-red-500/30" : "border-border focus:border-primary-400"
+              "min-h-0 px-2.5 text-sm text-foreground",
+              isDraftTooLong && "border-red-300 dark:border-red-500/30"
             )}
             placeholder="Nội dung ghi chú"
           />
@@ -109,27 +116,25 @@ export function NoteItem({
             {isDraftTooLong && " — vượt quá giới hạn, hãy rút gọn lại"}
           </p>
           <div className="mt-2 flex justify-end gap-2">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => {
                 setDraft(note.content);
                 setIsEditing(false);
               }}
-              className="rounded-lg px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted"
+              className="h-auto px-2.5 py-1 text-xs font-normal text-muted-foreground"
             >
               Huỷ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={handleSave}
               disabled={isSaving || isDraftTooLong}
-              className={cn(
-                "rounded-lg bg-primary-600 px-3 py-1 text-xs font-medium text-white hover:bg-primary-700",
-                (isSaving || isDraftTooLong) && "opacity-60"
-              )}
+              className="h-auto px-3 py-1 text-xs"
             >
               Lưu
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
@@ -140,23 +145,25 @@ export function NoteItem({
         <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-red-50 px-2.5 py-1.5 dark:bg-red-500/10">
           <span className="text-xs text-red-700 dark:text-red-300">Xoá ghi chú này?</span>
           <div className="flex gap-1.5">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => setIsConfirmingDelete(false)}
-              className="rounded px-2 py-0.5 text-xs text-muted-foreground hover:bg-card"
+              className="h-auto rounded px-2 py-0.5 text-xs font-normal text-muted-foreground hover:bg-card"
             >
               Giữ lại
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="destructive"
               onClick={() => {
                 setIsConfirmingDelete(false);
                 onDelete();
               }}
-              className="rounded bg-red-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-red-700"
+              className="h-auto rounded px-2 py-0.5 text-xs"
             >
               Xoá
-            </button>
+            </Button>
           </div>
         </div>
       )}
