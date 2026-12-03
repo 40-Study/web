@@ -20,8 +20,8 @@ interface Props {
   onToggleUnpublished: () => void;
   loading: boolean;
   isError: boolean;
-  /** GET lỗi mà chưa có dữ liệu cũ (Q9-T-02): không được trông như "Không có khoá học phù hợp". */
-  loadFailed: boolean;
+  /** Đã có danh sách (kể cả cache) hay chưa. */
+  hasData: boolean;
   error: unknown;
   onRetry: () => void;
 }
@@ -30,6 +30,8 @@ interface Props {
 export function AssignmentCoursePickerCard(props: Props) {
   const { published, others, selectedId, onSelect, showUnpublished, onToggleUnpublished } = props;
   const [search, setSearch] = useState("");
+  // GET lỗi mà chưa có dữ liệu cũ (Q9-T-02): không được trông như "Không có khoá học phù hợp".
+  const loadFailed = props.isError && !props.hasData;
 
   const filtered = useMemo(() => {
     const match = (c: { title: string }) => matchesSearchQuery(search, c.title);
@@ -62,7 +64,7 @@ export function AssignmentCoursePickerCard(props: Props) {
   return (
     <Card className="flex h-[22rem] flex-col overflow-hidden">
       <CardHeader className="border-b pb-3">
-        <CardTitle className="text-base">1) Khoá học của tôi{props.loadFailed ? "" : ` (${visibleCount})`}</CardTitle>
+        <CardTitle className="text-base">1) Khoá học của tôi{loadFailed ? "" : ` (${visibleCount})`}</CardTitle>
         <Input
           placeholder="Tìm khoá học..."
           aria-label="Tìm khoá học"
@@ -72,14 +74,14 @@ export function AssignmentCoursePickerCard(props: Props) {
       </CardHeader>
       <CardContent className="min-h-0 flex-1 space-y-2 overflow-auto p-3">
         {/* Q10 #148 H1: refetch nền lỗi mà còn danh sách cache thì giữ danh sách + báo "Thử lại". */}
-        {props.isError && !props.loadFailed && (
+        {props.isError && !loadFailed && (
           <StaleDataNotice className="mb-0" resourceLabel="danh sách khoá học" onRetry={props.onRetry} />
         )}
         {props.loading ? (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
-        ) : props.loadFailed ? (
+        ) : loadFailed ? (
           <QueryState isError error={props.error} onRetry={props.onRetry} className="py-6">
             {null}
           </QueryState>

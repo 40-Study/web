@@ -120,7 +120,7 @@ export default function TeacherAssignmentsPage() {
           onToggleUnpublished={target.toggleUnpublished}
           loading={coursesLoading}
           isError={coursesError}
-          loadFailed={coursesError && !myCourses}
+          hasData={!!myCourses}
           error={error}
           onRetry={() => refetch()}
         />
