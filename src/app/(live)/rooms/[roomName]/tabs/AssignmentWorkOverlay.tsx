@@ -753,8 +753,10 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                 <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>{assignment?.title}</h2>
                 <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)' }}>
                   {mcConfig?.questions?.length || 0} câu hỏi
+                  {/* Vùng live luôn gắn sẵn để trình đọc màn hình đọc cả lúc "đang chấm" lẫn điểm cuối. */}
+                  <span role="status" aria-live="polite">
                   {submissionCounted && mySubmissionGrading && (
-                    <span data-testid="mc-grading" role="status" style={{
+                    <span data-testid="mc-grading" style={{
                       marginLeft: '12px',
                       padding: '2px 8px',
                       borderRadius: '4px',
@@ -778,11 +780,13 @@ export default function AssignmentWorkOverlay({ assignmentId, title, userId, isH
                       {mySubmission.total_test_cases > 0 && ` · Đúng ${mySubmission.test_cases_passed ?? 0}/${mySubmission.total_test_cases} câu`}
                     </span>
                   )}
+                  </span>
                 </p>
               </div>
               <button
                 onClick={handleSubmitMC}
                 disabled={submitting || previousStillGrading}
+                title={previousStillGrading ? 'Bài nộp trước đang được chấm' : undefined}
                 style={{
                   background: submitting || previousStillGrading ? 'rgba(255,99,82,0.4)' : '#ff6352',
                   border: 'none',
