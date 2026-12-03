@@ -1,6 +1,13 @@
 "use client";
 import { Clock, EyeOff, Target } from "lucide-react";
 import { AiMarkdown } from "@/components/ai/ai-markdown";
+import {
+  LevelBadge,
+  MetaChip,
+  NumberBadge,
+  PREVIEW_CARD,
+  PreviewHero,
+} from "./preview-primitives";
 import type {
   TeachingArtifact,
   TeachingExercise,
@@ -8,24 +15,24 @@ import type {
   TeachingReading,
 } from "@/lib/open-design/project";
 
-const DIFFICULTY: Record<string, string> = { easy: "Dễ", medium: "Trung bình", hard: "Khó" };
+const CODE_BLOCK = "overflow-x-auto rounded-xl border bg-muted p-3 font-mono text-xs leading-relaxed";
 
 type LessonPart = Extract<TeachingArtifact, { kind: "outline" | "reading" | "exercise" }>;
 
 /** Xem trước dàn ý, bài đọc và bài tập lập trình đúng như nội dung sẽ lưu vào bài giảng. */
 export function LessonPartPreview({ artifact }: { artifact: LessonPart }) {
   return (
-    <article className="od-part mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
-      <header className="od-quiz-hero">
-        <p className="od-quiz-eyebrow">
-          {artifact.kind === "outline"
+    <article className="teaching-tools mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
+      <PreviewHero
+        eyebrow={
+          artifact.kind === "outline"
             ? "Dàn ý bài học"
             : artifact.kind === "reading"
               ? "Bài đọc"
-              : "Bài tập lập trình"}
-        </p>
-        <h2 className="mt-1 text-xl font-semibold leading-snug">{artifact.title}</h2>
-      </header>
+              : "Bài tập lập trình"
+        }
+        title={artifact.title}
+      />
       {artifact.kind === "outline" && <OutlineBody outline={artifact.outline} />}
       {artifact.kind === "reading" && <ReadingBody reading={artifact.reading} />}
       {artifact.kind === "exercise" && <ExerciseBody exercise={artifact.exercise} />}
@@ -38,7 +45,7 @@ function OutlineBody({ outline }: { outline: TeachingOutline }) {
   return (
     <>
       {outline.summary && <p className="text-sm text-muted-foreground">{outline.summary}</p>}
-      <section className="od-quiz-card" aria-label="Mục tiêu bài học">
+      <section className={PREVIEW_CARD} aria-label="Mục tiêu bài học">
         <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
           <Target className="h-4 w-4" /> Mục tiêu bài học
         </h3>
@@ -50,14 +57,14 @@ function OutlineBody({ outline }: { outline: TeachingOutline }) {
       </section>
       <ol className="space-y-3" aria-label="Các phần của buổi học">
         {outline.sections.map((section, i) => (
-          <li key={i} className="od-quiz-card">
-            <div className="od-quiz-qhead">
-              <span className="od-quiz-num">{i + 1}</span>
+          <li key={i} className={PREVIEW_CARD}>
+            <div className="mb-3 flex items-center gap-2.5">
+              <NumberBadge n={i + 1} />
               <h3 className="min-w-0 flex-1 font-semibold">{section.title}</h3>
               {!!section.minutes && (
-                <span className="od-quiz-topic inline-flex items-center gap-1">
+                <MetaChip>
                   <Clock className="h-3 w-3" /> {section.minutes} phút
-                </span>
+                </MetaChip>
               )}
             </div>
             <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -104,7 +111,7 @@ function ReadingBody({ reading }: { reading: TeachingReading }) {
                   {section.code.caption}
                 </figcaption>
               )}
-              <pre className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">
+              <pre className={CODE_BLOCK}>
                 <code>{section.code.content}</code>
               </pre>
             </figure>
@@ -112,7 +119,7 @@ function ReadingBody({ reading }: { reading: TeachingReading }) {
         </section>
       ))}
       {reading.key_takeaways.length > 0 && (
-        <section className="od-quiz-card" aria-label="Ghi nhớ">
+        <section className={PREVIEW_CARD} aria-label="Ghi nhớ">
           <h3 className="mb-2 text-sm font-semibold">Ghi nhớ</h3>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {reading.key_takeaways.map((item, i) => (
@@ -129,20 +136,16 @@ function ExerciseBody({ exercise }: { exercise: TeachingExercise }) {
   const hidden = exercise.test_cases.filter((test) => test.is_hidden).length;
   return (
     <>
-      <div className="od-quiz-stats">
-        <span className={`od-quiz-level od-quiz-level--${exercise.difficulty}`}>
-          {DIFFICULTY[exercise.difficulty]}
-        </span>
+      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <LevelBadge level={exercise.difficulty} />
         {exercise.languages.map((language) => (
-          <span key={language} className="od-quiz-spread">
-            {language}
-          </span>
+          <MetaChip key={language}>{language}</MetaChip>
         ))}
         <span>
           {exercise.test_cases.length} test · {hidden} ẩn
         </span>
       </div>
-      <section className="od-quiz-card" aria-label="Đề bài">
+      <section className={PREVIEW_CARD} aria-label="Đề bài">
         <h3 className="mb-2 text-sm font-semibold">Đề bài</h3>
         {/* Đề bài do AI soạn dùng Markdown (in đậm, `mã`, danh sách); hiện như học viên sẽ đọc. */}
         <AiMarkdown text={exercise.description} className="space-y-2 break-words text-sm leading-relaxed" />
@@ -150,16 +153,16 @@ function ExerciseBody({ exercise }: { exercise: TeachingExercise }) {
       {exercise.starter_code && (
         <section aria-label="Mã khởi đầu">
           <h3 className="mb-1 text-sm font-semibold">Mã khởi đầu</h3>
-          <pre className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">
+          <pre className={CODE_BLOCK}>
             <code>{exercise.starter_code}</code>
           </pre>
         </section>
       )}
       <section aria-label="Test chấm">
         <h3 className="mb-2 text-sm font-semibold">Test chấm</h3>
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-muted">
+        <div className="overflow-x-auto rounded-xl border bg-card">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-muted text-muted-foreground">
               <tr>
                 <th className="px-3 py-2">#</th>
                 <th className="px-3 py-2">Đầu vào</th>
@@ -191,7 +194,7 @@ function ExerciseBody({ exercise }: { exercise: TeachingExercise }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           Học viên chỉ thấy test mẫu. Hãy chạy thử lời giải của bạn với các test này trước khi lưu.
         </p>
       </section>

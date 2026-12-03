@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SlideText } from "./slide-text";
 import { cn } from "@/lib/utils";
 import type { TeachingSlide } from "@/lib/open-design/project";
+import "./slide-sheet.css";
 
 const FORBIDDEN_VISUAL_RE =
   /(<\s*(script|iframe|object|embed|applet|form|link|meta|base)\b|\bon[a-z]+\s*=|javascript\s*:|vbscript\s*:|https?:\/\/)/i;
@@ -56,6 +57,19 @@ function VisualSlideFrame({ html, title }: { html: string; title: string }) {
   );
 }
 
+/** Slide mục lục do AI soạn: thẻ có nhãn là số thứ tự (01, 02, ...) thì hiện như danh sách đánh số. */
+function isAgenda(items: NonNullable<TeachingSlide["items"]>) {
+  return items.length >= 2 && items.every((item) => /^\d{1,2}$/.test(item.label) && item.title);
+}
+
+/** Slide nhiều chữ thì thu nhỏ cỡ chữ để không tràn khung 16:9. */
+function slideDensity(slide: TeachingSlide): "normal" | "dense" {
+  const chars =
+    slide.bullets.join("").length +
+    (slide.items ?? []).reduce((n, item) => n + item.title.length + item.text.length, 0);
+  return chars > 300 || slide.bullets.length > 4 ? "dense" : "normal";
+}
+
 /**
  * Một slide 16:9 (container query `cqw`) hỗ trợ đầy đủ các họ bố cục kiểu FileZ:
  * cover, section, statement, cards, kpi, split, content (+ khối code), visual (mã HTML/CSS/SVG nội tuyến), summary.
@@ -83,7 +97,7 @@ export function SlideSheet({
       <article
         data-layout={slide.layout}
         className={cn(
-          "slide-sheet od-slide od-slide--visual relative w-full border shadow-card",
+          "slide-sheet od-slide od-slide--visual relative w-full",
           compact && "pointer-events-none"
         )}
         aria-label={`Slide ${index + 1}: ${slide.title}`}
@@ -122,13 +136,14 @@ export function SlideSheet({
   return (
     <article
       data-layout={slide.layout}
-      className={cn(
-        "slide-sheet od-slide relative w-full border shadow-card",
-        compact && "pointer-events-none"
-      )}
+      data-density={slideDensity(slide)}
+      className={cn("slide-sheet od-slide relative w-full", compact && "pointer-events-none")}
       aria-label={`Slide ${index + 1}: ${slide.title}`}
     >
       <span className="od-slide-deco" aria-hidden />
+      <span className="od-slide-progress" aria-hidden>
+        <span style={{ width: `${((index + 1) / Math.max(1, total)) * 100}%` }} />
+      </span>
       <div className="slide-inner">
         <div className="od-slide-meta">
           <span>ForteX · bài giảng</span>
@@ -201,7 +216,19 @@ export function SlideSheet({
               )}
             </header>
             <div className="od-slide-body">
-              {slide.layout === "cards" && items.length > 0 ? (
+              {slide.layout === "cards" && items.length > 0 && isAgenda(items) ? (
+                <ol className="od-slide-agenda" data-count={Math.min(items.length, 6)}>
+                  {items.map((item, i) => (
+                    <li key={i}>
+                      <span className="od-slide-agenda-num">{item.label}</span>
+                      <span className="min-w-0">
+                        <strong>{item.title}</strong>
+                        {item.text && <small>{item.text}</small>}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : slide.layout === "cards" && items.length > 0 ? (
                 <div
                   className="od-slide-cards"
                   data-cols={items.length <= 2 ? "2" : items.length === 3 ? "3" : items.length === 4 ? "2" : "3"}
@@ -233,11 +260,13 @@ export function SlideSheet({
                   {slide.code ? (
                     <>
                       <div className="od-slide-col">
-                        {slide.bullets.map((bullet, i) => (
-                          <p key={i} className="slide-bullet">
-                            {bulletText(bullet, i)}
-                          </p>
-                        ))}
+                        <ul className="od-slide-bullets">
+                          {slide.bullets.map((bullet, i) => (
+                            <li key={i} className="slide-bullet">
+                              {bulletText(bullet, i)}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                       <div className="od-slide-code">
                         {(slide.code.language || slide.code.caption) && (
@@ -262,11 +291,13 @@ export function SlideSheet({
                   ) : (
                     [slide.bullets.slice(0, half), slide.bullets.slice(half)].map((col, c) => (
                       <div key={c} className="od-slide-col">
-                        {col.map((bullet, i) => (
-                          <p key={i} className="slide-bullet">
-                            {bulletText(bullet, c * half + i)}
-                          </p>
-                        ))}
+                        <ul className="od-slide-bullets">
+                          {col.map((bullet, i) => (
+                            <li key={i} className="slide-bullet">
+                              {bulletText(bullet, c * half + i)}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     ))
                   )}

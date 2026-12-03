@@ -11,9 +11,15 @@ import {
   Square,
   X,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { SourceDocument } from "@/lib/open-design/project";
 import type { TeachingSkill } from "@/lib/open-design/skills";
 import { aiNotConfiguredNotice } from "@/lib/open-design/ai-unavailable-copy";
+const MENU_ITEM =
+  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50";
+const SEND =
+  "grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+
 export function StudioComposer({
   prompt,
   onPrompt,
@@ -60,9 +66,18 @@ export function StudioComposer({
   const locked = busy || uploading;
   // Ô số lượng chỉ áp dụng cho slide và trắc nghiệm.
   const counted = skill.output === "slides" || skill.output === "quiz";
+  const toolbarButton =
+    "inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50";
+  const countLimit = skill.output === "slides" ? 20 : 30;
+  const countInvalid =
+    counted && (!Number.isInteger(count) || count < 1 || count > countLimit);
   return (
     <form
-      className={`od-composer ${compact ? "od-composer--compact" : ""}`}
+      className={cn(
+        "relative w-full rounded-2xl border bg-card p-3 shadow-sm transition-shadow",
+        "focus-within:border-primary/50 focus-within:shadow-md focus-within:ring-2 focus-within:ring-primary/20",
+        !compact && "sm:p-4"
+      )}
       onSubmit={(e) => {
         e.preventDefault();
         onSend();
@@ -75,20 +90,24 @@ export function StudioComposer({
     >
       {contextSlot}
       {documents.length > 0 && (
-        <div className="od-composer-files">
+        <div className="mb-2 flex flex-wrap gap-1.5">
           {documents.map((doc) => (
-            <span key={doc.id} className="od-file-chip">
-              <FileText className="h-4 w-4 shrink-0" />
-              <span className="max-w-[140px] truncate" title={doc.name}>
+            <span
+              key={doc.id}
+              className="inline-flex max-w-full items-center gap-1.5 rounded-lg border bg-muted/50 py-1 pl-2 pr-1 text-sm"
+            >
+              <FileText className="h-4 w-4 shrink-0 text-primary" />
+              <span className="max-w-40 truncate" title={doc.name}>
                 {doc.name}
               </span>
               <button
                 type="button"
                 aria-label={`Gỡ ${doc.name}`}
                 disabled={locked}
+                className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
                 onClick={() => onRemove(doc.id)}
               >
-                <X className="h-3 w-3" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </span>
           ))}
@@ -99,6 +118,12 @@ export function StudioComposer({
       </label>
       <textarea
         id={compact ? "studio-chat-prompt" : "studio-home-prompt"}
+        rows={compact ? 3 : 4}
+        className={cn(
+          "block w-full resize-none border-0 bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60",
+          "focus:outline-none focus-visible:outline-none",
+          compact ? "max-h-40" : "max-h-64 sm:text-base"
+        )}
         placeholder={
           compact
             ? "Bạn muốn chỉnh sửa gì tiếp?"
@@ -116,21 +141,18 @@ export function StudioComposer({
         }}
       />
       {uploading && (
-        <p
-          role="status"
-          className="flex items-center gap-2 px-5 pb-3 text-xs text-muted-foreground"
-        >
-          <Loader2 className="h-3 w-3 animate-spin" />
+        <p role="status" className="flex items-center gap-2 px-1 pb-1 text-sm text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
           Đang đọc tài liệu…
         </p>
       )}
-      <div className="od-composer-footer">
+      <div className="mt-2 flex items-center gap-1.5">
         <div className="relative">
           <button
             type="button"
             aria-label="Đính kèm và skills"
             aria-expanded={menu}
-            className="od-icon-button"
+            className={cn(toolbarButton, "w-9 justify-center px-0")}
             disabled={locked}
             onClick={() => setMenu(!menu)}
           >
@@ -144,9 +166,10 @@ export function StudioComposer({
                 className="fixed inset-0 z-20 cursor-default"
                 onClick={() => setMenu(false)}
               />
-              <div className="od-plus-menu">
+              <div className="absolute bottom-full left-0 z-30 mb-2 w-56 rounded-xl border bg-popover p-1 text-popover-foreground shadow-raised">
                 <button
                   type="button"
+                  className={MENU_ITEM}
                   disabled={documents.length >= 3}
                   onClick={() => {
                     file.current?.click();
@@ -158,6 +181,7 @@ export function StudioComposer({
                 </button>
                 <button
                   type="button"
+                  className={MENU_ITEM}
                   onClick={() => {
                     onSkills();
                     setMenu(false);
@@ -183,71 +207,81 @@ export function StudioComposer({
             e.target.value = "";
           }}
         />
-        <button type="button" disabled={locked} className="od-skill-chip" onClick={onSkills}>
-          <Sparkles className="h-3.5 w-3.5" />
-          <span className="max-w-[130px] truncate">{skill.name}</span>
-          <ChevronDown className="h-3 w-3" />
+        <button
+          type="button"
+          disabled={locked}
+          className={cn(toolbarButton, "min-w-0 border bg-muted/40")}
+          onClick={onSkills}
+        >
+          <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+          <span className="max-w-32 truncate">{skill.name}</span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0" />
         </button>
         {counted && (
-          <label className="od-count">
+          <label className="inline-flex h-9 items-center gap-1.5 rounded-lg px-1.5 text-sm text-muted-foreground">
             <span className="sr-only">{skill.output === "slides" ? "Số slide" : "Số câu hỏi"}</span>
             <input
               aria-label={skill.output === "slides" ? "Số slide" : "Số câu hỏi"}
               type="number"
               min={1}
-              max={skill.output === "slides" ? 20 : 30}
+              max={countLimit}
               value={count}
               disabled={locked}
+              className="h-8 w-12 rounded-md border border-input bg-background text-center text-sm text-foreground [appearance:textfield] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none"
               onChange={(e) => onCount(Number(e.target.value))}
             />
             <span>{skill.output === "slides" ? "slide" : "câu"}</span>
           </label>
         )}
-        <span className="od-model">
-          <span className={configured ? "bg-green-500" : "bg-amber-500"} />
+        <span
+          className={cn(
+            "ml-auto hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground",
+            !compact && "sm:inline-flex"
+          )}
+        >
+          <span
+            className={cn("h-1.5 w-1.5 rounded-full", configured ? "bg-green-500" : "bg-amber-500")}
+          />
           ForteX AI
         </span>
         {busy ? (
           <button
-            className="od-send"
+            className={cn(SEND, "bg-foreground text-background hover:bg-foreground/85", compact ? "ml-auto" : "ml-auto sm:ml-0")}
             type="button"
             aria-label="Dừng tạo"
             onClick={(event) => {
               if (event.detail <= 1) onCancel();
             }}
           >
-            <Square className="h-4 w-4" />
+            <Square className="h-4 w-4 fill-current" />
           </button>
         ) : (
           <button
-            className="od-send"
+            className={cn(
+              SEND,
+              compact ? "ml-auto" : "ml-auto sm:ml-0",
+              "bg-primary text-primary-foreground shadow-xs hover:bg-primary-700 dark:hover:bg-primary-300",
+              "disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+            )}
             type="submit"
             aria-label="Gửi tin nhắn"
             onClick={(event) => {
               // Stop can become Send before the second click of a double-click arrives.
               if (event.detail > 1) event.preventDefault();
             }}
-            disabled={
-              locked ||
-              !configured ||
-              !prompt.trim() ||
-              (counted &&
-                (!Number.isInteger(count) ||
-                  count < 1 ||
-                  count > (skill.output === "slides" ? 20 : 30)))
-            }
+            disabled={locked || !configured || !prompt.trim() || countInvalid}
           >
             <ArrowUp className="h-5 w-5" />
           </button>
         )}
       </div>
       {!configured && (
-        <p role="status" className="border-t px-4 py-2 text-xs text-muted-foreground">
+        <p role="status" className="mt-3 border-t pt-2.5 text-sm text-muted-foreground">
           {aiNotConfiguredNotice(isAdmin)}
         </p>
       )}
       {error && (
-        <p role="alert" className="border-t px-4 py-3 text-xs text-red-600 dark:text-red-400">
+        <p role="alert" className="mt-3 border-t pt-2.5 text-sm text-red-600 dark:text-red-400">
           {error}
         </p>
       )}

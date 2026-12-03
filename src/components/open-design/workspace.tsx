@@ -3,33 +3,16 @@ import {
   KIND_META,
   artifactSummary,
   contextLessons,
-  MAX_CONTEXT_LESSONS,
 } from "@/lib/open-design/project";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import {
-  BookOpen,
-  ChevronRight,
-  FileText,
-  ListChecks,
-  Loader2,
-  MessageSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Plus,
-  Presentation,
-  Sparkles,
-  Trash2,
-  Wand2,
-  X,
-} from "lucide-react";
+import { Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAuthStore } from "@/stores/auth.store";
 import { cn } from "@/lib/utils";
 import { normalizeRole } from "@/lib/routes";
-import { aiNotConfiguredHint } from "@/lib/open-design/ai-unavailable-copy";
 import {
   INVALID_ARTIFACT_COPY,
   MESSAGE_TEXT_MAX,
@@ -61,15 +44,17 @@ import {
 } from "@/lib/open-design/skills";
 import { buildTeachingHTML, downloadFile, exportPowerPoint } from "@/lib/open-design/preview";
 import { openDesignService } from "@/services/open-design.service";
+import { useSuppressAiAssistant } from "@/components/ai/global/ai-assistant-suppression";
 import { StudioComposer } from "./studio-composer";
 import { SkillsDialog } from "./skills-dialog";
-import { StudioChatMessage } from "./chat-message";
 import { ArtifactPane } from "./artifact-pane";
-import { ThinkingTimeline } from "./thinking-timeline";
 import { LessonPickerDialog, type PickedLesson } from "./lesson-picker";
-import { KindIcon } from "./kind-icon";
+import { LessonContextChips } from "./lesson-context-chips";
+import { StudioConversation } from "./studio-conversation";
+import { StudioHistoryDrawer } from "./studio-history-drawer";
+import { StudioHome } from "./studio-home";
+import { StudioToolbar } from "./studio-toolbar";
 import { SaveToLessonConfirmDialog, type SaveDestination } from "./save-to-lesson-confirm-dialog";
-import "./studio.css";
 
 type Run = { id: string; controller: AbortController; cancelled: boolean };
 type Confirmation =
@@ -78,7 +63,6 @@ type Confirmation =
   | { type: "restore"; id: string }
   | { type: "delete" }
   | null;
-const field = "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm";
 const UNREADABLE_BACKED_UP_NOTICE =
   "Không đọc được bản lưu cũ. Bản gốc đã được sao lưu trên trình duyệt và không bị ghi đè.";
 const DELETE_BACKUPS_CONFIRM =
@@ -89,6 +73,8 @@ const UNREADABLE_NOT_BACKED_UP_NOTICE =
 export function OpenDesignWorkspace() {
   const { user, activeRole, sessionStatus } = useAuthStore();
   const userID = user?.id;
+  // AI Studio đã là bề mặt AI; nút trợ lý nổi chỉ đè lên thumbnail và ghi chú.
+  useSuppressAiAssistant(true);
   const isAdmin = normalizeRole(activeRole) === "SYSTEM_ADMIN";
   const [projects, setProjects] = useState<DesignProject[]>([]);
   const projectsRef = useRef<DesignProject[]>([]);
@@ -123,7 +109,6 @@ export function OpenDesignWorkspace() {
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileView, setMobileView] = useState<"chat" | "result">("chat");
-  const messageEnd = useRef<HTMLDivElement>(null);
   const [liveSteps, setLiveSteps] = useState<ThinkingStep[]>([]);
   const liveStepsRef = useRef<ThinkingStep[]>([]);
   const [runStartedAt, setRunStartedAt] = useState<number | undefined>();
@@ -664,9 +649,6 @@ export function OpenDesignWorkspace() {
       setExporting(false);
     }
   }
-  useEffect(() => {
-    messageEnd.current?.scrollIntoView({ block: "end" });
-  }, [project?.messages.length, busy]);
   function setLessonContext(lessons: Pick<PickedLesson, "id" | "title" | "course_title">[]) {
     if (!project) return;
     const current = projectsRef.current.find((p) => p.id === project.id) ?? project;
@@ -771,6 +753,7 @@ export function OpenDesignWorkspace() {
       );
   }
   const hasChat = !!project?.messages.length || !!draft || busy;
+  const newConversation = () => (dirty ? setConfirmation({ type: "new", kind }) : create(kind));
   const composer = (
     <StudioComposer
       prompt={prompt}
@@ -797,414 +780,127 @@ export function OpenDesignWorkspace() {
       compact={hasChat}
       isAdmin={isAdmin}
       contextSlot={
-        <div className="od-context-row">
-          {selectedLessons.map((lesson) => (
-            <span
-              key={lesson.id}
-              className="od-context-chip"
-              title={`${lesson.course_title} › ${lesson.title}`}
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span className="truncate">{lesson.title}</span>
-              <small className="truncate">{lesson.course_title}</small>
-              <button
-                type="button"
-                aria-label={`Bỏ gắn bài giảng ${lesson.title}`}
-                disabled={locked}
-                onClick={() => setLessonContext(selectedLessons.filter((l) => l.id !== lesson.id))}
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))}
-          <button
-            type="button"
-            className="od-context-add"
-            disabled={locked || !project}
-            onClick={() => setPicker("context")}
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            {selectedLessons.length
-              ? `Chọn bài giảng (${selectedLessons.length}/${MAX_CONTEXT_LESSONS})`
-              : "Gắn bài giảng để AI đọc"}
-          </button>
-        </div>
+        <LessonContextChips
+          lessons={selectedLessons}
+          disabled={locked || !project}
+          onRemove={(id) => setLessonContext(selectedLessons.filter((l) => l.id !== id))}
+          onPick={() => setPicker("context")}
+        />
       }
     />
   );
   return (
-    <div className={cn("od-shell teaching-tools", sidebarOpen && "od-shell--history-open")}>
-      {sidebarOpen && (
-        <button
-          className="od-mobile-backdrop"
-          aria-label="Đóng thanh hội thoại"
-          onClick={() => setSidebarOpen(false)}
-        />
+    <div
+      className={cn(
+        "teaching-tools relative flex min-h-[32rem] flex-col gap-4",
+        hasChat && "lg:h-[calc(100dvh-7.5rem)] lg:min-h-[36rem]"
       )}
-      <aside
-        className={cn("od-history", sidebarOpen && "od-history--open")}
-        aria-label="Hội thoại AI"
-      >
-        <div className="od-wordmark">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Wand2 className="h-4 w-4" />
-          </span>
-          Hội thoại<small>AI</small>
-        </div>
-        <button
-          className="od-new-chat"
-          disabled={locked || !project}
-          onClick={() => (dirty ? setConfirmation({ type: "new", kind }) : create(kind))}
+    >
+      <StudioToolbar
+        subtitle={
+          hasChat && project?.title
+            ? project.title
+            : "Tạo slide, trắc nghiệm, dàn ý, bài đọc và bài tập từ tài liệu của bạn."
+        }
+        configured={!!status.data?.configured}
+        locked={locked}
+        canCreate={!!project}
+        showViewSwitch={hasChat}
+        mobileView={mobileView}
+        onMobileView={setMobileView}
+        historyOpen={sidebarOpen}
+        onHistory={() => setSidebarOpen(!sidebarOpen)}
+        onNew={newConversation}
+        onSkills={() => setSkillsOpen(true)}
+      />
+      {storageWarning && (
+        <p
+          role="alert"
+          className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
         >
-          <Plus className="h-4 w-4" />
-          Cuộc trò chuyện mới
-        </button>
-        <button className="od-side-link" disabled={locked} onClick={() => setSkillsOpen(true)}>
-          <Sparkles className="h-4 w-4" />
-          Skills
-        </button>
-        <div className="od-recents">
-          <p className="od-recents-label">Hội thoại gần đây</p>
-          {loadedFor === userID &&
-            projects.map((item) => (
-              <div
-                key={item.id}
-                className="od-recent"
-                aria-current={item.id === selectedID ? "true" : undefined}
-              >
-                <button
-                  disabled={locked}
-                  onClick={() => {
-                    if (item.id === selectedID) {
-                      setSidebarOpen(false);
-                      return;
-                    }
-                    if (dirty) setConfirmation({ type: "switch", id: item.id });
-                    else selectProject(item);
-                  }}
-                  title={item.title}
-                >
-                  {item.title}
-                </button>
-                {item.id === selectedID && (
-                  <button
-                    className="od-delete-chat"
-                    disabled={locked}
-                    aria-label="Xoá hội thoại"
-                    onClick={() => setConfirmation({ type: "delete" })}
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                )}
-              </div>
-            ))}
-        </div>
-      </aside>
-      <section className="od-main">
-        <header className="od-topbar">
-          <button
-            type="button"
-            className="od-mobile-toggle od-icon-button"
-            aria-label="Lịch sử hội thoại"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-          >
-            <PanelLeftOpen className="h-4 w-4" />
-          </button>
-          <span className="od-topbar-title">
-            AI Studio
-            {hasChat && (
-              <>
-                {" "}
-                <ChevronRight className="mx-1 inline h-3 w-3" /> {project?.title}
-              </>
-            )}
+          {storageWarning}
+        </p>
+      )}
+      {(hasBackup || mainUnreadable) && (
+        <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+          <span>
+            {hasBackup
+              ? "Trình duyệt đang giữ bản sao lưu của bản lưu cũ."
+              : "Bản lưu hiện không đọc được và chưa có bản sao lưu."}
           </span>
-          <button
-            className="od-topbar-action"
-            disabled={locked || !project}
-            onClick={() => (dirty ? setConfirmation({ type: "new", kind }) : create(kind))}
-          >
-            <Plus className="h-3.5 w-3.5" /> Tạo mới
+          <button type="button" className="font-medium underline" onClick={downloadBackups}>
+            Tải bản sao lưu
           </button>
-          <button
-            className="od-topbar-action"
-            disabled={locked}
-            onClick={() => setSkillsOpen(true)}
-          >
-            <Sparkles className="h-3.5 w-3.5" /> Skills
-          </button>
-          <span className="od-status">
-            <span
-              className={cn(
-                "od-status-dot",
-                status.data?.configured ? "bg-green-500" : "bg-amber-500"
-              )}
-            />
-            {status.data?.configured ? "ForteX AI" : "Chưa cấu hình AI"}
-          </span>
-          {hasChat && (
-            <div className="od-mobile-tabs">
-              <button aria-pressed={mobileView === "chat"} onClick={() => setMobileView("chat")}>
-                Hội thoại
-              </button>
-              <button
-                aria-pressed={mobileView === "result"}
-                onClick={() => setMobileView("result")}
-              >
-                Kết quả
-              </button>
-            </div>
-          )}
-        </header>
-        {storageWarning && (
-          <p
-            role="alert"
-            className="mx-4 mb-2 rounded-lg bg-amber-50 p-2 text-[11px] text-amber-900 dark:bg-amber-500/10 dark:text-amber-300"
-          >
-            {storageWarning}
-          </p>
-        )}
-        {(hasBackup || mainUnreadable) && (
-          <div className="mx-4 mb-2 flex flex-wrap items-center gap-3 text-[11px] text-amber-900 dark:text-amber-300">
-            <span>
-              {hasBackup
-                ? "Trình duyệt đang giữ bản sao lưu của bản lưu cũ."
-                : "Bản lưu hiện không đọc được và chưa có bản sao lưu."}
-            </span>
-            <button type="button" className="underline" onClick={downloadBackups}>
-              Tải bản sao lưu
+          {hasBackup && (
+            <button type="button" className="font-medium underline" onClick={deleteBackups}>
+              Xoá bản sao lưu
             </button>
-            {hasBackup && (
-              <button type="button" className="underline" onClick={deleteBackups}>
-                Xoá bản sao lưu
-              </button>
+          )}
+        </div>
+      )}
+      {!hasChat ? (
+        <StudioHome
+          composer={composer}
+          configured={!!status.data?.configured}
+          checking={status.isPending || status.isFetching}
+          statusError={status.isError}
+          isAdmin={isAdmin}
+          locked={locked}
+          selectedSkillID={selectedSkill.id}
+          onRecheck={() => void status.refetch()}
+          onChooseSkill={(id) => {
+            const skill = BUILTIN_SKILLS.find((s) => s.id === id);
+            if (skill) chooseSkill(skill);
+          }}
+          onSkills={() => setSkillsOpen(true)}
+          onStarter={(starter) => {
+            chooseSkill(starter === "slides" ? BUILTIN_SKILLS[0] : BUILTIN_SKILLS[1]);
+            setPrompt(
+              starter === "slides"
+                ? "Tạo slide từ tài liệu đính kèm, trình bày theo từng ý chính, có ví dụ và câu hỏi thảo luận."
+                : "Tạo bài trắc nghiệm từ tài liệu đính kèm. Mỗi câu có 4 lựa chọn, 1 đáp án đúng và giải thích rõ ràng."
+            );
+          }}
+        />
+      ) : (
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+          <div
+            className={cn(
+              "h-[calc(100dvh-17rem)] min-h-[26rem] lg:h-auto lg:min-h-0",
+              mobileView === "chat" ? "block" : "hidden",
+              "lg:block"
             )}
+          >
+            <StudioConversation
+              messages={project?.messages ?? []}
+              draft={draft}
+              skillName={selectedSkill.name}
+              busy={busy}
+              liveSteps={liveSteps}
+              runStartedAt={runStartedAt}
+              documentCount={docs.length}
+              lessonCount={selectedLessons.length}
+              notice={notice}
+              composer={composer}
+              onOpenResult={() => {
+                setMobileView("result");
+                setTab("preview");
+              }}
+              save={{
+                fallbackTarget: latestTarget?.course_id ? latestTarget : undefined,
+                saving,
+                disabled: locked || !validDraft,
+                onSave: (target) =>
+                  setPendingSave({
+                    lessonID: target.lesson_id,
+                    lessonTitle: target.lesson_title,
+                    courseTitle: target.course_title,
+                  }),
+                onChoose: () => setPicker("save"),
+              }}
+            />
           </div>
-        )}
-        {!hasChat ? (
-          <div className="od-home">
-            <div className="od-home-inner">
-              <div className="od-home-eyebrow">
-                <span /> KHÔNG GIAN SÁNG TẠO CỦA GIÁO VIÊN
-              </div>
-              <div className="od-home-brand">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-foreground text-background">
-                  <Wand2 className="h-6 w-6" />
-                </span>
-                ForteX AI
-              </div>
-              <h1>
-                Từ ý tưởng đến <em>bài giảng.</em>
-              </h1>
-              <p className="od-home-subtitle">
-                Đưa tài liệu vào, nói điều bạn cần. Cùng AI tạo slide và bài kiểm tra cho lớp học.
-              </p>
-              {composer}
-              {!status.data?.configured && (
-                <p className="od-config-warning">
-                  {status.isPending
-                    ? "Đang kiểm tra kết nối…"
-                    : status.isError
-                      ? "Chưa kết nối được máy chủ AI."
-                      : aiNotConfiguredHint(isAdmin)}
-                  <button disabled={status.isFetching} onClick={() => void status.refetch()}>
-                    Kiểm tra lại
-                  </button>
-                </p>
-              )}
-              <div className="od-output-pills">
-                {BUILTIN_SKILLS.map((skill) => (
-                  <button
-                    key={skill.id}
-                    aria-pressed={selectedSkill.id === skill.id}
-                    disabled={locked}
-                    onClick={() => chooseSkill(skill)}
-                  >
-                    <KindIcon kind={skill.output} className="h-4 w-4" />
-                    {KIND_META[skill.output].label}
-                  </button>
-                ))}
-                <button disabled={locked} onClick={() => setSkillsOpen(true)}>
-                  <Sparkles className="h-4 w-4" />
-                  Skills
-                </button>
-              </div>
-              <div className="od-starter-grid">
-                <button
-                  className="od-starter-card"
-                  disabled={locked}
-                  onClick={() => {
-                    chooseSkill(BUILTIN_SKILLS[0]);
-                    setPrompt(
-                      "Tạo slide từ tài liệu đính kèm, trình bày theo từng ý chính, có ví dụ và câu hỏi thảo luận."
-                    );
-                  }}
-                >
-                  <div className="od-starter-visual od-starter-visual--slides">
-                    <span className="od-demo-slide">
-                      <small>BÀI GIẢNG / 01</small>
-                      <b>
-                        Kiến thức.
-                        <br />
-                        Thật dễ hiểu.
-                      </b>
-                      <i />
-                      <i />
-                    </span>
-                    <Presentation className="od-starter-type" />
-                  </div>
-                  <strong>
-                    Tài liệu thành bài giảng <ChevronRight className="h-3.5 w-3.5" />
-                  </strong>
-                  <small>Slide rõ ý, có ví dụ và ghi chú giảng dạy</small>
-                </button>
-                <button
-                  className="od-starter-card"
-                  disabled={locked}
-                  onClick={() => {
-                    chooseSkill(BUILTIN_SKILLS[1]);
-                    setPrompt(
-                      "Tạo bài trắc nghiệm từ tài liệu đính kèm. Mỗi câu có 4 lựa chọn, 1 đáp án đúng và giải thích rõ ràng."
-                    );
-                  }}
-                >
-                  <div className="od-starter-visual od-starter-visual--quiz">
-                    <span className="od-demo-quiz">
-                      <small>CÂU HỎI / 01</small>
-                      <b>Cùng kiểm tra kiến thức</b>
-                      <i>
-                        <span />
-                        Đáp án A
-                      </i>
-                      <i className="od-demo-correct">
-                        <span />
-                        Đáp án B <span>✓</span>
-                      </i>
-                      <i>
-                        <span />
-                        Đáp án C
-                      </i>
-                    </span>
-                    <ListChecks className="od-starter-type" />
-                  </div>
-                  <strong>
-                    Tạo bài trắc nghiệm <ChevronRight className="h-3.5 w-3.5" />
-                  </strong>
-                  <small>Có đáp án, giải thích và preview làm thử</small>
-                </button>
-                <button
-                  className="od-starter-card"
-                  disabled={locked}
-                  onClick={() => setSkillsOpen(true)}
-                >
-                  <div className="od-starter-visual od-starter-visual--skills">
-                    <span className="od-demo-skill">
-                      <Sparkles className="h-6 w-6" />
-                      <b>Phong cách của bạn.</b>
-                      <small>SKILL.md</small>
-                      <i />
-                      <i />
-                    </span>
-                  </div>
-                  <strong>
-                    Gắn skill cho AI <ChevronRight className="h-3.5 w-3.5" />
-                  </strong>
-                  <small>Dạy AI cách soạn bài theo yêu cầu riêng</small>
-                </button>
-              </div>
-              <p className="od-home-foot">
-                PDF · Word · PowerPoint · TXT &nbsp;·&nbsp; Tối đa 3 file, 3 MB/file
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="od-studio" data-mobile-view={mobileView}>
-            <section className="od-conversation" aria-label="Hội thoại với AI">
-              <div className="od-chat-title">
-                <MessageSquare className="h-3.5 w-3.5" />
-                Hội thoại
-                <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-normal text-muted-foreground">
-                  <Sparkles className="h-3 w-3" />
-                  {selectedSkill.name}
-                </span>
-              </div>
-              <div className="od-messages">
-                {project?.messages.map((message, index) => (
-                  <StudioChatMessage
-                    key={message.id}
-                    message={message}
-                    artifact={
-                      message.role === "assistant" &&
-                      message.hasArtifact !== false &&
-                      !project.messages
-                        .slice(index + 1)
-                        .some((next) => next.role === "assistant" && next.hasArtifact !== false)
-                        ? draft
-                        : undefined
-                    }
-                    onOpen={() => {
-                      setMobileView("result");
-                      setTab("preview");
-                    }}
-                    save={
-                      message.role === "assistant" &&
-                      message.hasArtifact !== false &&
-                      !project.messages
-                        .slice(index + 1)
-                        .some((next) => next.role === "assistant" && next.hasArtifact !== false)
-                        ? {
-                            fallbackTarget: latestTarget?.course_id ? latestTarget : undefined,
-                            saving,
-                            disabled: locked || !validDraft,
-                            onSave: (target) =>
-                              setPendingSave({
-                                lessonID: target.lesson_id,
-                                lessonTitle: target.lesson_title,
-                                courseTitle: target.course_title,
-                              }),
-                            onChoose: () => setPicker("save"),
-                          }
-                        : undefined
-                    }
-                  />
-                ))}
-                {busy && (
-                  <article
-                    role="status"
-                    aria-live="polite"
-                    className="od-message od-message--assistant"
-                  >
-                    <div className="od-message-label">
-                      <span className="od-assistant-avatar">
-                        <Sparkles className="h-3 w-3" />
-                      </span>
-                      ForteX AI
-                      <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-normal text-muted-foreground">
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                        Đang xử lý yêu cầu
-                        {docs.length ? ` · ${docs.length} tài liệu` : ""}
-                        {selectedLessons.length
-                          ? ` · ${selectedLessons.length} bài giảng làm bối cảnh`
-                          : ""}
-                      </span>
-                    </div>
-                    <ThinkingTimeline steps={liveSteps} running startedAt={runStartedAt} />
-                  </article>
-                )}
-                {notice && !busy && (
-                  <p role="status" className="text-[10px] leading-relaxed text-muted-foreground">
-                    {notice}
-                  </p>
-                )}
-                <div ref={messageEnd} />
-              </div>
-              <div className="od-chat-composer">
-                {composer}
-                <p className="px-1 pt-2 text-center text-[9px] text-muted-foreground">
-                  AI có thể mắc lỗi. Hãy kiểm tra nội dung trước khi sử dụng.
-                </p>
-              </div>
-            </section>
+          <div className={cn("min-h-0", mobileView === "result" ? "block" : "hidden", "lg:block")}>
             {draft && project ? (
               <ArtifactPane
                 project={project}
@@ -1243,19 +939,43 @@ export function OpenDesignWorkspace() {
                 quizKey={quizKey}
               />
             ) : (
-              <div className="od-result-pending">
-                <Wand2 className="h-8 w-8 opacity-40" />
-                <p>
+              <div className="flex h-full flex-col items-center justify-center gap-3 rounded-card border border-dashed bg-card/50 p-6 text-center">
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-primary/10 text-primary">
+                  <Wand2 className="h-6 w-6" />
+                </span>
+                <p className="max-w-xs text-base font-medium">
                   {busy
                     ? "Đang chuẩn bị bản nháp…"
                     : "Dàn ý, bài đọc, slide, trắc nghiệm và bài tập sẽ xuất hiện ở đây"}
                 </p>
-                <small>Preview · Chỉnh sửa · Xuất tài liệu</small>
+                <p className="text-sm text-muted-foreground">Preview · Chỉnh sửa · Xuất tài liệu</p>
               </div>
             )}
           </div>
-        )}
-      </section>
+        </div>
+      )}
+      <StudioHistoryDrawer
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        projects={loadedFor === userID ? projects : []}
+        selectedID={selectedID}
+        locked={locked}
+        canCreate={!!project}
+        onNew={() => {
+          setSidebarOpen(false);
+          newConversation();
+        }}
+        onSkills={() => {
+          setSidebarOpen(false);
+          setSkillsOpen(true);
+        }}
+        onSelect={(item) => {
+          if (item.id === selectedID) setSidebarOpen(false);
+          else if (dirty) setConfirmation({ type: "switch", id: item.id });
+          else selectProject(item);
+        }}
+        onDelete={() => setConfirmation({ type: "delete" })}
+      />
       <LessonPickerDialog
         open={picker !== null}
         onOpenChange={(open) => !open && setPicker(null)}

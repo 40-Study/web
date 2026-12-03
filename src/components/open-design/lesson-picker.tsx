@@ -34,6 +34,12 @@ export interface PickedLesson {
   course_status?: string;
 }
 
+const PICKER_EMPTY =
+  "flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground";
+const PICKER_TAG = "shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground";
+const SAVE_CARD = "mt-3 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-xl border p-3";
+const SAVE_ICON = "grid h-8 w-8 shrink-0 place-items-center rounded-lg";
+
 const typeLabel: Record<string, string> = {
   video: "Video",
   article: "Bài đọc",
@@ -132,33 +138,34 @@ export function LessonPickerDialog({
         <div className="border-b p-5 pb-4">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="mt-1">{description}</DialogDescription>
-          <label className="od-picker-search mt-4">
-            <Search className="h-4 w-4 opacity-60" />
+          <label className="mt-4 flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-2 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
+            <Search className="h-4 w-4 text-muted-foreground" />
             <input
               autoFocus
+              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm khoá học, chương hoặc bài giảng…"
             />
           </label>
         </div>
-        <div className="od-picker-list" role="group" aria-label="Bài giảng">
+        <div className="max-h-[min(55vh,460px)] overflow-y-auto px-3 py-2" role="group" aria-label="Bài giảng">
           {outline.isPending && (
-            <p className="od-picker-empty">
+            <p className={PICKER_EMPTY}>
               <Loader2 className="h-4 w-4 animate-spin" /> Đang tải khoá học…
             </p>
           )}
-          {outline.isError && <p className="od-picker-empty">Không tải được danh sách khoá học.</p>}
+          {outline.isError && <p className={PICKER_EMPTY}>Không tải được danh sách khoá học.</p>}
           {outline.isSuccess && lessons.length === 0 && (
-            <p className="od-picker-empty">
+            <p className={PICKER_EMPTY}>
               Bạn chưa có bài giảng nào. Hãy tạo khoá học và bài giảng trước.
             </p>
           )}
           {Object.entries(groups).map(([key, items]) => {
             const [course, section] = key.split("\u0000");
             return (
-              <div key={key} className="od-picker-group">
-                <p className="od-picker-group-title">
+              <div key={key} className="py-1.5">
+                <p className="flex items-center gap-1.5 px-2 py-1 text-xs font-semibold text-muted-foreground">
                   <GraduationCap className="h-3.5 w-3.5" />
                   <span className="truncate">{course}</span>
                   <span className="opacity-50">›</span>
@@ -178,18 +185,21 @@ export function LessonPickerDialog({
                         selected.length >= MAX_CONTEXT_LESSONS &&
                         !selected.includes(lesson.id))
                     }
-                    className="od-picker-item"
+                    className={cn(
+                      "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50",
+                      selected.includes(lesson.id) && "bg-primary/10 ring-1 ring-primary/40"
+                    )}
                     onClick={() => toggle(lesson.id)}
                   >
                     <BookOpen className="h-4 w-4 shrink-0 opacity-60" />
                     <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
                     {lockReviewCourses && lesson.course_status === COURSE_UNDER_REVIEW && (
-                      <span className="od-picker-type" title="Khoá học đang chờ duyệt nên chưa thể lưu thêm nội dung">
+                      <span className={PICKER_TAG} title="Khoá học đang chờ duyệt nên chưa thể lưu thêm nội dung">
                         Đang chờ duyệt
                       </span>
                     )}
                     {lesson.types.slice(0, 3).map((t) => (
-                      <span key={t} className="od-picker-type">
+                      <span key={t} className={PICKER_TAG}>
                         {typeLabel[t] ?? t}
                       </span>
                     ))}
@@ -245,51 +255,64 @@ export function SaveToLessonCard({
   const isAdmin = useAuthStore((s) => normalizeRole(s.activeRole) === "SYSTEM_ADMIN");
   if (saved)
     return (
-      <div className="od-save-card od-save-card--done">
-        <span className="od-save-icon">
+      <div
+        data-save-card
+        className={cn(SAVE_CARD, "border-green-500/35 bg-green-50 dark:bg-green-500/10")}
+      >
+        <span className={cn(SAVE_ICON, "bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300")}>
           <Check className="h-4 w-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <strong>Đã lưu vào bài giảng</strong>
-          <small className="truncate">
+          <strong className="block text-sm font-semibold">Đã lưu vào bài giảng</strong>
+          <small className="block truncate text-xs text-muted-foreground">
             {saved.course_title} › {saved.lesson_title}
           </small>
         </span>
         {/* Trang sửa khoá học thuộc khu giảng viên, quản trị viên không vào được. */}
         {!isAdmin && (
-          <Link className="od-save-link" href={`/teacher/courses/${saved.course_id}/edit`}>
+          <Link className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline" href={`/teacher/courses/${saved.course_id}/edit`}>
             Mở khoá học <ExternalLink className="h-3 w-3" />
           </Link>
         )}
       </div>
     );
   return (
-    <div className={cn("od-save-card", !target && "od-save-card--muted")}>
-      <span className="od-save-icon">
+    <div
+      data-save-card
+      className={cn(
+        SAVE_CARD,
+        target ? "border-primary/25 bg-gradient-to-br from-primary/5 to-transparent" : "bg-card"
+      )}
+    >
+      <span className={cn(SAVE_ICON, "bg-primary/10 text-primary")}>
         {target ? <BookmarkPlus className="h-4 w-4" /> : <KindIcon kind={kind} className="h-4 w-4" />}
       </span>
       <span className="min-w-0 flex-1">
-        <strong>{target ? "Lưu vào bài giảng đề xuất" : "Đưa bản nháp vào bài giảng"}</strong>
-        <small className="truncate">
+        <strong className="block text-sm font-semibold">
+          {target ? "Lưu vào bài giảng đề xuất" : "Đưa bản nháp vào bài giảng"}
+        </strong>
+        <small className="block text-xs text-muted-foreground">
           {target
             ? `${target.course_title} › ${target.lesson_title}${target.reason ? ` · ${target.reason}` : ""}`
             : `Lưu thành ${KIND_META[kind].savedAs} trong một bài giảng của bạn`}
         </small>
       </span>
-      {target && (
-        <Button size="sm" disabled={disabled || saving} onClick={() => onSave(target)}>
-          {saving && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-          Lưu
+      <div className="flex basis-full items-center gap-2">
+        {target && (
+          <Button size="sm" disabled={disabled || saving} onClick={() => onSave(target)}>
+            {saving && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+            Lưu
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant={target ? "ghost" : "outline"}
+          disabled={disabled || saving}
+          onClick={onChoose}
+        >
+          {target ? "Chọn bài khác" : "Chọn bài giảng"}
         </Button>
-      )}
-      <Button
-        size="sm"
-        variant={target ? "ghost" : "outline"}
-        disabled={disabled || saving}
-        onClick={onChoose}
-      >
-        {target ? "Chọn bài khác" : "Chọn bài giảng"}
-      </Button>
+      </div>
     </div>
   );
 }
