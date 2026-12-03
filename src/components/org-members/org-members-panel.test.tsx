@@ -75,7 +75,7 @@ describe("OrgMembersPanel", () => {
     fireEvent.change(within(dialog).getByLabelText("Tìm người dùng"), { target: { value: "moi" } });
     fireEvent.click(await within(dialog).findByText("Người Mới"));
     fireEvent.click(within(dialog).getByLabelText("Vai trò trong tổ chức"));
-    fireEvent.click(within(dialog).getByTitle("QA3_STUDENT"));
+    fireEvent.click(screen.getByTitle("QA3_STUDENT"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Thêm thành viên" }));
 
     await waitFor(() =>
@@ -89,8 +89,9 @@ describe("OrgMembersPanel", () => {
     await renderPanel({ canAddMember: true });
     fireEvent.click(screen.getByRole("button", { name: /Thêm thành viên/ }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).queryByTitle("RETIRED")).toBeNull();
-    expect(within(dialog).getByTitle("QA3_STUDENT")).toBeTruthy();
+    fireEvent.click(within(dialog).getByLabelText("Vai trò trong tổ chức"));
+    expect(await screen.findByTitle("QA3_STUDENT")).toBeTruthy();
+    expect(screen.queryByTitle("RETIRED")).toBeNull();
   });
 
   it("409 gán trùng: hiện câu của backend ngay trong hộp thoại và giữ hộp thoại mở", async () => {
@@ -103,7 +104,7 @@ describe("OrgMembersPanel", () => {
     fireEvent.change(within(dialog).getByLabelText("Tìm người dùng"), { target: { value: "moi" } });
     fireEvent.click(await within(dialog).findByText("Người Mới"));
     fireEvent.click(within(dialog).getByLabelText("Vai trò trong tổ chức"));
-    fireEvent.click(within(dialog).getByTitle("QA3_STUDENT"));
+    fireEvent.click(screen.getByTitle("QA3_STUDENT"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Thêm thành viên" }));
 
     expect((await within(dialog).findByRole("alert")).textContent).toBe(
@@ -119,7 +120,7 @@ describe("OrgMembersPanel", () => {
     fireEvent.click(within(teacherRow).getByRole("button", { name: "Thêm vai trò" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByLabelText("Vai trò"));
-    fireEvent.click(within(dialog).getByTitle("QA3_STUDENT"));
+    fireEvent.click(screen.getByTitle("QA3_STUDENT"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Thêm vai trò" }));
     expect((await within(dialog).findByRole("alert")).textContent).toBe("Người này đã giữ vai trò đó trong tổ chức");
   });
@@ -142,7 +143,7 @@ describe("OrgMembersPanel", () => {
     fireEvent.click(within(teacherRow).getByRole("button", { name: "Đổi vai trò" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByLabelText("Vai trò"));
-    fireEvent.click(within(dialog).getByTitle("QA3_STUDENT"));
+    fireEvent.click(screen.getByTitle("QA3_STUDENT"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Đổi vai trò" }));
 
     await waitFor(() => expect(mockApi.delete).toHaveBeenCalledWith("/users/t2/org-roles/a2"));
@@ -157,7 +158,7 @@ describe("OrgMembersPanel", () => {
     fireEvent.click(within(teacherRow).getByRole("button", { name: "Đổi vai trò" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByLabelText("Vai trò"));
-    fireEvent.click(within(dialog).getByTitle("QA3_STUDENT"));
+    fireEvent.click(screen.getByTitle("QA3_STUDENT"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Đổi vai trò" }));
     await within(dialog).findByRole("alert");
     expect(mockApi.delete).not.toHaveBeenCalled();
@@ -197,7 +198,7 @@ describe("OrgMembersPanel", () => {
     fireEvent.click(within(teacherRow).getByRole("button", { name: "Đổi vai trò" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByLabelText("Vai trò"));
-    expect(within(dialog).getByTitle("QA3_STUDENT")).toBeTruthy();
+    expect(screen.getByTitle("QA3_STUDENT")).toBeTruthy();
     expect(within(dialog).queryByTitle("QA3_TEACHER")).toBeNull();
   });
 });

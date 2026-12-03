@@ -2,7 +2,7 @@
  * G9: thống kê bài kiểm tra. KPI theo dto.QuizStatisticsDTO (GET /quizzes/:id/statistics có sẵn); bảng theo câu theo
  * contract C1 (GET /quizzes/:id/question-stats) — route chưa có (501) phải hiện "chưa có dữ liệu", không báo lỗi.
  */
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api-client", async () => {
@@ -53,9 +53,11 @@ function mockBackend(questionStats: () => unknown) {
 }
 
 async function pickQuiz() {
-  fireEvent.click(await screen.findByRole("button", { name: /Chọn bài kiểm tra/ }));
-  const option = (await screen.findAllByText(/Kiểm tra Git \(3 câu\)/)).find((el) => el.closest("[class*='cursor-pointer']"));
-  fireEvent.click(option!);
+  // Trigger bị disabled tới khi danh sách tải xong; Radix chỉ dựng các mục khi mở nên phải chờ trigger bật rồi mới bấm.
+  const trigger = (await screen.findByRole("combobox", { name: /Chọn bài kiểm tra/ })) as HTMLButtonElement;
+  await waitFor(() => expect(trigger.disabled).toBe(false));
+  fireEvent.click(trigger);
+  fireEvent.click(await screen.findByRole("option", { name: /Kiểm tra Git \(3 câu\)/ }));
 }
 
 beforeEach(() => resetMockApi());

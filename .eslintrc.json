@@ -2,5 +2,24 @@
     "extends": "next/core-web-vitals",
     "rules": {
         "prefer-const": "error"
-    }
+    },
+    "overrides": [
+        {
+            "files": ["src/**/*.{ts,tsx}"],
+            "excludedFiles": ["src/components/ui/**", "src/**/*.test.{ts,tsx}"],
+            "rules": {
+                "react/forbid-elements": [
+                    "warn",
+                    {
+                        "forbid": [
+                            { "element": "button", "message": "Dùng <Button> (hoặc BadgeRemoveButton/TabsTrigger...) từ @/components/ui. Xem docs/ui-components.md." },
+                            { "element": "select", "message": "Dùng Select/SelectTrigger/SelectContent/SelectItem từ @/components/ui/select. Xem docs/ui-components.md." },
+                            { "element": "textarea", "message": "Dùng <Textarea> từ @/components/ui/textarea. Xem docs/ui-components.md." },
+                            { "element": "input", "message": "Dùng Input/Checkbox/Switch/RadioGroup/Slider từ @/components/ui. type=file/hidden hợp lệ thì thêm eslint-disable kèm lý do. Xem docs/ui-components.md." }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
 }

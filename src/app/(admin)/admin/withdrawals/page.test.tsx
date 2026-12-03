@@ -91,10 +91,11 @@ describe("AdminWithdrawalsPage", () => {
     } as Partial<ReturnType<typeof useAuthStore.getState>>);
   });
 
-  it("bộ lọc trạng thái có 'Đã huỷ' và ghi status=cancelled lên URL", () => {
+  it("bộ lọc trạng thái có 'Đã huỷ' và ghi status=cancelled lên URL", async () => {
     mockItems = [];
     render(<AdminWithdrawalsPage />);
-    fireEvent.click(screen.getByText("Đã huỷ"));
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.click(await screen.findByRole("option", { name: "Đã huỷ" }));
     expect(mockReplace).toHaveBeenCalledWith("/admin/withdrawals?status=cancelled", { scroll: false });
   });
 

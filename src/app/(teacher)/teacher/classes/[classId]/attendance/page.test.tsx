@@ -353,7 +353,8 @@ describe("ClassAttendancePage — đổi buổi khi có bản nháp (Q8-T07)", (
       isLoading: false,
     };
   };
-  const select = () => screen.getByRole("combobox") as HTMLSelectElement;
+  // hidden: true vì khi hộp xác nhận (modal) mở, Radix đặt aria-hidden lên phần còn lại của trang, gồm cả ô chọn buổi.
+  const select = () => screen.getByRole("combobox", { hidden: true }) as HTMLSelectElement;
 
   it("có thay đổi chưa lưu: đổi buổi hỏi xác nhận, chưa đổi ngay; 'Ở lại' giữ nguyên buổi", () => {
     state.hasChanges = true;

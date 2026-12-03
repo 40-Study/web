@@ -207,8 +207,8 @@ describe("InviteMembersDialog", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Chọn lại người bị từ chối" }));
 
     await screen.findByText("Đã chọn 1/50");
-    expect((screen.getByRole("checkbox", { name: "Bình" }) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByRole("checkbox", { name: "An" }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole("checkbox", { name: "Bình" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("checkbox", { name: "An" }).getAttribute("aria-checked")).toBe("false");
   });
 
   it("'Xong' đóng dialog", async () => {

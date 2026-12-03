@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 import { isValidTime24h } from "@/lib/time-of-day-24h";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { RetryButton } from "@/components/common/retry-button";
@@ -151,6 +151,8 @@ function FullEventDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-0 gap-0 overflow-hidden [&>button]:hidden">
+        {/* Tiêu đề thật là ô nhập bên dưới; DialogTitle ẩn để hộp thoại có tên truy cập. */}
+        <DialogTitle className="sr-only">{title.trim() || "Thêm lịch học"}</DialogTitle>
         {/* Header */}
         <div className={cn("px-5 pt-5 pb-4", EVENT_COLORS[colorIdx].bg)}>
           <div className="flex items-start justify-between gap-3">

@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { Label } from "@/components/ui/label";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
-import { SelectGroup, SelectLabel } from "@/components/ui/select-group";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMyClasses } from "@/hooks/queries/use-classes";
 import { useMyCourses } from "@/hooks/queries/use-courses";
 import { selectableClasses } from "@/lib/class-status";

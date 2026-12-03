@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 const config: Config = {
   darkMode: "class", // Only apply dark mode when .dark class is present
@@ -39,6 +40,9 @@ const config: Config = {
           950: "#172554",
         },
         secondary: {
+          // shadcn: bg-secondary / text-secondary-foreground đọc từ --secondary (xanh nhạt blue-100).
+          DEFAULT: "hsl(var(--secondary))",
+          foreground: "hsl(var(--secondary-foreground))",
           50: "#f0f9ff",
           100: "#e0f2fe",
           200: "#bae6fd",
@@ -193,7 +197,8 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  // tailwindcss-animate: animate-in/out, fade-*, zoom-*, slide-* mà các component Radix của shadcn/ui dùng.
+  plugins: [tailwindcssAnimate],
 };
 
 export default config;

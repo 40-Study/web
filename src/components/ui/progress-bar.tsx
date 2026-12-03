@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { Progress } from "./progress";
 
 interface ProgressBarProps {
   value: number;
@@ -21,9 +22,10 @@ const variants = {
 const sizes = {
   sm: "h-1.5",
   md: "h-2.5",
-  lg: "h-4 rounded-full",
+  lg: "h-4",
 };
 
+/** Thanh tiến độ có màu theo ngữ cảnh (XP, streak, khoá học), dựng trên Progress của shadcn/ui. */
 export function ProgressBar({
   value,
   variant = "default",
@@ -35,25 +37,11 @@ export function ProgressBar({
 
   return (
     <div className={cn("w-full", className)}>
-      <div
-        className={cn(
-          "w-full bg-muted-foreground/20 rounded-full overflow-hidden",
-          sizes[size]
-        )}
-      >
-        <div
-          className={cn(
-            variants[variant],
-            sizes[size],
-            "transition-all duration-500 ease-out"
-          )}
-          style={{ width: `${clampedValue}%` }}
-          role="progressbar"
-          aria-valuenow={clampedValue}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        />
-      </div>
+      <Progress
+        value={clampedValue}
+        className={cn("bg-muted-foreground/20", sizes[size])}
+        indicatorClassName={cn(variants[variant], "duration-500 ease-out")}
+      />
       {showLabel && (
         <span className="text-xs text-muted-foreground mt-1">
           {Math.round(clampedValue)}%

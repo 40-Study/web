@@ -141,7 +141,10 @@ describe("ScheduleEventFormDialog — lưu bất đồng bộ", () => {
 
 describe("ScheduleEventFormDialog — thêm buổi lẻ / buổi bù", () => {
   const FUTURE = new Date(`${FUTURE_DAY}T08:00:00`);
-  function renderCreate(onSave = vi.fn()) {
+  /** Radix Select chỉ dựng các mục trong danh sách khi đang mở, nên mở ô chọn lớp trước khi tìm nhóm/mục. */
+const openClassPicker = () => fireEvent.click(screen.getByRole("combobox"));
+
+function renderCreate(onSave = vi.fn()) {
     render(<ScheduleEventFormDialog open onOpenChange={() => {}} event={null} defaultDate={FUTURE} defaultHour={8} onSave={onSave} />);
     return onSave;
   }
@@ -162,13 +165,14 @@ describe("ScheduleEventFormDialog — thêm buổi lẻ / buổi bù", () => {
       { id: "k3", course_id: "c1", name: "Python cũ", status: "archived" },
     ];
     renderCreate();
+    openClassPicker();
     expect(screen.queryByLabelText(/Khoá học/)).toBeNull();
     // Mỗi khoá là một nhóm có tên truy cập = tên khoá, chứa đúng lớp của khoá đó.
-    const python = screen.getByRole("group", { name: "Python cơ bản", hidden: true });
-    const math = screen.getByRole("group", { name: "Toán nâng cao", hidden: true });
+    const python = screen.getByRole("group", { name: "Python cơ bản" });
+    const math = screen.getByRole("group", { name: "Toán nâng cao" });
     expect(Array.from(python.querySelectorAll('[role="option"]')).map((o) => o.textContent)).toEqual(["Python K1"]);
     expect(Array.from(math.querySelectorAll('[role="option"]')).map((o) => o.textContent)).toEqual(["Toán K7"]);
-    expect(screen.getAllByRole("option", { hidden: true }).map((o) => o.textContent)).toEqual(["Python K1", "Toán K7"]);
+    expect(screen.getAllByRole("option", ).map((o) => o.textContent)).toEqual(["Python K1", "Toán K7"]);
   });
 
   it("lớp chỉ dạy thay (teacher_role substitute) không có trong ô chọn lớp", () => {
@@ -178,7 +182,8 @@ describe("ScheduleEventFormDialog — thêm buổi lẻ / buổi bù", () => {
       { id: "k5", course_id: "c1", name: "Python dạy thay", status: "active", teacher_role: "substitute" },
     ];
     renderCreate();
-    expect(screen.getAllByRole("option", { hidden: true }).map((o) => o.textContent)).toEqual(["Python K1"]);
+    openClassPicker();
+    expect(screen.getAllByRole("option", ).map((o) => o.textContent)).toEqual(["Python K1"]);
   });
 
   it("lớp không gắn khoá (course_id null) gom vào nhóm 'Khoá học khác', không cảnh báo thiếu key", () => {
@@ -190,7 +195,8 @@ describe("ScheduleEventFormDialog — thêm buổi lẻ / buổi bù", () => {
       { id: "k9", course_id: null, name: "Lớp tổ chức B", status: "active" },
     ];
     renderCreate();
-    const other = screen.getByRole("group", { name: "Khoá học khác", hidden: true });
+    openClassPicker();
+    const other = screen.getByRole("group", { name: "Khoá học khác" });
     expect(Array.from(other.querySelectorAll('[role="option"]')).map((o) => o.textContent)).toEqual(["Lớp tổ chức A", "Lớp tổ chức B"]);
     expect(consoleError.mock.calls.some((args) => String(args[0]).includes("unique \"key\""))).toBe(false);
     consoleError.mockRestore();
@@ -203,8 +209,9 @@ describe("ScheduleEventFormDialog — thêm buổi lẻ / buổi bù", () => {
       { id: "k2", course_id: "c2", name: "Toán K7", status: "active" },
     ];
     const onSave = renderCreate();
+    openClassPicker();
     fireEvent.change(screen.getByLabelText(/Tiêu đề/), { target: { value: "Buổi bù" } });
-    fireEvent.click(screen.getByRole("option", { name: "Toán K7", hidden: true }));
+    fireEvent.click(screen.getByRole("option", { name: "Toán K7" }));
     fireEvent.click(screen.getByRole("button", { name: "Thêm buổi học" }));
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onSave.mock.calls[0][0]).toMatchObject({ classId: "k2", courseId: "c2", title: "Buổi bù" });
@@ -231,7 +238,8 @@ describe("ScheduleEventFormDialog — thêm buổi lẻ / buổi bù", () => {
     renderCreate();
     expect(screen.getByText(/Lịch cố định hằng tuần của lớp đặt ở trang lớp, tab Lịch học\./)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Đến danh sách lớp" }).getAttribute("href")).toBe("/teacher/classes");
-    fireEvent.click(screen.getByRole("option", { name: "Python K1", hidden: true }));
+    openClassPicker();
+    fireEvent.click(screen.getByRole("option", { name: "Python K1" }));
     expect(screen.getByRole("link", { name: "Mở tab Lịch học của lớp" }).getAttribute("href")).toBe("/teacher/classes/k1?tab=schedule");
   });
 

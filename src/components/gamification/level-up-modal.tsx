@@ -1,7 +1,7 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -58,9 +58,9 @@ export function LevelUpModal({
           </div>
         </div>
 
-        <h2 className="text-2xl font-bold mb-2 text-foreground">
+        <DialogTitle className="text-2xl font-bold mb-2 text-foreground">
           Lên cấp!
-        </h2>
+        </DialogTitle>
         <p className="text-muted-foreground mb-6">
           Congratulations! You&apos;ve reached level {newLevel}!
         </p>

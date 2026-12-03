@@ -5,7 +5,7 @@
  */
 
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
@@ -41,7 +41,8 @@ describe("Dialog — trả focus về nút mở (UX-B-02)", () => {
     expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(opener());
+    // Radix trả focus ở macrotask kế tiếp sau khi nội dung gỡ khỏi DOM, nên chờ thay vì kiểm đồng bộ.
+    await waitFor(() => expect(document.activeElement).toBe(opener()));
   });
 
   it("nút Huỷ: focus về nút mở", async () => {
@@ -49,7 +50,8 @@ describe("Dialog — trả focus về nút mở (UX-B-02)", () => {
     render(<DialogHarness />);
     await user.click(opener());
     await user.click(screen.getByRole("button", { name: "Huỷ" }));
-    expect(document.activeElement).toBe(opener());
+    // Radix trả focus ở macrotask kế tiếp sau khi nội dung gỡ khỏi DOM, nên chờ thay vì kiểm đồng bộ.
+    await waitFor(() => expect(document.activeElement).toBe(opener()));
   });
 
   it("nút X (Đóng hộp thoại): focus về nút mở", async () => {
@@ -58,7 +60,8 @@ describe("Dialog — trả focus về nút mở (UX-B-02)", () => {
     opener().focus();
     await user.keyboard("{Enter}");
     await user.click(screen.getByRole("button", { name: "Đóng hộp thoại" }));
-    expect(document.activeElement).toBe(opener());
+    // Radix trả focus ở macrotask kế tiếp sau khi nội dung gỡ khỏi DOM, nên chờ thay vì kiểm đồng bộ.
+    await waitFor(() => expect(document.activeElement).toBe(opener()));
   });
 
   it("ô nhập có autoFocus trong dialog vẫn không làm Dialog ghi nhầm trigger", async () => {
@@ -67,7 +70,8 @@ describe("Dialog — trả focus về nút mở (UX-B-02)", () => {
     await user.click(opener());
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Tên chương" }));
     await user.keyboard("{Escape}");
-    expect(document.activeElement).toBe(opener());
+    // Radix trả focus ở macrotask kế tiếp sau khi nội dung gỡ khỏi DOM, nên chờ thay vì kiểm đồng bộ.
+    await waitFor(() => expect(document.activeElement).toBe(opener()));
   });
 
   it("ConfirmDialog: Huỷ trả focus về nút Xoá đã mở nó", async () => {
@@ -93,6 +97,6 @@ describe("Dialog — trả focus về nút mở (UX-B-02)", () => {
     render(<ConfirmHarness />);
     await user.click(screen.getByRole("button", { name: "Xoá thẻ" }));
     await user.click(screen.getByRole("button", { name: "Huỷ" }));
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Xoá thẻ" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Xoá thẻ" })));
   });
 });

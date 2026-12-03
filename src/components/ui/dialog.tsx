@@ -1,264 +1,173 @@
 "use client";
 
 import * as React from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface DialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  children: React.ReactNode;
+/** Có DialogDescription trong cây hay không: chỉ khi có mới để Radix nối aria-describedby (tránh cảnh báo thiếu mô tả). */
+const DescriptionRegistryContext = React.createContext<{
+  hasDescription: boolean;
+  setHasDescription: (value: boolean) => void;
+}>({ hasDescription: false, setHasDescription: () => {} });
+
+function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  const [hasDescription, setHasDescription] = React.useState(false);
+  return (
+    <DescriptionRegistryContext.Provider value={{ hasDescription, setHasDescription }}>
+      <DialogPrimitive.Root {...props} />
+    </DescriptionRegistryContext.Provider>
+  );
 }
 
-interface DialogContentProps extends React.HTMLAttributes<HTMLDivElement> {
-  children: React.ReactNode;
+const DialogTrigger = DialogPrimitive.Trigger;
+const DialogPortal = DialogPrimitive.Portal;
+const DialogClose = DialogPrimitive.Close;
+
+const DialogOverlay = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Overlay>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Overlay
+    ref={ref}
+    className={cn(
+      "fixed inset-0 z-50 bg-black/50 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      className
+    )}
+    {...props}
+  />
+));
+DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
+
+/**
+ * Ghi phần tử đang focus NGAY TRONG render lúc hộp thoại vừa dựng. Phải ở render chứ không phải effect/onOpenAutoFocus:
+ * autoFocus của ô nhập bên trong chạy lúc commit, trước effect của Radix, nên lúc đó đã chỉ còn thấy phần tử bên trong
+ * hộp thoại (đóng hộp thoại thì nó bị gỡ và focus rơi về <body>). Lúc render DOM chưa đổi, activeElement vẫn là nút đã mở.
+ */
+function RecordOpener({ target }: { target: React.MutableRefObject<Element | null> }) {
+  const recorded = React.useRef(false);
+  if (!recorded.current) {
+    recorded.current = true;
+    target.current = typeof document === "undefined" ? null : document.activeElement;
+  }
+  return null;
+}
+
+interface DialogContentProps extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
+  /** Nút X góc phải. Tắt khi hộp thoại tự có nút đóng riêng. */
   showCloseButton?: boolean;
 }
 
-interface DialogTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {
-  children: React.ReactNode;
-}
-
-interface DialogDescriptionProps
-  extends React.HTMLAttributes<HTMLParagraphElement> {
-  children: React.ReactNode;
-}
-
-const DialogContext = React.createContext<{
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  titleId: string;
-  hasTitle: boolean;
-  registerTitle: () => void;
-}>({ open: false, onOpenChange: () => {}, titleId: "", hasTitle: false, registerTitle: () => {} });
-
-export function Dialog({ open, onOpenChange, children }: DialogProps) {
-  // Id ổn định cho mỗi instance Dialog — DialogContent gắn aria-labelledby trỏ
-  // tới id này, DialogTitle gắn id này lên chính nó (M-11).
-  const titleId = React.useId();
-  // aria-labelledby chỉ nên trỏ tới id thật sự tồn tại trong DOM — Dialog
-  // không phải lúc nào cũng có DialogTitle (L-03), nên theo dõi xem có hay không.
-  const [hasTitle, setHasTitle] = React.useState(false);
-  const registerTitle = React.useCallback(() => setHasTitle(true), []);
-  // Phần tử đang focus trước khi mở dialog — trả focus lại đó khi đóng (L-03, UX-B-02).
-  const triggerRef = React.useRef<HTMLElement | null>(null);
-  const wasOpenRef = React.useRef(false);
-
-  // UX-B-02: phải ghi trigger NGAY TRONG render lúc open vừa chuyển sang true. Ghi trong effect là quá muộn:
-  // effect của con (DialogContent đưa focus vào nút đầu tiên) và autoFocus của ô nhập đều chạy trước effect
-  // của Dialog, nên effect chỉ còn thấy phần tử BÊN TRONG dialog; đóng dialog thì phần tử đó bị gỡ và focus
-  // rơi về <body>. Lúc render, DOM chưa đổi nên document.activeElement vẫn là nút đã mở dialog.
-  if (open && !wasOpenRef.current && typeof document !== "undefined") {
-    triggerRef.current = document.activeElement as HTMLElement | null;
-  }
-
-  // Handle escape key
-  React.useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      // defaultPrevented: phần tử con đã tự xử lý Esc (vd. Select đang mở chỉ đóng danh sách, không đóng dialog).
-      if (e.key === "Escape" && open && !e.defaultPrevented) {
-        onOpenChange(false);
-      }
-    };
-
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [open, onOpenChange]);
-
-  // Prevent body scroll when dialog is open
-  React.useEffect(() => {
-    if (open) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [open]);
-
-  // Trả focus về trigger khi đóng (Esc, Huỷ, nút X, bấm nền) hoặc khi Dialog bị gỡ lúc đang mở. Bỏ qua nếu
-  // trigger đã rời DOM (vd. dòng vừa bị xoá) để không gọi focus() vào phần tử tách rời.
-  React.useEffect(() => {
-    if (!open) return;
-    wasOpenRef.current = true;
-    return () => {
-      wasOpenRef.current = false;
-      // Không xoá triggerRef ở đây: StrictMode (dev) chạy cleanup giả rồi chạy lại effect ngay lúc mount,
-      // xoá thì lần đóng thật sẽ mất trigger. Lần mở sau tự ghi đè trigger mới trong render.
-      const trigger = triggerRef.current;
-      if (trigger && trigger !== document.body && trigger.isConnected) trigger.focus();
-    };
-  }, [open]);
-
-  if (!open) return null;
-
-  return (
-    <DialogContext.Provider value={{ open, onOpenChange, titleId, hasTitle, registerTitle }}>
-      {children}
-    </DialogContext.Provider>
-  );
-}
-
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-export function DialogContent({
-  children,
-  className,
-  showCloseButton = true,
-  ...props
-}: DialogContentProps) {
-  const { onOpenChange, titleId, hasTitle } = React.useContext(DialogContext);
-  const contentRef = React.useRef<HTMLDivElement>(null);
-
-  // Focus trap (M-11 / WCAG 2.4.3): đưa focus vào dialog khi mở, giữ Tab luôn
-  // xoay vòng bên trong dialog thay vì thoát ra nội dung phía sau.
-  React.useEffect(() => {
-    const node = contentRef.current;
-    if (!node) return;
-
-    // Tôn trọng autoFocus của chỗ gọi (focus đã ở trong dialog thì giữ). Nếu chưa, ưu tiên phần tử đầu tiên
-    // của NỘI DUNG (vd. ô "Tên chương") thay vì nút X nằm đầu DOM (UX-B-02 phụ); không có thì mới tới nút X.
-    if (!node.contains(document.activeElement)) {
-      const focusables = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-      const firstContent = focusables.find((el) => !el.hasAttribute("data-dialog-close"));
-      (firstContent ?? focusables[0] ?? node).focus();
-    }
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Tab") return;
-
-      const items = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-      if (items.length === 0) {
-        e.preventDefault();
-        return;
-      }
-
-      const first = items[0];
-      const last = items[items.length - 1];
-      // Focus có thể nằm trong popup không có trong thứ tự Tab (listbox của Select, tabIndex=-1). Popup đó trả
-      // focus về trigger rồi trình duyệt Tab tiếp từ trigger, nên coi focus đang ở trigger (nút có aria-controls
-      // trỏ tới popup). Nếu không, trigger đầu/cuối dialog làm Tab thoát ra nội dung phía sau.
-      const active = document.activeElement;
-      const current =
-        active && active.id && !items.includes(active as HTMLElement)
-          ? items.find((el) => el.getAttribute("aria-controls") === active.id) ?? active
-          : active;
-
-      if (e.shiftKey && current === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && current === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-
-    node.addEventListener("keydown", handleKeyDown);
-    return () => node.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
-  // Check if flex layout is requested to pass it to inner wrapper
-  const hasFlex = className?.includes("flex");
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm animate-in fade-in-0"
-        onClick={() => onOpenChange(false)}
-        aria-hidden="true"
-      />
-
-      {/* Content */}
-      <div
-        ref={contentRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={hasTitle ? titleId : undefined}
-        tabIndex={-1}
-        className={cn(
-          "relative z-50 w-full max-w-lg mx-4 bg-card rounded-3xl shadow-overlay",
-          "animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-4",
-          "duration-200",
-          className
-        )}
-        {...props}
-      >
-        {showCloseButton && (
-          <button
-            type="button"
-            data-dialog-close=""
-            onClick={() => onOpenChange(false)}
-            className="absolute right-4 top-4 p-1 rounded-full hover:bg-muted transition-colors z-10 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            aria-label="Đóng hộp thoại"
+/**
+ * Cấu trúc giữ như bản cũ để các chỗ gọi không phải đổi class: khung ngoài nhận className (kích thước, max-h,
+ * overflow), khối trong `p-6` chứa nội dung, nút X là con trực tiếp của khung ngoài. Overlay là lớp cuộn,
+ * nội dung `m-auto` nên hộp cao hơn màn hình vẫn cuộn được thay vì bị cắt.
+ */
+const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Content>, DialogContentProps>(
+  ({ className, children, showCloseButton = true, onCloseAutoFocus, ...props }, ref) => {
+    const { hasDescription } = React.useContext(DescriptionRegistryContext);
+    // Radix chỉ trả focus về DialogTrigger; Dialog điều khiển bằng `open` (không có Trigger) thì focus rơi về <body>.
+    // Nút đã mở hộp thoại (xem RecordOpener) để trả focus lại khi đóng.
+    const returnFocusRef = React.useRef<Element | null>(null);
+    // Có flex trong className thì khối trong cũng là cột flex để vùng cuộn con co giãn đúng.
+    const hasFlex = className?.includes("flex");
+    return (
+      <DialogPortal>
+        <DialogOverlay className="flex overflow-y-auto p-4">
+          <DialogPrimitive.Content
+            ref={ref}
+            // Radix cảnh báo khi không có mô tả: bỏ liên kết describedby cho tới khi có DialogDescription.
+            {...(hasDescription ? {} : { "aria-describedby": undefined })}
+            aria-modal="true"
+            onCloseAutoFocus={(event) => {
+              onCloseAutoFocus?.(event);
+              if (event.defaultPrevented) return;
+              const target = returnFocusRef.current;
+              // Bỏ qua nếu nút mở đã rời DOM (vd. dòng vừa bị xoá): để Radix xử lý mặc định.
+              if (target instanceof HTMLElement && target !== document.body && target.isConnected) {
+                event.preventDefault();
+                target.focus();
+              }
+            }}
+            className={cn(
+              "relative z-50 m-auto w-full max-w-lg rounded-3xl bg-card shadow-overlay duration-200 focus-visible:outline-none",
+              "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=open]:slide-in-from-bottom-4",
+              className
+            )}
+            {...props}
           >
-            <X className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </button>
-        )}
-        <div className={cn("p-6", hasFlex && "flex flex-col flex-1 min-h-0")}>{children}</div>
-      </div>
-    </div>
-  );
-}
+            <RecordOpener target={returnFocusRef} />
+            <div className={cn("p-6", hasFlex && "flex min-h-0 flex-1 flex-col")}>{children}</div>
+            {showCloseButton && (
+              <DialogPrimitive.Close
+                data-dialog-close=""
+                className="absolute right-4 top-4 z-10 rounded-full p-1 ring-offset-background transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                aria-label="Đóng hộp thoại"
+              >
+                <X className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              </DialogPrimitive.Close>
+            )}
+          </DialogPrimitive.Content>
+        </DialogOverlay>
+      </DialogPortal>
+    );
+  }
+);
+DialogContent.displayName = DialogPrimitive.Content.displayName;
 
-export function DialogTitle({ children, className, ...props }: DialogTitleProps) {
-  const { titleId, registerTitle } = React.useContext(DialogContext);
-  // Báo cho Dialog biết đã có tiêu đề thật trong DOM (L-03) — chạy trong effect
-  // vì đây là side-effect ghi vào context của component cha, không phải render.
+const DialogTitle = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Title>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Title
+    ref={ref}
+    className={cn("break-words font-heading text-lg font-semibold text-foreground dark:text-white", className)}
+    {...props}
+  />
+));
+DialogTitle.displayName = DialogPrimitive.Title.displayName;
+
+const DialogDescription = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Description>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
+>(({ className, ...props }, ref) => {
+  const { setHasDescription } = React.useContext(DescriptionRegistryContext);
   React.useEffect(() => {
-    registerTitle();
-  }, [registerTitle]);
+    setHasDescription(true);
+    return () => setHasDescription(false);
+  }, [setHasDescription]);
   return (
-    <h2
-      id={titleId}
-      className={cn("break-words font-heading text-lg font-semibold text-foreground dark:text-white", className)}
+    <DialogPrimitive.Description
+      ref={ref}
+      className={cn("mt-1 text-sm text-muted-foreground", className)}
       {...props}
-    >
-      {children}
-    </h2>
+    />
   );
+});
+DialogDescription.displayName = DialogPrimitive.Description.displayName;
+
+function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("mb-4", className)} {...props} />;
 }
 
-export function DialogDescription({
-  children,
-  className,
-  ...props
-}: DialogDescriptionProps) {
-  return (
-    <p
-      className={cn("text-sm text-muted-foreground mt-1", className)}
-      {...props}
-    >
-      {children}
-    </p>
-  );
-}
-
-interface DialogHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
-  children: React.ReactNode;
-}
-
-export function DialogHeader({ children, className, ...props }: DialogHeaderProps) {
-  return (
-    <div className={cn("mb-4", className)} {...props}>
-      {children}
-    </div>
-  );
-}
-
-interface DialogFooterProps extends React.HTMLAttributes<HTMLDivElement> {
-  children: React.ReactNode;
-}
-
-export function DialogFooter({ children, className, ...props }: DialogFooterProps) {
+function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 mt-6", className)}
+      className={cn("mt-6 flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)}
       {...props}
-    >
-      {children}
-    </div>
+    />
   );
 }
+
+export {
+  Dialog,
+  DialogPortal,
+  DialogOverlay,
+  DialogTrigger,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogDescription,
+};

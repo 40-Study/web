@@ -1,10 +1,11 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { Slot } from "@radix-ui/react-slot";
 import { Loader2 } from "lucide-react";
 
 const buttonVariants = cva(
-    "inline-flex items-center justify-center whitespace-nowrap text-[15px] font-medium ring-offset-background transition-all duration-200 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
+    "inline-flex items-center justify-center whitespace-nowrap text-[15px] font-medium ring-offset-background transition-all duration-200 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
     {
         variants: {
             variant: {
@@ -38,49 +39,6 @@ const buttonVariants = cva(
     }
 );
 
-type SlotProps = React.HTMLAttributes<HTMLElement> & { children?: React.ReactNode };
-
-function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
-    if (typeof ref === "function") ref(value);
-    else if (ref) (ref as React.MutableRefObject<T | null>).current = value;
-}
-
-/** Slot cuc bo: nhan ban phan tu con duy nhat, gop className, style, handler va ref. */
-const Slot = React.forwardRef<HTMLElement, SlotProps>(({ children, ...slotProps }, forwardedRef) => {
-    const child = React.Children.only(children);
-    if (!React.isValidElement<Record<string, unknown>>(child)) {
-        throw new Error("Button asChild requires exactly one React element child");
-    }
-    const childProps = child.props;
-    const merged: Record<string, unknown> = { ...slotProps, ...childProps };
-    // Handler: chay handler cua con truoc, roi toi handler cua Button.
-    for (const key of Object.keys(slotProps)) {
-        const slotVal = (slotProps as Record<string, unknown>)[key];
-        const childVal = childProps[key];
-        if (/^on[A-Z]/.test(key) && typeof slotVal === "function" && typeof childVal === "function") {
-            merged[key] = (...args: unknown[]) => {
-                (childVal as (...a: unknown[]) => void)(...args);
-                (slotVal as (...a: unknown[]) => void)(...args);
-            };
-        }
-    }
-    merged.className = cn(slotProps.className, childProps.className as string | undefined);
-    if (slotProps.style || childProps.style) {
-        merged.style = { ...slotProps.style, ...(childProps.style as React.CSSProperties | undefined) };
-    }
-    const childRef = (child as unknown as { ref?: React.Ref<HTMLElement> }).ref;
-    // Chi gan ref khi that su co: Button dung trong Server Component khong duoc truyen ref
-    // (ham) xuong Client Component con nhu <Link>.
-    if (forwardedRef || childRef) {
-        merged.ref = (node: HTMLElement | null) => {
-            assignRef(forwardedRef, node);
-            assignRef(childRef, node);
-        };
-    }
-    return React.cloneElement(child, merged);
-});
-Slot.displayName = "Slot";
-
 export interface ButtonProps
     extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
@@ -105,17 +63,18 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         // asChild: tên có thể đặt trên phần tử con (vd. <Link aria-label>), nên gộp props của con vào khi kiểm.
         const childProps = asChild && React.isValidElement<React.HTMLAttributes<HTMLElement>>(children) ? children.props : {};
         warnIfIconButtonUnnamed(size, { ...props, ...childProps });
-        if (asChild) {
-            // Slot: ap class/props len chinh phan tu con (vd. <Link>) thay vi boc them the.
-            // isLoading/loadingText khong ap dung (khong the chen spinner vao phan tu con).
+        if (asChild && React.isValidElement<{ className?: string }>(children)) {
+            // Radix Slot nối className bằng khoảng trắng, không dùng tailwind-merge: gộp trước để class của phần tử
+            // con (vd. h-8 trên <Link>) thắng class kích thước của Button thay vì hai class cùng nhóm cùng tồn tại.
+            // isLoading/loadingText không áp dụng (không thể chèn spinner vào phần tử con).
             return (
                 <Slot
-                    className={cn(buttonVariants({ variant, size, className }))}
-                    ref={ref as React.Ref<HTMLElement>}
+                    className={cn(buttonVariants({ variant, size, className }), children.props.className)}
+                    ref={ref}
                     aria-disabled={disabled || isLoading || undefined}
-                    {...(props as React.HTMLAttributes<HTMLElement>)}
+                    {...props}
                 >
-                    {children}
+                    {React.cloneElement(children, { className: undefined })}
                 </Slot>
             );
         }

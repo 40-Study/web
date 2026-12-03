@@ -85,7 +85,8 @@ describe("/org/members", () => {
     );
 
     fireEvent.click(within(dialog).getByLabelText("Vai trò trong tổ chức"));
-    fireEvent.click(within(dialog).getByText("Giảng viên"));
+    // Danh sách của Select nằm trong portal ngoài hộp thoại nên tìm trên toàn màn hình.
+    fireEvent.click(await screen.findByRole("option", { name: "Giảng viên" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Thêm thành viên" }));
     await waitFor(() => expect(mockApi.post).toHaveBeenCalled());
     expect(mockApi.post.mock.calls[0][0]).toBe("/users/u9/org-roles");
