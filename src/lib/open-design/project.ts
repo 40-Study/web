@@ -112,6 +112,12 @@ const versionSchema = z.object({
 export const MESSAGE_TEXT_MAX = 12000;
 /** Câu báo khi kết quả AI không khớp schema học liệu; thay cho thông báo Zod tiếng Anh. */
 export const INVALID_ARTIFACT_COPY = "Kết quả AI không đúng định dạng học liệu. Hãy thử tạo lại.";
+export const MAX_CONTEXT_LESSONS = 10;
+const contextLessonSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  course_title: z.string(),
+});
 export const projectSchema = z.object({
   skillID: z.string().optional(),
   documents: z
@@ -141,6 +147,7 @@ export const projectSchema = z.object({
   versions: z.array(versionSchema).max(10),
   activeVersion: z.string().nullable(),
   theme: z.enum(["blue", "ink", "forest", "ocean", "sunset"]),
+  lessons: z.array(contextLessonSchema).max(MAX_CONTEXT_LESSONS).optional(),
   /** Bài giảng giáo viên chọn làm bối cảnh cho AI (đọc nội dung + nơi lưu mặc định). */
   lesson: z
     .object({ id: z.string(), title: z.string(), course_title: z.string() })
@@ -148,6 +155,9 @@ export const projectSchema = z.object({
     .optional(),
 });
 export type DesignProject = z.infer<typeof projectSchema>;
+export function contextLessons(project: DesignProject | null | undefined) {
+  return project?.lessons ?? (project?.lesson ? [project.lesson] : []);
+}
 const projectsSchema = z.array(projectSchema).max(8);
 export const projectStorageKey = (userID: string) => `fortex:teacher-tools:v2:${userID}`;
 export const selectedProjectStorageKey = (userID: string) =>
@@ -157,7 +167,8 @@ export function loadProjects(userID: string): DesignProject[] {
   return stored ? projectsSchema.parse(JSON.parse(stored)) : [];
 }
 /** Khoá riêng giữ bản gốc không đọc được; lần ghi đầu sau khi đọc lỗi không được xoá nó. */
-export const projectBackupStorageKey = (userID: string) => `${projectStorageKey(userID)}:unreadable-backup`;
+export const projectBackupStorageKey = (userID: string) =>
+  `${projectStorageKey(userID)}:unreadable-backup`;
 /**
  * Sao chép nguyên văn dữ liệu đang lưu sang khoá backup trước khi bất kỳ lần ghi nào ghi đè khoá chính.
  * Backup đã có đúng giá trị này thì giữ nguyên. Nếu đã có backup khác (lỗi trước đó), giá trị mới được ghi vào
@@ -196,7 +207,10 @@ export function unreadableBackupKeys(userID: string): string[] {
  * Nguyên văn các bản lưu không đọc được, kèm tên khoá, để tải về. Giữ nguyên chuỗi gốc (không parse lại) vì chính
  * dữ liệu hỏng là thứ cần khôi phục. `includeMain` thêm khoá chính khi đang không đọc được.
  */
-export function readUnreadableBackups(userID: string, includeMain = false): { key: string; raw: string }[] {
+export function readUnreadableBackups(
+  userID: string,
+  includeMain = false
+): { key: string; raw: string }[] {
   const keys = unreadableBackupKeys(userID);
   if (includeMain) keys.unshift(projectStorageKey(userID));
   const entries: { key: string; raw: string }[] = [];

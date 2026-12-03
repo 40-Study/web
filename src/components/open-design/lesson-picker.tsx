@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { MAX_CONTEXT_LESSONS } from "@/lib/open-design/project";
 import type { OutputKind, SaveTarget, SavedRecord } from "@/lib/open-design/project";
 import { openDesignService } from "@/services/open-design.service";
 
@@ -43,6 +44,9 @@ export function LessonPickerDialog({
   description,
   confirmLabel,
   initialLessonId,
+  multiple = false,
+  initialLessonIds,
+  onConfirmMany,
   busy = false,
   onConfirm,
 }: {
@@ -52,14 +56,23 @@ export function LessonPickerDialog({
   description: string;
   confirmLabel: string;
   initialLessonId?: string;
+  multiple?: boolean;
+  initialLessonIds?: string[];
+  onConfirmMany?: (lessons: PickedLesson[]) => void;
   busy?: boolean;
   onConfirm: (lesson: PickedLesson) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<string | undefined>(initialLessonId);
+  const [selected, setSelected] = useState<string[]>([]);
+  const selectionKey = JSON.stringify(
+    multiple ? (initialLessonIds ?? []) : initialLessonId ? [initialLessonId] : []
+  );
   useEffect(() => {
-    if (open) setSelected(initialLessonId);
-  }, [open, initialLessonId]);
+    if (open) {
+      setSelected(JSON.parse(selectionKey));
+      setQuery("");
+    }
+  }, [open, selectionKey]);
   const outline = useQuery({
     queryKey: ["open-design-context"],
     queryFn: ({ signal }) => openDesignService.context(signal),
@@ -92,7 +105,17 @@ export function LessonPickerDialog({
     (acc[key] ??= []).push(lesson);
     return acc;
   }, {});
-  const picked = lessons.find((l) => l.id === selected);
+  const picked = selected.flatMap((id) => lessons.find((l) => l.id === id) ?? []);
+  const toggle = (id: string) =>
+    setSelected((current) =>
+      !multiple
+        ? [id]
+        : current.includes(id)
+          ? current.filter((v) => v !== id)
+          : current.length < MAX_CONTEXT_LESSONS
+            ? [...current, id]
+            : current
+    );
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="teaching-tools max-w-xl gap-0 p-0">
@@ -109,7 +132,7 @@ export function LessonPickerDialog({
             />
           </label>
         </div>
-        <div className="od-picker-list" role="listbox" aria-label="Bài giảng">
+        <div className="od-picker-list" role="group" aria-label="Bài giảng">
           {outline.isPending && (
             <p className="od-picker-empty">
               <Loader2 className="h-4 w-4 animate-spin" /> Đang tải khoá học…
@@ -135,10 +158,17 @@ export function LessonPickerDialog({
                   <button
                     key={lesson.id}
                     type="button"
-                    role="option"
-                    aria-selected={selected === lesson.id}
+                    role={multiple ? "checkbox" : "radio"}
+                    aria-label={lesson.title}
+                    aria-checked={selected.includes(lesson.id)}
+                    disabled={
+                      busy ||
+                      (multiple &&
+                        selected.length >= MAX_CONTEXT_LESSONS &&
+                        !selected.includes(lesson.id))
+                    }
                     className="od-picker-item"
-                    onClick={() => setSelected(lesson.id)}
+                    onClick={() => toggle(lesson.id)}
                   >
                     <BookOpen className="h-4 w-4 shrink-0 opacity-60" />
                     <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
@@ -147,20 +177,30 @@ export function LessonPickerDialog({
                         {typeLabel[t] ?? t}
                       </span>
                     ))}
-                    {selected === lesson.id && <Check className="h-4 w-4 text-primary" />}
+                    {selected.includes(lesson.id) && <Check className="h-4 w-4 text-primary" />}
                   </button>
                 ))}
               </div>
             );
           })}
         </div>
+        {multiple && (
+          <p className="px-5 py-2 text-sm text-muted-foreground" role="status">
+            Đã chọn {selected.length}/{MAX_CONTEXT_LESSONS} bài giảng. Lựa chọn được giữ khi tìm
+            kiếm.
+          </p>
+        )}
         <div className="flex items-center justify-end gap-2 border-t p-4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Huỷ
           </Button>
-          <Button disabled={!picked || busy} onClick={() => picked && onConfirm(picked)}>
+          <Button
+            disabled={(!multiple && picked.length === 0) || busy}
+            onClick={() => (multiple ? onConfirmMany?.(picked) : picked[0] && onConfirm(picked[0]))}
+          >
             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {confirmLabel}
+            {multiple && selected.length > 0 ? ` (${selected.length})` : ""}
           </Button>
         </div>
       </DialogContent>

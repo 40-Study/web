@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   activeArtifact,
+  contextLessons,
   artifactSchema,
   gradeQuiz,
   loadProjects,
@@ -17,6 +18,17 @@ const question: TeachingQuestion = {
 };
 describe("teacher tools artifacts", () => {
   beforeEach(() => localStorage.clear());
+  it("retains multiple context sources and reads legacy single-source drafts", () => {
+    const first = { id: "l1", title: "Bài 1", course_title: "Git" };
+    const second = { id: "l2", title: "Bài 2", course_title: "React" };
+    const project = { ...newProject(), lesson: first };
+    saveProjects("teacher", [project]);
+    expect(contextLessons(loadProjects("teacher")[0])).toEqual([first]);
+    saveProjects("teacher", [{ ...project, lessons: [first, second] }]);
+    expect(contextLessons(loadProjects("teacher")[0])).toEqual([first, second]);
+    saveProjects("teacher", [{ ...project, lessons: [] }]);
+    expect(contextLessons(loadProjects("teacher")[0])).toEqual([]);
+  });
   it("validates one correct option and rejects duplicates", () => {
     const valid = { kind: "quiz", title: "Quiz", questions: [question] };
     expect(artifactSchema.safeParse(valid).success).toBe(true);

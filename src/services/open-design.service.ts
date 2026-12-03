@@ -24,6 +24,7 @@ export interface DesignInput {
   documents: Pick<SourceDocument, "name" | "text">[];
   current?: TeachingArtifact;
   lesson_id?: string;
+  lesson_ids?: string[];
 }
 /** Sự kiện timeline thô từ backend (HTTP steps hoặc socket ai_studio.thinking). */
 export interface ThinkingEvent {

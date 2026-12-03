@@ -44,6 +44,9 @@ async function setupWithProposal() {
   fireEvent.change(screen.getByLabelText("Tên lớp *"), { target: { value: "Lớp K1" } });
   fireEvent.click(screen.getByRole("button", { name: "Xem đề xuất" }));
   await screen.findByRole("table");
+  // The editor publishes its draft to the parent in an effect. Wait for that
+  // state before interacting with the parent submit button on a busy test run.
+  await screen.findByRole("button", { name: "Tạo lớp và xác nhận lịch" });
   return { onCreated };
 }
 
