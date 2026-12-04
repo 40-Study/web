@@ -168,4 +168,35 @@ describe("RoomActionBar", () => {
     act(() => toggles.lastOnDeviceError?.(new Error("Permission denied")));
     expect((await screen.findByRole("alert")).textContent).toContain("Không bật được camera: Permission denied");
   });
+
+  it("thông báo lỗi thiết bị tự tắt sau một lúc", () => {
+    vi.useFakeTimers();
+    try {
+      renderBar({ isHost: true });
+      act(() => toggles.lastOnDeviceError?.(new Error("Permission denied")));
+      expect(screen.getByRole("alert")).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(8100); });
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("thông báo lỗi thiết bị tắt ngay khi bật/tắt thành công lần sau", async () => {
+    renderBar({ isHost: true });
+    act(() => toggles.lastOnDeviceError?.(new Error("Permission denied")));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    toggles.toggle.mockResolvedValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Tắt micro" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("bật/tắt thất bại (không có kết quả) thì không xoá thông báo lỗi", async () => {
+    renderBar({ isHost: true });
+    act(() => toggles.lastOnDeviceError?.(new Error("Permission denied")));
+    toggles.toggle.mockResolvedValue(undefined);
+    fireEvent.click(screen.getByRole("button", { name: "Tắt micro" }));
+    await Promise.resolve();
+    expect(screen.getByRole("alert")).toBeTruthy();
+  });
 });

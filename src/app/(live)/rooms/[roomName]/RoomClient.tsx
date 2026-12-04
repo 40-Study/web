@@ -23,6 +23,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useSuppressAiAssistant } from '@/components/ai/global/ai-assistant-suppression';
 import { resolveRoleAwareHref } from '@/lib/routes';
 import { queryClient } from '@/lib/query-client';
+import { ApiError } from '@/lib/errors';
 import { liveSessionKeys } from '@/hooks/queries/use-live-sessions';
 import { classScheduleKeys } from '@/hooks/queries/use-class-schedule';
 import { mapOrgRoleToSystemRole } from '@/lib/role-resolution';
@@ -278,13 +279,19 @@ export default function RoomClient({
   }, [sessionId, currentUserId]);
 
   const handleLeave = () => {
-    router.push('/');
+    // Giáo viên (host) về lịch giảng dạy; người khác về trang chủ như cũ.
+    router.push(isHost ? resolveRoleAwareHref('/schedule', mapOrgRoleToSystemRole(activeRole, roles) ?? activeRole) : '/');
     router.refresh();
   };
 
   // Host kết thúc buổi cho cả phòng (cùng API "kết thúc thủ công" của trang lịch). Lỗi để hộp thoại tự báo.
   const handleEndSession = useCallback(async () => {
-    await livestreamService.end(sessionId);
+    try {
+      await livestreamService.end(sessionId);
+    } catch (err) {
+      // 409: buổi đã kết thúc rồi (host khác, hết giờ, hoặc bấm lần hai): mục tiêu đã đạt nên coi là thành công.
+      if (!(err instanceof ApiError && err.status === 409)) throw err;
+    }
     // Phòng nằm ngoài các trang lịch: làm mới để buổi hiện "đã kết thúc" khi giáo viên về lịch.
     queryClient.invalidateQueries({ queryKey: liveSessionKeys.all });
     queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });

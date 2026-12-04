@@ -3,11 +3,13 @@
 import { useConnectionState, useTrackToggle } from "@livekit/components-react";
 import { ConnectionState, Track } from "livekit-client";
 import { Hand, Loader2, LogOut, Mic, MicOff, MonitorUp, Users, Video, VideoOff } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { HostLeaveDialog } from "./host-leave-dialog";
 import { useRoomScreenShare } from "./use-room-screen-share";
+
+const MEDIA_ERROR_VISIBLE_MS = 8000;
 
 interface ActionButtonProps {
   label: string;
@@ -47,7 +49,15 @@ function ActionButton({ label, title, icon, pressed, tone, disabled, badge, onCl
  * nuốt lỗi nên người dùng thấy "bấm mà không có gì xảy ra". Lỗi bật thiết bị (bị chặn quyền, không có thiết bị) được báo
  * ra thay vì im lặng.
  */
-function MediaToggle({ source, onError }: { source: Track.Source.Microphone | Track.Source.Camera; onError: (message: string) => void }) {
+function MediaToggle({
+  source,
+  onError,
+  onSuccess,
+}: {
+  source: Track.Source.Microphone | Track.Source.Camera;
+  onError: (message: string) => void;
+  onSuccess: () => void;
+}) {
   const isMic = source === Track.Source.Microphone;
   const device = isMic ? "micro" : "camera";
   const connected = useConnectionState() === ConnectionState.Connected;
@@ -66,7 +76,8 @@ function MediaToggle({ source, onError }: { source: Track.Source.Microphone | Tr
       pressed={enabled}
       tone={enabled ? undefined : "off"}
       disabled={busy}
-      onClick={() => toggle()}
+      // Thư viện trả `undefined` khi lỗi thiết bị đã báo qua onDeviceError; có kết quả nghĩa là bật/tắt thành công.
+      onClick={() => void Promise.resolve(toggle()).then((result) => { if (result !== undefined) onSuccess(); }, () => undefined)}
     />
   );
 }
@@ -109,6 +120,12 @@ export function RoomActionBar({
 }: RoomActionBarProps) {
   const [hostLeaveOpen, setHostLeaveOpen] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  // Thông báo lỗi thiết bị tự tắt sau một lúc (hoặc ngay khi bật/tắt thành công) để không nằm lại mãi.
+  useEffect(() => {
+    if (!mediaError) return;
+    const timer = setTimeout(() => setMediaError(null), MEDIA_ERROR_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [mediaError]);
   const { isScreenSharing, shareError, hostInRoom, participantCount, handleScreenShareClick } = useRoomScreenShare({
     isHost,
     hostId,
@@ -155,8 +172,8 @@ export function RoomActionBar({
         */}
         {isHost && (
           <>
-            <MediaToggle source={Track.Source.Microphone} onError={setMediaError} />
-            <MediaToggle source={Track.Source.Camera} onError={setMediaError} />
+            <MediaToggle source={Track.Source.Microphone} onError={setMediaError} onSuccess={() => setMediaError(null)} />
+            <MediaToggle source={Track.Source.Camera} onError={setMediaError} onSuccess={() => setMediaError(null)} />
           </>
         )}
         <ActionButton
