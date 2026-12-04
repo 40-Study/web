@@ -73,7 +73,7 @@ export function MyOrderCard({
   const variant = heldButExpired ? STATUS_VARIANT.expired : STATUS_VARIANT[order.status];
 
   return (
-    <article className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+    <article className="rounded-2xl border bg-card p-4 shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Mã đơn</p>

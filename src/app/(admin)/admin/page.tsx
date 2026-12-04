@@ -134,25 +134,25 @@ export default function AdminIndexPage() {
         }
       >
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800 dark:bg-gray-950">
+          <div className="rounded-2xl border bg-card p-4 shadow-card">
             <p className="text-sm text-muted-foreground">Tổng tổ chức</p>
             <p className="mt-2 text-3xl font-bold text-foreground dark:text-gray-100">
               {orgPage?.total ?? 0}
             </p>
           </div>
-          <div className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+          <div className="rounded-2xl border bg-card p-4 shadow-card">
             <p className="text-sm text-muted-foreground">Vai trò hệ thống</p>
             <p className="mt-2 text-3xl font-bold text-foreground">
               {roles.length}
             </p>
           </div>
-          <div className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+          <div className="rounded-2xl border bg-card p-4 shadow-card">
             <p className="text-sm text-muted-foreground">Quyền hệ thống</p>
             <p className="mt-2 text-3xl font-bold text-foreground">
               {permissions.length}
             </p>
           </div>
-          <div className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+          <div className="rounded-2xl border bg-card p-4 shadow-card">
             <p className="text-sm text-muted-foreground">Tổng lượt gán vai trò</p>
             <p className="mt-2 text-3xl font-bold text-foreground">
               {totalAssignedUsersError ? "lỗi" : totalAssignedUsers === null ? "…" : totalAssignedUsers}
@@ -167,8 +167,8 @@ export default function AdminIndexPage() {
 
         {/* QA6-A04: cột `auto` giãn theo tên tổ chức dài trong "Hoạt động gần đây" (597px ở 390); cần cột `minmax(0,…)` + `min-w-0`. */}
         <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="min-w-0 rounded-xl border bg-card p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-            <h2 className="text-lg font-semibold text-foreground dark:text-gray-100">Vai trò có nhiều người dùng nhất</h2>
+          <div className="min-w-0 rounded-2xl border bg-card p-5 shadow-card">
+            <h2 className="text-base font-semibold text-foreground">Vai trò có nhiều người dùng nhất</h2>
             <div className="mt-4 space-y-3">
               {topRoles.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Chưa có dữ liệu vai trò</p>
@@ -193,8 +193,8 @@ export default function AdminIndexPage() {
           </div>
 
           <Can permission={PERMISSIONS.SYSTEM_SETTINGS_MANAGE}>
-            <div className="min-w-0 rounded-xl border bg-card p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-              <h2 className="text-lg font-semibold text-foreground dark:text-gray-100">Hoạt động gần đây</h2>
+            <div className="min-w-0 rounded-2xl border bg-card p-5 shadow-card">
+              <h2 className="text-base font-semibold text-foreground">Hoạt động gần đây</h2>
               <RecentActivity />
             </div>
           </Can>

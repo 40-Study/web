@@ -207,7 +207,7 @@ export function ParentHomeOverview() {
 
   return (
     <div className="bg-background">
-      <div className="page-container py-5 space-y-5">
+      <div className="page-shell page-shell-wide space-y-5">
         <div>
           <h1 className="text-xl lg:text-2xl font-bold text-foreground">Con của tôi</h1>
           <p className="text-sm text-muted-foreground mt-1">Tổng quan tiến độ học tập, bài tập và điểm danh của con.</p>

@@ -61,7 +61,7 @@ export function ClassStudentOverviewPane({ item, vnNow, realNow, onOpenTab }: Pr
 
   return (
     <div className="space-y-4">
-      <dl className="grid gap-3 rounded-xl border bg-card p-4 text-sm sm:grid-cols-3">
+      <dl className="grid gap-3 rounded-2xl border bg-card p-4 text-sm sm:grid-cols-3">
         <div className="min-w-0">
           <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <GraduationCap className="h-4 w-4" aria-hidden="true" /> Khoá học

@@ -37,7 +37,7 @@ function SessionRow({ session }: { session: ChildLiveSession }) {
     .join(" · ");
   const noRecording = session.has_recording === false;
   return (
-    <li className="rounded-xl border border-border bg-card p-4" data-testid="child-recording-session">
+    <li className="rounded-2xl border border-border bg-card p-4" data-testid="child-recording-session">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="truncate font-medium text-foreground">{session.title}</p>

@@ -79,7 +79,7 @@ export default function AdminTagsPage() {
         <p className="mt-1 text-sm text-muted-foreground">Nhãn để giảng viên gắn vào khoá học và học viên lọc khi tìm khoá.</p>
       </div>
 
-      <form onSubmit={submit} className="rounded-xl border border-border bg-card p-4 shadow-sm">
+      <form onSubmit={submit} className="rounded-2xl border border-border bg-card p-4 shadow-card">
         <h2 className="text-base font-semibold text-foreground">{editing ? `Đổi tên tag "${editing.name}"` : "Tạo tag mới"}</h2>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <Input
@@ -128,7 +128,7 @@ export default function AdminTagsPage() {
           isEmpty={items.length === 0}
           emptyTitle={debounced ? "Không có tag phù hợp" : "Chưa có tag nào"}
         >
-          <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+          <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
             {items.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">

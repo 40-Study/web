@@ -134,7 +134,7 @@ function AuditLogsContent() {
         </p>
       </div>
 
-      <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+      <section className="rounded-2xl border bg-card p-4 shadow-card">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <OptionSelect
             aria-label="Lọc theo hành động"
@@ -195,7 +195,7 @@ function AuditLogsContent() {
         }
       >
         {/* overflow-x-auto để bảng nhiều cột cuộn ngang được trên mobile (H-11) */}
-        <div className="overflow-x-auto rounded-xl border bg-card shadow-sm dark:border-gray-800">
+        <div className="overflow-x-auto rounded-2xl border bg-card shadow-card">
           <Table className="block w-full divide-y sm:table sm:min-w-full divide-border text-sm">
             <TableHeader className="hidden bg-muted/50 sm:table-header-group">
               <TableRow className="border-0">

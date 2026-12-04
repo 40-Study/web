@@ -68,7 +68,7 @@ export default function TeacherContestDetailPage() {
 
             {getTeacherContestActions(contest).canEdit ? (
               <section className="space-y-3">
-                <h2 className="text-lg font-semibold">Sửa cuộc thi</h2>
+                <h2 className="text-base font-semibold text-foreground">Sửa cuộc thi</h2>
                 <ContestForm
                   key={contest.updated_at}
                   initialValues={contestToForm(contest)}
@@ -81,7 +81,7 @@ export default function TeacherContestDetailPage() {
             ) : null}
 
             <section className="space-y-3">
-              <h2 className="text-lg font-semibold">Người tham gia</h2>
+              <h2 className="text-base font-semibold text-foreground">Người tham gia</h2>
               <ParticipantsTable contestId={contest.id} />
             </section>
           </>

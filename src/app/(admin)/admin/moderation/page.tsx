@@ -125,7 +125,7 @@ export default function AdminModerationPage() {
       </section>
 
       <div className="grid gap-4 xl:grid-cols-[1.8fr_1fr]">
-        <div className="overflow-hidden rounded-xl border bg-card shadow-sm dark:border-gray-800">
+        <div className="overflow-hidden rounded-2xl border bg-card shadow-card">
           <QueryState
             hasData={data !== undefined}
             isLoading={isLoading}
@@ -174,7 +174,7 @@ export default function AdminModerationPage() {
           </QueryState>
         </div>
 
-        <div className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+        <div className="rounded-2xl border bg-card p-4 shadow-card">
           <h2 className="mb-3 text-base font-semibold">Chi tiết báo cáo</h2>
           {selected ? (
             <div className="space-y-3 text-sm">

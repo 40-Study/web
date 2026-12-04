@@ -97,7 +97,7 @@ export function SubscriptionsSection() {
         emptyTitle="Không có đối tác nào"
         emptyDescription="Chưa có đối tác khớp bộ lọc."
       >
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-2xl border bg-card">
           <Table className="w-full min-w-[760px] text-sm">
             <TableHeader className="bg-muted/50 text-left text-xs text-muted-foreground">
               <TableRow className="border-0">

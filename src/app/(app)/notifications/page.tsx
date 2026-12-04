@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/common/page-header";
 import { QueryState } from "@/components/common/query-state";
 import { getNotificationHref } from "@/lib/notification-route";
 import { normalizeRole } from "@/lib/routes";
@@ -40,31 +41,24 @@ export default function NotificationsPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
 
   return (
-    <div className="container mx-auto max-w-2xl px-4 py-8">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-primary-50 dark:bg-primary-900/20 rounded-xl">
-            <Bell className="h-6 w-6 text-primary-600 dark:text-primary-400" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Thông báo</h1>
-            {data && data.unread_count > 0 && (
-              <p className="text-sm text-muted-foreground">{data.unread_count} thông báo chưa đọc</p>
-            )}
-          </div>
-        </div>
-        {data && data.unread_count > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => markAllReadMutation.mutate()}
-            disabled={markAllReadMutation.isPending}
-          >
-            <Check className="h-4 w-4 mr-1.5" aria-hidden="true" />
-            Đọc tất cả
-          </Button>
-        )}
-      </div>
+    <div className="page-shell page-shell-narrow">
+      <PageHeader
+        title="Thông báo"
+        description={data && data.unread_count > 0 ? `${data.unread_count} thông báo chưa đọc` : undefined}
+        actions={
+          data && data.unread_count > 0 ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => markAllReadMutation.mutate()}
+              disabled={markAllReadMutation.isPending}
+            >
+              <Check className="h-4 w-4 mr-1.5" aria-hidden="true" />
+              Đọc tất cả
+            </Button>
+          ) : undefined
+        }
+      />
 
       <QueryState
         hasData={data !== undefined}

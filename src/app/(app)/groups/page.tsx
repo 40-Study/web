@@ -188,7 +188,7 @@ export default function GroupsPage() {
   } = useMyJoinedGroups();
 
   return (
-    <div className="page-container py-6 space-y-6">
+    <div className="page-shell page-shell-wide space-y-6">
       {/* Dưới sm: tiêu đề trên, nút "Tạo nhóm" dưới, để phụ đề không bị ép xuống dòng cạnh nút (QA4 S18). */}
       <div data-testid="groups-header" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>

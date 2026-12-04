@@ -145,7 +145,7 @@ export default function AdminUserDetailPage() {
         {user && (
           <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
             <div className="space-y-4">
-              <div className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+              <div className="rounded-2xl border bg-card p-4 shadow-card">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-semibold text-foreground">
@@ -199,8 +199,8 @@ export default function AdminUserDetailPage() {
             </div>
 
             <div className="space-y-4">
-              <div className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-                <h2 className="text-base font-semibold text-foreground dark:text-gray-100">Vai trò hệ thống</h2>
+              <div className="rounded-2xl border bg-card p-4 shadow-card">
+                <h2 className="text-base font-semibold text-foreground">Vai trò hệ thống</h2>
 
                 <div className="mt-3 space-y-2">
                   {user.system_roles.length === 0 ? (
@@ -273,8 +273,8 @@ export default function AdminUserDetailPage() {
                 </Can>
               </div>
 
-              <div className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-                <h2 className="text-base font-semibold text-foreground dark:text-gray-100">Tổ chức</h2>
+              <div className="rounded-2xl border bg-card p-4 shadow-card">
+                <h2 className="text-base font-semibold text-foreground">Tổ chức</h2>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Thêm, đổi hoặc gỡ vai trò trong tổ chức ở trang Quản lý tổ chức.
                 </p>

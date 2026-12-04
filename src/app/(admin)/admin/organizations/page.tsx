@@ -146,7 +146,7 @@ export default function OrganizationsPage() {
             <OrganizationForm form={form} onChange={setForm} />
           </Can>
 
-          <div ref={detailRef} className="scroll-mt-4 rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div ref={detailRef} className="scroll-mt-4 rounded-2xl border border-border bg-card p-4 shadow-card">
             <h2 className="text-base font-semibold text-foreground">Chi tiết tổ chức</h2>
             {selectedFresh ? (
               <OrganizationDetail org={selectedFresh} />
@@ -158,7 +158,7 @@ export default function OrganizationsPage() {
           {selectedFresh && (
             <section
               aria-label={`Thành viên của ${selectedFresh.name}`}
-              className="rounded-xl border border-border bg-card p-4 shadow-sm"
+              className="rounded-2xl border border-border bg-card p-4 shadow-card"
             >
               <OrgMembersPanel key={selectedFresh.id} orgId={selectedFresh.id} canAddMember currentUserId={currentUserId} />
             </section>

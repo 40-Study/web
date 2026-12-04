@@ -147,6 +147,26 @@ body {
   }
 }
 
+/*
+ * Khung trang của khu đã đăng nhập (học viên, phụ huynh, giảng viên, admin): cùng lề ngang và lề dọc, ba độ rộng.
+ * `page-shell` rộng vừa (bảng, danh sách); thêm `page-shell-narrow` cho form/danh sách hẹp, `page-shell-wide` cho lịch và
+ * dashboard. Khung giảng viên đã có đệm riêng nên dùng `page-shell-flush` để không đệm đôi.
+ */
+@layer components {
+  .page-shell {
+    @apply mx-auto w-full max-w-6xl px-4 py-6 sm:px-6;
+  }
+  .page-shell-narrow {
+    @apply max-w-3xl;
+  }
+  .page-shell-wide {
+    @apply max-w-[1600px];
+  }
+  .page-shell-flush {
+    @apply px-0 py-0;
+  }
+}
+
 /* Typography utilities — semibold/bold nhất quán (bỏ font-light kiểu ElevenLabs) */
 @layer components {
   .text-display {

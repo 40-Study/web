@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { buildCsv, downloadCsv, type CsvCell } from "@/lib/csv-export";
+import { PageHeader } from "@/components/common/page-header";
 import { QueryState } from "@/components/common/query-state";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
@@ -148,23 +149,21 @@ export default function TeacherWalletPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Tài chính & Đối soát</h1>
-          <p className="text-muted-foreground">
-            Quản lý thu nhập và các giao dịch thanh toán của bạn.
-          </p>
-        </div>
-        <Button variant="outline" onClick={handleExport} disabled={isExporting || txLoadFailed}>
-          {isExporting ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          ) : (
-            <Download className="w-4 h-4 mr-2" />
-          )}
-          Xuất CSV
-        </Button>
-      </div>
+      <PageHeader
+        title="Tài chính & Đối soát"
+        description="Quản lý thu nhập và các giao dịch thanh toán của bạn."
+        className="mb-0"
+        actions={
+          <Button variant="outline" onClick={handleExport} disabled={isExporting || txLoadFailed}>
+            {isExporting ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Download className="w-4 h-4 mr-2" />
+            )}
+            Xuất CSV
+          </Button>
+        }
+      />
 
       {stale.isStale && <StaleDataNotice resourceLabel="số liệu ví và giao dịch" onRetry={stale.retry} />}
 

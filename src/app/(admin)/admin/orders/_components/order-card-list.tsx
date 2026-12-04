@@ -13,7 +13,7 @@ export function OrderCardList({ items }: { items: AdminOrderListItem[] }) {
   return (
     <ul className="space-y-3 sm:hidden" aria-label="Danh sách đơn hàng">
       {items.map((order) => (
-        <li key={order.id} className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+        <li key={order.id} className="rounded-2xl border bg-card p-4 shadow-card">
           <div className="flex items-start justify-between gap-3">
             <p className="min-w-0 break-all text-sm font-medium">{order.order_number}</p>
             <p className="shrink-0 whitespace-nowrap text-sm font-semibold">{formatVnd(order.total_amount)}</p>

@@ -21,6 +21,7 @@ import {
 import { cn, formatCurrency } from "@/lib/utils";
 import { matchesSearchQuery } from "@/lib/text-search";
 import { COURSE_STATUS_LABEL, isCourseStatus, type CourseStatus as ApiCourseStatus } from "@/types/approval";
+import { PageHeader } from "@/components/common/page-header";
 import { QueryState } from "@/components/common/query-state";
 import { CourseDeliveryModeBadge } from "@/components/course/course-delivery-mode-badge";
 import { normalizeDeliveryMode, type DeliveryMode } from "@/lib/course-delivery-mode";
@@ -266,15 +267,18 @@ export default function TeacherCoursesPage() {
   }
 
   const pageHeader = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-      <h1 className="text-2xl font-bold">Khoá học của tôi</h1>
-      <Button asChild>
-        <Link href="/teacher/courses/create" className="flex items-center gap-2">
-          <Plus className="w-4 h-4" />
-          Tạo khoá học mới
-        </Link>
-      </Button>
-    </div>
+    <PageHeader
+      title="Khoá học của tôi"
+      className="mb-0"
+      actions={
+        <Button asChild>
+          <Link href="/teacher/courses/create" className="flex items-center gap-2">
+            <Plus className="w-4 h-4" />
+            Tạo khoá học mới
+          </Link>
+        </Button>
+      }
+    />
   );
 
   // Q9-T-02: GET lỗi (và chưa có dữ liệu cũ) không được trông như "0 khoá học". Tạo khoá học không phụ thuộc

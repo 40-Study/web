@@ -95,7 +95,7 @@ export default function AdminPermissionsPage() {
             onRetry={() => refetch()}
           >
             {Object.entries(grouped).map(([category, items]) => (
-              <section key={category} className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+              <section key={category} className="rounded-2xl border bg-card p-4 shadow-card">
                 <h2 className="text-base font-semibold text-foreground">{category}</h2>
                 <div className="mt-3 space-y-2">
                   {items.map((perm) => (
@@ -131,8 +131,8 @@ export default function AdminPermissionsPage() {
         <div className="min-w-0 space-y-4 xl:sticky xl:top-4 xl:self-start">
           <Can permission={PERMISSIONS.MANAGE_ROLES}>
             {form && (
-              <form ref={formRef} onSubmit={onSubmit} className="scroll-mt-4 rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-                <h2 className="text-base font-semibold text-foreground dark:text-gray-100">Sửa mô tả quyền</h2>
+              <form ref={formRef} onSubmit={onSubmit} className="scroll-mt-4 rounded-2xl border bg-card p-4 shadow-card">
+                <h2 className="text-base font-semibold text-foreground">Sửa mô tả quyền</h2>
                 <div className="mt-3 space-y-2">
                   <Textarea
                     placeholder="Mô tả"
@@ -154,7 +154,7 @@ export default function AdminPermissionsPage() {
             )}
           </Can>
 
-          <div className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+          <div className="rounded-2xl border bg-card p-4 shadow-card">
             <h2 className="text-base font-semibold text-foreground">Chi tiết quyền</h2>
             {selected ? (
               <div className="mt-3 space-y-2 text-sm">
