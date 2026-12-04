@@ -88,12 +88,12 @@ describe("thẻ ghi dữ liệu: chỉ thực hiện sau khi xác nhận", () =>
     expect(screen.getByText(/Buổi học: Thứ tư, 16\/12\/2026 · 18:00–20:00/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Huỷ buổi học" }));
     expect(cancelSession).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText(/Thứ tư, 16\/12\/2026 · 18:00–20:00/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Giữ buổi học" }));
     expect(cancelSession).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Huỷ buổi học" }));
-    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Huỷ buổi học" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Huỷ buổi học" }));
     await waitFor(() => expect(cancelSession).toHaveBeenCalledWith("class-1", "sess-2", "Giáo viên bận"));
   });
 

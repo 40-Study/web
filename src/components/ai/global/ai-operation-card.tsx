@@ -4,7 +4,16 @@ import { useRef, useState } from "react";
 import { Check, CircleHelp, Loader2, TriangleAlert, Wand2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { getErrorMessage } from "@/lib/error-messages";
 import { normalizeRole } from "@/lib/routes";
@@ -159,23 +168,29 @@ export function OperationActionCard({ action, status, onStatus }: ActionCardProp
         </Button>
       </div>
       {op.destructive && (
-        <Dialog open={confirming} onOpenChange={(open) => !busy && setConfirming(open)}>
-          <DialogContent className="max-w-md">
-            <DialogTitle>Huỷ buổi học này?</DialogTitle>
-            <DialogDescription>
-              {op.lines.join(" · ")}. Buổi học này sẽ bị huỷ.
-            </DialogDescription>
-            <DialogFooter>
-              <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirming(false)}>
-                Giữ buổi học
-              </Button>
-              <Button type="button" variant="destructive" disabled={busy} onClick={() => void run()}>
+        <AlertDialog open={confirming} onOpenChange={(open) => !busy && setConfirming(open)}>
+          <AlertDialogContent className="max-w-md">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Huỷ buổi học này?</AlertDialogTitle>
+              <AlertDialogDescription>{op.lines.join(" · ")}. Buổi học này sẽ bị huỷ.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={busy}>Giữ buổi học</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={busy}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={(event) => {
+                  // Giữ hộp mở trong lúc gọi API để thấy trạng thái; hộp đóng ở `finally` của run().
+                  event.preventDefault();
+                  void run();
+                }}
+              >
                 {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                 Huỷ buổi học
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </li>
   );
