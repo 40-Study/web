@@ -18,9 +18,10 @@ export interface DesignInput {
   skills?: { name: string; instructions: string }[];
   history?: { role: "user" | "assistant"; content: string }[];
   request_id: string;
-  output: OutputKind;
+  /** Bỏ trống khi không gắn skill: AI tự suy ra loại học liệu và số lượng từ yêu cầu. */
+  output?: OutputKind;
   prompt: string;
-  count: number;
+  count?: number;
   documents: Pick<SourceDocument, "name" | "text">[];
   current?: TeachingArtifact;
   lesson_id?: string;

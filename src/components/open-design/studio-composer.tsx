@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUp,
   ChevronDown,
@@ -28,6 +28,7 @@ export function StudioComposer({
   onUpload,
   skill,
   onSkills,
+  onRemoveSkill,
   count,
   onCount,
   busy,
@@ -45,8 +46,11 @@ export function StudioComposer({
   documents: SourceDocument[];
   onRemove: (id: string) => void;
   onUpload: (files: File[]) => void;
-  skill: TeachingSkill;
+  /** null = chưa gắn skill: hỏi đáp tự do, AI tự suy ra loại học liệu từ yêu cầu. */
+  skill: TeachingSkill | null;
   onSkills: () => void;
+  /** Gỡ skill để quay lại chế độ tự do; không truyền thì không hiện nút gỡ. */
+  onRemoveSkill?: () => void;
   count: number;
   onCount: (n: number) => void;
   busy: boolean;
@@ -62,13 +66,22 @@ export function StudioComposer({
   contextSlot?: ReactNode;
 }) {
   const file = useRef<HTMLInputElement>(null);
+  // Gỡ skill làm nút X biến mất; đưa tiêu điểm sang nút "Gắn skill" để người dùng bàn phím không bị rơi ra ngoài.
+  const attachButton = useRef<HTMLButtonElement>(null);
+  const focusAttach = useRef(false);
+  useEffect(() => {
+    if (!skill && focusAttach.current) {
+      focusAttach.current = false;
+      attachButton.current?.focus();
+    }
+  }, [skill]);
   const [menu, setMenu] = useState(false);
   const locked = busy || uploading;
-  // Ô số lượng chỉ áp dụng cho slide và trắc nghiệm.
-  const counted = skill.output === "slides" || skill.output === "quiz";
+  // Ô số lượng chỉ áp dụng khi skill là slide hoặc trắc nghiệm.
+  const counted = skill?.output === "slides" || skill?.output === "quiz";
   const toolbarButton =
     "inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50";
-  const countLimit = skill.output === "slides" ? 20 : 30;
+  const countLimit = skill?.output === "slides" ? 20 : 30;
   const countInvalid =
     counted && (!Number.isInteger(count) || count < 1 || count > countLimit);
   return (
@@ -207,17 +220,46 @@ export function StudioComposer({
             e.target.value = "";
           }}
         />
-        <button
-          type="button"
-          disabled={locked}
-          className={cn(toolbarButton, "min-w-0 border bg-muted/40")}
-          onClick={onSkills}
-        >
-          <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-          <span className="max-w-32 truncate">{skill.name}</span>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-        </button>
-        {counted && (
+        {skill ? (
+          <span className="inline-flex min-w-0 items-center rounded-lg border bg-muted/40">
+            <button
+              type="button"
+              disabled={locked}
+              className={cn(toolbarButton, "min-w-0 rounded-r-none")}
+              onClick={onSkills}
+            >
+              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+              <span className="max-w-32 truncate">{skill.name}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+            </button>
+            {onRemoveSkill && (
+              <button
+                type="button"
+                aria-label={`Gỡ skill ${skill.name}`}
+                disabled={locked}
+                className="grid h-9 w-8 shrink-0 place-items-center rounded-r-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50"
+                onClick={() => {
+                  focusAttach.current = true;
+                  onRemoveSkill();
+                }}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </span>
+        ) : (
+          <button
+            ref={attachButton}
+            type="button"
+            disabled={locked}
+            className={cn(toolbarButton, "min-w-0 border bg-muted/40")}
+            onClick={onSkills}
+          >
+            <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span>Gắn skill</span>
+          </button>
+        )}
+        {skill && counted && (
           <label className="inline-flex h-9 items-center gap-1.5 rounded-lg px-1.5 text-sm text-muted-foreground">
             <span className="sr-only">{skill.output === "slides" ? "Số slide" : "Số câu hỏi"}</span>
             <input

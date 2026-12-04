@@ -1,6 +1,6 @@
 import axios from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, MeetApiError } from "./api";
+import { api, MeetApiError, MeetNetworkError } from "./api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -139,5 +139,29 @@ describe("MeetApiError (I4)", () => {
     await expect(api.get("/b")).rejects.toMatchObject({ forbiddenCode: "KICKED" });
     await expect(api.post("/c")).rejects.toMatchObject({ forbiddenCode: "NOT_SESSION_MEMBER", code: "Bạn không thuộc buổi học này." });
     await expect(api.get("/d")).rejects.toMatchObject({ forbiddenCode: undefined, code: "Lớp đã lưu trữ" });
+  });
+});
+
+describe("api.get — lỗi mạng và huỷ", () => {
+  it("fetch reject (mất mạng) thành MeetNetworkError giữ lỗi gốc", async () => {
+    const original = new TypeError("Failed to fetch");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(original));
+    const err = await api.get("/livestream/s1").catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(MeetNetworkError);
+    expect((err as MeetNetworkError).cause).toBe(original);
+  });
+
+  it("truyền signal xuống fetch; huỷ thì ném AbortError gốc, không bọc thành lỗi mạng", async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn((_url: string, init: RequestInit) => {
+      expect(init.signal).toBe(controller.signal);
+      return Promise.reject(new DOMException("aborted", "AbortError"));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    controller.abort();
+    const err = await api.get("/livestream/s1", { signal: controller.signal }).catch((e: unknown) => e);
+    expect(err).not.toBeInstanceOf(MeetNetworkError);
+    expect((err as DOMException).name).toBe("AbortError");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

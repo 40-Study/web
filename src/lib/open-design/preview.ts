@@ -1,4 +1,5 @@
 import type { SlideTheme, TeachingArtifact, TeachingSlide } from "./project";
+import { FORBIDDEN_VISUAL_RE } from "./visual-html";
 
 const escapeHTML = (text: string) =>
   text.replace(
@@ -41,9 +42,6 @@ const SLIDE_PALETTES: Record<SlideTheme, SlidePalette> = {
   ocean: { bg: "0B1F33", surface: "12304D", ink: "F1F5F9", muted: "9FB3C8", accent: "38BDF8", onAccent: "0B1F33", line: "1E4A6E", dark: true },
   sunset: { bg: "FFFBF5", surface: "FDEBD8", ink: "2B1A12", muted: "6B4F3F", accent: "B4390B", onAccent: "FFFFFF", line: "F1C9A5", dark: false },
 };
-
-const FORBIDDEN_VISUAL_RE =
-  /(<\s*(script|iframe|object|embed|applet|form|link|meta|base)\b|\bon[a-z]+\s*=|javascript\s*:|vbscript\s*:|https?:\/\/)/i;
 
 function renderSlideHTML(slide: TeachingSlide, index: number, total: number): string {
   if (slide.layout === "visual" && slide.visual_html && !FORBIDDEN_VISUAL_RE.test(slide.visual_html)) {

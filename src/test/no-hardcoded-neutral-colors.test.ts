@@ -33,6 +33,7 @@ const ALLOWED = new Set(
     "components/player/floating-sandbox.tsx", // sandbox code tối cố định
     "components/lesson/video-player.tsx", // điều khiển trên video
     "components/payment/bank-transfer-qr.tsx", // nền trắng bắt buộc cho mã QR chuyển khoản dễ quét ở dark mode
+    "components/open-design/slide-thumbnail.tsx", // ảnh SVG của slide visual vẽ trên nền trắng cố định, giống .od-slide--visual
     "lib/sanitize-html.ts", // chỉ nhắc tên class trong comment
   ].map((p) => path.normalize(p))
 );

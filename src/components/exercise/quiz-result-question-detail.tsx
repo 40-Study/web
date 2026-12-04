@@ -9,6 +9,7 @@
  * - Bottom navigation (prev / counter / next-incorrect)
  */
 
+import { QuestionText } from "@/components/quiz/question-text";
 import { CheckCircle2, XCircle, Lightbulb, ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { QuizQuestion, QuestionStatus, getQuestionStatus } from "./quiz-result-types";
@@ -151,7 +152,9 @@ export function QuizResultQuestionDetail({
             </div>
 
             {/* Question text */}
-            <p className="text-foreground font-medium leading-relaxed">{question.question}</p>
+            <div className="text-foreground font-medium leading-relaxed">
+                <QuestionText text={question.question} />
+            </div>
 
             {/* Options */}
             <div className="flex flex-col gap-2">
