@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useIsDesktop } from "@/hooks/use-media-query";
-import { PANEL_MAX, PANEL_MIN, clampPanelWidth, usePanelWidth } from "./studio-panel-width";
+import { PANEL_MAX, PANEL_MIN, autoPanelWidth, clampPanelWidth, usePanelWidth } from "./studio-panel-width";
 
 const KEY_STEP = 24;
 
@@ -22,20 +22,28 @@ export function StudioResultPanel({
   children: ReactNode;
 }) {
   const desktop = useIsDesktop();
-  const { width: savedWidth, setWidth, commit } = usePanelWidth(userID);
+  const { width: savedWidth, setWidth, commit, hasStored } = usePanelWidth(userID);
   const drag = useRef<{ startX: number; startWidth: number } | null>(null);
   const aside = useRef<HTMLElement>(null);
   const shown = desktop && open;
   // Bề rộng vùng làm việc, đo lại khi mở và khi đổi cỡ cửa sổ: độ rộng đã lưu (từ màn hình rộng hơn) luôn bị kẹp lại để
-  // cột hội thoại không tụt dưới mức tối thiểu. Chỉ kẹp khi hiển thị, không ghi đè giá trị đã lưu.
+  // cột hội thoại không tụt dưới mức tối thiểu. Chỉ kẹp khi hiển thị, không ghi đè giá trị đã lưu. Chưa có độ rộng người
+  // dùng đã kéo thì độ rộng mặc định được tính lại theo chiều cao khung (slide 16:9 lớn dần trên màn hình cao) mỗi lần đo.
   const [containerW, setContainerW] = useState<number | undefined>();
   useLayoutEffect(() => {
     if (!shown) return;
-    const measure = () => setContainerW(aside.current?.parentElement?.clientWidth || undefined);
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [shown]);
+    const fit = () => {
+      const el = aside.current;
+      const parent = el?.parentElement;
+      if (!el || !parent) return;
+      setContainerW(parent.clientWidth || undefined);
+      if (!hasStored()) setWidth(autoPanelWidth(parent.clientWidth, el.clientHeight));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hasStored/setWidth ổn định theo userID
+  }, [shown, userID]);
   const width = clampPanelWidth(savedWidth, containerW);
 
   if (!desktop) {

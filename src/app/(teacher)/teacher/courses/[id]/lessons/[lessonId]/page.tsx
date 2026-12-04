@@ -197,7 +197,7 @@ function LessonDetailContent({
       {/* Nội dung bài viết (QA 261008 T1): soạn/sửa article của bài ngay tại đây */}
       <Card>
         <CardContent className="space-y-4 p-6">
-          <h2 className="text-lg font-semibold">Nội dung bài viết</h2>
+          <h2 className="text-base font-semibold text-foreground">Nội dung bài viết</h2>
           {contentsLoading ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> Đang tải nội dung...
@@ -272,7 +272,7 @@ function LessonDetailContent({
         <CardContent className="space-y-4 p-6">
           <div className="flex items-center gap-2">
             <MessageSquare className="h-4 w-4" />
-            <h2 className="text-lg font-semibold">Bình luận học viên</h2>
+            <h2 className="text-base font-semibold text-foreground">Bình luận học viên</h2>
           </div>
           <p className="text-sm text-muted-foreground">Chưa có bình luận nào cho bài học này.</p>
         </CardContent>

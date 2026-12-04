@@ -64,7 +64,7 @@ export default function MyAttendancePage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6">
+    <div className="page-shell">
       <PageHeader title="Chuyên cần" description="Lịch sử điểm danh các buổi học của bạn." />
 
       {stale.isStale && <StaleDataNotice resourceLabel="lịch sử điểm danh" onRetry={stale.retry} />}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/common/page-header";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useMyCourses } from "@/hooks/queries/use-courses";
@@ -102,13 +103,11 @@ export default function TeacherAssignmentsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Quản lý bài tập</h1>
-        <p className="text-sm text-muted-foreground">
-          Chọn khoá học → chọn lớp → chọn buổi học (hoặc giao cho cả lớp) → giao bài tập lập trình trực tiếp, bài tập về
-          nhà hoặc dự án.
-        </p>
-      </div>
+      <PageHeader
+        title="Quản lý bài tập"
+        description="Chọn khoá học → chọn lớp → chọn buổi học (hoặc giao cho cả lớp) → giao bài tập lập trình trực tiếp, bài tập về nhà hoặc dự án."
+        className="mb-0"
+      />
 
       {/* Ba bước chọn nằm trên một hàng; phần quản lý bài tập chiếm cả hàng bên dưới để form không bị bóp (Q3-20). */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

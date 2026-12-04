@@ -60,7 +60,7 @@ export function LessonAttachmentsManager({ lessonId, readOnly }: { lessonId: str
     <section className="space-y-4" aria-labelledby="lesson-attachments-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="lesson-attachments-heading" className="text-lg font-semibold">
+          <h2 id="lesson-attachments-heading" className="text-base font-semibold text-foreground">
             Tài liệu đính kèm
           </h2>
           <p className="text-sm text-muted-foreground">

@@ -48,7 +48,7 @@ export function OrganizationForm({ form, onChange }: OrganizationFormProps) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <form onSubmit={onSubmit} className="rounded-2xl border border-border bg-card p-4 shadow-card">
       <h2 className="text-base font-semibold text-foreground">{form.id ? "Cập nhật tổ chức" : "Tạo tổ chức mới"}</h2>
       <div className="mt-3 space-y-2">
         <Input

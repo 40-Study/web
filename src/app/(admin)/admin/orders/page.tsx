@@ -129,7 +129,7 @@ function AdminOrdersContent() {
       </div>
 
       {/* Filters */}
-      <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+      <section className="rounded-2xl border bg-card p-4 shadow-card">
         <div className="grid gap-3 sm:grid-cols-2">
           <Input
             value={search}
@@ -157,7 +157,7 @@ function AdminOrdersContent() {
         emptyDescription="Chưa có đơn khớp bộ lọc hiện tại."
       >
         <OrderCardList items={items} />
-        <section className="hidden overflow-hidden rounded-xl border bg-card shadow-sm dark:border-gray-800 sm:block">
+        <section className="hidden overflow-hidden rounded-2xl border bg-card shadow-card sm:block">
           <div className="overflow-auto">
             <Table className="min-w-full text-sm">
               <TableHeader className="bg-muted/50">

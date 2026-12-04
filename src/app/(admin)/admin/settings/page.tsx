@@ -81,7 +81,7 @@ function PlatformFeeCard({ settings }: { settings: AdminSettings }) {
   };
 
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+    <section className="rounded-2xl border bg-card p-4 shadow-card">
       <h2 className="mb-1 text-base font-semibold">Phí nền tảng</h2>
       <p className="mb-4 text-xs text-muted-foreground">
         % áp dụng cho đơn thanh toán SAU thời điểm lưu — không ảnh hưởng đơn đã hoàn tất trước đó (mỗi

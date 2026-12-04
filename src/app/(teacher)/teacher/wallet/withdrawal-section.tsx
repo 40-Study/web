@@ -111,7 +111,7 @@ export function WithdrawalSection({ showWalletStaleNotice = true }: { showWallet
       <CardHeader className="pb-0">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h2 className="text-lg font-semibold">Rút tiền</h2>
+            <h2 className="text-base font-semibold text-foreground">Rút tiền</h2>
             <p className="text-sm text-muted-foreground">
               Yêu cầu chuyển thu nhập của bạn về tài khoản ngân hàng đã đăng ký.
             </p>

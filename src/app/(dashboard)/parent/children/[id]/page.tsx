@@ -245,14 +245,14 @@ export default function ChildDetailPage() {
           màn 1280x800 (chỉ thấy các hàng trống 15:00-18:00); các tab khác vẫn hiện. */}
       {activeTab !== "schedule" && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-card rounded-xl p-4 shadow-sm border">
+          <div className="bg-card rounded-2xl p-4 shadow-card border">
             <div className="flex items-center gap-2 text-orange-700 mb-2">
               <Flame className="w-5 h-5" />
               <span className="text-sm font-medium">Chuỗi ngày học</span>
             </div>
             <p className="text-2xl font-bold">{overview.current_streak} ngày</p>
           </div>
-          <div className="bg-card rounded-xl p-4 shadow-sm border">
+          <div className="bg-card rounded-2xl p-4 shadow-card border">
             <div className="flex items-center gap-2 text-purple-700 mb-2">
               <Trophy className="w-5 h-5" />
               <span className="text-sm font-medium">Tổng XP</span>
@@ -260,7 +260,7 @@ export default function ChildDetailPage() {
             {/* QA-B-26: toLocaleString() không truyền locale ra "1,850" trên máy tiếng Anh; app dùng dấu chấm. */}
             <p className="text-2xl font-bold">{overview.total_xp.toLocaleString("vi-VN")}</p>
           </div>
-          <div className="bg-card rounded-xl p-4 shadow-sm border">
+          <div className="bg-card rounded-2xl p-4 shadow-card border">
             <div className="flex items-center gap-2 text-blue-700 mb-2">
               <BookOpen className="w-5 h-5" />
               <span className="text-sm font-medium">Khoá học</span>
@@ -270,7 +270,7 @@ export default function ChildDetailPage() {
             </p>
             <p className="text-xs text-muted-foreground">hoàn thành</p>
           </div>
-          <div className="bg-card rounded-xl p-4 shadow-sm border">
+          <div className="bg-card rounded-2xl p-4 shadow-card border">
             <div className="flex items-center gap-2 text-green-700 mb-2">
               <Clock className="w-5 h-5" />
               <span className="text-sm font-medium">Thời gian học</span>
@@ -281,7 +281,7 @@ export default function ChildDetailPage() {
       )}
 
       {/* Tabs */}
-      <div className="bg-card rounded-xl shadow-sm border overflow-hidden dark:bg-gray-950 dark:border-gray-800">
+      <div className="bg-card rounded-2xl shadow-card border overflow-hidden">
         {/* E6: 390px chỉ thấy 3/6 tab và không có dấu hiệu cuộn: mobile cho tab xuống dòng để thấy đủ, từ sm trở lên giữ
             một hàng như cũ. Lưới 4 cột cố định từng làm nhãn dài ("Xin phép vắng", "Bản ghi buổi học") tràn ô và dính
             vào nhau, nên mobile dùng flex-wrap: mỗi tab rộng theo nhãn của nó. */}

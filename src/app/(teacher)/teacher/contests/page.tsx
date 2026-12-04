@@ -90,7 +90,7 @@ export default function TeacherContestsPage() {
             <li
               key={c.id}
               data-testid={`teacher-contest-${c.id}`}
-              className="rounded-xl border bg-card p-4 dark:border-gray-800"
+              className="rounded-2xl border bg-card p-4"
             >
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div className="min-w-0 space-y-1">

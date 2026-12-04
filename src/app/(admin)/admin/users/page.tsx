@@ -290,7 +290,7 @@ export default function AdminUsersPage() {
         emptyDescription="Thử đổi từ khoá tìm kiếm hoặc bộ lọc."
         onRetry={() => refetch()}
       >
-        <div className="overflow-hidden rounded-xl border bg-card shadow-sm dark:border-gray-800">
+        <div className="overflow-hidden rounded-2xl border bg-card shadow-card">
           <Table>
             <TableHeader>
               <TableRow>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { PageHeader } from "@/components/common/page-header";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ResourceLoadError } from "@/components/common/resource-unavailable";
 import { useMyClasses } from "@/hooks/queries/use-classes";
@@ -49,13 +50,12 @@ export default function TeacherAbsenceRequestsPage() {
   const items = data?.items ?? [];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground dark:text-gray-100">Đơn xin phép vắng</h1>
-        <p className="text-sm text-muted-foreground dark:text-gray-400">
-          Phụ huynh xin phép cho con vắng một buổi học. Cho phép thì điểm danh buổi đó của học viên ghi &quot;Có phép&quot;.
-        </p>
-      </div>
+    <div className="page-shell page-shell-flush space-y-4">
+      <PageHeader
+        title="Đơn xin phép vắng"
+        description={'Phụ huynh xin phép cho con vắng một buổi học. Cho phép thì điểm danh buổi đó của học viên ghi "Có phép".'}
+        className="mb-0"
+      />
 
       <div className="flex flex-wrap gap-3 text-sm">
         <Label className="flex items-center gap-2 text-foreground/85 dark:text-gray-300">

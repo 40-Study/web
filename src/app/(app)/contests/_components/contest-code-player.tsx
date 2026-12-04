@@ -374,10 +374,10 @@ export function ContestCodePlayer({
           </section>
         )}
         {activeTab === "leaderboard" && (
-          <section className="mx-auto max-w-4xl rounded-xl border bg-card p-6">
+          <section className="mx-auto max-w-4xl rounded-2xl border bg-card p-6">
             <div className="mb-5 flex items-center gap-2">
               <Trophy className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              <h2 className="text-lg font-semibold">Bảng xếp hạng cuộc thi</h2>
+              <h2 className="text-base font-semibold text-foreground">Bảng xếp hạng cuộc thi</h2>
             </div>
             <ContestLeaderboard
               contestId={detail.id}
@@ -389,9 +389,9 @@ export function ContestCodePlayer({
           </section>
         )}
         {activeTab === "submissions" && (
-          <section className="mx-auto max-w-5xl overflow-hidden rounded-xl border bg-card">
+          <section className="mx-auto max-w-5xl overflow-hidden rounded-2xl border bg-card">
             <div className="border-b p-5">
-              <h2 className="font-semibold">Bài nộp của tôi</h2>
+              <h2 className="text-base font-semibold text-foreground">Bài nộp của tôi</h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 Chọn một bài nộp để xem kết quả từng test.
               </p>

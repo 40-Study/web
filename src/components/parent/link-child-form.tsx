@@ -55,7 +55,7 @@ export function LinkChildForm() {
   return (
     <form onSubmit={submit} noValidate className="bg-card rounded-2xl border border-border p-5 space-y-4">
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Liên kết thêm con</h2>
+        <h2 className="text-base font-semibold text-foreground">Liên kết thêm con</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Nhập email tài khoản học sinh của con. Con cần đăng nhập và xác nhận thì bạn mới xem được tiến độ học tập.
         </p>

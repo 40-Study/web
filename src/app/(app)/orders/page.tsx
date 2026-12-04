@@ -16,6 +16,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
+import { PageHeader } from "@/components/common/page-header";
 import { QueryState } from "@/components/common/query-state";
 import { OrderPaymentDialog } from "@/components/checkout/order-payment-dialog";
 import { Button } from "@/components/ui/button";
@@ -181,13 +182,12 @@ export default function MyOrdersPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Đơn hàng của tôi</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Tiếp tục thanh toán hoặc huỷ các đơn đang chờ. Cần hoàn tiền? Vui lòng liên hệ bộ phận hỗ trợ.
-        </p>
-      </div>
+    <div className="page-shell page-shell-narrow space-y-6">
+      <PageHeader
+        title="Đơn hàng của tôi"
+        description="Tiếp tục thanh toán hoặc huỷ các đơn đang chờ. Cần hoàn tiền? Vui lòng liên hệ bộ phận hỗ trợ."
+        className="mb-0"
+      />
 
       <Select
         value={status || ALL_STATUSES}

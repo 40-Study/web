@@ -82,7 +82,7 @@ export default function AdminBroadcastNotificationsPage() {
       </div>
 
       <form
-        className="space-y-5 rounded-xl border bg-card p-5 shadow-sm dark:border-gray-800"
+        className="space-y-5 rounded-2xl border bg-card p-5 shadow-card"
         onSubmit={(e) => {
           e.preventDefault();
           if (canSubmit) setConfirmOpen(true);

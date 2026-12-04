@@ -118,7 +118,7 @@ function Widget({
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
           </span>
-          <h2 className="text-sm font-semibold text-foreground">{widget.title}</h2>
+          <h2 className="text-base font-semibold text-foreground">{widget.title}</h2>
         </div>
         {href && (
           <Link
@@ -630,7 +630,7 @@ export function HomeDashboard() {
   }
 
   return (
-    <div className="page-container space-y-6 py-6 lg:py-8">
+    <div className="page-shell page-shell-wide space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">

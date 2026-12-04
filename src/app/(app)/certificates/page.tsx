@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CertificateCard } from "@/components/certificate/certificate-card";
+import { PageHeader } from "@/components/common/page-header";
 import { QueryState } from "@/components/common/query-state";
 import { useMyCertificates } from "@/hooks/queries/use-certificates";
 import { useRoleAwareHref } from "@/hooks/use-role-aware-href";
@@ -24,22 +25,16 @@ export default function MyCertificatesPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">
-            Chứng chỉ của tôi
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Chứng chỉ nhận được sau khi hoàn thành khoá học.
-          </p>
-        </div>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/certificates/verify">
-            Tra cứu chứng chỉ
-          </Link>
-        </Button>
-      </header>
+    <div className="page-shell">
+      <PageHeader
+        title="Chứng chỉ của tôi"
+        description="Chứng chỉ nhận được sau khi hoàn thành khoá học."
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link href="/certificates/verify">Tra cứu chứng chỉ</Link>
+          </Button>
+        }
+      />
 
       {/* Q10 #148 H1: refetch nền lỗi mà còn dữ liệu cache (kể cả danh sách rỗng) thì giữ nội dung + báo "Thử lại". */}
       {isError && data !== undefined && <StaleDataNotice resourceLabel="danh sách chứng chỉ" onRetry={() => refetch()} />}

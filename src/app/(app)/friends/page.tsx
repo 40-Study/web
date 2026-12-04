@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Users } from "lucide-react";
+import { PageHeader } from "@/components/common/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BlockedList } from "@/components/friends/blocked-list";
@@ -57,14 +57,12 @@ function FriendsTabs() {
 
 export default function FriendsPage() {
   return (
-    <div className="container mx-auto max-w-3xl space-y-6 px-4 py-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <Users className="h-7 w-7 text-primary" aria-hidden="true" />
-          Bạn bè
-        </h1>
-        <p className="mt-1 text-muted-foreground">Kết nối với các bạn học và nhắn tin cùng nhau</p>
-      </div>
+    <div className="page-shell page-shell-narrow space-y-6">
+      <PageHeader
+        title="Bạn bè"
+        description="Kết nối với các bạn học và nhắn tin cùng nhau"
+        className="mb-0"
+      />
       {/* useSearchParams bắt buộc nằm trong Suspense để `next build` không báo thiếu boundary. */}
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <FriendsTabs />

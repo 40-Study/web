@@ -94,7 +94,7 @@ function InvitationCard({
     canRevoke && invitation.expires_at && isExpiringSoon(invitation.expires_at);
 
   return (
-    <div className="group relative p-4 rounded-xl bg-card border border-border hover:border-primary-200 hover:shadow-sm transition-all dark:hover:border-primary-500/30">
+    <div className="group relative p-4 rounded-2xl bg-card border border-border hover:border-primary-200 hover:shadow-sm transition-all dark:hover:border-primary-500/30">
       <div className="flex items-start gap-4">
         {/* Avatar placeholder */}
         <div className="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center shrink-0 dark:bg-primary-500/15">

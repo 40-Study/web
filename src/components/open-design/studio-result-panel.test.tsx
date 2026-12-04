@@ -5,7 +5,7 @@ import { artifactSchema, newProject } from "@/lib/open-design/project";
 import { ArtifactPane } from "./artifact-pane";
 import { readingArtifact } from "./lesson-part-fixtures";
 import { StudioConversation } from "./studio-conversation";
-import { CHAT_MIN, PANEL_DEFAULT, PANEL_GAP, PANEL_MAX, PANEL_MIN, clampPanelWidth, readPanelWidth } from "./studio-panel-width";
+import { CHAT_MIN, PANEL_DEFAULT, PANEL_GAP, autoPanelWidth, PANEL_MAX, PANEL_MIN, clampPanelWidth, readPanelWidth } from "./studio-panel-width";
 import { StudioResultPanel } from "./studio-result-panel";
 
 const messages = [
@@ -143,6 +143,46 @@ describe("AI Studio: tay nắm đổi độ rộng", () => {
     container = 1600;
     fireEvent(window, new Event("resize"));
     expect(handle.getAttribute("aria-valuenow")).toBe("900");
+  });
+
+  it("độ rộng đã lưu 1400 trong vùng làm việc 1280: panel bị kẹp lại, cột hội thoại vẫn đủ mức tối thiểu", () => {
+    localStorage.setItem("fortex.studio.result-panel-width.u1", String(PANEL_MAX));
+    container = 1280;
+    render(<Harness />);
+    const handle = screen.getByRole("separator", { name: /đổi độ rộng/ });
+    const shown = Number(handle.getAttribute("aria-valuenow"));
+    expect(shown).toBeLessThan(PANEL_MAX);
+    expect(1280 - PANEL_GAP - shown).toBeGreaterThanOrEqual(CHAT_MIN);
+    // Giá trị người dùng đã lưu không bị ghi đè bởi việc kẹp.
+    expect(localStorage.getItem("fortex.studio.result-panel-width.u1")).toBe(String(PANEL_MAX));
+  });
+
+  it("chưa lưu độ rộng thì tính lại độ rộng mặc định theo chiều cao khi đổi cỡ cửa sổ; kéo tay rồi thì thôi", () => {
+    const clientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight");
+    let height = 1256;
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => height });
+    try {
+      container = 2250;
+      render(<Harness />);
+      const handle = screen.getByRole("separator", { name: /đổi độ rộng/ });
+      expect(handle.getAttribute("aria-valuenow")).toBe(String(autoPanelWidth(2250, 1256)));
+      expect(autoPanelWidth(2250, 1256)).toBeGreaterThan(PANEL_DEFAULT);
+
+      container = 1130;
+      height = 756;
+      fireEvent(window, new Event("resize"));
+      expect(handle.getAttribute("aria-valuenow")).toBe(String(PANEL_DEFAULT));
+
+      // Người dùng đã chọn độ rộng: đổi cỡ cửa sổ không tính lại nữa.
+      fireEvent.keyDown(handle, { key: "ArrowLeft" });
+      const chosen = handle.getAttribute("aria-valuenow");
+      container = 2250;
+      height = 1256;
+      fireEvent(window, new Event("resize"));
+      expect(handle.getAttribute("aria-valuenow")).toBe(chosen);
+    } finally {
+      if (clientHeight) Object.defineProperty(HTMLElement.prototype, "clientHeight", clientHeight);
+    }
   });
 
   it("Home/End đưa tay nắm về nhỏ nhất / rộng nhất cho phép", () => {

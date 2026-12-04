@@ -8,7 +8,7 @@ import { formatOrderDateTime, type LateRefundSummary } from "@/services/order.se
  */
 export function LateRefundList({ summary }: { summary: LateRefundSummary }) {
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800" data-testid="late-refund-list">
+    <div className="rounded-2xl border bg-card p-4 shadow-card" data-testid="late-refund-list">
       <h2 className="mb-1 text-base font-semibold">Khoản tiền về muộn</h2>
       <p className="mb-3 text-xs text-muted-foreground">
         {summary.pending_count > 0

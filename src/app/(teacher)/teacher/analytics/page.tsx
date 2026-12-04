@@ -10,6 +10,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/common/page-header";
 import { RetryButton } from "@/components/common/retry-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -86,15 +87,9 @@ export default function TeacherAnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Thống kê</h1>
-          <p className="text-sm text-muted-foreground">{VIEWS.find((v) => v.id === view)?.description}</p>
-        </div>
-        {/* B-07: đã gỡ nút "Tải báo cáo PDF" — backend không có API/thư viện sinh PDF (xem certificate.service.ts),
-            nút không làm gì là nút chết. Thêm lại khi có báo cáo thật. */}
-      </div>
+      {/* B-07: đã gỡ nút "Tải báo cáo PDF" — backend không có API/thư viện sinh PDF (xem certificate.service.ts),
+          nút không làm gì là nút chết. Thêm lại khi có báo cáo thật. */}
+      <PageHeader title="Thống kê" description={VIEWS.find((v) => v.id === view)?.description} className="mb-0" />
 
       {/* G9: ba góc nhìn. Mục quiz/video chỉ gắn (và chỉ tải dữ liệu) khi được chọn. */}
       <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}>

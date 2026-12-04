@@ -107,7 +107,7 @@ function MyAssignmentsContent() {
   );
 
   return (
-    <div className="page-container py-4 sm:py-8">
+    <div className="page-shell page-shell-wide">
       <PageHeader
         title="Bài tập của tôi"
         description={isLoading ? "Đang tải..." : showError ? "Chưa tải được danh sách bài tập." : todoSummary(classified)}

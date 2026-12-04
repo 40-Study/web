@@ -144,7 +144,7 @@ function StudentLivestreamContent() {
 
 export default function StudentLivestreamPage() {
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6">
+    <div className="page-shell page-shell-narrow">
       <PageHeader title="Livestream" description="Các buổi học trực tiếp của những lớp bạn đang tham gia." />
       {/* useSearchParams bắt buộc nằm trong Suspense để `next build` không báo thiếu boundary. */}
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>

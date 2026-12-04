@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { PageHeader } from "@/components/common/page-header";
 import { SessionPendingSkeleton } from "@/components/guards/session-pending-skeleton";
 import { ThresholdSettings } from "@/components/teacher/student-insights/threshold-settings";
 
@@ -29,10 +30,7 @@ export default function TeacherAlertThresholdsPage() {
         </Link>{" "}
         / <span aria-current="page">Ngưỡng cảnh báo</span>
       </nav>
-      <div className="mb-5">
-        <h1 className="text-2xl font-bold">Ngưỡng cảnh báo</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Khi nào một học viên được đưa vào danh sách “Cần chú ý”.</p>
-      </div>
+      <PageHeader title="Ngưỡng cảnh báo" description="Khi nào một học viên được đưa vào danh sách “Cần chú ý”." />
       <Suspense fallback={<SessionPendingSkeleton />}>
         <ThresholdSettingsFromUrl />
       </Suspense>

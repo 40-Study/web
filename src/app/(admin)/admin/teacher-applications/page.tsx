@@ -87,7 +87,7 @@ export default function AdminTeacherApplicationsPage() {
         </p>
       </div>
 
-      <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+      <section className="rounded-2xl border bg-card p-4 shadow-card">
         <div className="grid gap-3 sm:grid-cols-2">
           <Input
             value={keyword}
@@ -123,7 +123,7 @@ export default function AdminTeacherApplicationsPage() {
           status === "pending" ? "Hiện không có hồ sơ nào chờ duyệt." : "Không có hồ sơ khớp bộ lọc."
         }
       >
-        <section className="overflow-hidden rounded-xl border bg-card shadow-sm dark:border-gray-800">
+        <section className="overflow-hidden rounded-2xl border bg-card shadow-card">
           <div className="overflow-auto">
             <Table className="min-w-full text-sm">
               <TableHeader className="bg-muted/50">

@@ -34,7 +34,7 @@ interface StatCardProps {
 
 function StatCard({ icon: Icon, label, value, tone = "neutral" }: StatCardProps) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
+    <div className="rounded-2xl border border-border bg-card p-4">
       <div
         className={cn(
           "mb-1 flex items-center gap-2 text-xs uppercase tracking-wide",

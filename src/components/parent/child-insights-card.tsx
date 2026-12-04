@@ -92,7 +92,7 @@ export function ChildInsightsCard({
 
   return (
     <section aria-labelledby="child-insights-heading" className="space-y-4">
-      <h2 id="child-insights-heading" className="text-base font-semibold text-foreground dark:text-gray-100">
+      <h2 id="child-insights-heading" className="text-base font-semibold text-foreground">
         Xu hướng học tập
       </h2>
       {isError && <StaleDataNotice resourceLabel="xu hướng học tập" onRetry={() => refetch()} />}
