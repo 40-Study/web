@@ -226,6 +226,7 @@ function MiniExcalidrawInner({
         }}
         viewModeEnabled={!editable}
         theme="dark"
+        langCode="vi-VN"
         UIOptions={{
           canvasActions: {
             saveToActiveFile: false,
