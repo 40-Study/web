@@ -16,7 +16,7 @@ vi.mock("@/hooks/queries/use-class-schedule", () => ({
   }),
 }));
 vi.mock("@/hooks/queries/use-personal-schedule-events", () => ({
-  usePersonalScheduleEvents: () => ({ events: [], byId: new Map(), data: [], isError: false, refetch: vi.fn() }),
+  usePersonalScheduleEvents: () => ({ events: [], find: () => undefined, data: [], isError: false, refetch: vi.fn() }),
 }));
 vi.mock("@/hooks/queries/use-live-sessions", () => ({ useLiveSessions: () => ({ data: { sessions: [] }, isError: false }) }));
 vi.mock("@/components/schedule/week-calendar-grid", () => ({

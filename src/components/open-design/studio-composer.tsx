@@ -2,14 +2,12 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import {
   ArrowUp,
-  ChevronDown,
   FileText,
   Loader2,
   Paperclip,
   Plus,
   Sparkles,
   Square,
-  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge, BadgeRemoveButton } from "@/components/ui/badge";
@@ -109,8 +107,37 @@ export function StudioComposer({
       }}
     >
       {contextSlot}
-      {documents.length > 0 && (
+      {(skill || documents.length > 0) && (
         <div className="mb-2 flex flex-wrap gap-1.5">
+          {skill && (
+            <Badge
+              variant="outline"
+              className="max-w-full justify-start gap-1.5 rounded-lg bg-muted/50 py-1 pl-2 pr-1 text-sm font-normal"
+            >
+              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={locked}
+                title="Đổi skill"
+                className="h-auto min-w-0 p-0 text-sm font-normal text-foreground hover:bg-transparent"
+                onClick={onSkills}
+              >
+                <span className="max-w-40 truncate">{skill.name}</span>
+              </Button>
+              {onRemoveSkill && (
+                <BadgeRemoveButton
+                  aria-label={`Gỡ skill ${skill.name}`}
+                  disabled={locked}
+                  className="m-0 text-muted-foreground hover:text-foreground"
+                  onClick={() => {
+                    focusAttach.current = true;
+                    onRemoveSkill();
+                  }}
+                />
+              )}
+            </Badge>
+          )}
           {documents.map((doc) => (
             <Badge
               key={doc.id}
@@ -207,37 +234,7 @@ export function StudioComposer({
             e.target.value = "";
           }}
         />
-        {skill ? (
-          <span className="inline-flex min-w-0 items-center rounded-lg border bg-muted/40">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={locked}
-              className={cn(toolbarButton, "min-w-0 rounded-r-none")}
-              onClick={onSkills}
-            >
-              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-              <span className="max-w-32 truncate">{skill.name}</span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-            </Button>
-            {onRemoveSkill && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={`Gỡ skill ${skill.name}`}
-                disabled={locked}
-                className="h-9 w-8 shrink-0 rounded-l-none text-muted-foreground hover:text-foreground"
-                onClick={() => {
-                  focusAttach.current = true;
-                  onRemoveSkill();
-                }}
-              >
-                <X className="h-3.5 w-3.5" />
-              </Button>
-            )}
-          </span>
-        ) : (
+        {!skill && (
           <Button
             ref={attachButton}
             type="button"

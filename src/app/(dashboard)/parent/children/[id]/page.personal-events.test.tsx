@@ -24,11 +24,11 @@ vi.mock("@/components/parent/child-overview-tab", () => ({ ChildOverviewTab: () 
 vi.mock("@/components/parent/child-attendance-tab", () => ({ ChildAttendanceTab: () => null }));
 vi.mock("@/hooks/queries/use-conversations", () => ({ useCreateDirectConversation: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock("@/hooks/queries/use-personal-schedule-events", async () => {
-  const { personalEventToScheduleEvent } = await import("@/lib/personal-event-schedule");
+  const { personalEventToScheduleEvents, personalEventIdOf } = await import("@/lib/personal-event-schedule");
   return {
     usePersonalScheduleEvents: () => ({
-      events: [personalEventToScheduleEvent(mine)],
-      byId: new Map([[mine.id, mine]]),
+      events: personalEventToScheduleEvents(mine),
+      find: (e: { id: string }) => (personalEventIdOf(e.id) === mine.id ? mine : undefined),
       data: [mine],
       isError: false,
       refetch: vi.fn(),

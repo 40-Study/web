@@ -117,4 +117,10 @@ describe("AI Studio: chỉnh từng khối và trang", () => {
       )
     ).toBe(true);
   });
+
+  it("có chỉnh sửa chưa lưu thì hiện thêm nhãn \"Chưa lưu\" cạnh \"Bản nháp\"", () => {
+    render(<Harness />);
+    expect(screen.getByText("Bản nháp")).toBeTruthy();
+    expect(screen.getByText("Chưa lưu").getAttribute("role")).toBe("status");
+  });
 });

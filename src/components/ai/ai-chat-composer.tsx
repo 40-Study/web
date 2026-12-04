@@ -116,7 +116,6 @@ export function AiChatComposer({
               <Sparkles className="h-3 w-3 text-blue-600" aria-hidden="true" />
               Trợ lý học tập AI
             </Badge>
-            {!compact && <span className="hidden truncate sm:inline">Enter để gửi · Shift+Enter xuống dòng</span>}
           </div>
 
           {isSending ? (
@@ -147,6 +146,12 @@ export function AiChatComposer({
           )}
         </div>
       </div>
+
+      {!compact && (
+        <p className="mt-1.5 hidden px-1 text-center text-xs text-muted-foreground sm:block">
+          Enter để gửi · Shift+Enter để xuống dòng
+        </p>
+      )}
 
       {tooLong && (
         <p role="alert" className="mt-1.5 px-1 text-xs text-red-600">

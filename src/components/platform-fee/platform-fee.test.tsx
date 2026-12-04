@@ -100,6 +100,26 @@ describe("PlatformFeeLockGuard", () => {
     expect(nav.replace).not.toHaveBeenCalled();
   });
 
+  it("banner hiện thì báo chiều cao cho <main> (--app-banner-h) để trang lấp đầy màn hình trừ đi, gỡ khi banner mất", async () => {
+    const offset = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => 56 });
+    try {
+      my.value = subscription(false, 12);
+      const { container, unmount } = renderWithQuery(
+        <main>
+          <PlatformFeeLockGuard feeHref="/teacher/platform-fee" />
+        </main>
+      );
+      await screen.findByRole("status");
+      const host = container.querySelector("main") as HTMLElement;
+      expect(host.style.getPropertyValue("--app-banner-h")).toBe("56px");
+      unmount();
+      expect(host.style.getPropertyValue("--app-banner-h")).toBe("");
+    } finally {
+      if (offset) Object.defineProperty(HTMLElement.prototype, "offsetHeight", offset);
+    }
+  });
+
   it("còn xa hạn: không hiện gì", async () => {
     my.value = subscription(false, 90);
     const { container } = renderWithQuery(<PlatformFeeLockGuard feeHref="/teacher/platform-fee" />);

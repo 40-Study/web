@@ -23,6 +23,7 @@ import { isSelectableRole } from "@/lib/role-resolution";
 import { StartClassNowButton } from "@/components/teacher/start-class-now-button";
 import { useAuthStore } from "@/stores/auth.store";
 import { useCoinWallet } from "@/hooks/queries/use-coins";
+import { LearningStreakChip } from "@/components/gamification/learning-streak-chip";
 import { canUseCoinWallet, getRoleHomeRoute, normalizeRole } from "@/lib/routes";
 import { useNotifications, useUnreadCount, useMarkNotificationRead, useMarkAllNotificationsRead } from "@/hooks/queries/use-notifications";
 import { useNotificationSocket } from "@/hooks/use-notification-socket";
@@ -204,6 +205,9 @@ export function Header() {
           </div>
 
           <div className="flex items-center justify-end gap-3 lg:gap-4">
+          {/* Chuỗi ngày học (B5): chỉ vai đang dùng là học sinh, con số nhỏ cạnh xu. */}
+          {isAuthenticated && isStudent && <LearningStreakChip />}
+
           {/* Coin balance */}
           {isAuthenticated && canUseCoinWallet(activeRole) && (
             <Button

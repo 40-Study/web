@@ -57,7 +57,7 @@ export function SlideDeckView({
   const slide = deck.slides[index];
   return (
     <div
-      className="flex flex-col gap-3 p-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:p-5"
+      className="flex min-h-full flex-col gap-3 p-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:p-5"
       tabIndex={0}
       aria-label="Trình xem slide"
       onKeyDown={(event) => onArrowKeys(event, index, total, onSlideIndex)}
@@ -70,37 +70,6 @@ export function SlideDeckView({
           total={total}
           onChange={editable ? onPatch : undefined}
         />
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-1">
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-9 w-9"
-            aria-label="Slide trước"
-            disabled={index === 0}
-            onClick={() => onSlideIndex(index - 1)}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <span className="min-w-16 text-center text-sm tabular-nums text-muted-foreground">
-            {index + 1} / {total}
-          </span>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-9 w-9"
-            aria-label="Slide tiếp"
-            disabled={index === total - 1}
-            onClick={() => onSlideIndex(index + 1)}
-          >
-            <ArrowRight className="h-4 w-4" />
-          </Button>
-        </div>
-        <Button variant="outline" size="sm" onClick={() => setPresenting(true)}>
-          <Maximize2 className="mr-1.5 h-4 w-4" />
-          Trình chiếu
-        </Button>
       </div>
       <nav
         aria-label="Danh sách slide"
@@ -148,6 +117,37 @@ export function SlideDeckView({
           {slide.notes || "Chưa có ghi chú cho slide này."}
         </p>
       </details>
+      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto flex items-center justify-between gap-3 border-t bg-card px-4 py-2 sm:-mx-5 sm:-mb-5 sm:px-5">
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-8 w-8"
+            aria-label="Slide trước"
+            disabled={index === 0}
+            onClick={() => onSlideIndex(index - 1)}
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <span className="min-w-16 text-center text-sm tabular-nums text-muted-foreground">
+            {index + 1} / {total}
+          </span>
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-8 w-8"
+            aria-label="Slide tiếp"
+            disabled={index === total - 1}
+            onClick={() => onSlideIndex(index + 1)}
+          >
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => setPresenting(true)}>
+          <Maximize2 className="mr-1.5 h-4 w-4" />
+          Trình chiếu
+        </Button>
+      </div>
       <Dialog open={presenting} onOpenChange={setPresenting}>
         <DialogContent className="teaching-tools w-[95vw] max-w-[1400px] bg-background p-4">
           <DialogTitle>Trình chiếu</DialogTitle>
