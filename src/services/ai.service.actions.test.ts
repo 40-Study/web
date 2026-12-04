@@ -47,4 +47,17 @@ describe("parseAiChatActions (giảng viên)", () => {
   it("open_tuition không có đường dẫn nội bộ hợp lệ bị bỏ", () => {
     expect(parseAiChatActions([{ kind: "open_tuition", target_id: "k1", label: "x", href: "//evil.example" }])).toEqual([]);
   });
+
+  it("create_personal_event không có đích: nhận với target_id rỗng; các loại khác thiếu đích vẫn bị bỏ", () => {
+    const out = parseAiChatActions([
+      { kind: "create_personal_event", target_id: "", label: "Thêm vào lịch", href: "/schedule", payload: { title: "Họp", start_time: "2026-12-11T15:00:00+07:00", end_time: "2026-12-11T16:00:00+07:00", is_all_day: false } },
+      { kind: "create_personal_event", label: "thiếu trường target_id" },
+      { kind: "cancel_class_session", target_id: "", label: "x" },
+      { kind: "message_parent", target_id: "  ", label: "x" },
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].kind).toBe("create_personal_event");
+    expect(out[0].target_id).toBe("");
+    expect(out[0].payload?.title).toBe("Họp");
+  });
 });

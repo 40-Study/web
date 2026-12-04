@@ -151,6 +151,9 @@ const ACTION_KINDS: readonly AiChatActionKind[] = [
   "open_tuition",
 ];
 
+/** Thẻ không có đối tượng đích (việc riêng của chính người dùng): backend gửi `target_id` rỗng. */
+const NO_TARGET_KINDS: readonly AiChatActionKind[] = ["create_personal_event"];
+
 /** Thẻ chỉ điều hướng: luôn cần đường dẫn nội bộ hợp lệ. */
 export const isOpenActionKind = (kind: AiChatActionKind) => kind.startsWith("open_");
 
@@ -194,7 +197,8 @@ export function parseAiChatActions(raw: unknown): AiChatAction[] {
     const a = item as Record<string, unknown>;
     const kind = a.kind as AiChatActionKind;
     if (!ACTION_KINDS.includes(kind)) continue;
-    if (typeof a.target_id !== "string" || !a.target_id.trim()) continue;
+    if (typeof a.target_id !== "string") continue;
+    if (!a.target_id.trim() && !NO_TARGET_KINDS.includes(kind)) continue;
     const href = safeInternalHref(a.href);
     if (isOpenActionKind(kind) && !href) continue;
     const payload = parsePayload(a.payload);
