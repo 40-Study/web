@@ -18,6 +18,7 @@ import {
   validateBankInfo,
   type BankInfoInput,
 } from "@/lib/bank-info-validation";
+import { Label } from "@/components/ui/label";
 
 interface BankInfoDialogProps {
   open: boolean;
@@ -79,7 +80,7 @@ export function BankInfoDialog({
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div>
-            <label htmlFor="bank-name" className="text-sm font-medium">Tên ngân hàng</label>
+            <Label htmlFor="bank-name" className="text-sm font-medium">Tên ngân hàng</Label>
             <Input
               id="bank-name"
               placeholder="VD: Vietcombank, MB Bank, ..."
@@ -94,7 +95,7 @@ export function BankInfoDialog({
             <FieldError id="bank-name-error" message={shown("bankName")} />
           </div>
           <div>
-            <label htmlFor="bank-account-number" className="text-sm font-medium">Số tài khoản</label>
+            <Label htmlFor="bank-account-number" className="text-sm font-medium">Số tài khoản</Label>
             <Input
               id="bank-account-number"
               placeholder="Nhập số tài khoản..."
@@ -112,7 +113,7 @@ export function BankInfoDialog({
             <FieldError id="bank-account-number-error" message={shown("accountNumber")} />
           </div>
           <div>
-            <label htmlFor="bank-account-name" className="text-sm font-medium">Tên chủ tài khoản</label>
+            <Label htmlFor="bank-account-name" className="text-sm font-medium">Tên chủ tài khoản</Label>
             <Input
               id="bank-account-name"
               placeholder="Nhập tên chủ tài khoản..."

@@ -154,7 +154,8 @@ describe("/teacher/wallet — bố cục mobile (Q4-T18)", () => {
   it("bảng giao dịch chỉ hiện từ md; ô tìm kiếm có nhãn đầy đủ", () => {
     mockTransactions = [txFixture({})];
     render(<TeacherWalletPage />);
-    const cls = screen.getByRole("table").parentElement?.className.split(" ") ?? [];
+    // ui Table bọc <table> trong một div cuộn riêng, nên khung ẩn/hiện theo breakpoint là cấp cha thứ hai.
+    const cls = screen.getByRole("table").parentElement?.parentElement?.className.split(" ") ?? [];
     expect(cls).toContain("hidden");
     expect(cls).toContain("md:block");
     expect(screen.getByRole("textbox", { name: /Tìm theo mã giao dịch/ })).toBeTruthy();

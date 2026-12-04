@@ -8,6 +8,7 @@ import { formatVnDateOnly, formatVnDateTime } from "@/lib/vn-datetime";
 import { ABSENCE_STATUS_LABEL, type AbsenceRequest } from "@/services/absence-request.service";
 import { useReviewAbsenceRequest } from "@/hooks/queries/use-absence-requests";
 import { ABSENCE_STATUS_BADGE } from "@/components/parent/child-absence-labels";
+import { Label } from "@/components/ui/label";
 
 const NOTE_MAX = 1000;
 
@@ -40,7 +41,7 @@ export function AbsenceRequestReviewCard({ request: r }: { request: AbsenceReque
 
       {r.status === "pending" && (
         <div className="mt-3 space-y-2">
-          <label className="block text-foreground/85 dark:text-gray-300">
+          <Label className="block text-foreground/85 dark:text-gray-300">
             Ghi chú cho phụ huynh (tuỳ chọn)
             <Textarea
               value={note}
@@ -49,7 +50,7 @@ export function AbsenceRequestReviewCard({ request: r }: { request: AbsenceReque
               rows={2}
               className="mt-1 min-h-0 px-2 py-1.5 resize-y"
             />
-          </label>
+          </Label>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => decide("approve")} disabled={busy}>
               {busy && review.variables?.decision === "approve" ? (

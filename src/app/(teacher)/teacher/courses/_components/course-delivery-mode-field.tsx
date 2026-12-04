@@ -4,6 +4,7 @@ import { useId } from "react";
 import { cn } from "@/lib/utils";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { DELIVERY_MODE_OPTIONS, type DeliveryMode } from "@/lib/course-delivery-mode";
+import { Label } from "@/components/ui/label";
 
 /**
  * Nhóm radio "Hình thức học" của form tạo/sửa khoá: tự học (mua là học ngay) hoặc học theo lớp (chỉ bán khi có lớp mở).
@@ -25,7 +26,7 @@ export function CourseDeliveryModeField({ value, onChange }: { value: DeliveryMo
           const checked = value === option.value;
           const itemId = `${id}-${option.value}`;
           return (
-            <label
+            <Label
               key={option.value}
               htmlFor={itemId}
               className={cn(
@@ -37,7 +38,7 @@ export function CourseDeliveryModeField({ value, onChange }: { value: DeliveryMo
               <span className="text-muted-foreground">
                 <span className="font-medium text-foreground">{option.label}</span> — {option.description}
               </span>
-            </label>
+            </Label>
           );
         })}
       </RadioGroup>

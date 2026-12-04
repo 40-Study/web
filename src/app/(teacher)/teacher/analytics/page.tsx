@@ -25,6 +25,7 @@ import { formatDurationVi } from "@/lib/format-duration-vi";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { QuizAnalyticsSection } from "./quiz-analytics-section";
 import { RewindHeatmapSection } from "./rewind-heatmap-section";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -235,22 +236,22 @@ export default function TeacherAnalyticsPage() {
               </p>
             </div>
             {roleRows.length > 0 ? (
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50">
-                  <tr className="border-b text-left">
-                    <th className="p-3 text-xs font-medium text-muted-foreground">VAI TRÒ</th>
-                    <th className="p-3 text-xs font-medium text-muted-foreground">SỐ NGƯỜI</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="w-full text-sm">
+                <TableHeader className="bg-muted/50">
+                  <TableRow className="border-b text-left">
+                    <TableHead className="p-3 text-xs font-medium text-muted-foreground">VAI TRÒ</TableHead>
+                    <TableHead className="p-3 text-xs font-medium text-muted-foreground">SỐ NGƯỜI</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {roleRows.map(([role, count]) => (
-                    <tr key={role} className="border-b last:border-0">
-                      <td className="p-3">{ROLE_LABELS[role] ?? role}</td>
-                      <td className="p-3">{count}</td>
-                    </tr>
+                    <TableRow key={role} className="border-b last:border-0">
+                      <TableCell className="p-3">{ROLE_LABELS[role] ?? role}</TableCell>
+                      <TableCell className="p-3">{count}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             ) : (
               <p className="text-sm text-muted-foreground">Chưa có ai tham gia buổi học này.</p>
             )}

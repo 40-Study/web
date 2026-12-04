@@ -30,6 +30,7 @@ import {
 } from "@/hooks/queries/use-sessions";
 import type { ClassSession } from "@/services/session.service";
 import { groupAttendanceSessions } from "./attendance-session-order";
+import { Label } from "@/components/ui/label";
 
 function SessionOption({ session: s }: { session: ClassSession }) {
   const label =
@@ -222,7 +223,7 @@ export default function ClassAttendancePage() {
             />
           )}
           <div className="mb-4 flex flex-wrap items-end gap-3">
-            <label className="flex-1 min-w-[240px]">
+            <Label className="flex-1 min-w-[240px]">
               <span className="mb-1 block text-xs font-medium text-muted-foreground">
                 Buổi học
               </span>
@@ -260,7 +261,7 @@ export default function ClassAttendancePage() {
                   )}
                 </SelectContent>
               </Select>
-            </label>
+            </Label>
 
             <Button
               type="button"

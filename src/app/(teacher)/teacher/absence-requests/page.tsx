@@ -10,6 +10,7 @@ import { useTeacherAbsenceRequests } from "@/hooks/queries/use-absence-requests"
 import type { AbsenceRequestStatus } from "@/services/absence-request.service";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AbsenceRequestReviewCard } from "./absence-request-review-card";
+import { Label } from "@/components/ui/label";
 
 /** Radix SelectItem không nhận value rỗng: "tất cả" dùng giá trị này, đổi về "" ở ranh giới state. */
 const ALL_VALUE = "__all__";
@@ -57,7 +58,7 @@ export default function TeacherAbsenceRequestsPage() {
       </div>
 
       <div className="flex flex-wrap gap-3 text-sm">
-        <label className="flex items-center gap-2 text-foreground/85 dark:text-gray-300">
+        <Label className="flex items-center gap-2 text-foreground/85 dark:text-gray-300">
           Lớp
           <Select value={classId || ALL_VALUE} onValueChange={(v) => setClassId(v === ALL_VALUE ? "" : v)}>
             <SelectTrigger aria-label="Lớp" className="h-8 w-auto min-w-[9rem] px-2 py-1 text-sm">
@@ -72,8 +73,8 @@ export default function TeacherAbsenceRequestsPage() {
               ))}
             </SelectContent>
           </Select>
-        </label>
-        <label className="flex items-center gap-2 text-foreground/85 dark:text-gray-300">
+        </Label>
+        <Label className="flex items-center gap-2 text-foreground/85 dark:text-gray-300">
           Trạng thái
           <Select
             value={status || ALL_VALUE}
@@ -90,7 +91,7 @@ export default function TeacherAbsenceRequestsPage() {
               ))}
             </SelectContent>
           </Select>
-        </label>
+        </Label>
       </div>
 
       {isError && data && <StaleDataNotice resourceLabel="danh sách đơn" onRetry={() => refetch()} />}

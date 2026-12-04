@@ -10,6 +10,7 @@ import { useMyQuizzes, useQuizQuestionStats, useQuizStatistics } from "@/hooks/q
 import { isFeatureUnavailableError, type QuizQuestionStat } from "@/services/analytics.service";
 import { formatDurationVi } from "@/lib/format-duration-vi";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /** 0..1 -> "37,5%". */
 function ratePercent(rate: number): string {
@@ -72,39 +73,39 @@ function QuestionStatsTable({ quizId }: { quizId: string }) {
   return (
     <div className="overflow-x-auto">
       {stale}
-      <table className="w-full text-sm" data-testid="question-stats">
-        <thead className="bg-muted/50 dark:bg-gray-900">
-          <tr className="border-b text-left">
-            <th className="p-3 text-xs font-medium text-muted-foreground">CÂU HỎI</th>
-            <th className="p-3 text-xs font-medium text-muted-foreground">LƯỢT TRẢ LỜI</th>
-            <th className="p-3 text-xs font-medium text-muted-foreground">TỶ LỆ SAI</th>
-            <th className="p-3 text-xs font-medium text-muted-foreground">ĐÚNG LẦN ĐẦU</th>
-            <th className="p-3 text-xs font-medium text-muted-foreground">THỜI GIAN SUY NGHĨ TB</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table className="w-full text-sm" data-testid="question-stats">
+        <TableHeader className="bg-muted/50 dark:bg-gray-900">
+          <TableRow className="border-b text-left">
+            <TableHead className="p-3 text-xs font-medium text-muted-foreground">CÂU HỎI</TableHead>
+            <TableHead className="p-3 text-xs font-medium text-muted-foreground">LƯỢT TRẢ LỜI</TableHead>
+            <TableHead className="p-3 text-xs font-medium text-muted-foreground">TỶ LỆ SAI</TableHead>
+            <TableHead className="p-3 text-xs font-medium text-muted-foreground">ĐÚNG LẦN ĐẦU</TableHead>
+            <TableHead className="p-3 text-xs font-medium text-muted-foreground">THỜI GIAN SUY NGHĨ TB</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((q) => (
-            <tr key={q.question_id} className="border-b last:border-0">
-              <td className="max-w-xs p-3">
+            <TableRow key={q.question_id} className="border-b last:border-0">
+              <TableCell className="max-w-xs p-3">
                 <span className="line-clamp-2">{q.content}</span>
-              </td>
-              <td className="p-3">{q.attempts}</td>
-              <td className="p-3">
+              </TableCell>
+              <TableCell className="p-3">{q.attempts}</TableCell>
+              <TableCell className="p-3">
                 <div className="flex items-center gap-2">
                   <div className="h-2 w-16 overflow-hidden rounded bg-muted dark:bg-gray-800" aria-hidden>
                     <div className="h-full bg-red-500 dark:bg-red-400" style={{ width: `${Math.round(q.wrong_rate * 100)}%` }} />
                   </div>
                   <span>{ratePercent(q.wrong_rate)}</span>
                 </div>
-              </td>
-              <td className="p-3">{ratePercent(q.first_try_correct_rate)}</td>
-              <td className="p-3">
+              </TableCell>
+              <TableCell className="p-3">{ratePercent(q.first_try_correct_rate)}</TableCell>
+              <TableCell className="p-3">
                 {q.avg_think_seconds === null ? "Chưa có dữ liệu" : formatDurationVi(Math.round(q.avg_think_seconds))}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
