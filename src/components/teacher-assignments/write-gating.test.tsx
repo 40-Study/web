@@ -92,6 +92,26 @@ describe("Việc cần làm — can_write=false ẩn mọi thao tác ghi", () =>
   });
 });
 
+describe("Việc cần làm — nháp gắn buổi", () => {
+  it("nháp có session_id: giữ link công bố ở Khoá → Lớp → Buổi cạnh Sửa đề; bài hẹn giờ thì không", async () => {
+    renderTodoWith([], {
+      unpublished: {
+        count: 2,
+        items: [
+          assignmentItem({ id: "d1", title: "Nháp buổi", status: "draft", session_id: "s1" }),
+          assignmentItem({ id: "d2", title: "Hẹn giờ buổi", status: "scheduled", session_id: "s2", start_time: "2099-01-01T00:00:00Z" }),
+        ],
+      },
+    });
+    expect((await screen.findByRole("link", { name: "Công bố Nháp buổi ở Khoá → Lớp → Buổi" })).getAttribute("href")).toBe(
+      "/teacher/assignments?tab=all&view=tree&classId=c1"
+    );
+    expect(screen.getByRole("link", { name: "Sửa đề Nháp buổi" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sửa đề Hẹn giờ buổi" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Công bố Hẹn giờ buổi/ })).toBeNull();
+  });
+});
+
 describe("Danh sách — Cho 0 điểm + can_write", () => {
   function renderList(items: ReturnType<typeof assignmentItem>[]) {
     m.list.mockResolvedValue({ items, total: items.length, page: 1, page_size: 20 });

@@ -9,14 +9,31 @@ import { renderWithProviders } from "@/test/utils";
 import { stats } from "@/test/assignment-manage-fixtures";
 import { BusinessApiError } from "@/services/business-request";
 
+const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "a1" }),
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push: nav.push }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/components/editor", () => ({
-  TiptapEditor: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
-    <textarea aria-label="Yêu cầu chi tiết" value={value} onChange={(e) => onChange(e.target.value)} />
+  TiptapEditor: ({
+    value,
+    onChange,
+    ariaInvalid,
+    ariaDescribedBy,
+  }: {
+    value: string;
+    onChange: (v: string) => void;
+    ariaInvalid?: boolean;
+    ariaDescribedBy?: string;
+  }) => (
+    <textarea
+      aria-label="Yêu cầu chi tiết"
+      aria-invalid={ariaInvalid || undefined}
+      aria-describedby={ariaDescribedBy}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
   ),
 }));
 vi.mock("@/components/ui/select", () => {
@@ -86,8 +103,10 @@ const tc = (id: string, order: number, patch = {}) => ({
   ...patch,
 });
 
-function setup(submitted = 0) {
-  m.getStats.mockResolvedValue(stats({ submitted_count: submitted }));
+function setup(submitted = 0, ref: Partial<ReturnType<typeof stats>["assignment"]> = {}) {
+  const s = stats({ submitted_count: submitted });
+  s.assignment = { ...s.assignment, ...ref };
+  m.getStats.mockResolvedValue(s);
   return renderWithProviders(<TeacherAssignmentEditPage />);
 }
 
@@ -156,7 +175,104 @@ describe("Sửa đề — đề bài", () => {
   });
 });
 
+describe("Sửa đề — luật ô", () => {
+  it("time_limit > 20 bị chặn ngay, không gọi PUT", async () => {
+    setup();
+    const tl = await screen.findByLabelText("Giới hạn thời gian (giây mỗi test)");
+    expect(tl.getAttribute("max")).toBe("20");
+    fireEvent.change(tl, { target: { value: "21" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    expect(await screen.findByText("Giới hạn thời gian phải từ 1 đến 20 giây mỗi test.")).toBeTruthy();
+    expect(m.update).not.toHaveBeenCalled();
+  });
+
+  it("mô tả Tiptap rỗng: lỗi ở ô, aria-invalid + aria-describedby", async () => {
+    setup();
+    const editor = await screen.findByLabelText("Yêu cầu chi tiết");
+    fireEvent.change(editor, { target: { value: "<p></p>" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    expect(await screen.findByText("Yêu cầu chi tiết không được để trống.")).toBeTruthy();
+    expect(editor.getAttribute("aria-invalid")).toBe("true");
+    expect(editor.getAttribute("aria-describedby")).toBe("assignment-instructions-error");
+    expect(m.update).not.toHaveBeenCalled();
+  });
+
+  it("tắt cho nộp muộn: ô trừ điểm / số ngày bị khoá", async () => {
+    setup();
+    expect((await screen.findByLabelText("Trừ điểm nộp muộn (%)") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Nộp muộn tối đa (ngày)") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Ân hạn (phút)") as HTMLInputElement).disabled).toBe(false);
+  });
+
+  it("bài tự luận / trắc nghiệm: ngôn ngữ chỉ hiện chữ, không có bộ test / giới hạn chấm", async () => {
+    vi.mocked(assignmentService.getById).mockResolvedValue({ ...detail, language: ["text"] } as never);
+    setup(0, { kind: "essay" });
+    expect(await screen.findByTestId("assignment-language-readonly")).toBeTruthy();
+    expect(screen.getByTestId("assignment-language-readonly").textContent).toMatch(/text/);
+    expect(screen.queryByLabelText(/Ngôn ngữ \(/)).toBeNull();
+    expect(screen.queryByLabelText("Giới hạn thời gian (giây mỗi test)")).toBeNull();
+    expect(screen.queryByRole("heading", { name: /Bộ test/ })).toBeNull();
+    expect(m.getTestCases).not.toHaveBeenCalled();
+  });
+
+  it("bài code mà chưa có ngôn ngữ: không hiện bộ test", async () => {
+    vi.mocked(assignmentService.getById).mockResolvedValue({ ...detail, language: [] } as never);
+    setup();
+    expect(await screen.findByLabelText("Tên bài tập *")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /Bộ test/ })).toBeNull();
+  });
+
+  it("sau khi lưu lấy bài server trả về làm mốc (giá trị đã chuẩn hoá)", async () => {
+    m.update.mockResolvedValue({ ...detail, title: "Hai con trỏ (đã chuẩn hoá)" } as never);
+    setup();
+    fireEvent.change(await screen.findByLabelText("Tên bài tập *"), { target: { value: "Hai con trỏ" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    await waitFor(() =>
+      expect((screen.getByLabelText("Tên bài tập *") as HTMLInputElement).value).toBe("Hai con trỏ (đã chuẩn hoá)")
+    );
+    expect((screen.getByRole("button", { name: "Lưu thay đổi" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("còn thay đổi chưa lưu: quay lại phải xác nhận; có cảnh báo beforeunload", async () => {
+    setup();
+    fireEvent.change(await screen.findByLabelText("Tên bài tập *"), { target: { value: "Tên mới hẳn" } });
+    const ev = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Quay lại bài tập" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(nav.push).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Bỏ thay đổi" }));
+    expect(nav.push).toHaveBeenCalledWith("/teacher/assignments/a1");
+  });
+});
+
+describe("Sửa đề — người chỉ xem (can_write=false)", () => {
+  it("không có form, chỉ thông báo; bộ test chỉ liệt kê", async () => {
+    setup(0, { can_write: false });
+    expect(await screen.findByText(/Bạn chỉ xem được bài này, không sửa được đề/)).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Sửa đề bài" })).toBeNull();
+    expect(await screen.findByText("in-t1")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Sửa test|Xoá test|Thêm test case/ })).toBeNull();
+  });
+});
+
 describe("Sửa đề — bộ test", () => {
+  it("đang sửa dở một test: mở test khác / thêm test phải xác nhận bỏ nội dung", async () => {
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: "Sửa test 1" }));
+    fireEvent.change(within(screen.getByRole("form", { name: "Sửa test 1" })).getByLabelText("Đầu vào"), { target: { value: "dở" } });
+    fireEvent.click(screen.getByRole("button", { name: "Thêm test case" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Bỏ nội dung test đang nhập?")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tiếp tục sửa" }));
+    expect(screen.getByRole("form", { name: "Sửa test 1" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Thêm test case" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Bỏ nội dung" }));
+    expect(await screen.findByRole("form", { name: "Test mới (3)" })).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Sửa test 1" })).toBeNull();
+  });
+
   it("tải cả test ẩn; sửa test gửi PUT chỉ phần đã đổi", async () => {
     m.updateTestCase.mockResolvedValue(tc("t2", 1, { input: "5 6" }) as never);
     setup();
