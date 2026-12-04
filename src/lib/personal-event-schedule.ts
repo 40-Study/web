@@ -7,7 +7,7 @@
 
 import { format } from "date-fns";
 import type { ScheduleEvent } from "@/components/schedule/week-calendar-grid";
-import { clampEndToStartDay, toVnWallClock, vnWallClockToIso } from "@/lib/teacher-schedule-events";
+import { toVnWallClock, vnWallClockToIso } from "@/lib/teacher-schedule-events";
 import type { CreatePersonalEventDTO, PersonalEvent } from "@/services/personal-event.service";
 
 export const PERSONAL_EVENT_KIND = "personal-note" as const;
@@ -19,26 +19,49 @@ export function personalEventRange(range: { from: string; to: string }): { start
   return { start: `${range.from}T00:00:00+07:00`, end: `${range.to}T23:59:59+07:00` };
 }
 
-export function personalEventToScheduleEvent(event: PersonalEvent, now: Date = new Date()): ScheduleEvent {
+const SEGMENT_SEPARATOR = "#";
+/** Chặn việc kéo dài bất thường (nhập nhầm năm) không sinh hàng trăm khối. */
+const MAX_SEGMENTS = 62;
+
+/** Mã bản ghi gốc của một khối trên lịch (việc nhiều ngày có một khối mỗi ngày, mã khối ngày sau có hậu tố `#n`). */
+export const personalEventIdOf = (scheduleEventId: string): string => scheduleEventId.split(SEGMENT_SEPARATOR)[0];
+
+const dayStart = (wall: Date, offsetDays = 0) => new Date(wall.getFullYear(), wall.getMonth(), wall.getDate() + offsetDays);
+
+/**
+ * Một việc riêng → các khối trên lịch: một khối mỗi ngày (giờ VN) mà việc phủ qua. Lưới giờ chỉ vẽ trong một ngày nên việc
+ * qua nửa đêm hoặc nhiều ngày được cắt thành khối 00:00–24:00 ở ngày giữa; mọi khối cùng tiêu đề và mở cùng một hộp sửa.
+ */
+export function personalEventToScheduleEvents(event: PersonalEvent, now: Date = new Date()): ScheduleEvent[] {
   const start = new Date(event.start_time);
   const rawEnd = new Date(event.end_time);
   const end = Number.isNaN(rawEnd.getTime()) || rawEnd <= start ? new Date(start.getTime() + 60 * 60 * 1000) : rawEnd;
-  const startTime = toVnWallClock(start).toISOString();
-  const fullEndTime = toVnWallClock(end).toISOString();
-  const endTime = clampEndToStartDay(startTime, fullEndTime);
-  return {
-    id: event.id,
+  const startWall = toVnWallClock(start);
+  const endWall = toVnWallClock(end);
+  const base = {
     title: event.title,
-    startTime,
-    endTime,
-    ...(endTime !== fullEndTime ? { fullEndTime } : {}),
-    type: "hybrid",
-    status: end < now ? "completed" : "upcoming",
+    type: "hybrid" as const,
+    status: (end < now ? "completed" : "upcoming") as ScheduleEvent["status"],
     description: event.description || undefined,
     location: event.location || undefined,
     kind: PERSONAL_EVENT_KIND,
     tag: "Việc riêng",
   };
+  const segments: ScheduleEvent[] = [];
+  for (let i = 0; i < MAX_SEGMENTS; i++) {
+    const day = dayStart(startWall, i);
+    if (day > endWall || (i > 0 && day.getTime() === endWall.getTime())) break;
+    const segStart = i === 0 ? startWall : day;
+    const nextMidnight = dayStart(startWall, i + 1);
+    const segEnd = endWall < nextMidnight ? endWall : nextMidnight;
+    segments.push({
+      ...base,
+      id: i === 0 ? event.id : `${event.id}${SEGMENT_SEPARATOR}${i}`,
+      startTime: segStart.toISOString(),
+      endTime: segEnd.toISOString(),
+    });
+  }
+  return segments;
 }
 
 export interface PersonalEventFormValues {

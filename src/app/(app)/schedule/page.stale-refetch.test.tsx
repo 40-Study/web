@@ -31,7 +31,7 @@ vi.mock("@/hooks/queries/use-sessions", () => ({
   useCheckOut: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/hooks/queries/use-personal-schedule-events", () => ({
-  usePersonalScheduleEvents: () => ({ events: [], byId: new Map(), ...personal, refetch: refetchPersonal }),
+  usePersonalScheduleEvents: () => ({ events: [], find: () => undefined, ...personal, refetch: refetchPersonal }),
 }));
 vi.mock("@/hooks/queries/use-live-sessions", () => ({ useLiveSessions: () => ({ ...live, refetch: refetchLive }) }));
 vi.mock("@/components/schedule/week-calendar-grid", () => ({

@@ -6,7 +6,8 @@ import {
   personalEventCreateDto,
   personalEventRange,
   personalEventToForm,
-  personalEventToScheduleEvent,
+  personalEventIdOf,
+  personalEventToScheduleEvents,
   personalEventUpdateDto,
   validatePersonalEventForm,
 } from "./personal-event-schedule";
@@ -33,7 +34,7 @@ describe("personal events on the schedule", () => {
   });
 
   it("maps to a personal-note event whose local fields are the Vietnam wall clock, whatever the browser zone", () => {
-    const mapped = personalEventToScheduleEvent(event(), new Date("2026-12-01T00:00:00Z"));
+    const mapped = personalEventToScheduleEvents(event(), new Date("2026-12-01T00:00:00Z"))[0];
     expect(isPersonalScheduleEvent(mapped)).toBe(true);
     expect(mapped.tag).toBe("Việc riêng");
     expect(mapped.status).toBe("upcoming");
@@ -42,16 +43,45 @@ describe("personal events on the schedule", () => {
   });
 
   it("past events are completed; a missing or inverted end falls back to one hour", () => {
-    const past = personalEventToScheduleEvent(event(), new Date("2026-12-10T00:00:00Z"));
+    const past = personalEventToScheduleEvents(event(), new Date("2026-12-10T00:00:00Z"))[0];
     expect(past.status).toBe("completed");
-    const inverted = personalEventToScheduleEvent(event({ end_time: "2026-12-05T19:00:00+07:00" }), new Date("2026-12-01T00:00:00Z"));
+    const inverted = personalEventToScheduleEvents(event({ end_time: "2026-12-05T19:00:00+07:00" }), new Date("2026-12-01T00:00:00Z"))[0];
     expect(new Date(inverted.endTime).getTime() - new Date(inverted.startTime).getTime()).toBe(3_600_000);
   });
 
-  it("an event crossing midnight is drawn to 24:00 and keeps its real end", () => {
-    const mapped = personalEventToScheduleEvent(event({ end_time: "2026-12-06T01:00:00+07:00" }), new Date("2026-12-01T00:00:00Z"));
-    expect(mapped.fullEndTime).toBeTruthy();
+  const hm = (iso: string) => {
+    const d = new Date(iso);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+
+  it("an event crossing midnight is drawn on both days and keeps one record id", () => {
+    const segs = personalEventToScheduleEvents(event({ end_time: "2026-12-06T01:00:00+07:00" }), new Date("2026-12-01T00:00:00Z"));
+    expect(segs.map((s) => [hm(s.startTime), hm(s.endTime)])).toEqual([
+      ["12/5 20:00", "12/6 00:00"],
+      ["12/6 00:00", "12/6 01:00"],
+    ]);
+    expect(segs.map((s) => personalEventIdOf(s.id))).toEqual(["e1", "e1"]);
+    expect(new Set(segs.map((s) => s.id)).size).toBe(2);
     expect(hasLockedTimes(event({ end_time: "2026-12-06T01:00:00+07:00" }))).toBe(true);
+  });
+
+  it("a three-day event covers every day; ending exactly at midnight adds no empty day", () => {
+    const three = personalEventToScheduleEvents(
+      event({ start_time: "2026-12-05T20:00:00+07:00", end_time: "2026-12-07T10:00:00+07:00" }),
+      new Date("2026-12-01T00:00:00Z")
+    );
+    expect(three.map((s) => [hm(s.startTime), hm(s.endTime)])).toEqual([
+      ["12/5 20:00", "12/6 00:00"],
+      ["12/6 00:00", "12/7 00:00"],
+      ["12/7 00:00", "12/7 10:00"],
+    ]);
+    const midnight = personalEventToScheduleEvents(event({ end_time: "2026-12-06T00:00:00+07:00" }), new Date("2026-12-01T00:00:00Z"));
+    expect(midnight).toHaveLength(1);
+  });
+
+  it("an absurdly long event is capped instead of producing hundreds of blocks", () => {
+    const long = personalEventToScheduleEvents(event({ end_time: "2027-12-05T10:00:00+07:00" }), new Date("2026-12-01T00:00:00Z"));
+    expect(long.length).toBeLessThanOrEqual(62);
   });
 
   it("edit form reads Vietnam time back; the update dto sends RFC3339 +07:00 and clears emptied text", () => {

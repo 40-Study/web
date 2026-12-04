@@ -35,7 +35,7 @@ export default function SchedulePage() {
   const [detail, setDetail] = useState<ScheduleEvent | null>(null);
   // Việc riêng lưu ở backend (`/me/events`); `editing` null = thêm mới.
   const [personalDialog, setPersonalDialog] = useState<{ open: boolean; date: Date; hour: number; editing: PersonalEvent | null }>({ open: false, date: today, hour: 9, editing: null });
-  const { events: personalEvents, byId: personalById, isError: personalError, data: personalData, refetch: refetchPersonal } = usePersonalScheduleEvents(range);
+  const { events: personalEvents, find: findPersonal, isError: personalError, data: personalData, refetch: refetchPersonal } = usePersonalScheduleEvents(range);
   const { data: timetable, isLoading, isError, refetch: refetchTimetable } = useMyTimetableEntries(range);
   const { data: sessions, isError: liveError, refetch: refetchLive } = useLiveSessions(STUDENT_LIVE_PARAMS);
   // Q9-STU-02: chỉ báo lỗi khi nguồn lỗi chưa có dữ liệu cache; "Thử lại" gọi lại đúng nguồn đang lỗi.
@@ -72,7 +72,7 @@ export default function SchedulePage() {
     {/* Như lịch giảng dạy: buổi trùng giờ gộp "+N", mobile mở sẵn dạng danh sách theo ngày. */}
     <WeekCalendarGrid events={events} loading={isLoading} heading="Thời khoá biểu" headingLevel="h2" eventMaxStack={2} agendaView selectable selectionHelp="Bấm hoặc kéo trên lịch để thêm ghi chú cá nhân." onRangeChange={handleRange}
       onSelectMore={start => setPersonalDialog({ open: true, date: start, hour: start.getHours(), editing: null })}
-      onEventClick={event => { if (isPersonalScheduleEvent(event)) setPersonalDialog({ open: true, date: today, hour: 9, editing: personalById.get(event.id) ?? null }); else setDetail(event); }}
+      onEventClick={event => { if (isPersonalScheduleEvent(event)) setPersonalDialog({ open: true, date: today, hour: 9, editing: findPersonal(event) ?? null }); else setDetail(event); }}
       headerActions={<Button size="sm" variant="outline" className="rounded-lg gap-1.5" onClick={() => setPersonalDialog({ open: true, date: today, hour: today.getHours(), editing: null })}><Plus className="h-4 w-4" />Ghi chú</Button>}
     />
     <PersonalEventDialog open={personalDialog.open} onOpenChange={open => setPersonalDialog(current => ({ ...current, open }))} event={personalDialog.editing} defaultDate={personalDialog.date} defaultHour={personalDialog.hour} />

@@ -109,7 +109,7 @@ function ScheduleGrid({ entries }: { entries: TimetableEntry[] }) {
   const [range, setRange] = useState<{ from: string; to: string }>();
   const [personalEvent, setPersonalEvent] = useState<PersonalEvent | null>(null);
   // Phụ huynh không có lịch riêng: việc riêng của chính họ (vd. "nhắc tôi ...") hiện cạnh lịch học của con, màu khác.
-  const { events: personalEvents, byId: personalById } = usePersonalScheduleEvents(range);
+  const { events: personalEvents, find: findPersonal } = usePersonalScheduleEvents(range);
   const childEvents = useMemo(() => timetableEntriesToEvents(entries, { audience: "family" }), [entries]);
   const events = useMemo(() => [...childEvents, ...personalEvents], [childEvents, personalEvents]);
   const handleRange = useCallback((start: Date, end: Date) => {
@@ -119,7 +119,7 @@ function ScheduleGrid({ entries }: { entries: TimetableEntry[] }) {
   return <>
     <WeekCalendarGrid
       events={events}
-      onEventClick={(event) => (isPersonalScheduleEvent(event) ? setPersonalEvent(personalById.get(event.id) ?? null) : setDetail(event))}
+      onEventClick={(event) => (isPersonalScheduleEvent(event) ? setPersonalEvent(findPersonal(event) ?? null) : setDetail(event))}
       onRangeChange={handleRange}
       railLabel="Lịch học của con"
       headingLevel="h2"

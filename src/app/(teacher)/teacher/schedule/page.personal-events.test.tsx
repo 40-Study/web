@@ -2,7 +2,7 @@
  * /teacher/schedule: việc riêng (`/me/events`) vẽ trên lịch cạnh buổi dạy và mở hộp sửa/xoá khi bấm, nhưng KHÔNG tính vào
  * giờ dạy / số buổi ở thẻ số phía trên.
  */
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ScheduleEvent } from "@/components/schedule/week-calendar-grid";
 import type { PersonalEvent } from "@/services/personal-event.service";
@@ -30,15 +30,16 @@ vi.mock("@/hooks/queries/use-absence-requests", async (orig) => ({
   ...(await orig<typeof import("@/hooks/queries/use-absence-requests")>()),
   useTeacherAbsenceRequests: () => ({ data: { items: [], total: 0, page: 1, page_size: 1 } }),
 }));
+const personalState = vi.hoisted(() => ({ failed: false, refetch: vi.fn() }));
 vi.mock("@/hooks/queries/use-personal-schedule-events", async () => {
-  const { personalEventToScheduleEvent } = await import("@/lib/personal-event-schedule");
+  const { personalEventToScheduleEvents, personalEventIdOf } = await import("@/lib/personal-event-schedule");
   return {
     usePersonalScheduleEvents: () => ({
-      events: [personalEventToScheduleEvent(mine)],
-      byId: new Map([[mine.id, mine]]),
-      data: [mine],
-      isError: false,
-      refetch: vi.fn(),
+      events: personalEventToScheduleEvents(mine),
+      find: (e: { id: string }) => (personalEventIdOf(e.id) === mine.id ? mine : undefined),
+      data: personalState.failed ? undefined : [mine],
+      isError: personalState.failed,
+      refetch: personalState.refetch,
     }),
   };
 });
@@ -62,6 +63,8 @@ beforeEach(() => {
   mockApi.get.mockResolvedValue(envelope({}));
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   useAuthStore.setState({ user: { id: "t-1", name: "Nguyễn Văn A" } as never });
+  personalState.failed = false;
+  personalState.refetch.mockReset();
 });
 
 describe("/teacher/schedule — việc riêng", () => {
@@ -73,5 +76,14 @@ describe("/teacher/schedule — việc riêng", () => {
     expect(screen.getAllByTestId("schedule-stat").map((el) => el.textContent).join(" ")).toContain("0 buổi");
     act(() => state.grid.onEventClick?.(personal as ScheduleEvent));
     expect((await screen.findByRole("dialog")).textContent).toBe("sửa: Nhắc tôi chấm bài");
+  });
+
+  it("việc riêng tải lỗi lần đầu: báo ở dòng lỗi lịch, 'Thử lại' tải lại đúng nguồn đó", async () => {
+    personalState.failed = true;
+    renderWithProviders(<TeacherSchedulePage />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Chưa tải được đầy đủ lịch");
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(personalState.refetch).toHaveBeenCalledTimes(1);
   });
 });

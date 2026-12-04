@@ -94,7 +94,9 @@ export default function TeacherSchedulePage() {
   );
   const events = useMemo(() => [...liveEvents, ...classEvents], [liveEvents, classEvents]);
   // Việc riêng chỉ để vẽ và sửa: không tính vào giờ dạy / số buổi ở `events`.
-  const { events: personalEvents, byId: personalById } = usePersonalScheduleEvents(range);
+  const { events: personalEvents, find: findPersonal, isError: personalError, data: personalData, refetch: refetchPersonal } = usePersonalScheduleEvents(range);
+  // Như trang học viên: chỉ báo khi chưa có dữ liệu nào; lỗi làm mới nền mà còn cache thì giữ lịch đang xem.
+  const personalFailed = personalError && personalData === undefined;
   const [personalEvent, setPersonalEvent] = useState<PersonalEvent | null>(null);
   const calendarEvents = useMemo(() => [...events, ...personalEvents], [events, personalEvents]);
   // Khối "Hôm nay" + đơn vắng chờ duyệt ở màn đầu (chỉ đọc total).
@@ -133,14 +135,14 @@ export default function TeacherSchedulePage() {
   }, []);
 
   const handleEventClick = useCallback((event: ScheduleEvent) => {
-    if (isPersonalScheduleEvent(event)) { setPersonalEvent(personalById.get(event.id) ?? null); return; }
+    if (isPersonalScheduleEvent(event)) { setPersonalEvent(findPersonal(event) ?? null); return; }
     if (teacherScheduleClickTarget(event) === "detail") { setDetail(event); return; }
     setEditingEvent(event);
     setDefaultDate(undefined);
     setDefaultHour(undefined);
     setDefaultEndTime(undefined);
     setDialogOpen(true);
-  }, [personalById]);
+  }, [findPersonal]);
 
   const handleSave = useCallback(
     async (data: EventFormData, eventId?: string) => {
@@ -201,7 +203,7 @@ export default function TeacherSchedulePage() {
       />
       <TeacherScheduleOverview today={today} stats={stats} pendingAbsences={pendingAbsences?.total} onOpenLive={handleEventClick} calendarAnchor="#lich-giang-day" />
       {isLoading && <p className="mb-3 text-sm text-muted-foreground">Đang tải lịch dạy...</p>}
-      {(isError || timetableError) && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">Chưa tải được đầy đủ lịch. <Button variant="link" className="h-auto p-0 text-inherit underline" onClick={() => { if (isError) void refetch(); if (timetableError) void refetchTimetable(); }}>Thử lại</Button></p>}
+      {(isError || timetableError || personalFailed) && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">Chưa tải được đầy đủ lịch. <Button variant="link" className="h-auto p-0 text-inherit underline" onClick={() => { if (isError) void refetch(); if (timetableError) void refetchTimetable(); if (personalFailed) void refetchPersonal(); }}>Thử lại</Button></p>}
       {/* Neo cho "+ N buổi nữa" ở khối Hôm nay; scroll-mt chừa chỗ cho thanh trên cùng. */}
       <div id="lich-giang-day" className="scroll-mt-20">
       <WeekCalendarGrid
