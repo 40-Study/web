@@ -11,9 +11,13 @@ const PERMS = [
 describe("PermissionMatrix", () => {
   it("không có nhóm: danh sách phẳng, nhãn là mã quyền (như /admin/roles)", () => {
     const onToggle = vi.fn();
-    render(<PermissionMatrix permissions={PERMS} selected={["ORG_FINANCE_VIEW"]} onToggle={onToggle} />);
+    render(
+      <PermissionMatrix permissions={PERMS} selected={["ORG_FINANCE_VIEW"]} onToggle={onToggle} />
+    );
     expect(screen.queryByRole("group")).toBeNull();
-    expect(screen.getByRole("checkbox", { name: "ORG_FINANCE_VIEW" }).getAttribute("aria-checked")).toBe("true");
+    expect(
+      screen.getByRole("checkbox", { name: "ORG_FINANCE_VIEW" }).getAttribute("aria-checked")
+    ).toBe("true");
     fireEvent.click(screen.getByRole("checkbox", { name: "ORG_MEMBERS_MANAGE" }));
     expect(onToggle).toHaveBeenCalledWith("ORG_MEMBERS_MANAGE");
   });
@@ -32,9 +36,17 @@ describe("PermissionMatrix", () => {
         ]}
       />
     );
-    expect(screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent)).toEqual(["Chung", "Tài chính", "Khác"]);
-    const finance = within(screen.getByRole("group", { name: "Tài chính" })).getByRole("checkbox", { name: /Xem tài chính/ });
+    expect(screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent)).toEqual(
+      ["Chung", "Tài chính", "Khác"]
+    );
+    const finance = within(screen.getByRole("group", { name: "Tài chính" })).getByRole("checkbox", {
+      name: /Xem tài chính/,
+    });
     expect((finance as HTMLButtonElement).disabled).toBe(true);
-    expect(within(screen.getByRole("group", { name: "Khác" })).getByRole("checkbox", { name: "LEGACY_PERM" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("group", { name: "Khác" })).getByRole("checkbox", {
+        name: "LEGACY_PERM",
+      })
+    ).toBeTruthy();
   });
 });

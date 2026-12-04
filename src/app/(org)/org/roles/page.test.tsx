@@ -16,12 +16,17 @@ vi.mock("@/hooks/queries/use-org-area", async (importOriginal) => ({
 }));
 
 import OrgRolesPage from "./page";
-import { ApiError, ForbiddenError } from "@/lib/errors";
+import { ApiError } from "@/lib/errors";
 import { useAuthStore } from "@/stores/auth.store";
 import { envelope, mockApi, resetMockApi } from "@/test/mock-api";
 import { renderWithProviders } from "@/test/utils";
 
-const perm = (name: string, description: string) => ({ id: `p-${name}`, name, description, status: "active" });
+const perm = (name: string, description: string) => ({
+  id: `p-${name}`,
+  name,
+  description,
+  status: "active",
+});
 const CATALOG = [
   perm("ORG_MEMBERS_MANAGE", "Mời hoặc xoá thành viên"),
   perm("ORG_ROLES_MANAGE", "Phân quyền vai trò"),
@@ -33,24 +38,43 @@ const CATALOG = [
 ];
 
 const ROLES = [
-  { id: "r-custom", name: "Trợ giảng", organization_id: "org-1", description: "Hỗ trợ lớp", status: "active" },
-  { id: "r-owner", name: "ORG_OWNER", organization_id: "org-1", description: "Chủ", status: "active" },
+  {
+    id: "r-custom",
+    name: "Trợ giảng",
+    organization_id: "org-1",
+    description: "Hỗ trợ lớp",
+    status: "active",
+  },
+  {
+    id: "r-owner",
+    name: "ORG_OWNER",
+    organization_id: "org-1",
+    description: "Chủ",
+    status: "active",
+  },
   { id: "r-admin", name: "ORG_ADMIN", organization_id: "org-1", status: "active" },
   { id: "r-academic", name: "ORG_ACADEMIC", organization_id: "org-1", status: "active" },
 ];
 
+// Quyền vai đang giữ nhưng không thuộc nhóm nào của ô chọn (vd. quyền backend đã bỏ).
+const LEGACY = perm("OLD_PERM", "Quyền cũ");
+
 const ROLE_PERMS: Record<string, object[]> = {
-  "r-owner": CATALOG,
+  "r-owner": [...CATALOG, LEGACY],
   "r-admin": CATALOG.slice(0, 3),
   "r-academic": [CATALOG[3]],
-  "r-custom": [CATALOG[3]],
+  "r-custom": [CATALOG[3], LEGACY],
   "r-new": [],
 };
 
-function mockGets(opts: { permissions?: string[] } = {}) {
+function mockGets(opts: { permissions?: string[]; roles?: object[] } = {}) {
   mockApi.get.mockImplementation(async (url: string) => {
-    if (url === "/auth/me/permissions") return envelope({ permissions: opts.permissions ?? ["ORG_ROLES_MANAGE", "ORG_MEMBERS_MANAGE"] });
-    if (url === "/org-roles") return envelope({ roles: ROLES, total: ROLES.length, page: 1, page_size: 100 });
+    if (url === "/auth/me/permissions")
+      return envelope({
+        permissions: opts.permissions ?? ["ORG_ROLES_MANAGE", "ORG_MEMBERS_MANAGE"],
+      });
+    if (url === "/org-roles")
+      return envelope({ roles: opts.roles ?? ROLES, total: ROLES.length, page: 1, page_size: 100 });
     const m = /^\/org-roles\/([^/]+)\/permissions$/.exec(url);
     if (m && ROLE_PERMS[m[1]]) return envelope(ROLE_PERMS[m[1]]);
     throw new Error(`GET không mong đợi: ${url}`);
@@ -114,14 +138,18 @@ describe("/org/roles", () => {
 
   it("tạo vai: gửi tên, mô tả, tổ chức rồi đặt đúng id quyền đã chọn; quyền chia theo nhóm", async () => {
     mockGets();
-    mockApi.post.mockResolvedValue(envelope({ id: "r-new", name: "Thu ngân", organization_id: "org-1" }));
+    mockApi.post.mockResolvedValue(
+      envelope({ id: "r-new", name: "Thu ngân", organization_id: "org-1" })
+    );
     mockApi.put.mockResolvedValue(envelope(null));
     renderPage();
 
     const dialog = await openEditor(/^Tạo vai trò$/);
     expect(await within(dialog).findByRole("group", { name: "Chung" })).toBeTruthy();
     expect(within(dialog).getByRole("group", { name: "Tài chính" })).toBeTruthy();
-    fireEvent.change(within(dialog).getByLabelText("Tên vai trò"), { target: { value: "  Thu ngân " } });
+    fireEvent.change(within(dialog).getByLabelText("Tên vai trò"), {
+      target: { value: "  Thu ngân " },
+    });
     fireEvent.change(within(dialog).getByLabelText("Mô tả"), { target: { value: "Thu học phí" } });
     fireEvent.click(within(dialog).getByRole("checkbox", { name: /Xem tài chính/ }));
     fireEvent.click(within(dialog).getByRole("checkbox", { name: /Xem học viên/ }));
@@ -147,7 +175,9 @@ describe("/org/roles", () => {
     renderPage();
 
     const dialog = await openEditor(/Sửa vai trò Quản trị tổ chức/);
-    const members = await within(dialog).findByRole("checkbox", { name: /Mời hoặc xoá thành viên/ });
+    const members = await within(dialog).findByRole("checkbox", {
+      name: /Mời hoặc xoá thành viên/,
+    });
     expect(members.getAttribute("aria-checked")).toBe("true");
     expect(within(dialog).queryByLabelText("Tên vai trò")).toBeNull();
 
@@ -170,23 +200,142 @@ describe("/org/roles", () => {
 
     const dialog = await openEditor(/Sửa vai trò Trợ giảng/);
     await within(dialog).findAllByRole("checkbox");
-    fireEvent.change(within(dialog).getByLabelText("Tên vai trò"), { target: { value: "ORG_ADMIN" } });
+    fireEvent.change(within(dialog).getByLabelText("Tên vai trò"), {
+      target: { value: "ORG_ADMIN" },
+    });
     fireEvent.click(within(dialog).getByRole("button", { name: "Lưu vai trò" }));
 
-    expect(await within(dialog).findByText(/trùng tên vai hệ thống hoặc vai mặc định/)).toBeTruthy();
-    expect(mockApi.put).toHaveBeenCalledWith("/org-roles/r-custom", { name: "ORG_ADMIN", description: "Hỗ trợ lớp" });
+    expect(await within(dialog).findByText(/trùng tên vai hệ thống/)).toBeTruthy();
+    expect(mockApi.put).toHaveBeenCalledWith("/org-roles/r-custom", {
+      name: "ORG_ADMIN",
+      description: "Hỗ trợ lớp",
+    });
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
-  it("ORG_OWNER_ROLE_LOCKED từ backend được báo bằng câu tiếng Việt", async () => {
+  it("tạo vai xong nhưng gán quyền lỗi: chuyển sang sửa vai mới, giữ các ô đã tick", async () => {
     mockGets();
-    mockApi.put.mockRejectedValue(new ForbiddenError("locked", "ORG_OWNER_ROLE_LOCKED"));
+    mockApi.post.mockResolvedValue(
+      envelope({ id: "r-new", name: "Thu ngân", organization_id: "org-1" })
+    );
+    mockApi.put.mockRejectedValue(new ApiError(500, "UNKNOWN", "boom"));
+    renderPage();
+
+    const dialog = await openEditor(/^Tạo vai trò$/);
+    fireEvent.change(within(dialog).getByLabelText("Tên vai trò"), {
+      target: { value: "Thu ngân" },
+    });
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: /Xem tài chính/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tạo vai trò" }));
+
+    const edit = await screen.findByRole("dialog", { name: /Sửa vai trò Thu ngân/ });
+    expect((await within(edit).findByRole("alert")).textContent).toMatch(
+      /Đã tạo vai trò nhưng chưa lưu được quyền/
+    );
+    const finance = await within(edit).findByRole("checkbox", { name: /Xem tài chính/ });
+    expect(finance.getAttribute("aria-checked")).toBe("true");
+
+    // Lưu lại: chỉ gửi phần quyền cho vai đã tạo, không tạo vai lần nữa.
+    mockApi.put.mockReset();
+    mockApi.put.mockResolvedValue(envelope(null));
+    fireEvent.click(within(edit).getByRole("button", { name: "Lưu vai trò" }));
+    await waitFor(() =>
+      expect(mockApi.put).toHaveBeenCalledWith("/org-roles/r-new/permissions", {
+        permission_ids: ["p-ORG_FINANCE_VIEW"],
+      })
+    );
+    expect(mockApi.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("bỏ tick hết quyền: chỉ gọi DELETE các quyền đang có, không PUT danh sách rỗng", async () => {
+    mockGets();
+    mockApi.delete.mockResolvedValue(envelope(null));
     renderPage();
 
     const dialog = await openEditor(/Sửa vai trò Giáo vụ/);
-    fireEvent.click(await within(dialog).findByRole("checkbox", { name: /Xem khoá học/ }));
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: /Xem lớp học/ }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Lưu vai trò" }));
-    expect((await within(dialog).findByRole("alert")).textContent).toMatch(/Vai Chủ tổ chức do hệ thống quản lý/);
+
+    await waitFor(() =>
+      expect(mockApi.delete).toHaveBeenCalledWith("/org-roles/r-academic/permissions", {
+        data: { permission_ids: ["p-ORG_CLASSES_VIEW"] },
+      })
+    );
+    expect(mockApi.put).not.toHaveBeenCalled();
+  });
+
+  it("không đổi gì mà bấm lưu: không gửi request nào, đóng hộp thoại", async () => {
+    mockGets();
+    renderPage();
+
+    const dialog = await openEditor(/Sửa vai trò Quản trị tổ chức/);
+    await within(dialog).findAllByRole("checkbox");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Lưu vai trò" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mockApi.put).not.toHaveBeenCalled();
+    expect(mockApi.post).not.toHaveBeenCalled();
+    expect(mockApi.delete).not.toHaveBeenCalled();
+  });
+
+  it("đổi mô tả lưu được nhưng lưu quyền lỗi: báo rõ phần nào đã lưu", async () => {
+    mockGets();
+    mockApi.put.mockImplementation(async (url: string) => {
+      if (url === "/org-roles/r-custom") return envelope({ id: "r-custom", name: "Trợ giảng" });
+      throw new ApiError(500, "UNKNOWN", "boom");
+    });
+    renderPage();
+
+    const dialog = await openEditor(/Sửa vai trò Trợ giảng/);
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: /Xem nhân sự/ }));
+    fireEvent.change(within(dialog).getByLabelText("Mô tả"), {
+      target: { value: "Hỗ trợ lớp tối" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Lưu vai trò" }));
+
+    expect((await within(dialog).findByRole("alert")).textContent).toMatch(
+      /Đã lưu tên và mô tả nhưng chưa lưu được quyền/
+    );
+    expect(mockApi.put).toHaveBeenCalledWith("/org-roles/r-custom", {
+      description: "Hỗ trợ lớp tối",
+    });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("quyền ngoài danh mục: không có nhóm 'Khác', có thông báo, chỉ đổi mô tả thì không đụng tới quyền", async () => {
+    mockGets();
+    mockApi.put.mockResolvedValue(envelope({ id: "r-custom", name: "Trợ giảng" }));
+    renderPage();
+
+    const dialog = await openEditor(/Sửa vai trò Trợ giảng/);
+    await within(dialog).findAllByRole("checkbox");
+    expect(within(dialog).queryByRole("group", { name: "Khác" })).toBeNull();
+    expect(within(dialog).getByText(/đang có quyền không còn trong danh mục/)).toBeTruthy();
+    expect(within(dialog).getByText("OLD_PERM")).toBeTruthy();
+
+    fireEvent.change(within(dialog).getByLabelText("Mô tả"), { target: { value: "Mô tả mới" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Lưu vai trò" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mockApi.put).toHaveBeenCalledTimes(1);
+    expect(mockApi.put).toHaveBeenCalledWith("/org-roles/r-custom", { description: "Mô tả mới" });
+    expect(mockApi.delete).not.toHaveBeenCalled();
+  });
+
+  it("thiếu vai Chủ tổ chức: báo danh mục quyền chưa có thay vì tải mãi, Thử lại tải lại danh sách vai", async () => {
+    mockGets({ roles: ROLES.filter((r) => r.id !== "r-owner") });
+    renderPage();
+
+    const dialog = await openEditor(/^Tạo vai trò$/);
+    expect(await within(dialog).findByText(/Tổ chức chưa có danh mục quyền/)).toBeTruthy();
+    expect(
+      (within(dialog).getByRole("button", { name: "Tạo vai trò" }) as HTMLButtonElement).disabled
+    ).toBe(true);
+    const before = mockApi.get.mock.calls.filter((c) => c[0] === "/org-roles").length;
+    fireEvent.click(within(dialog).getByRole("button", { name: /Thử lại/ }));
+    await waitFor(() =>
+      expect(mockApi.get.mock.calls.filter((c) => c[0] === "/org-roles").length).toBeGreaterThan(
+        before
+      )
+    );
   });
 
   it("tên quá ngắn bị chặn ở web, không gọi API", async () => {
@@ -223,7 +372,9 @@ describe("/org/roles", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Xoá vai trò Trợ giảng" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Xoá vai trò" }));
-    expect((await within(dialog).findByRole("alert")).textContent).toMatch(/đang được gán cho thành viên/);
+    expect((await within(dialog).findByRole("alert")).textContent).toMatch(
+      /đang được gán cho thành viên/
+    );
   });
 
   it("cổng trang: không có ORG_ROLES_MANAGE thì chặn và không tải danh sách vai", async () => {
@@ -232,6 +383,15 @@ describe("/org/roles", () => {
     expect(await screen.findByText("Bạn không có quyền quản lý vai trò")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Tạo vai trò/ })).toBeNull();
     expect(mockApi.get.mock.calls.map((c) => c[0])).not.toContain("/org-roles");
+  });
+
+  it("cổng trang: phiên đang kiểm thì chờ, không báo thiếu quyền", async () => {
+    mockGets();
+    useAuthStore.setState({ sessionStatus: "checking" });
+    renderPage();
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByText("Bạn không có quyền quản lý vai trò")).toBeNull();
+    expect(mockApi.get).not.toHaveBeenCalled();
   });
 
   it("cổng trang: lỗi tải quyền thì không mở trang (thất bại đóng)", async () => {
