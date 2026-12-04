@@ -65,6 +65,27 @@ describe("TeacherAbsenceRequestsPage", () => {
     expect(card.getByLabelText(/Ghi chú cho học sinh và phụ huynh/)).toBeTruthy();
   });
 
+  it("duyệt mà điểm danh giữ nguyên (attendance_updated=false): toast nói rõ", async () => {
+    reviewResponse = ok({ ...pending, status: "approved", attendance_updated: false });
+    renderWithProviders(<TeacherAbsenceRequestsPage />);
+    const card = within(await screen.findByTestId("teacher-absence-list"));
+    fireEvent.click(card.getByRole("button", { name: "Cho phép vắng" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/Điểm danh giữ nguyên/)));
+  });
+
+  it("đơn đã xử lý không hiện thống kê/cảnh báo dù có dữ liệu", async () => {
+    api.request.mockImplementation(async () =>
+      ok({
+        items: [{ ...pending, status: "approved", absence_stats: { month: "2026-12", month_absences: 3, class_sessions: 10, class_absences: 2,
+          class_absence_rate: 0.2, consecutive_absences: 1, warnings: [{ code: "MONTHLY_ABSENCES", message: "m" }] } }],
+        total: 1, page: 1, page_size: 50,
+      })
+    );
+    renderWithProviders(<TeacherAbsenceRequestsPage />);
+    const card = within(await screen.findByTestId("teacher-absence-list"));
+    expect(card.queryByTestId("absence-stats")).toBeNull();
+  });
+
   it("đơn phụ huynh gửi (backend cũ không có requester_role): Phụ huynh <tên> gửi", async () => {
     renderWithProviders(<TeacherAbsenceRequestsPage />);
     const card = within(await screen.findByTestId("teacher-absence-list"));

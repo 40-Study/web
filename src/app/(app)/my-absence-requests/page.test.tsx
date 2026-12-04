@@ -35,7 +35,8 @@ beforeEach(() => {
   Object.values(toast).forEach((f) => f.mockReset());
   previewResponse = ok({ session_id: "s2", absence_stats: stats() });
   createResponses = [ok(request(), 201)];
-  listItems = [request(), request({ id: "r2", requester_role: "PARENT", parent_name: "Bình" })];
+  // Đơn sẵn có thuộc buổi khác (s9, s8) để không chặn buổi s2 trong danh sách chọn.
+  listItems = [request({ session_id: "s9" }), request({ id: "r2", session_id: "s8", requester_role: "PARENT", parent_name: "Bình" })];
   api.get.mockResolvedValue({
     data: {
       message: "success",
@@ -77,6 +78,22 @@ describe("MyAbsenceRequestsPage", () => {
     const select = (await screen.findByLabelText("Buổi học")) as HTMLSelectElement;
     expect(Array.from(select.options).map((o) => o.value)).toEqual(["", "s2"]);
     expect(api.get).toHaveBeenCalledWith("/me/timetable", expect.objectContaining({ params: expect.objectContaining({ sessions_from: expect.any(String) }) }));
+  });
+
+  it("buổi đã có đơn chờ duyệt/đã cho phép không hiện trong danh sách chọn; đang tải có role=status", async () => {
+    api.get.mockResolvedValue({
+      data: { message: "success", data: { entries: [
+        { session_id: "s2", class_id: "k1", class_name: "Toán 9A", day_of_week: 3, date: "2099-12-02", start_time: "08:00", end_time: "09:30", status: "scheduled" },
+        { session_id: "s3", class_id: "k1", class_name: "Toán 9A", day_of_week: 3, date: "2099-12-09", start_time: "08:00", end_time: "09:30", status: "scheduled" },
+        { session_id: "s4", class_id: "k1", class_name: "Toán 9A", day_of_week: 3, date: "2099-12-16", start_time: "08:00", end_time: "09:30", status: "scheduled" },
+      ] } },
+    });
+    listItems = [request({ session_id: "s2" }), request({ id: "r3", session_id: "s3", status: "rejected" })];
+    renderWithProviders(<MyAbsenceRequestsPage />);
+    expect(screen.getAllByRole("status").length).toBeGreaterThan(0);
+    await screen.findByTestId("my-absence-list");
+    const select = (await screen.findByLabelText("Buổi học")) as HTMLSelectElement;
+    await waitFor(() => expect(Array.from(select.options).map((o) => o.value)).toEqual(["", "s3", "s4"]));
   });
 
   it("không có cảnh báo: gửi luôn với confirm_warnings=false", async () => {

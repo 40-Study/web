@@ -123,6 +123,8 @@ describe("ChildAbsenceTab", () => {
     const list = within(await screen.findByTestId("child-absence-list"));
     expect(list.getByText(/Con tự gửi/)).toBeTruthy();
     expect(list.getByText(/Bình gửi/)).toBeTruthy();
+    // Phụ huynh chỉ được báo về đơn con tự gửi: không có nút huỷ (chỉ đơn phụ huynh gửi có).
+    expect(list.getAllByRole("button", { name: "Huỷ đơn" })).toHaveLength(1);
   });
 
   it("lý do trống thì không gửi được", async () => {
