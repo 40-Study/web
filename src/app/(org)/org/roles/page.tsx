@@ -16,12 +16,13 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveOrgId } from "@/hooks/queries/use-org-area";
+import { useOrgPermissions, type OrgAreaAccess } from "@/hooks/queries/use-org-permissions";
 import {
   useDeleteOrgRole,
   useOrgRolePermissions,
   useOrgRoles,
-  useOrgRolesAccess,
 } from "@/hooks/queries/use-org-roles";
+import { useAuthStore } from "@/stores/auth.store";
 import type { OrgRoleListItem } from "@/services/role.service";
 import {
   OrgRoleEditorDialog,
@@ -46,11 +47,23 @@ type EditorState =
 /**
  * Vai trò của tổ chức (GD0 W0c): xem, tạo vai tự đặt, sửa quyền, đổi tên/xoá vai tự đặt. Vai mặc định (ORG_ADMIN, giáo
  * vụ, ...) sửa được quyền nhưng không đổi tên/xoá; vai Chủ tổ chức chỉ xem (backend khoá, 403 ORG_OWNER_ROLE_LOCKED).
- * Cổng trang: cần ORG_ROLES_MANAGE ở tổ chức đang chọn (GET /auth/me/permissions).
+ * Cổng trang: cần ORG_ROLES_MANAGE ở tổ chức đang chọn (useOrgPermissions). Phiên đang kiểm, đang tải hay lỗi thì chưa
+ * mở (thất bại đóng); vai không gắn tổ chức thì chặn.
  */
 export default function OrgRolesPage() {
   const orgId = useActiveOrgId();
-  const { access, refetch: refetchAccess } = useOrgRolesAccess(orgId);
+  const sessionStatus = useAuthStore((s) => s.sessionStatus);
+  const perms = useOrgPermissions();
+  const access: OrgAreaAccess =
+    sessionStatus === "checking"
+      ? "loading"
+      : perms.status === "ready"
+        ? perms.hasAny(["ORG_ROLES_MANAGE"])
+          ? "allowed"
+          : "denied"
+        : perms.status === "none"
+          ? "denied"
+          : perms.status;
 
   if (access === "loading") {
     return (
@@ -64,7 +77,7 @@ export default function OrgRolesPage() {
   }
   if (access === "error") {
     return (
-      <QueryState isError onRetry={() => refetchAccess()}>
+      <QueryState isError onRetry={perms.refetch}>
         {null}
       </QueryState>
     );
@@ -74,7 +87,7 @@ export default function OrgRolesPage() {
       <EmptyState
         icon={ShieldOff}
         title="Bạn không có quyền quản lý vai trò"
-        description="Trang này cần quyền quản lý vai trò (ORG_ROLES_MANAGE) trong tổ chức đang chọn."
+        description="Trang này cần quyền quản lý vai trò trong tổ chức đang chọn."
         action={
           <Button asChild variant="outline">
             <Link href="/org">Về trang tổng quan</Link>

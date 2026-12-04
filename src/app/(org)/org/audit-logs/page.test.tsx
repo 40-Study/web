@@ -1,10 +1,10 @@
 /**
  * GD0 W0b: /org/audit-logs — nhật ký của tổ chức đang chọn, dùng chung bảng với /admin/audit-logs nhưng gọi
- * GET /organizations/:organization_id/audit-logs. Cổng trang theo ORG_AUDIT_VIEW (GET /auth/me/permissions), dòng bị che
+ * GET /organizations/:organization_id/audit-logs. Cổng trang theo ORG_AUDIT_VIEW (useOrgPermissions, GET /auth/me/permissions), dòng bị che
  * (người ngoài tổ chức: email rỗng, IP null, mất tên đối tượng) vẫn hiện gọn, lỗi 400/403 thành câu tiếng Việt.
  */
 
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const replace = vi.fn();
@@ -90,6 +90,15 @@ function mockGets(
   });
 }
 
+// useOrgPermissions đọc tổ chức từ vai đang dùng: đổi tổ chức trên app là đổi sang org role của tổ chức đó.
+const orgRole = (orgId: string) => ({
+  id: `ur-${orgId}`,
+  type: "organization" as const,
+  role_name: "ORG_ADMIN",
+  organization_id: orgId,
+  display_name: "Quản trị tổ chức",
+});
+
 const listCalls = () => mockApi.get.mock.calls.filter(([url]) => url === LIST_URL);
 
 describe("/org/audit-logs", () => {
@@ -102,6 +111,7 @@ describe("/org/audit-logs", () => {
       sessionStatus: "authenticated",
       isAuthenticated: true,
       user: { id: "u-1" } as never,
+      activeUnifiedRole: orgRole("org-1"),
     });
   });
 
@@ -229,6 +239,7 @@ describe("/org/audit-logs", () => {
 
   it("chưa chọn tổ chức: báo chọn tổ chức (không phải thiếu quyền), không gọi API", async () => {
     activeOrgId = "";
+    useAuthStore.setState({ activeUnifiedRole: null });
     mockGets();
     renderWithProviders(<OrgAuditLogsPage />);
     expect(screen.getByText("Hãy chọn tổ chức để xem nhật ký")).toBeTruthy();
@@ -247,6 +258,7 @@ describe("/org/audit-logs", () => {
 
     activeOrgId = "org-2";
     search = "";
+    act(() => useAuthStore.setState({ activeUnifiedRole: orgRole("org-2") }));
     view.rerender(<OrgAuditLogsPage />);
     expect(replace).toHaveBeenCalledWith("/org/audit-logs", { scroll: false });
     expect(await screen.findByText("Trần Hai")).toBeTruthy();

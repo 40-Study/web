@@ -8,7 +8,7 @@ import { BottomNav } from "./bottom-nav";
 import { TeacherFrame } from "./teacher-frame";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import { useAuthStore } from "@/stores/auth.store";
-import { normalizeRole } from "@/lib/routes";
+import { isAdminAreaRole, normalizeRole } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 interface AppShellLayoutProps {
@@ -29,7 +29,7 @@ export function AppShellLayout({ children, allowTeacherFrame = false }: AppShell
   const isExpanded = !isCollapsed; // sidebar.store.ts dùng chung 1 API isCollapsed (mục 14)
   const { activeRole, isAuthenticated } = useAuthStore();
   const normalizedRole = normalizeRole(activeRole);
-  const isAdminRole = normalizedRole === "SYSTEM_ADMIN" || normalizedRole === "ORG_OWNER";
+  const isAdminRole = isAdminAreaRole(normalizedRole);
   // Học sinh, phụ huynh, khách VÀ admin (A-P2-4: admin ghé vài trang tài khoản
   // cá nhân qua layout này) dùng chung AppShellLayout — chọn đúng bộ tab cho
   // BottomNav (M-19 + QA guest P1: khách chưa đăng nhập trước đây rơi vào bộ

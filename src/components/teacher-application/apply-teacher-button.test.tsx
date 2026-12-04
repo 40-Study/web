@@ -164,6 +164,15 @@ describe("ApplyTeacherButton", () => {
     expect(screen.queryByTestId("apply-teacher-button")).toBeNull();
   });
 
+  it.each(["ORG_ADMIN", "ORG_ACADEMIC", "ORG_ACCOUNTANT"])("GD0: đang ở vai quản lý tổ chức %s: không hiện nút", (name) => {
+    authState = {
+      roles: [{ id: "or-staff", type: "organization", role_name: name, display_name: name, organization_id: "org-1" }],
+      activeRole: name,
+    };
+    render(<ApplyTeacherButton />);
+    expect(screen.queryByTestId("apply-teacher-button")).toBeNull();
+  });
+
   it("PARENT: vẫn hiện nút", () => {
     authState = { roles: [role("sr-parent", "PARENT")], activeRole: "PARENT" };
     render(<ApplyTeacherButton />);

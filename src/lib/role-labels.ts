@@ -9,6 +9,10 @@
 export const SYSTEM_ROLE_LABELS: Record<string, string> = {
   SYSTEM_ADMIN: "Quản trị hệ thống",
   ORG_OWNER: "Chủ tổ chức",
+  // GD0: vai mặc định của tổ chức nhưng cũng là active_role (header, chọn vai) nên có nhãn ở đây.
+  ORG_ADMIN: "Quản trị tổ chức",
+  ORG_ACADEMIC: "Giáo vụ",
+  ORG_ACCOUNTANT: "Kế toán",
   TEACHER: "Giảng viên",
   STUDENT: "Học viên",
   PARENT: "Phụ huynh",
@@ -31,6 +35,9 @@ export function getSystemRoleLabel(roleCode: string): string {
  */
 const DEFAULT_ORG_ROLE_LABELS: Record<string, string> = {
   ORG_OWNER: "Chủ tổ chức",
+  ORG_ADMIN: "Quản trị tổ chức",
+  ORG_ACADEMIC: "Giáo vụ",
+  ORG_ACCOUNTANT: "Kế toán",
   ORG_TEACHER: "Giảng viên",
   ORG_STUDENT: "Học viên",
 };

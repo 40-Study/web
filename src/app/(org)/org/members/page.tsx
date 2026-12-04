@@ -12,5 +12,8 @@ import { useAuthStore } from "@/stores/auth.store";
 export default function OrgMembersPage() {
   const orgId = useActiveOrgId();
   const currentUserId = useAuthStore((s) => s.user?.id);
-  return <OrgMembersPanel orgId={orgId} canAddMember memberLookup="email" currentUserId={currentUserId} />;
+  // GD0: khu /org không bao giờ là quản trị hệ thống (vai đang dùng là vai tổ chức) nên không gán/gỡ vai Chủ tổ chức ở đây.
+  return (
+    <OrgMembersPanel orgId={orgId} canAddMember memberLookup="email" currentUserId={currentUserId} canManageOwnerRole={false} />
+  );
 }

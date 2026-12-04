@@ -2,10 +2,26 @@
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Building2 } from "lucide-react";
+import { BookOpen, Building2, Calculator, ShieldCheck } from "lucide-react";
 import { SmallCheckIcon, GraduationCapIcon, UsersIcon, SettingsIcon } from "@/components/icons";
 
-export type RoleType = "student" | "parent" | "teacher" | "applicant" | "admin" | "owner";
+export type RoleType =
+  | "student"
+  | "parent"
+  | "teacher"
+  | "applicant"
+  | "admin"
+  | "owner"
+  | "orgAdmin"
+  | "orgAcademic"
+  | "orgAccountant";
+
+/** GD0: vai quản lý mặc định của tổ chức có thẻ riêng (trước đây ORG_ADMIN rơi vào thẻ "Quản trị hệ thống", hai vai kia thành "Học sinh"). */
+const ORG_STAFF_ROLE_TYPES: Record<string, RoleType> = {
+  ORG_ADMIN: "orgAdmin",
+  ORG_ACADEMIC: "orgAcademic",
+  ORG_ACCOUNTANT: "orgAccountant",
+};
 
 /**
  * Map role_name backend → loại thẻ hiển thị. Kiểm "applicant" TRƯỚC "teacher":
@@ -14,6 +30,8 @@ export type RoleType = "student" | "parent" | "teacher" | "applicant" | "admin" 
  * TEACHER_APPLICANT thay cho TEACHER).
  */
 export function roleNameToRoleType(roleName: string): RoleType {
+  const orgStaff = ORG_STAFF_ROLE_TYPES[roleName.trim().toUpperCase()];
+  if (orgStaff) return orgStaff;
   const name = roleName.toLowerCase();
   if (name.includes("applicant")) return "applicant";
   if (name.includes("student")) return "student";
@@ -66,6 +84,21 @@ const roleConfig: Record<RoleType, { label: string; description: string; icon: R
     label: "Chủ tổ chức",
     description: "Quản lý thành viên và lớp học của tổ chức",
     icon: <Building2 size={28} aria-hidden="true" />,
+  },
+  orgAdmin: {
+    label: "Quản trị tổ chức",
+    description: "Quản lý thành viên, vai trò và hoạt động của tổ chức",
+    icon: <ShieldCheck size={28} aria-hidden="true" />,
+  },
+  orgAcademic: {
+    label: "Giáo vụ",
+    description: "Quản lý khoá học, lớp, lịch và học viên của tổ chức",
+    icon: <BookOpen size={28} aria-hidden="true" />,
+  },
+  orgAccountant: {
+    label: "Kế toán",
+    description: "Theo dõi tài chính, phí sàn và hợp đồng của tổ chức",
+    icon: <Calculator size={28} aria-hidden="true" />,
   },
 };
 

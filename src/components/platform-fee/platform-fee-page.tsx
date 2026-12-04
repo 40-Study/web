@@ -11,6 +11,7 @@ import { PlatformFeePaymentDialog } from "@/components/platform-fee/platform-fee
 import {
   useCreatePlatformFeeInvoice,
   useMyPlatformFee,
+  usePlatformFeeScope,
   useMyPlatformFeeInvoices,
 } from "@/hooks/queries/use-platform-fee";
 import { formatCurrency, cn } from "@/lib/utils";
@@ -129,7 +130,8 @@ function PeriodOptions({
   );
 }
 
-function InvoiceList({ onOpen }: { onOpen: (inv: PlatformFeeInvoice) => void }) {
+/** `onOpen` vắng mặt: chỉ xem lịch sử (vai có ORG_FINANCE_VIEW mà không được thanh toán), không có nút Thanh toán. */
+function InvoiceList({ onOpen }: { onOpen?: (inv: PlatformFeeInvoice) => void }) {
   const [page, setPage] = useState(1);
   const query = useMyPlatformFeeInvoices(page);
   const items = query.data?.items ?? [];
@@ -170,7 +172,7 @@ function InvoiceList({ onOpen }: { onOpen: (inv: PlatformFeeInvoice) => void }) 
               <div className="flex items-center gap-3">
                 <span className="font-semibold">{formatCurrency(toMoney(inv.amount))}</span>
                 <Badge variant={INVOICE_STATUS[inv.status].variant}>{INVOICE_STATUS[inv.status].label}</Badge>
-                {inv.status === "PENDING" && (
+                {inv.status === "PENDING" && onOpen && (
                   <Button size="sm" onClick={() => onOpen(inv)}>
                     Thanh toán
                   </Button>
@@ -192,6 +194,7 @@ function InvoiceList({ onOpen }: { onOpen: (inv: PlatformFeeInvoice) => void }) 
  */
 export function PlatformFeePage() {
   const my = useMyPlatformFee();
+  const { canPay, canViewInvoices, pending } = usePlatformFeeScope();
   const createInvoice = useCreatePlatformFeeInvoice();
   const [invoice, setInvoice] = useState<PlatformFeeInvoice | null>(null);
   const [pendingPeriod, setPendingPeriod] = useState<PlatformFeePeriod | null>(null);
@@ -230,14 +233,20 @@ export function PlatformFeePage() {
         {data?.subscription && (
           <div className="space-y-6">
             <SubscriptionSummary sub={data.subscription} />
-            <PeriodOptions sub={data.subscription} onPay={onPay} pendingPeriod={pendingPeriod} />
-            <InvoiceList onOpen={setInvoice} />
+            {canPay ? (
+              <PeriodOptions sub={data.subscription} onPay={onPay} pendingPeriod={pendingPeriod} />
+            ) : pending ? null : (
+              <p className="text-sm text-muted-foreground">
+                Bạn chỉ xem được hạn phí sàn. Việc gia hạn do chủ trung tâm hoặc người có quyền quản lý phí sàn thực hiện.
+              </p>
+            )}
+            {(canPay || canViewInvoices) && <InvoiceList onOpen={canPay ? setInvoice : undefined} />}
           </div>
         )}
       </QueryState>
       <PlatformFeePaymentDialog
-        invoice={invoice}
-        open={invoice !== null}
+        invoice={canPay ? invoice : null}
+        open={canPay && invoice !== null}
         onOpenChange={(open) => !open && setInvoice(null)}
       />
     </div>
