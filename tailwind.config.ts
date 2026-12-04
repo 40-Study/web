@@ -10,6 +10,11 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // Chiều cao còn lại của vùng nội dung trong khung ứng dụng: mỗi khung (giảng viên, học viên/phụ huynh) đặt biến
+      // --app-main-h; trang cần lấp đầy màn hình dùng `h-app-main` thay vì tự trừ pixel.
+      height: {
+        "app-main": "var(--app-main-h, calc(100dvh - 4rem))",
+      },
       fontFamily: {
         // One native UI family for body, headings and controls. Apple platforms use San Francisco.
         sans: ["var(--font-ui)"],

@@ -206,7 +206,7 @@ export function ParentHomeOverview() {
   const children = childrenData?.children ?? [];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="bg-background">
       <div className="page-container py-5 space-y-5">
         <div>
           <h1 className="text-xl lg:text-2xl font-bold text-foreground">Con của tôi</h1>

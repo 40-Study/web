@@ -10,7 +10,7 @@ import { PlatformFeeLockGuard } from "@/components/platform-fee/platform-fee-loc
  */
 export function TeacherFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <Header />
       <div className="flex flex-1 pt-16">
         <TeacherSidebar />
@@ -22,7 +22,11 @@ export function TeacherFrame({ children }: { children: React.ReactNode }) {
             và dropdown "Danh mục" mở ra còn cao hơn nữa nên bị đè). Tăng lên pb-32 (128px)
             để có khoảng dư an toàn trên mọi trang teacher dùng layout này.
           */}
-          <main id="main-content" className="p-4 md:p-6 pb-32 md:pb-6 w-full flex-1">
+          {/* --app-main-h: chiều cao còn lại cho trang lấp đầy màn hình (h-app-main) = 100dvh - header - đệm của main. */}
+          <main
+            id="main-content"
+            className="p-4 md:p-6 pb-32 md:pb-6 w-full flex-1 [--app-main-h:calc(100dvh-13rem)] md:[--app-main-h:calc(100dvh-7rem)]"
+          >
             {/* Phí sàn: banner nhắc hạn / khoá, và chuyển về trang Phí sàn khi hết hạn. */}
             <PlatformFeeLockGuard feeHref="/teacher/platform-fee" />
             {children}

@@ -10,7 +10,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAuthStore } from "@/stores/auth.store";
-import { cn } from "@/lib/utils";
 import { normalizeRole } from "@/lib/routes";
 import {
   INVALID_ARTIFACT_COPY,
@@ -809,12 +808,8 @@ export function OpenDesignWorkspace() {
     />
   );
   return (
-    <div
-      className={cn(
-        "teaching-tools relative flex min-h-[32rem] flex-col gap-4",
-        hasChat && "h-[calc(100dvh-13rem)] min-h-[28rem] lg:h-[calc(100dvh-7.5rem)] lg:min-h-[36rem]"
-      )}
-    >
+    // Lấp đầy vùng nội dung của khung (h-app-main), cuộn bên trong; không dùng chiều cao pixel cố định.
+    <div className="teaching-tools relative flex h-app-main min-h-[28rem] flex-col gap-4 lg:min-h-[36rem]">
       <StudioToolbar
         subtitle={
           hasChat && project?.title
