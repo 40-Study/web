@@ -26,4 +26,38 @@ describe("parseAiChatActions (giảng viên)", () => {
       ])
     ).toEqual([]);
   });
+
+  it("nhận các loại thẻ mới của giảng viên và phụ huynh, kèm payload đã lọc kiểu", () => {
+    const out = parseAiChatActions([
+      { kind: "message_parent", target_id: "p1", label: "Nhắn phụ huynh An", text: "Mai nghỉ", recipient_user_id: "u1" },
+      {
+        kind: "create_class_session",
+        target_id: "c1",
+        label: "Thêm buổi",
+        payload: { class_id: "c1", start_at: " 2026-12-14T18:00:00+07:00 ", student_ids: ["a", "b"], bad: { x: 1 }, mixed: ["a", 1], empty: "  ", n: 3, ok: true },
+      },
+      { kind: "cancel_class_session", target_id: "s1", label: "Huỷ" },
+      { kind: "open_tuition", target_id: "k1", label: "Học phí", href: "/parent/children/k1/tuition" },
+    ]);
+    expect(out.map((a) => a.kind)).toEqual(["message_parent", "create_class_session", "cancel_class_session", "open_tuition"]);
+    expect(out[1].payload).toEqual({ class_id: "c1", start_at: "2026-12-14T18:00:00+07:00", student_ids: ["a", "b"], n: 3, ok: true });
+    expect(out[2].payload).toBeUndefined();
+  });
+
+  it("open_tuition không có đường dẫn nội bộ hợp lệ bị bỏ", () => {
+    expect(parseAiChatActions([{ kind: "open_tuition", target_id: "k1", label: "x", href: "//evil.example" }])).toEqual([]);
+  });
+
+  it("create_personal_event không có đích: nhận với target_id rỗng; các loại khác thiếu đích vẫn bị bỏ", () => {
+    const out = parseAiChatActions([
+      { kind: "create_personal_event", target_id: "", label: "Thêm vào lịch", href: "/schedule", payload: { title: "Họp", start_time: "2026-12-11T15:00:00+07:00", end_time: "2026-12-11T16:00:00+07:00", is_all_day: false } },
+      { kind: "create_personal_event", label: "thiếu trường target_id" },
+      { kind: "cancel_class_session", target_id: "", label: "x" },
+      { kind: "message_parent", target_id: "  ", label: "x" },
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].kind).toBe("create_personal_event");
+    expect(out[0].target_id).toBe("");
+    expect(out[0].payload?.title).toBe("Họp");
+  });
 });

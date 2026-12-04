@@ -119,6 +119,10 @@ export interface CreateClassSessionDTO {
 }
 
 export interface UpdateClassSessionDTO {
+  /** Đổi giờ: backend nhận cả ba trường (date YYYY-MM-DD, giờ HH:MM). */
+  date?: string;
+  start_time?: string;
+  end_time?: string;
   topic?: string;
   notes?: string;
   status?: SessionStatus;
