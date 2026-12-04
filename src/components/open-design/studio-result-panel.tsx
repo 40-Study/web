@@ -27,23 +27,24 @@ export function StudioResultPanel({
   const aside = useRef<HTMLElement>(null);
   const shown = desktop && open;
   // Bề rộng vùng làm việc, đo lại khi mở và khi đổi cỡ cửa sổ: độ rộng đã lưu (từ màn hình rộng hơn) luôn bị kẹp lại để
-  // cột hội thoại không tụt dưới mức tối thiểu. Chỉ kẹp khi hiển thị, không ghi đè giá trị đã lưu.
+  // cột hội thoại không tụt dưới mức tối thiểu. Chỉ kẹp khi hiển thị, không ghi đè giá trị đã lưu. Chưa có độ rộng người
+  // dùng đã kéo thì độ rộng mặc định được tính lại theo chiều cao khung (slide 16:9 lớn dần trên màn hình cao) mỗi lần đo.
   const [containerW, setContainerW] = useState<number | undefined>();
   useLayoutEffect(() => {
     if (!shown) return;
-    const measure = () => setContainerW(aside.current?.parentElement?.clientWidth || undefined);
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [shown]);
-  const width = clampPanelWidth(savedWidth, containerW);
-  // Chưa có độ rộng người dùng đã kéo: chọn theo chiều cao khung để slide 16:9 lớn dần trên màn hình cao.
-  useLayoutEffect(() => {
-    const el = aside.current;
-    if (!shown || !el?.parentElement || hasStored()) return;
-    setWidth(autoPanelWidth(el.parentElement.clientWidth, el.clientHeight));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tính khi panel mở ra; hasStored/setWidth ổn định theo userID
+    const fit = () => {
+      const el = aside.current;
+      const parent = el?.parentElement;
+      if (!el || !parent) return;
+      setContainerW(parent.clientWidth || undefined);
+      if (!hasStored()) setWidth(autoPanelWidth(parent.clientWidth, el.clientHeight));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hasStored/setWidth ổn định theo userID
   }, [shown, userID]);
+  const width = clampPanelWidth(savedWidth, containerW);
 
   if (!desktop) {
     return (
