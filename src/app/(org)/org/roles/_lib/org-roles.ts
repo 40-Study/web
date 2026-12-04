@@ -1,6 +1,6 @@
 import type { PermissionMatrixGroup } from "@/components/roles/permission-matrix";
 import { ApiError, ValidationError } from "@/lib/errors";
-import { getErrorMessage } from "@/lib/error-messages";
+import { HAS_VIETNAMESE_DIACRITICS, getErrorMessage } from "@/lib/error-messages";
 
 /**
  * Nhóm quyền tổ chức cho ô chọn quyền, theo đúng các nhóm của danh mục backend (`data/permissions/org_owner_permissions.json`,
@@ -21,15 +21,32 @@ export const ORG_PERMISSION_GROUPS: readonly PermissionMatrixGroup[] = [
   },
   {
     label: "Khoá học",
-    names: ["ORG_COURSES_VIEW", "ORG_COURSES_MANAGE", "COURSES_APPROVE_OWN_ORG", "COURSES_DELETE_ORG", "ORG_CATEGORIES_MANAGE"],
+    names: [
+      "ORG_COURSES_VIEW",
+      "ORG_COURSES_MANAGE",
+      "COURSES_APPROVE_OWN_ORG",
+      "COURSES_DELETE_ORG",
+      "ORG_CATEGORIES_MANAGE",
+    ],
   },
   {
     label: "Lớp & lịch",
-    names: ["ORG_CLASSES_VIEW", "ORG_CLASSES_MANAGE", "ORG_ASSIGNMENTS_MANAGE", "ORG_SCHEDULE_MANAGE", "ORG_BRANCHES_MANAGE"],
+    names: [
+      "ORG_CLASSES_VIEW",
+      "ORG_CLASSES_MANAGE",
+      "ORG_ASSIGNMENTS_MANAGE",
+      "ORG_SCHEDULE_MANAGE",
+      "ORG_BRANCHES_MANAGE",
+    ],
   },
   {
     label: "Học viên",
-    names: ["ORG_STUDENTS_VIEW", "ORG_STUDENTS_MANAGE", "TRACKING_VIEW_ORG_STUDENTS", "ORG_STUDENT_ALERTS_MANAGE"],
+    names: [
+      "ORG_STUDENTS_VIEW",
+      "ORG_STUDENTS_MANAGE",
+      "TRACKING_VIEW_ORG_STUDENTS",
+      "ORG_STUDENT_ALERTS_MANAGE",
+    ],
   },
   {
     label: "Nhân sự",
@@ -43,12 +60,26 @@ export const ORG_PERMISSION_GROUPS: readonly PermissionMatrixGroup[] = [
       "ORG_LEAVE_APPROVE",
     ],
   },
-  { label: "Tài chính", names: ["ORG_FINANCE_VIEW", "ORG_PLATFORM_FEE_MANAGE", "REPORTS_VIEW_ORG"] },
+  {
+    label: "Tài chính",
+    names: ["ORG_FINANCE_VIEW", "ORG_PLATFORM_FEE_MANAGE", "REPORTS_VIEW_ORG"],
+  },
 ];
 
 export const ORG_OWNER_ROLE = "ORG_OWNER";
 
-/** 6 vai mặc định mỗi tổ chức (backend GD0). Người trong tổ chức không đổi tên/xoá được, cũng không tạo trùng tên. */
+/** Tên mọi quyền ô chọn hiển thị. Quyền nằm ngoài danh sách này không hiện thành ô (xem `legacy` ở hộp thoại sửa vai). */
+export const ORG_PERMISSION_NAMES: ReadonlySet<string> = new Set(
+  ORG_PERMISSION_GROUPS.flatMap((g) => g.names)
+);
+
+export const CATALOG_MISSING_MESSAGE =
+  "Tổ chức chưa có danh mục quyền (không tìm thấy quyền của vai Chủ tổ chức). Hãy liên hệ quản trị hệ thống.";
+
+/**
+ * 6 vai mặc định mỗi tổ chức (backend GD0). Backend chặn tạo/đổi tên vai sang các tên này (ROLE_NAME_RESERVED) và khoá vai
+ * ORG_OWNER; việc ẩn nút đổi tên/xoá các vai mặc định còn lại chỉ là giới hạn ở web, không phải luật backend.
+ */
 const DEFAULT_ORG_ROLE_LABELS: Record<string, string> = {
   ORG_OWNER: "Chủ tổ chức",
   ORG_ADMIN: "Quản trị tổ chức",
@@ -82,11 +113,18 @@ export const ORG_ROLE_DESCRIPTION_MAX = 500;
 
 export const OWNER_ROLE_NOTE = "Vai Chủ tổ chức luôn có toàn bộ quyền";
 
-const OWNER_LOCKED_MESSAGE = "Vai Chủ tổ chức do hệ thống quản lý: không thể đổi tên, xoá hay sửa quyền của vai này.";
+const OWNER_LOCKED_MESSAGE =
+  "Vai Chủ tổ chức do hệ thống quản lý: không thể đổi tên, xoá hay sửa quyền của vai này.";
 const NAME_RESERVED_MESSAGE =
-  "Tên này trùng tên vai hệ thống hoặc vai mặc định của tổ chức (ORG_OWNER, ORG_ADMIN, ORG_ACADEMIC, ORG_ACCOUNTANT, ORG_TEACHER, ORG_STUDENT). Hãy chọn tên khác.";
-const NAME_TAKEN_MESSAGE = "Tên vai trò đã tồn tại trong tổ chức (kể cả vai đã xoá). Hãy chọn tên khác.";
-const ROLE_IN_USE_MESSAGE = "Vai trò này vẫn đang được gán cho thành viên. Hãy gỡ vai khỏi các thành viên trước khi xoá.";
+  "Tên này trùng tên vai hệ thống (SYSTEM_ADMIN, TEACHER, TEACHER_APPLICANT, STUDENT, PARENT) hoặc vai mặc định của tổ chức " +
+  "(ORG_OWNER, ORG_ADMIN, ORG_ACADEMIC, ORG_ACCOUNTANT, ORG_TEACHER, ORG_STUDENT). Hãy chọn tên khác.";
+const NAME_TAKEN_MESSAGE =
+  "Tên vai trò đã tồn tại trong tổ chức (kể cả vai đã xoá). Hãy chọn tên khác.";
+const ROLE_IN_USE_MESSAGE =
+  "Vai trò này vẫn đang được gán cho thành viên. Hãy gỡ vai khỏi các thành viên trước khi xoá.";
+const BAD_REQUEST_MESSAGE = "Yêu cầu không hợp lệ. Hãy kiểm tra lại thông tin vai trò rồi thử lại.";
+const FORBIDDEN_MESSAGE =
+  "Bạn không có quyền thực hiện thao tác này với vai trò trong tổ chức đang chọn.";
 const VALIDATION_MESSAGE = `Thông tin vai trò chưa hợp lệ: tên ${ORG_ROLE_NAME_MIN}–${ORG_ROLE_NAME_MAX} ký tự, mô tả tối đa ${ORG_ROLE_DESCRIPTION_MAX} ký tự.`;
 
 export interface OrgRoleErrorView {
@@ -95,7 +133,10 @@ export interface OrgRoleErrorView {
   field?: "name";
 }
 
-/** Lỗi API của /org-roles thành câu tiếng Việt; lỗi khác rơi về getErrorMessage chung. */
+/**
+ * Lỗi API của /org-roles thành câu tiếng Việt; lỗi khác rơi về getErrorMessage chung. 400/403 mà câu chung vẫn không phải
+ * tiếng Việt (message thô của backend) thì dùng câu dự phòng theo mã HTTP.
+ */
 export function describeOrgRoleError(error: unknown): OrgRoleErrorView {
   if (error instanceof ApiError) {
     switch (error.code) {
@@ -108,7 +149,14 @@ export function describeOrgRoleError(error: unknown): OrgRoleErrorView {
       case "ROLE_IN_USE":
         return { message: ROLE_IN_USE_MESSAGE };
     }
-    if (error instanceof ValidationError || isBadRequestValidation(error)) return { message: VALIDATION_MESSAGE };
+    if (error instanceof ValidationError || isBadRequestValidation(error))
+      return { message: VALIDATION_MESSAGE };
+    const message = getErrorMessage(error);
+    if (!HAS_VIETNAMESE_DIACRITICS.test(message)) {
+      if (error.status === 403) return { message: FORBIDDEN_MESSAGE };
+      if (error.status === 400) return { message: BAD_REQUEST_MESSAGE };
+    }
+    return { message };
   }
   return { message: getErrorMessage(error) };
 }

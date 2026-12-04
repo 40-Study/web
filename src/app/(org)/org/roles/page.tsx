@@ -6,14 +6,31 @@ import { Plus, ShieldOff } from "lucide-react";
 import { QueryState } from "@/components/common/query-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveOrgId } from "@/hooks/queries/use-org-area";
-import { useDeleteOrgRole, useOrgRolePermissions, useOrgRoles, useOrgRolesAccess } from "@/hooks/queries/use-org-roles";
-import type { OrgRoleListItem } from "@/services/role.service";
-import { OrgRoleEditorDialog, type CatalogState, type EditableOrgRole } from "./_components/org-role-editor-dialog";
 import {
+  useDeleteOrgRole,
+  useOrgRolePermissions,
+  useOrgRoles,
+  useOrgRolesAccess,
+} from "@/hooks/queries/use-org-roles";
+import type { OrgRoleListItem } from "@/services/role.service";
+import {
+  OrgRoleEditorDialog,
+  type CatalogState,
+  type EditableOrgRole,
+} from "./_components/org-role-editor-dialog";
+import {
+  CATALOG_MISSING_MESSAGE,
+  ORG_PERMISSION_NAMES,
   OWNER_ROLE_NOTE,
   describeOrgRoleError,
   isDefaultOrgRole,
@@ -21,7 +38,10 @@ import {
   orgRoleDisplayName,
 } from "./_lib/org-roles";
 
-type EditorState = { kind: "create" } | { kind: "edit"; role: EditableOrgRole; initialError?: string } | null;
+type EditorState =
+  | { kind: "create" }
+  | { kind: "edit"; role: EditableOrgRole; initialError?: string; initialSelected?: string[] }
+  | null;
 
 /**
  * Vai trò của tổ chức (GD0 W0c): xem, tạo vai tự đặt, sửa quyền, đổi tên/xoá vai tự đặt. Vai mặc định (ORG_ADMIN, giáo
@@ -34,7 +54,8 @@ export default function OrgRolesPage() {
 
   if (access === "loading") {
     return (
-      <div className="space-y-3" aria-busy="true" aria-label="Đang kiểm tra quyền">
+      <div className="space-y-3" role="status">
+        <span className="sr-only">Đang kiểm tra quyền</span>
         {[1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-14 w-full" />
         ))}
@@ -73,26 +94,44 @@ function OrgRolesManager({ orgId }: { orgId: string }) {
   // Danh mục quyền tổ chức (id + mô tả) = quyền của vai Chủ tổ chức: backend luôn giữ đủ 30 quyền cho vai này, còn
   // GET /permissions chỉ dành cho quản trị hệ thống.
   const catalogQuery = useOrgRolePermissions(ownerRole?.id ?? null);
+  // Ô chọn chỉ hiện quyền thuộc các nhóm đã biết (ORG_PERMISSION_GROUPS), không có nhóm "Khác" cho vai tổ chức.
+  const catalogItems = useMemo(
+    () => (catalogQuery.data ?? []).filter((p) => ORG_PERMISSION_NAMES.has(p.name)),
+    [catalogQuery.data]
+  );
+  const ownerMissing = rolesQuery.isSuccess && !ownerRole;
+  const catalogEmpty = catalogQuery.isSuccess && catalogItems.length === 0;
   const catalog: CatalogState = {
-    items: catalogQuery.data ?? [],
-    isLoading: catalogQuery.isLoading || rolesQuery.isLoading,
-    isError: catalogQuery.isError || (rolesQuery.isSuccess && !ownerRole),
-    error: catalogQuery.error ?? undefined,
+    items: catalogItems,
+    isLoading: rolesQuery.isLoading || (!!ownerRole && catalogQuery.isLoading),
+    isError: rolesQuery.isError || ownerMissing || catalogEmpty || catalogQuery.isError,
+    // Thiếu vai Chủ tổ chức hoặc danh mục rỗng: câu tiếng Việt rõ ràng thay vì vòng tải mãi.
+    error:
+      ownerMissing || catalogEmpty
+        ? CATALOG_MISSING_MESSAGE
+        : (catalogQuery.error ?? rolesQuery.error ?? undefined),
+    // Thiếu vai Chủ tổ chức thì tải lại danh sách vai; còn lại tải lại danh mục.
     refetch: () => (ownerRole ? catalogQuery.refetch() : rolesQuery.refetch()),
   };
 
   const [editor, setEditor] = useState<EditorState>(null);
+  // Giữ vai vừa chọn xoá trong lúc hộp thoại đóng (hiệu ứng đóng không chớp tên rỗng); `deleteOpen` mới quyết định mở.
   const [confirmDelete, setConfirmDelete] = useState<OrgRoleListItem | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const deleteRole = useDeleteOrgRole();
 
   const sorted = useMemo(
-    () => [...roles].sort((a, b) => Number(isDefaultOrgRole(b.name)) - Number(isDefaultOrgRole(a.name))),
+    () =>
+      [...roles].sort(
+        (a, b) => Number(isDefaultOrgRole(b.name)) - Number(isDefaultOrgRole(a.name))
+      ),
     [roles]
   );
 
   const closeDelete = () => {
-    setConfirmDelete(null);
+    if (deleteRole.isPending) return;
+    setDeleteOpen(false);
     setDeleteError(null);
   };
 
@@ -100,7 +139,8 @@ function OrgRolesManager({ orgId }: { orgId: string }) {
     if (!confirmDelete) return;
     try {
       await deleteRole.mutateAsync(confirmDelete.id);
-      closeDelete();
+      setDeleteOpen(false);
+      setDeleteError(null);
     } catch (error) {
       setDeleteError(describeOrgRoleError(error).message);
     }
@@ -130,15 +170,25 @@ function OrgRolesManager({ orgId }: { orgId: string }) {
         emptyTitle="Tổ chức chưa có vai trò nào"
         onRetry={() => rolesQuery.refetch()}
       >
-        <ul className="divide-y divide-border border-y border-border" aria-label="Danh sách vai trò">
+        <ul
+          className="divide-y divide-border border-y border-border"
+          aria-label="Danh sách vai trò"
+        >
           {sorted.map((role) => (
             <OrgRoleRow
               key={role.id}
               role={role}
               onEdit={() =>
-                setEditor({ kind: "edit", role: { id: role.id, name: role.name, description: role.description } })
+                setEditor({
+                  kind: "edit",
+                  role: { id: role.id, name: role.name, description: role.description },
+                })
               }
-              onDelete={() => setConfirmDelete(role)}
+              onDelete={() => {
+                setConfirmDelete(role);
+                setDeleteError(null);
+                setDeleteOpen(true);
+              }}
             />
           ))}
         </ul>
@@ -150,15 +200,20 @@ function OrgRolesManager({ orgId }: { orgId: string }) {
           orgId={orgId}
           role={editor.kind === "edit" ? editor.role : undefined}
           initialError={editor.kind === "edit" ? editor.initialError : undefined}
+          initialSelected={editor.kind === "edit" ? editor.initialSelected : undefined}
           catalog={catalog}
           onClose={() => setEditor(null)}
-          onCreatedWithError={(role, message) => setEditor({ kind: "edit", role, initialError: message })}
+          onCreatedWithError={(role, message, selected) =>
+            setEditor({ kind: "edit", role, initialError: message, initialSelected: selected })
+          }
         />
       )}
 
-      <Dialog open={!!confirmDelete} onOpenChange={(open) => !open && closeDelete()}>
+      <Dialog open={deleteOpen} onOpenChange={(open) => !open && closeDelete()}>
         <DialogContent>
-          <DialogTitle>Xoá vai trò &quot;{confirmDelete ? orgRoleDisplayName(confirmDelete.name) : ""}&quot;?</DialogTitle>
+          <DialogTitle>
+            Xoá vai trò &quot;{confirmDelete ? orgRoleDisplayName(confirmDelete.name) : ""}&quot;?
+          </DialogTitle>
           <DialogDescription>
             Vai đang được gán cho thành viên thì chưa xoá được: hãy gỡ vai khỏi họ trước.
           </DialogDescription>
@@ -168,7 +223,7 @@ function OrgRolesManager({ orgId }: { orgId: string }) {
             </p>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={closeDelete}>
+            <Button variant="outline" disabled={deleteRole.isPending} onClick={closeDelete}>
               Huỷ
             </Button>
             <Button variant="destructive" disabled={deleteRole.isPending} onClick={runDelete}>
@@ -181,7 +236,15 @@ function OrgRolesManager({ orgId }: { orgId: string }) {
   );
 }
 
-function OrgRoleRow({ role, onEdit, onDelete }: { role: OrgRoleListItem; onEdit: () => void; onDelete: () => void }) {
+function OrgRoleRow({
+  role,
+  onEdit,
+  onDelete,
+}: {
+  role: OrgRoleListItem;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
   const isOwner = isOrgOwnerRole(role.name);
   const isDefault = isDefaultOrgRole(role.name);
   const label = orgRoleDisplayName(role.name);
@@ -198,17 +261,29 @@ function OrgRoleRow({ role, onEdit, onDelete }: { role: OrgRoleListItem; onEdit:
             </span>
           )}
           {isDefault && <Badge variant="outline">Mặc định</Badge>}
-          <Badge variant={active ? "success" : "secondary"}>{active ? "Đang dùng" : "Ngưng dùng"}</Badge>
+          <Badge variant={active ? "success" : "secondary"}>
+            {active ? "Đang dùng" : "Ngưng dùng"}
+          </Badge>
         </div>
         <p className="text-sm text-muted-foreground">{role.description || "Không có mô tả"}</p>
         {isOwner && <p className="text-sm text-foreground">{OWNER_ROLE_NOTE}.</p>}
       </div>
       <div className="flex shrink-0 gap-2">
-        <Button size="sm" variant="outline" aria-label={`${isOwner ? "Xem quyền" : "Sửa"} vai trò ${label}`} onClick={onEdit}>
+        <Button
+          size="sm"
+          variant="outline"
+          aria-label={`${isOwner ? "Xem quyền" : "Sửa"} vai trò ${label}`}
+          onClick={onEdit}
+        >
           {isOwner ? "Xem quyền" : "Sửa"}
         </Button>
         {!isDefault && (
-          <Button size="sm" variant="destructiveGhost" aria-label={`Xoá vai trò ${label}`} onClick={onDelete}>
+          <Button
+            size="sm"
+            variant="destructiveGhost"
+            aria-label={`Xoá vai trò ${label}`}
+            onClick={onDelete}
+          >
             Xoá
           </Button>
         )}

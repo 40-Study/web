@@ -35,12 +35,27 @@ interface PermissionMatrixProps {
 const OTHER_GROUP_LABEL = "Khác";
 
 /** Ô chọn quyền cho một vai trò: dùng chung cho vai trò hệ thống (/admin/roles) và vai trò tổ chức (/org/roles). */
-export function PermissionMatrix({ permissions, selected, onToggle, groups, disabled, className }: PermissionMatrixProps) {
+export function PermissionMatrix({
+  permissions,
+  selected,
+  onToggle,
+  groups,
+  disabled,
+  className,
+}: PermissionMatrixProps) {
   if (!groups) {
     return (
-      <div className={cn("max-h-32 space-y-1 overflow-auto rounded border border-border p-2", className)}>
+      <div
+        className={cn(
+          "max-h-32 space-y-1 overflow-auto rounded border border-border p-2",
+          className
+        )}
+      >
         {permissions.map((perm) => (
-          <Label key={perm.id} className="flex items-center gap-2 text-sm leading-normal font-normal">
+          <Label
+            key={perm.id}
+            className="flex items-center gap-2 text-sm leading-normal font-normal"
+          >
             <Checkbox
               checked={selected.includes(perm.name)}
               disabled={disabled}
@@ -70,7 +85,10 @@ export function PermissionMatrix({ permissions, selected, onToggle, groups, disa
           <legend className="text-sm font-semibold text-foreground">{section.label}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {section.items.map((perm) => (
-              <Label key={perm.id} className="flex items-start gap-2 text-sm leading-normal font-normal">
+              <Label
+                key={perm.id}
+                className="flex items-start gap-2 text-sm leading-normal font-normal"
+              >
                 <Checkbox
                   className="mt-0.5"
                   checked={selected.includes(perm.name)}
@@ -80,7 +98,9 @@ export function PermissionMatrix({ permissions, selected, onToggle, groups, disa
                 <span className="min-w-0">
                   <span className="block text-foreground">{perm.description || perm.name}</span>
                   {perm.description && (
-                    <span className="block break-all font-mono text-[11px] text-muted-foreground">{perm.name}</span>
+                    <span className="block break-all font-mono text-[11px] text-muted-foreground">
+                      {perm.name}
+                    </span>
                   )}
                 </span>
               </Label>
