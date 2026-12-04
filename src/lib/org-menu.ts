@@ -65,8 +65,8 @@ export const ORG_MENU_ITEMS: readonly OrgMenuItem[] = [
   { label: "Nhân sự", href: "/org/staff", icon: Contact, exact: false, group: "people", requires: ["ORG_STAFF_VIEW", "ORG_STAFF_MANAGE"], hidden: true, description: "Hồ sơ nhân sự của tổ chức", keywords: ["staff", "nhan su"] },
   { label: "Hợp đồng", href: "/org/contracts", icon: FileSignature, exact: false, group: "people", requires: ["ORG_CONTRACTS_VIEW", "ORG_CONTRACTS_MANAGE"], hidden: true, description: "Hợp đồng với giảng viên và nhân sự", keywords: ["contract", "hop dong"] },
   { label: "Bảng công", href: "/org/timesheets", icon: ClipboardList, exact: false, group: "people", requires: ["ORG_TIMESHEETS_VIEW", "ORG_TIMESHEETS_APPROVE"], hidden: true, description: "Bảng công giảng dạy và duyệt công", keywords: ["timesheet", "bang cong", "cham cong"] },
-  { label: "Nhật ký", href: "/org/audit-logs", icon: History, exact: false, group: "admin", requires: ["ORG_AUDIT_VIEW"], hidden: true, description: "Nhật ký thao tác trong tổ chức", keywords: ["audit", "nhat ky", "log"] },
-  { label: "Vai trò", href: "/org/roles", icon: ShieldCheck, exact: false, group: "admin", requires: ["ORG_ROLES_MANAGE"], hidden: true, description: "Vai trò và quyền trong tổ chức", keywords: ["role", "vai tro", "quyen"] },
+  { label: "Nhật ký hoạt động", href: "/org/audit-logs", icon: History, exact: false, group: "admin", requires: ["ORG_AUDIT_VIEW"], description: "Nhật ký thao tác trong tổ chức", keywords: ["audit", "nhat ky", "log"] },
+  { label: "Vai trò", href: "/org/roles", icon: ShieldCheck, exact: false, group: "admin", requires: ["ORG_ROLES_MANAGE"], description: "Vai trò và quyền trong tổ chức", keywords: ["role", "vai tro", "quyen"] },
   { label: "Cài đặt", href: "/org/settings", icon: Settings, exact: false, group: "admin", requires: ["ORG_PROFILE_MANAGE"], hidden: true, description: "Thông tin tổ chức và chuyển quyền sở hữu", keywords: ["settings", "cai dat", "chuyen quyen"] },
 ];
 

@@ -1,6 +1,7 @@
 import type { PermissionMatrixGroup } from "@/components/roles/permission-matrix";
 import { ApiError, ValidationError } from "@/lib/errors";
 import { HAS_VIETNAMESE_DIACRITICS, getErrorMessage } from "@/lib/error-messages";
+import { getOrgRoleLabel } from "@/lib/role-labels";
 
 /**
  * Nhóm quyền tổ chức cho ô chọn quyền, theo đúng các nhóm của danh mục backend (`data/permissions/org_owner_permissions.json`,
@@ -80,14 +81,14 @@ export const CATALOG_MISSING_MESSAGE =
  * 6 vai mặc định mỗi tổ chức (backend GD0). Backend chặn tạo/đổi tên vai sang các tên này (ROLE_NAME_RESERVED) và khoá vai
  * ORG_OWNER; việc ẩn nút đổi tên/xoá các vai mặc định còn lại chỉ là giới hạn ở web, không phải luật backend.
  */
-const DEFAULT_ORG_ROLE_LABELS: Record<string, string> = {
-  ORG_OWNER: "Chủ tổ chức",
-  ORG_ADMIN: "Quản trị tổ chức",
-  ORG_ACADEMIC: "Giáo vụ",
-  ORG_ACCOUNTANT: "Kế toán",
-  ORG_TEACHER: "Giảng viên",
-  ORG_STUDENT: "Học viên",
-};
+const DEFAULT_ORG_ROLES: ReadonlySet<string> = new Set([
+  "ORG_OWNER",
+  "ORG_ADMIN",
+  "ORG_ACADEMIC",
+  "ORG_ACCOUNTANT",
+  "ORG_TEACHER",
+  "ORG_STUDENT",
+]);
 
 /** Backend so tên vai sau trim + viết hoa. */
 export function normalizeOrgRoleName(name: string): string {
@@ -95,16 +96,16 @@ export function normalizeOrgRoleName(name: string): string {
 }
 
 export function isDefaultOrgRole(name: string): boolean {
-  return normalizeOrgRoleName(name) in DEFAULT_ORG_ROLE_LABELS;
+  return DEFAULT_ORG_ROLES.has(normalizeOrgRoleName(name));
 }
 
 export function isOrgOwnerRole(name: string): boolean {
   return normalizeOrgRoleName(name) === ORG_OWNER_ROLE;
 }
 
-/** Vai mặc định: nhãn tiếng Việt. Vai tự tạo: giữ nguyên tên người dùng đã đặt. */
+/** Vai mặc định: nhãn tiếng Việt (getOrgRoleLabel). Vai tự tạo: giữ nguyên tên người dùng đã đặt. */
 export function orgRoleDisplayName(name: string): string {
-  return DEFAULT_ORG_ROLE_LABELS[normalizeOrgRoleName(name)] ?? name;
+  return isDefaultOrgRole(name) ? getOrgRoleLabel(normalizeOrgRoleName(name)) : name;
 }
 
 export const ORG_ROLE_NAME_MIN = 2;

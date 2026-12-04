@@ -21,15 +21,15 @@ describe("org-menu", () => {
     const hidden = ORG_MENU_ITEMS.filter((i) => i.hidden).map((i) => i.label);
     expect(hidden).toEqual([
       "Khoá học", "Danh mục", "Lịch tổng", "Chi nhánh & phòng", "Học viên", "Đơn nghỉ GV",
-      "Nhân sự", "Hợp đồng", "Bảng công", "Nhật ký", "Vai trò", "Cài đặt",
+      "Nhân sự", "Hợp đồng", "Bảng công", "Cài đặt",
     ]);
-    expect(labels(ORG_PERMISSIONS)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn"]);
-    expect(orgMenu.map((i) => i.label)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn"]);
+    expect(labels(ORG_PERMISSIONS)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Nhật ký hoạt động", "Vai trò"]);
+    expect(orgMenu.map((i) => i.label)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Nhật ký hoạt động", "Vai trò"]);
   });
 
   it("chủ tổ chức thấy mọi mục đã mở dù chưa có quyền mới (trước backfill)", () => {
-    expect(labels(["ORG_MEMBERS_MANAGE"], true)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn"]);
-    expect(labels([], true)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn"]);
+    expect(labels(["ORG_MEMBERS_MANAGE"], true)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Nhật ký hoạt động", "Vai trò"]);
+    expect(labels([], true)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Nhật ký hoạt động", "Vai trò"]);
   });
 
   it("lọc theo quyền any-of: VIEW hoặc MANAGE đều đủ", () => {
@@ -37,6 +37,8 @@ describe("org-menu", () => {
     expect(labels(["ORG_CLASSES_MANAGE"])).toEqual(["Lớp học"]);
     expect(labels(["ORG_FINANCE_VIEW"])).toEqual(["Phí sàn"]);
     expect(labels(["ORG_DASHBOARD_VIEW", "ORG_PLATFORM_FEE_MANAGE"])).toEqual(["Tổng quan", "Phí sàn"]);
+    expect(labels(["ORG_ROLES_MANAGE"])).toEqual(["Vai trò"]);
+    expect(labels(["ORG_AUDIT_VIEW"])).toEqual(["Nhật ký hoạt động"]);
     expect(labels([])).toEqual([]);
   });
 
@@ -47,6 +49,7 @@ describe("org-menu", () => {
       ["Đào tạo", ["Lớp học"]],
       ["Nhân sự", ["Thành viên"]],
       ["Tài chính", ["Phí sàn"]],
+      ["Quản trị", ["Nhật ký hoạt động", "Vai trò"]],
     ]);
     expect(groupOrgMenu(visibleOrgMenu(access(["ORG_FINANCE_VIEW"])))).toEqual([
       expect.objectContaining({ id: "finance" }),

@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-import { sectionTitle } from "@/lib/page-metadata";
+import { orgMenu } from "@/lib/org-menu";
+import { areaMetadata } from "@/lib/area-metadata";
 
 export { default } from "@/components/layout/passthrough-layout";
 
-// Mục "Vai trò" chưa có trong orgMenu (khai báo ẩn ở nhánh W0a). Khi mục được mở, đổi sang
-// areaMetadata(orgMenu, "/org/roles") như các trang /org khác.
-export const metadata: Metadata = { title: sectionTitle("Vai trò") };
+// QA6-A08: tiêu đề tab riêng, lấy từ mục menu (xem lib/area-metadata.ts).
+export const metadata = areaMetadata(orgMenu, "/org/roles");

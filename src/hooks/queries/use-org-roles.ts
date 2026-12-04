@@ -6,52 +6,14 @@
 
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { authService } from "@/services/auth.service";
+import { orgPermissionKeys } from "@/hooks/queries/use-org-permissions";
 import { roleService } from "@/services/role.service";
-import { useAuthStore } from "@/stores/auth.store";
 
 export const orgRoleKeys = {
   all: ["org-roles"] as const,
   list: (orgId: string) => [...orgRoleKeys.all, "list", orgId] as const,
   permissions: (roleId: string) => [...orgRoleKeys.all, "permissions", roleId] as const,
-  access: (userId: string, roleId: string, orgId: string) =>
-    [...orgRoleKeys.all, "access", userId, roleId, orgId] as const,
 };
-
-export const ORG_ROLES_MANAGE = "ORG_ROLES_MANAGE";
-
-export type OrgRolesAccess = "loading" | "error" | "allowed" | "denied";
-
-/**
- * Cổng của trang: người dùng có ORG_ROLES_MANAGE trong tổ chức đang chọn không, đọc từ GET /auth/me/permissions (quyền
- * server thật sự áp dụng). Phiên đang kiểm, đang tải hay lỗi thì chưa mở (thất bại đóng). Khoá cache theo người dùng + vai
- * đang dùng + tổ chức để đổi vai không dùng nhầm quyền cũ. Backend vẫn tự kiểm từng API.
- */
-export function useOrgRolesAccess(orgId: string) {
-  const sessionStatus = useAuthStore((s) => s.sessionStatus);
-  const userId = useAuthStore((s) => s.user?.id) ?? "";
-  const roleId = useAuthStore((s) => s.activeUnifiedRole?.id ?? s.activeRole) ?? "";
-  const enabled = sessionStatus === "authenticated" && !!orgId;
-  const query = useQuery({
-    queryKey: orgRoleKeys.access(userId, roleId, orgId),
-    queryFn: () => authService.getMyPermissions(),
-    enabled,
-    staleTime: 60_000,
-  });
-  const access: OrgRolesAccess =
-    sessionStatus === "checking"
-      ? "loading"
-      : !enabled
-        ? "denied"
-        : query.data
-          ? query.data.includes(ORG_ROLES_MANAGE)
-            ? "allowed"
-            : "denied"
-          : query.isError
-            ? "error"
-            : "loading";
-  return { access, refetch: query.refetch };
-}
 
 export function useOrgRoles(orgId: string, enabled = true) {
   return useQuery({
@@ -138,8 +100,8 @@ async function saveOrgRole(input: SaveOrgRoleInput): Promise<string> {
 function invalidateRoles(qc: QueryClient) {
   qc.invalidateQueries({ queryKey: [...orgRoleKeys.all, "list"] });
   qc.invalidateQueries({ queryKey: [...orgRoleKeys.all, "permissions"] });
-  // Người dùng có thể vừa sửa chính vai mình đang giữ: tải lại quyền của cổng trang.
-  qc.invalidateQueries({ queryKey: [...orgRoleKeys.all, "access"] });
+  // Người dùng có thể vừa sửa chính vai mình đang giữ: tải lại quyền tổ chức (cổng trang, menu, nút).
+  qc.invalidateQueries({ queryKey: orgPermissionKeys.all });
 }
 
 export function useSaveOrgRole() {
