@@ -25,9 +25,11 @@ const nextConfig = {
         contextRegExp: /[\\/]pptxgenjs[\\/]/,
       }));
     }
-    // Handle source maps for LiveKit
+    // Handle source maps for LiveKit. Chỉ áp cho gói LiveKit: chạy trên mọi .mjs trong node_modules
+    // (monaco, excalidraw, tiptap...) làm dev biên dịch mỗi trang rất lâu.
     config.module.rules.push({
       test: /\.mjs$/,
+      include: /node_modules[\\/](livekit-client|@livekit)[\\/]/,
       enforce: "pre",
       use: ["source-map-loader"],
     });

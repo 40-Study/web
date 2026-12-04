@@ -25,6 +25,11 @@ export interface ParentLinkRequest {
   message?: string;
   /** Email phụ huynh đã nhập (chữ thường). Luôn có. */
   student_email: string;
+  /**
+   * Ngày sinh (YYYY-MM-DD) phụ huynh khai cho con. Con thấy trước khi chấp nhận; chấp nhận thì ghi đè ngày con tự
+   * khai. Không có ở các yêu cầu cũ.
+   */
+  student_date_of_birth?: string;
   created_at: string;
   responded_at?: string;
   /** Có ở danh sách "đến" của học sinh. */
@@ -49,12 +54,19 @@ export interface ParentViewPermissions {
 export interface LinkedParent extends LinkUser, ParentViewPermissions {
   relationship: LinkRelationship;
   linked_at?: string;
+  /**
+   * Học sinh dưới 18 tuổi (hoặc chưa có ngày sinh): phụ huynh quản lý liên kết, học sinh không tắt được quyền xem
+   * (backend trả 403 MINOR_PERMISSIONS_LOCKED) và không tự huỷ được (403 MINOR_CANNOT_UNLINK).
+   */
+  managed_by_parent?: boolean;
 }
 
 export interface CreateLinkRequestDTO {
   student_email: string;
   relationship: LinkRelationship;
   message?: string;
+  /** Ngày sinh của con, YYYY-MM-DD. Bắt buộc. */
+  student_date_of_birth: string;
 }
 
 type Envelope<T> = { message: string; data: T };

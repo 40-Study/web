@@ -1,6 +1,9 @@
 /**
- * Admin audit log — nhật ký hoạt động quản trị (contract C2, quyền SYSTEM_SETTINGS_MANAGE).
- * Endpoints: GET /admin/audit-logs, GET /admin/audit-logs/actions.
+ * Audit log — nhật ký hoạt động.
+ * - Quản trị (contract C2, quyền SYSTEM_SETTINGS_MANAGE): GET /admin/audit-logs, GET /admin/audit-logs/actions.
+ * - Tổ chức (GD0 B0c, quyền ORG_AUDIT_VIEW trong tổ chức đang chọn): GET /organizations/:organization_id/audit-logs
+ *   (+ /actions). Cùng query và response với bản quản trị nhưng chỉ có dòng của tổ chức đó; người ngoài tổ chức bị che
+ *   phía server (actor "Quản trị hệ thống", email rỗng, ip null; tên đối tượng ngoài tổ chức bị bỏ khỏi metadata).
  * Đối chiếu backend internal/dto/audit_log_dto.go (đóng băng bởi contract.md).
  */
 
@@ -9,6 +12,7 @@ import { api } from "@/lib/api-client";
 export interface AuditActor {
   id: string;
   name: string;
+  /** "" khi nhật ký tổ chức che người thực hiện ngoài tổ chức. */
   email: string;
 }
 
@@ -22,8 +26,13 @@ export interface AuditLogItem {
   target_type: string;
   target_id: string | null;
   status_code: number;
+  /** null khi không ghi được, hoặc nhật ký tổ chức che người thực hiện ngoài tổ chức. */
   ip: string | null;
   metadata: Record<string, unknown> | null;
+  /** Nhật ký tổ chức (backend B0d, tuỳ chọn): người thực hiện ngoài tổ chức đã bị che. */
+  actor_masked?: boolean;
+  /** Nhật ký tổ chức (backend B0d, tuỳ chọn): tên đối tượng ngoài tổ chức đã bị bỏ. */
+  target_masked?: boolean;
 }
 
 export interface AuditLogList {
@@ -56,6 +65,15 @@ function compact(params?: AuditLogParams): Record<string, string | number> {
   return out;
 }
 
+/** Nguồn nhật ký: toàn hệ thống (trang quản trị) hoặc một tổ chức (trang /org/audit-logs). */
+export type AuditLogScope = { kind: "admin" } | { kind: "org"; orgId: string };
+
+export const ADMIN_AUDIT_SCOPE: AuditLogScope = { kind: "admin" };
+
+function orgAuditBase(orgId: string): string {
+  return `/organizations/${encodeURIComponent(orgId)}/audit-logs`;
+}
+
 export const auditLogService = {
   /** GET /admin/audit-logs — mới nhất trước. */
   list: (params?: AuditLogParams) =>
@@ -66,6 +84,16 @@ export const auditLogService = {
   /** GET /admin/audit-logs/actions — mã hành động hợp lệ (SSOT backend) cho ô lọc. */
   actions: () =>
     api.get<Envelope<string[]>>("/admin/audit-logs/actions").then((r) => r.data.data),
+
+  /** GET /organizations/:organization_id/audit-logs — nhật ký của một tổ chức, mới nhất trước. */
+  listForOrg: (orgId: string, params?: AuditLogParams) =>
+    api
+      .get<Envelope<AuditLogList>>(orgAuditBase(orgId), { params: compact(params) })
+      .then((r) => r.data.data),
+
+  /** GET /organizations/:organization_id/audit-logs/actions — mã hành động lọc được của nhật ký tổ chức. */
+  actionsForOrg: (orgId: string) =>
+    api.get<Envelope<string[]>>(`${orgAuditBase(orgId)}/actions`).then((r) => r.data.data),
 };
 
 /** Nhãn tiếng Việt theo mã hành động (khoá = model.AuditActions của backend). Mã lạ hiện nguyên mã. */

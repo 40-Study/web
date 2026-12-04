@@ -47,7 +47,7 @@ describe("parentLinkErrorMessage — 429 qua api client thật", () => {
       });
     };
     try {
-      await parentLinkService.create({ student_email: "hs@example.com", relationship: "parent" });
+      await parentLinkService.create({ student_email: "hs@example.com", relationship: "parent", student_date_of_birth: "2011-05-20" });
     } catch (err) {
       return err;
     }

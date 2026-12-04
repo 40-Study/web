@@ -36,12 +36,22 @@ function metaText(log: AuditLogItem, key: string): string | undefined {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
 }
 
-/** "Người dùng: Đặng Bá Quân" khi có tên, ngược lại "Người dùng: <id>"; không có đối tượng thì "—". */
-export function auditTargetText(log: AuditLogItem): string {
+/** Thay cho tên đối tượng bị che trong nhật ký tổ chức (người dùng ngoài tổ chức). */
+export const OUTSIDER_TARGET_LABEL = "Người ngoài tổ chức";
+
+/**
+ * "Người dùng: Đặng Bá Quân" khi có tên, ngược lại "Người dùng: <id>"; không có đối tượng thì "—".
+ * `maskOutsiders` (chỉ nhật ký tổ chức): backend bỏ tên người dùng ngoài tổ chức, nên đối tượng `user` thiếu tên (hoặc
+ * dòng có `target_masked`) hiện "Người ngoài tổ chức" thay vì UUID.
+ */
+export function auditTargetText(log: AuditLogItem, opts: { maskOutsiders?: boolean } = {}): string {
   if (!log.target_type && !log.target_id) return "—";
   const type = log.target_type ? (AUDIT_TARGET_TYPE_LABEL[log.target_type] ?? log.target_type) : "";
   // Contract C4 (QA5-A02): `target_name` trước, rồi nhãn cũ `target_user_name` (dòng vai trò tổ chức), rồi ID.
   const name = metaText(log, "target_name") ?? metaText(log, "target_user_name");
+  if (opts.maskOutsiders && (log.target_masked || (!name && log.target_type === "user"))) {
+    return [type, OUTSIDER_TARGET_LABEL].filter(Boolean).join(": ");
+  }
   return [type, name ?? log.target_id].filter(Boolean).join(": ");
 }
 

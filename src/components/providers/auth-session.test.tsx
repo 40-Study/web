@@ -156,7 +156,8 @@ describe("cookie-backed auth bootstrap", () => {
 
     await expect(bootstrapAuthSession()).resolves.toBe("anonymous");
 
-    expect(authService.getMyRoles).not.toHaveBeenCalled();
+    // getMe và getMyRoles chạy song song (bớt một vòng mạng); getMe lỗi thì không nạp quyền.
+    expect(authService.getMyPermissions).not.toHaveBeenCalled();
     expect(useAuthStore.getState()).toMatchObject({
       sessionStatus: "anonymous",
       isAuthenticated: false,

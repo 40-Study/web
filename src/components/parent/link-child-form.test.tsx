@@ -22,8 +22,9 @@ import { renderWithProviders } from "@/test/utils";
 const STUDENT_NOT_FOUND_MESSAGE =
   "Không tìm thấy tài khoản học sinh với email này. Hãy kiểm tra lại email hoặc nhờ con đăng ký trước.";
 
-function submit(email: string) {
+function submit(email: string, dob = "2011-05-20") {
   fireEvent.change(screen.getByLabelText("Email của con"), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText("Ngày sinh của con"), { target: { value: dob } });
   fireEvent.click(screen.getByRole("button", { name: /Gửi yêu cầu liên kết/ }));
 }
 
@@ -55,5 +56,31 @@ describe("LinkChildForm - STUDENT_NOT_FOUND (C5)", () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
     await waitFor(() => expect((screen.getByLabelText("Email của con") as HTMLInputElement).value).toBe(""));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("LinkChildForm - ngày sinh của con (bắt buộc)", () => {
+  it("gửi kèm student_date_of_birth", async () => {
+    mockApi.post.mockResolvedValue(envelope({ id: "r-1", status: "pending" }));
+    renderWithProviders(<LinkChildForm />);
+
+    submit("con@example.com", "2012-01-31");
+
+    await waitFor(() =>
+      expect(mockApi.post).toHaveBeenCalledWith(
+        "/family/link-requests",
+        expect.objectContaining({ student_email: "con@example.com", student_date_of_birth: "2012-01-31" }),
+      ),
+    );
+  });
+
+  it("thiếu ngày sinh: báo lỗi trong form, không gọi API", async () => {
+    renderWithProviders(<LinkChildForm />);
+
+    submit("con@example.com", "");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Vui lòng nhập đúng ngày sinh của con.");
+    expect(mockApi.post).not.toHaveBeenCalled();
   });
 });
