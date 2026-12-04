@@ -62,8 +62,11 @@ export function getNotificationHref(n: NotificationTarget, role?: string | null)
     // `data.child_id` (nếu backend thêm) thì mở thẳng tab "Xin phép vắng" của con, không thì về trang Gia đình để chọn con.
     case "absence_request_created":
       return "/teacher/absence-requests";
+    // Kết quả duyệt gửi cả học sinh (đơn của mình) và phụ huynh; con tự gửi đơn thì phụ huynh nhận child_absence_requested.
     case "absence_request_approved":
-    case "absence_request_rejected": {
+    case "absence_request_rejected":
+    case "child_absence_requested": {
+      if (role === "STUDENT" && n.notification_type !== "child_absence_requested") return "/my-absence-requests";
       const childId = n.data?.child_id;
       return typeof childId === "string" && childId ? `/parent/children/${childId}?tab=absence` : "/settings/family";
     }

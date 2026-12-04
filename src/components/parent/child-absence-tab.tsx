@@ -7,6 +7,7 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { formatVnDateOnly, formatVnDateTime } from "@/lib/vn-datetime";
 import {
   ABSENCE_STATUS_LABEL,
+  isStudentRequested,
   type AbsenceRequestStatus,
 } from "@/services/absence-request.service";
 import { useCancelAbsenceRequest, useChildAbsenceRequests } from "@/hooks/queries/use-absence-requests";
@@ -22,7 +23,10 @@ const FILTERS: { value: AbsenceRequestStatus | ""; label: string }[] = [
   { value: "cancelled", label: "Đã huỷ" },
 ];
 
-/** Tab "Xin phép vắng" (Discord #6): gửi đơn cho một buổi học của con + danh sách đơn đã gửi, huỷ khi còn chờ duyệt. */
+/**
+ * Tab "Xin phép vắng" (Discord #6): gửi đơn cho một buổi học của con + danh sách đơn của con (cả đơn con tự gửi, nhãn
+ * "Con tự gửi"), huỷ khi còn chờ duyệt. Phụ huynh không duyệt đơn con tự gửi, giảng viên lớp duyệt.
+ */
 export function ChildAbsenceTab({ childId }: { childId: string }) {
   const [status, setStatus] = useState<AbsenceRequestStatus | "">("");
   const { data, isLoading, isError, refetch } = useChildAbsenceRequests(childId, { status, page_size: 50 });
@@ -70,7 +74,9 @@ export function ChildAbsenceTab({ childId }: { childId: string }) {
                     {r.class_name} · Buổi {r.session_number}
                   </p>
                   <p className="text-muted-foreground dark:text-gray-400">
-                    {formatVnDateOnly(r.session_date)} · {r.start_time}–{r.end_time} · gửi lúc {formatVnDateTime(r.created_at)}
+                    {formatVnDateOnly(r.session_date)} · {r.start_time}–{r.end_time} ·{" "}
+                    {isStudentRequested(r) ? "Con tự gửi" : r.parent_name ? `${r.parent_name} gửi` : "Phụ huynh gửi"} lúc{" "}
+                    {formatVnDateTime(r.created_at)}
                   </p>
                 </div>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ABSENCE_STATUS_BADGE[r.status] ?? ""}`}>

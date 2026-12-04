@@ -10,6 +10,7 @@ import {
   absenceRequestService,
   isAbsenceErrorCode,
   type AbsenceListParams,
+  type CreateAbsenceBody,
 } from "@/services/absence-request.service";
 import { sessionKeys } from "@/hooks/queries/use-sessions";
 import { parentDashboardKeys } from "@/hooks/queries/use-parent-dashboard";
@@ -20,6 +21,8 @@ export const absenceKeys = {
   childList: (childId: string, params: AbsenceListParams) => [...absenceKeys.child(childId), params] as const,
   teacher: () => [...absenceKeys.all, "teacher"] as const,
   teacherList: (params: AbsenceListParams) => [...absenceKeys.teacher(), params] as const,
+  mine: () => [...absenceKeys.all, "mine"] as const,
+  mineList: (params: AbsenceListParams) => [...absenceKeys.mine(), params] as const,
 };
 
 export function useChildAbsenceRequests(childId: string, params: AbsenceListParams) {
@@ -34,12 +37,42 @@ export function useChildAbsenceRequests(childId: string, params: AbsenceListPara
 export function useCreateAbsenceRequest(childId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { session_id: string; reason: string }) => absenceRequestService.create(childId, body),
+    mutationFn: (body: CreateAbsenceBody) => absenceRequestService.create(childId, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: absenceKeys.child(childId) });
       toast.success("Đã gửi đơn xin phép vắng. Giảng viên lớp sẽ xem và phản hồi.");
     },
     // Lỗi hiện ngay dưới form (nơi gọi đọc `error`), không toast trùng.
+  });
+}
+
+/** Học sinh tự xin phép: danh sách đơn của chính mình (cả đơn phụ huynh gửi cho mình). */
+export function useMyAbsenceRequests(params: AbsenceListParams) {
+  return useQuery({
+    queryKey: absenceKeys.mineList(params),
+    queryFn: () => absenceRequestService.listForStudent(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useCreateMyAbsenceRequest() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateAbsenceBody) => absenceRequestService.createForStudent(body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: absenceKeys.mine() });
+      toast.success("Đã gửi đơn xin nghỉ. Giảng viên lớp sẽ xem và phản hồi.");
+    },
+  });
+}
+
+export function useCancelMyAbsenceRequest() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (requestId: string) => absenceRequestService.cancelForStudent(requestId),
+    onSuccess: () => toast.success("Đã huỷ đơn xin nghỉ."),
+    onError: (error) => toast.error(absenceErrorMessage(error, "Chưa huỷ được đơn, vui lòng thử lại.")),
+    onSettled: () => qc.invalidateQueries({ queryKey: absenceKeys.mine() }),
   });
 }
 
@@ -79,7 +112,7 @@ export function useReviewAbsenceRequest() {
     },
     onError: (error) => {
       if (isAbsenceErrorCode(error, "ERR_SESSION_CANCELLED")) {
-        toast.error("Buổi học đã bị huỷ sau khi phụ huynh gửi đơn nên không duyệt được, chỉ có thể từ chối.");
+        toast.error("Buổi học đã bị huỷ sau khi đơn được gửi nên không duyệt được, chỉ có thể từ chối.");
         return;
       }
       toast.error(absenceErrorMessage(error, "Chưa xử lý được đơn, vui lòng thử lại."));

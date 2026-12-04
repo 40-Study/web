@@ -3,6 +3,9 @@
  * - `GET /parent/children/:id/schedule` → `upcoming_sessions[]` (`id` là id buổi `class_sessions`, tối đa 20, sắp theo ngày giờ);
  * - `GET /parent/children/:id/timetable` → `entries[]` của tuần này, có `session_id` (để chọn cả buổi vừa diễn ra trong tuần).
  * Buổi đã huỷ bị bỏ (backend từ chối 409 ERR_SESSION_CANCELLED). Ngày/giờ là giờ Việt Nam, không qua `new Date(date)`.
+ * Học sinh tự xin phép dùng cùng hàm với `GET /me/timetable` (khoảng ngày) làm nguồn `timetable`.
+ * Chỉ xin được TRƯỚC giờ bắt đầu buổi (backend 422 ERR_SESSION_ALREADY_STARTED): form chỉ hiện buổi `!isPast`
+ * (`requestableAbsenceSessions`).
  */
 
 import type { ChildUpcomingSession, TimetableEntry } from "@/services/parent-dashboard.service";
@@ -23,9 +26,11 @@ export interface AbsenceSessionOption {
 const dayPart = (value: string | undefined) => (value ?? "").slice(0, 10);
 const hhmm = (value: string | undefined) => (value ?? "").slice(0, 5);
 
+type TimetableSource = Pick<TimetableEntry, "session_id" | "class_id" | "class_name" | "date" | "start_time" | "end_time" | "status">;
+
 export function buildAbsenceSessionOptions(
   upcoming: ChildUpcomingSession[] | undefined,
-  timetable: TimetableEntry[] | undefined,
+  timetable: TimetableSource[] | undefined,
   now: Date = new Date()
 ): AbsenceSessionOption[] {
   const byId = new Map<string, AbsenceSessionOption>();
@@ -66,4 +71,13 @@ export function absenceSessionLabel(o: AbsenceSessionOption): string {
     o.isPast ? "đã diễn ra" : null,
   ];
   return parts.filter(Boolean).join(" · ");
+}
+
+/** Buổi còn xin phép được: chưa tới giờ bắt đầu (giờ VN). */
+export function requestableAbsenceSessions(
+  upcoming: ChildUpcomingSession[] | undefined,
+  timetable: TimetableSource[] | undefined,
+  now: Date = new Date()
+): AbsenceSessionOption[] {
+  return buildAbsenceSessionOptions(upcoming, timetable, now).filter((o) => !o.isPast);
 }
