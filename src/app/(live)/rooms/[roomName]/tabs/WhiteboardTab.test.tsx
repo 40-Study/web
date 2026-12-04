@@ -237,3 +237,30 @@ describe("whiteboard images", () => {
     expect(screen.getByRole("status").textContent).toContain("chỉ hỗ trợ chèn ảnh");
   });
 });
+
+describe("khoá bảng có nhãn chữ dễ thấy", () => {
+  beforeEach(() => {
+    vi.useFakeTimers(); state.elements = []; state.change = null;
+    state.get.mockReset().mockResolvedValue({ data: { elements: [] } });
+    state.post.mockReset().mockResolvedValue({});
+  });
+  afterEach(() => vi.useRealTimers());
+  it("GV thấy nút 'Khoá bảng' khi bảng đang mở, bấm thì yêu cầu khoá", async () => {
+    const onToggleLock = vi.fn();
+    render(<WhiteboardTab {...props} whiteboardPublished onToggleLock={onToggleLock} />); await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Khoá bảng" }));
+    expect(onToggleLock).toHaveBeenCalledWith(true);
+  });
+  it("GV thấy nút 'Mở bảng' khi bảng đang khoá, bấm thì yêu cầu mở", async () => {
+    const onToggleLock = vi.fn();
+    render(<WhiteboardTab {...props} whiteboardPublished={false} onToggleLock={onToggleLock} />); await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Mở bảng" }));
+    expect(onToggleLock).toHaveBeenCalledWith(false);
+  });
+  it("học sinh thấy dấu 'Bảng đang khoá', không có nút khoá, không vẽ được", async () => {
+    render(<WhiteboardTab {...props} isHost={false} whiteboardPublished={false} />); await settle();
+    expect(screen.getByText("Bảng đang khoá")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Khoá bảng|Mở bảng/ })).toBeNull();
+    expect((screen.getByRole("button", { name: "Vẽ thử" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});

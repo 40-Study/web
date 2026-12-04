@@ -11,6 +11,12 @@
  * `WHITEBOARD_LOCKED` khi `session.Settings.WhiteboardLocked=true`
  * (`whiteboard_service.go`).
  *
+ * Khoá bảng KHÔNG còn tắt CanPublishData của học sinh (để giơ tay, xin chia
+ * sẻ, chat... vẫn chạy khi bảng khoá), nên học sinh vẫn gửi được gói vẽ: bộ
+ * lọc này là chỗ chính khiến nét vẽ đó không hiện trên máy người khác.
+ * Chỉ nhận từ host vì web chưa có nguồn tin cậy biết ai là GV đồng dạy (token
+ * LiveKit không mang vai trò) — nét vẽ của GV phụ cũng bị bỏ khi bảng khoá.
+ *
  * `whiteboardLocked` PHẢI đến từ trạng thái server (C1) — không phải suy từ
  * việc đã NHẬN được gói LiveKit nào đó, vì LiveKit không echo lại gói tự gửi
  * cho chính người gửi (khiến host tự khoá vĩnh viễn client của chính mình ở
