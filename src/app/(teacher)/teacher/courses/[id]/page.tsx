@@ -1347,7 +1347,7 @@ export default function CourseDetailPage() {
                   autoComplete="off"
                   value={lessonDuration}
                   onChange={(e) => setLessonDuration(e.target.value)}
-                  placeholder="Không bắt buộc"
+                  placeholder="Tuỳ chọn"
                   aria-invalid={lessonMinutes.kind === "invalid"}
                   aria-describedby="new-lesson-duration-hint"
                 />

@@ -92,7 +92,7 @@ export default function ScheduleEventDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
-        <DialogHeader>
+        <DialogHeader className="text-left">
           <div className="flex items-start justify-between gap-2">
             <DialogTitle className="pr-6">{event.title}</DialogTitle>
           </div>

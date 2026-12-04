@@ -17,6 +17,8 @@ interface ComposerProps {
   isSending: boolean;
   onSubmit: (text?: string) => void;
   onStop: () => void;
+  /** Ngăn kéo hẹp: bỏ dòng gợi ý phím tắt để hàng chân khung không bị cắt chữ. */
+  compact?: boolean;
 }
 
 /** Khung nhập liệu thẻ trắng nổi kiểu `ChatInput.vue` của AIZ. */
@@ -29,6 +31,7 @@ export function AiChatComposer({
   isSending,
   onSubmit,
   onStop,
+  compact = false,
 }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -109,11 +112,11 @@ export function AiChatComposer({
                 Đính kèm{attach.count > 0 ? ` (${attach.count})` : ""}
               </Button>
             )}
-            <Badge variant="outline" className="gap-1 bg-muted/50 px-2.5 text-[11px] text-muted-foreground">
+            <Badge variant="outline" className="shrink-0 gap-1 whitespace-nowrap bg-muted/50 px-2.5 text-[11px] text-muted-foreground">
               <Sparkles className="h-3 w-3 text-blue-600" aria-hidden="true" />
               Trợ lý học tập AI
             </Badge>
-            <span className="hidden truncate sm:inline">Enter để gửi · Shift+Enter xuống dòng</span>
+            {!compact && <span className="hidden truncate sm:inline">Enter để gửi · Shift+Enter xuống dòng</span>}
           </div>
 
           {isSending ? (

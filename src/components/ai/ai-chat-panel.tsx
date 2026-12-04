@@ -133,6 +133,7 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
       isSending={isSending}
       onSubmit={submit}
       onStop={stop}
+      compact={isDrawer}
       attach={
         attachSources.length > 0
           ? {
