@@ -15,6 +15,7 @@ import {
 import { Badge, BadgeRemoveButton } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Label } from "@/components/ui/label";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -340,7 +341,7 @@ export function DocumentUploadInline({
             />
           </Badge>
         ))}
-        <label className="flex items-center gap-1 px-3 py-1.5 text-sm text-primary-600 hover:underline cursor-pointer dark:text-primary-400">
+        <Label className="flex items-center gap-1 px-3 py-1.5 text-sm text-primary-600 hover:underline cursor-pointer dark:text-primary-400">
           <Paperclip className="h-3.5 w-3.5" />
           Đính kèm tệp
           {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn nằm trong nhãn "Đính kèm tệp" */}
@@ -357,7 +358,7 @@ export function DocumentUploadInline({
             }}
             className="hidden"
           />
-        </label>
+        </Label>
       </div>
     </div>
   );

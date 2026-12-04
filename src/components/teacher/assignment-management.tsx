@@ -40,6 +40,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { formatScoreOutOf } from "@/lib/format-score-vi";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -297,10 +299,10 @@ export function AssignmentManagement({
 
       {/* Submissions Table */}
       <div className="border rounded-xl overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-muted/50">
-            <tr>
-              <th className="w-12 p-3">
+        <Table className="w-full">
+          <TableHeader className="bg-muted/50">
+            <TableRow>
+              <TableHead className="w-12 p-3">
                 <Checkbox
                   aria-label="Chọn tất cả học viên"
                   checked={
@@ -309,15 +311,15 @@ export function AssignmentManagement({
                   }
                   onCheckedChange={toggleSelectAll}
                 />
-              </th>
-              <th className="text-left p-3 text-sm font-medium">Học viên</th>
-              <th className="text-left p-3 text-sm font-medium">Trạng thái</th>
-              <th className="text-left p-3 text-sm font-medium">Thời gian nộp</th>
-              <th className="text-left p-3 text-sm font-medium">Điểm</th>
-              <th className="text-right p-3 text-sm font-medium">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+              <TableHead className="text-left p-3 text-sm font-medium">Học viên</TableHead>
+              <TableHead className="text-left p-3 text-sm font-medium">Trạng thái</TableHead>
+              <TableHead className="text-left p-3 text-sm font-medium">Thời gian nộp</TableHead>
+              <TableHead className="text-left p-3 text-sm font-medium">Điểm</TableHead>
+              <TableHead className="text-right p-3 text-sm font-medium">Thao tác</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filteredSubmissions.map((submission) => {
               const statusConfig = getStatusConfig(submission.status);
               const StatusIcon = statusConfig.icon;
@@ -325,21 +327,21 @@ export function AssignmentManagement({
 
               return (
                 <>
-                  <tr
+                  <TableRow
                     key={submission.studentId}
                     className={cn(
                       "border-t hover:bg-muted/30 transition-colors",
                       selectedStudents.has(submission.studentId) && "bg-primary-50 dark:bg-primary-500/10"
                     )}
                   >
-                    <td className="p-3">
+                    <TableCell className="p-3">
                       <Checkbox
                         aria-label={`Chọn ${submission.studentName}`}
                         checked={selectedStudents.has(submission.studentId)}
                         onCheckedChange={() => toggleSelectStudent(submission.studentId)}
                       />
-                    </td>
-                    <td className="p-3">
+                    </TableCell>
+                    <TableCell className="p-3">
                       <div className="flex items-center gap-3">
                         <Button
                           variant="ghost"
@@ -360,8 +362,8 @@ export function AssignmentManagement({
                         </div>
                         <span className="font-medium">{submission.studentName}</span>
                       </div>
-                    </td>
-                    <td className="p-3">
+                    </TableCell>
+                    <TableCell className="p-3">
                       <div
                         className={cn(
                           "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium",
@@ -371,11 +373,11 @@ export function AssignmentManagement({
                         <StatusIcon className="h-3.5 w-3.5" />
                         {statusConfig.label}
                       </div>
-                    </td>
-                    <td className="p-3 text-sm text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="p-3 text-sm text-muted-foreground">
                       {formatDate(submission.submittedAt)}
-                    </td>
-                    <td className="p-3">
+                    </TableCell>
+                    <TableCell className="p-3">
                       {submission.score !== undefined ? (
                         <span className="font-medium">
                           {formatScoreOutOf(submission.score, submission.maxScore || assignment.maxScore)}
@@ -383,8 +385,8 @@ export function AssignmentManagement({
                       ) : (
                         <span className="text-muted-foreground">-</span>
                       )}
-                    </td>
-                    <td className="p-3">
+                    </TableCell>
+                    <TableCell className="p-3">
                       <div className="flex items-center justify-end gap-2">
                         {(submission.status === "submitted" ||
                           submission.status === "late") && (
@@ -414,12 +416,12 @@ export function AssignmentManagement({
                             </Button>
                           )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                   {/* Expanded row - Parent info */}
                   {isExpanded && (
-                    <tr key={`${submission.studentId}-expanded`} className="bg-muted/20">
-                      <td colSpan={6} className="p-4 pl-16">
+                    <TableRow key={`${submission.studentId}-expanded`} className="bg-muted/20">
+                      <TableCell colSpan={6} className="p-4 pl-16">
                         <div className="grid grid-cols-2 gap-4 text-sm">
                           <div>
                             <span className="text-muted-foreground">Phụ huynh:</span>{" "}
@@ -444,14 +446,14 @@ export function AssignmentManagement({
                             )}
                           </div>
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   )}
                 </>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
 
         {filteredSubmissions.length === 0 && (
           <div className="p-8 text-center text-muted-foreground">
@@ -477,9 +479,9 @@ export function AssignmentManagement({
           <div className="space-y-4 py-4">
             {/* Selected students preview */}
             <div>
-              <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+              <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                 Học viên được chọn ({selectedStudents.size})
-              </label>
+              </Label>
               <div className="flex flex-wrap gap-2 mt-2 max-h-24 overflow-y-auto">
                 {Array.from(selectedStudents).map((studentId) => {
                   const student = assignment.submissions.find(

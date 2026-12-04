@@ -32,6 +32,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { Label } from "@/components/ui/label";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -403,9 +404,9 @@ export function ExerciseModal({
           <div className="space-y-6 py-4">
             <div className="flex items-center gap-4">
               <div className="flex-1">
-                <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                   Cấu hình bài tập sandbox
-                </label>
+                </Label>
               </div>
               <Select
                 value={codeForm.language}
@@ -510,9 +511,9 @@ export function ExerciseModal({
             {/* Solution */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                   Lời giải
-                </label>
+                </Label>
                 <Button variant="ghost" size="sm" className="h-auto gap-1 px-2 py-1 text-sm font-normal text-muted-foreground hover:text-foreground">
                   <EyeOff className="h-4 w-4" />
                   Ẩn lời giải
@@ -583,9 +584,9 @@ export function ExerciseModal({
             </div>
 
             <div>
-              <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+              <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                 Thời gian làm bài (phút)
-              </label>
+              </Label>
               <Select
                 value={String(essayForm.timeLimit / 60)}
                 onValueChange={(v) =>

@@ -9,6 +9,7 @@ import {
   statusToggleClass,
 } from "./attendance-status-badge";
 import type { AttendanceRow } from "./use-attendance-draft";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /** hh:mm từ ISO timestamp; rỗng nếu không có */
 function formatTime(iso?: string) {
@@ -40,23 +41,23 @@ export function AttendanceTable({
 
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full min-w-[720px] text-sm">
-        <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
-          <tr>
-            <th className="px-4 py-3 font-medium">Học viên</th>
-            <th className="px-4 py-3 font-medium">Trạng thái</th>
-            <th className="px-4 py-3 font-medium">Check-in</th>
-            <th className="px-4 py-3 font-medium">Ghi chú</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
+      <Table className="w-full min-w-[720px] text-sm">
+        <TableHeader className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
+          <TableRow>
+            <TableHead className="px-4 py-3 font-medium">Học viên</TableHead>
+            <TableHead className="px-4 py-3 font-medium">Trạng thái</TableHead>
+            <TableHead className="px-4 py-3 font-medium">Check-in</TableHead>
+            <TableHead className="px-4 py-3 font-medium">Ghi chú</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-border">
           {rows.map((row) => (
-            <tr key={row.studentId} className="hover:bg-muted/50">
-              <td className="px-4 py-3">
+            <TableRow key={row.studentId} className="hover:bg-muted/50">
+              <TableCell className="px-4 py-3">
                 <p className="font-medium text-foreground">{row.name}</p>
-              </td>
+              </TableCell>
 
-              <td className="px-4 py-3">
+              <TableCell className="px-4 py-3">
                 <div className="flex flex-wrap gap-1.5">
                   {ATTENDANCE_STATUSES.map((status) => {
                     const meta = ATTENDANCE_STATUS_META[status];
@@ -76,9 +77,9 @@ export function AttendanceTable({
                     );
                   })}
                 </div>
-              </td>
+              </TableCell>
 
-              <td className="px-4 py-3 text-xs text-muted-foreground">
+              <TableCell className="px-4 py-3 text-xs text-muted-foreground">
                 {row.checkInTime ? (
                   <span>
                     {formatTime(row.checkInTime)}
@@ -91,9 +92,9 @@ export function AttendanceTable({
                 ) : (
                   <span className="text-muted-foreground">—</span>
                 )}
-              </td>
+              </TableCell>
 
-              <td className="px-4 py-3">
+              <TableCell className="px-4 py-3">
                 <Input
                   type="text"
                   value={row.note ?? ""}
@@ -103,11 +104,11 @@ export function AttendanceTable({
                   aria-label={`Ghi chú cho ${row.name}`}
                   className="h-auto px-2.5 py-1.5 text-sm"
                 />
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

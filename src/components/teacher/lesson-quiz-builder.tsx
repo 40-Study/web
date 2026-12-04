@@ -11,6 +11,7 @@ import { openDesignService } from "@/services/open-design.service";
 import { BUILTIN_SKILLS } from "@/lib/open-design/skills";
 import { cn } from "@/lib/utils";
 import { choiceQuestionError, pruneBlankOptions } from "@/lib/add-content-validation";
+import { Label } from "@/components/ui/label";
 
 export interface LessonQuizQuestion {
   id: string;
@@ -185,7 +186,7 @@ export function LessonQuizBuilder({
             ref={fileRef}
             type="file"
             accept=".pdf,.docx,.pptx,.txt,.md"
-            hidden
+            className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void upload(f);
@@ -213,7 +214,7 @@ export function LessonQuizBuilder({
                 />
               </Badge>
             )}
-            <label className="ml-auto flex items-center gap-2 text-sm">
+            <Label className="ml-auto flex items-center gap-2 text-sm">
               Số câu
               <div className="w-16">
                 <Input
@@ -227,7 +228,7 @@ export function LessonQuizBuilder({
                   onChange={(e) => setCount(Number(e.target.value))}
                 />
               </div>
-            </label>
+            </Label>
             {busy ? (
               <Button
                 type="button"

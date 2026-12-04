@@ -82,6 +82,7 @@ import {
   type ExerciseLimitsDraft,
   type ExerciseLimitsPayload,
 } from "@/components/teacher/exercise-limits-fields";
+import { Label } from "@/components/ui/label";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -624,7 +625,7 @@ export function AddContentModal({
 
                 {/* Video upload */}
                 <div>
-                  <label className="text-sm font-medium mb-2 block">Video</label>
+                  <Label className="text-sm font-medium mb-2 block">Video</Label>
                   {videoFile ? (
                     <div className="space-y-2">
                       <div className="flex items-center gap-3 p-3 border rounded-xl bg-blue-50 dark:bg-blue-500/10">
@@ -769,7 +770,7 @@ export function AddContentModal({
               <TabsContent value="schedule" className="space-y-4 mt-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-medium mb-2 block">Ngày học trực tiếp</label>
+                    <Label className="text-sm font-medium mb-2 block">Ngày học trực tiếp</Label>
                     <div className="relative">
                       <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input
@@ -781,7 +782,7 @@ export function AddContentModal({
                     </div>
                   </div>
                   <div>
-                    <label className="text-sm font-medium mb-2 block">Giờ bắt đầu</label>
+                    <Label className="text-sm font-medium mb-2 block">Giờ bắt đầu</Label>
                     <div className="relative">
                       <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <TimeInput24h
@@ -889,9 +890,9 @@ export function AddContentModal({
 
                 {hasMultipleClasses && (
                   <div>
-                    <label className="text-sm font-medium mb-2 block">
+                    <Label className="text-sm font-medium mb-2 block">
                       Lớp học <span className="text-destructive">*</span>
-                    </label>
+                    </Label>
                     <Select value={liveClassId} onValueChange={setLiveClassId}>
                       <SelectTrigger>
                         <SelectValue placeholder="Chọn lớp cho buổi học trực tiếp" />
@@ -966,7 +967,7 @@ export function AddContentModal({
                 error={visibleErrors.title}
               />
               <div>
-                <label className="text-sm font-medium mb-2 block">Thời gian làm bài (phút)</label>
+                <Label className="text-sm font-medium mb-2 block">Thời gian làm bài (phút)</Label>
                 <Input
                   type="number"
                   value={Math.floor(exTimeLimit / 60)}
@@ -1017,7 +1018,7 @@ export function AddContentModal({
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium mb-2 block">Ngôn ngữ</label>
+                  <Label className="text-sm font-medium mb-2 block">Ngôn ngữ</Label>
                   <Select value={exLanguage} onValueChange={setExLanguage}>
                     <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
                     <SelectContent>
