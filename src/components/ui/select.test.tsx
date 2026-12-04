@@ -34,16 +34,15 @@ describe("Select — SelectValue hiển thị nhãn (review đối kháng PR #27
 
   it("value = 'all' hiện nhãn tiếng Việt đã đăng ký, KHÔNG hiện raw enum 'all'", () => {
     renderSelect("all");
-    // Nhãn tiếng Việt phải xuất hiện — ít nhất 1 lần (trigger); không assert count vì
-    // SelectItem trong dropdown (ẩn bằng class "hidden", không unmount) cũng chứa cùng text.
-    expect(screen.getAllByText("Tất cả trình độ").length).toBeGreaterThan(0);
+    // Trigger phải hiện nhãn tiếng Việt của mục đang chọn (Radix lấy từ ItemText dù danh sách đang đóng).
+    expect(screen.getByRole("combobox").textContent).toContain("Tất cả trình độ");
     // Raw value "all" không được xuất hiện như text độc lập ngoài nhãn đã đăng ký.
     expect(screen.queryByText("all", { selector: "span" })).toBeNull();
   });
 
   it("value = 'MIXED' hiện nhãn tiếng Việt, KHÔNG hiện raw enum 'MIXED'", () => {
     renderSelect("MIXED");
-    expect(screen.getAllByText("Hỗn hợp").length).toBeGreaterThan(0);
+    expect(screen.getByRole("combobox").textContent).toContain("Hỗn hợp");
     expect(screen.queryByText("MIXED", { selector: "span" })).toBeNull();
   });
 });

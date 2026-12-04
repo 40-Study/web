@@ -5,6 +5,7 @@ import { useDevices } from "@/hooks/queries/use-auth";
 import { LogoutAllButton } from "./logout-all-button";
 import { describeDevice, type DeviceKind } from "@/lib/device-label";
 import { formatVnDateTime } from "@/lib/vn-datetime";
+import { Badge } from "@/components/ui/badge";
 
 /** Biểu tượng theo loại thiết bị (suy từ user agent, xem lib/device-label). */
 function DeviceIcon({ kind, className }: { kind: DeviceKind; className?: string }) {
@@ -64,9 +65,9 @@ export function DevicesSettings() {
                 <div className="flex items-center gap-2">
                   <p className="font-medium text-foreground truncate">{label}</p>
                   {device.is_current && (
-                    <span className="shrink-0 inline-flex items-center rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-200 dark:bg-green-500/10 dark:text-green-300">
+                    <Badge className="shrink-0 inline-flex items-center rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-200 dark:bg-green-500/10 dark:text-green-300">
                       Thiết bị này
-                    </span>
+                    </Badge>
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground mt-0.5">

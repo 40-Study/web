@@ -1,6 +1,7 @@
 "use client";
 
 import { useCheckIn, useCheckOut } from "@/hooks/queries/use-sessions";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -41,23 +42,13 @@ export function SessionCheckIn({
   return (
     <div className={cn("flex items-center gap-2", className)}>
       {!checkedInAt ? (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => checkIn.mutate()}
-          className="rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
-        >
+        <Button type="button" disabled={busy} onClick={() => checkIn.mutate()}>
           {checkIn.isPending ? "Đang check-in…" : checkInLabel}
-        </button>
+        </Button>
       ) : (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => checkOut.mutate()}
-          className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground/85 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
-        >
+        <Button type="button" variant="outline" disabled={busy} onClick={() => checkOut.mutate()}>
           {checkOut.isPending ? "Đang check-out…" : "Check-out"}
-        </button>
+        </Button>
       )}
     </div>
   );

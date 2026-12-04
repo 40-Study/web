@@ -183,17 +183,17 @@ describe("AssignmentWorkOverlay — sửa bài sau khi đã nộp (review #127 m
 });
 
 describe("AssignmentWorkOverlay — hộp xác nhận đọc được bằng trình đọc màn hình (review #127 mục 2)", () => {
-  it("khi hộp xác nhận mở: nó là alertdialog có tên, khung chính không còn aria-modal", async () => {
+  it("khi hộp xác nhận mở: nó là alertdialog có tên và khung chính bị ẩn khỏi cây trợ năng; đóng thì hiện lại", async () => {
     mockBackend([]);
     render(<AssignmentWorkOverlay assignmentId="a1" title="T" userId="u1" onClose={() => {}} />);
     const main = await screen.findByRole("dialog", { name: "T" });
     expect(main.getAttribute("aria-modal")).toBe("true");
     fireEvent.keyDown(document, { key: "Escape" });
-    const confirm = screen.getByRole("alertdialog", { name: "Xác nhận thoát" });
-    expect(confirm.getAttribute("aria-modal")).toBe("true");
-    expect(main.getAttribute("aria-modal")).toBeNull();
+    expect(screen.getByRole("alertdialog", { name: "Xác nhận thoát" })).toBeTruthy();
+    // Radix đặt aria-hidden lên mọi thứ ngoài hộp xác nhận nên khung chính không còn tìm thấy theo role.
+    expect(screen.queryByRole("dialog", { name: "T" })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Tiếp tục làm" }));
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(main.getAttribute("aria-modal")).toBe("true");
+    expect(await screen.findByRole("dialog", { name: "T" })).toBeTruthy();
   });
 });

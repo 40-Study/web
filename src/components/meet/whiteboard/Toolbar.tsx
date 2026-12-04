@@ -1,5 +1,7 @@
 'use client';
 
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ToolType, ToolDef } from './types';
 
 // Inline SVG Icons (Lucide-style outline icons)
@@ -49,57 +51,53 @@ const tools: ToolDef[] = [
 
 export default function Toolbar({ activeTool, onToolChange }: ToolbarProps) {
   return (
-    <div
-      className="fixed left-3 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-1.5 p-2
-                 bg-[#0b0b0b]/90 backdrop-blur-xl rounded-2xl
-                 border border-white/[0.06] shadow-2xl shadow-black/50"
+    <ToggleGroup
+      type="single"
+      value={activeTool}
+      // Radix trả "" khi bấm lại công cụ đang chọn: giữ nguyên công cụ hiện tại.
+      onValueChange={(next) => next && onToolChange(next as ToolType)}
+      aria-label="Công cụ bảng trắng"
+      orientation="vertical"
+      className="fixed left-3 top-1/2 z-50 -translate-y-1/2 flex-col items-stretch justify-start gap-1.5 rounded-2xl
+                 border border-white/[0.06] bg-[#0b0b0b]/90 p-2 shadow-2xl shadow-black/50 backdrop-blur-xl"
     >
       {tools.map((tool) => {
         const isActive = activeTool === tool.id;
 
         return (
-          <div key={tool.id} className="relative group">
-            {/* Radio dot indicator */}
-            {isActive && (
-              <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-orange-500 shadow-lg shadow-orange-500/50" />
-              </div>
-            )}
-
-            {/* Tool button */}
-            <button
-              onClick={() => onToolChange(tool.id)}
-              title={`${tool.label}${tool.shortcut ? ` (${tool.shortcut})` : ''}`}
-              className={`
-                w-11 h-11 flex items-center justify-center rounded-xl
-                transition-all duration-150 ease-out
-                ${isActive
-                  ? 'bg-orange-500/20 text-white'
-                  : 'text-white/40 hover:text-white hover:bg-white/[0.08]'
-                }
-                active:scale-95
-              `}
+          <Tooltip key={tool.id}>
+            <TooltipTrigger asChild>
+              <ToggleGroupItem
+                value={tool.id}
+                aria-label={`${tool.label}${tool.shortcut ? ` (${tool.shortcut})` : ''}`}
+                className={`relative h-11 w-11 rounded-xl p-0 transition-all duration-150 ease-out active:scale-95
+                  ${isActive
+                    ? 'bg-orange-500/20 text-white hover:bg-orange-500/20 hover:text-white'
+                    : 'text-white/40 hover:bg-white/[0.08] hover:text-white'
+                  }
+                  data-[state=on]:bg-orange-500/20 data-[state=on]:text-white`}
+              >
+                {/* Radio dot indicator */}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-1/2 h-1.5 w-1.5 -translate-x-2 -translate-y-1/2 rounded-full bg-orange-500 shadow-lg shadow-orange-500/50"
+                  />
+                )}
+                {tool.icon}
+              </ToggleGroupItem>
+            </TooltipTrigger>
+            <TooltipContent
+              side="right"
+              sideOffset={12}
+              className="rounded-lg border border-white/[0.08] bg-[#1a1a1a] px-3 py-1.5 font-medium text-white shadow-xl"
             >
-              {tool.icon}
-            </button>
-
-            {/* Tooltip */}
-            <div className="
-              absolute left-full ml-3 top-1/2 -translate-y-1/2
-              px-3 py-1.5 bg-[#1a1a1a] border border-white/[0.08] rounded-lg
-              text-xs font-medium text-white whitespace-nowrap
-              opacity-0 group-hover:opacity-100 pointer-events-none
-              transition-opacity duration-150 shadow-xl
-              hidden group-hover:block
-            ">
               {tool.label}
-              {tool.shortcut && (
-                <span className="ml-2 text-white/30">{tool.shortcut}</span>
-              )}
-            </div>
-          </div>
+              {tool.shortcut && <span className="ml-2 text-white/30">{tool.shortcut}</span>}
+            </TooltipContent>
+          </Tooltip>
         );
       })}
-    </div>
+    </ToggleGroup>
   );
 }

@@ -129,6 +129,7 @@ export function EditProfileForm({ user, onSubmit, onCancel }: EditProfileFormPro
           >
             Tải ảnh lên
           </Button>
+          {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được nút Tải ảnh lên (Button) kích hoạt */}
           <input
             type="file"
             ref={fileInputRef}

@@ -14,6 +14,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { auditActionLabel } from "@/services/audit-log.service";
 import { auditContextText, auditTargetText } from "@/lib/audit-log-target";
 import { roleUserCountLabel } from "./_lib/org-scoped-role";
+import { Badge } from "@/components/ui/badge";
 
 const RECENT_ACTIVITY_SIZE = 5;
 
@@ -178,16 +179,13 @@ export default function AdminIndexPage() {
                       <p className="text-sm font-medium text-foreground">{getSystemRoleLabel(role.name)}</p>
                       <p className="text-xs text-muted-foreground">{role.description || "Không có mô tả"}</p>
                     </div>
-                    <span
-                      className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${
-                        role.userCountError
-                          ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
-                          : "bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300"
-                      }`}
+                    <Badge
+                      variant={role.userCountError ? "warning" : "default"}
+                      className="shrink-0 whitespace-nowrap"
                       title={role.userCountError ? "Không tải được số người dùng (có thể thiếu quyền hoặc hệ thống đang lỗi)" : undefined}
                     >
                       {roleUserCountLabel(role)}
-                    </span>
+                    </Badge>
                   </div>
                 ))
               )}

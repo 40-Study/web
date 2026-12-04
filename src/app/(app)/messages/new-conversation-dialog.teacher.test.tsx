@@ -1,5 +1,6 @@
 /** Hộp "Tin nhắn mới" cho giáo viên (plan 261130-teacher-new-conversation, phase 02). */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { clickTab } from "@/test/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeacherContactDTO, TeacherContactsResponse } from "@/services/teacher-contacts.service";
 import { NewConversationDialog } from "./new-conversation-dialog";
@@ -103,7 +104,7 @@ describe("NewConversationDialog — giáo viên", () => {
 
   it("chuyển sang tab Phụ huynh: dòng phụ nêu tên con, không còn bộ lọc khoá/lớp", () => {
     renderDialog();
-    fireEvent.click(screen.getByRole("tab", { name: "Phụ huynh (1)" }));
+    clickTab(screen.getByRole("tab", { name: "Phụ huynh (1)" }));
     expect(screen.getByText("Phụ huynh của Nguyễn Văn An")).toBeTruthy();
     expect(screen.queryByLabelText("Lọc theo khoá")).toBeNull();
   });
@@ -163,7 +164,7 @@ describe("NewConversationDialog — giáo viên", () => {
   it("tab phụ huynh rỗng: câu riêng của tab", () => {
     mocks.contacts = { ...mocks.contacts, data: { ...RESPONSE, contacts: RESPONSE.contacts.slice(0, 3), total: 3 } };
     renderDialog();
-    fireEvent.click(screen.getByRole("tab", { name: "Phụ huynh (0)" }));
+    clickTab(screen.getByRole("tab", { name: "Phụ huynh (0)" }));
     expect(screen.getByText("Chưa có phụ huynh nào liên kết và cho phép giáo viên liên hệ.")).toBeTruthy();
   });
 
@@ -220,7 +221,7 @@ describe("NewConversationDialog — giáo viên", () => {
     expect(screen.getByRole("tab", { name: "Học viên (4)" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Phụ huynh (2)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Nhắn tin cho Hoàng Lan" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Phụ huynh (2)" }));
+    clickTab(screen.getByRole("tab", { name: "Phụ huynh (2)" }));
     expect(screen.getByRole("button", { name: "Nhắn tin cho Hoàng Lan" })).toBeTruthy();
     expect(screen.getAllByText("Phụ huynh của Nguyễn Văn An")).toHaveLength(2);
   });
@@ -230,7 +231,7 @@ describe("NewConversationDialog — giáo viên", () => {
     renderDialog();
     fireEvent.click(screen.getByLabelText("Lọc theo khoá"));
     fireEvent.click(await screen.findByRole("option", { name: "Python cơ bản" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Phụ huynh (0)" }));
+    clickTab(screen.getByRole("tab", { name: "Phụ huynh (0)" }));
     expect(screen.getByText("Chưa có phụ huynh nào liên kết và cho phép giáo viên liên hệ.")).toBeTruthy();
     expect(screen.queryByText("Không có liên hệ phù hợp bộ lọc.")).toBeNull();
   });

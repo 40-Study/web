@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, CircleHelp, ClipboardCheck, Loader2, X } from "lucide-react";
+import { ArrowUpRight, Check, CircleHelp, ClipboardCheck, X } from "lucide-react";
+import { Button, Textarea } from "@/components/ui";
 import { ApiError } from "@/lib/errors";
 import { useReviewAbsenceRequest } from "@/hooks/queries/use-absence-requests";
 import type { AiChatAction } from "@/services/ai.service";
@@ -100,42 +101,37 @@ export function AbsenceDecisionCard({ action, status, onStatus }: Props) {
         {label}
       </p>
       <p className="mt-0.5 text-xs text-muted-foreground">Trợ lý chỉ đề xuất. Đơn chỉ được xử lý khi bạn bấm xác nhận.</p>
-      <textarea
+      <Textarea
         aria-label={`Ghi chú gửi kèm: ${label}`}
         rows={2}
         maxLength={NOTE_MAX_LENGTH}
         value={note}
         disabled={sending}
         onChange={(e) => setNote(e.target.value)}
-        className="mt-2 w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60"
+        className="mt-2 min-h-0 resize-y rounded-xl px-3 py-2 text-sm"
         placeholder="Ghi chú cho phụ huynh (không bắt buộc)…"
       />
       <div className="mt-2 flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          disabled={sending}
-          onClick={() => onStatus("dismissed")}
-          className={`inline-flex h-9 items-center rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 ${RING}`}
-        >
+        <Button type="button" variant="outline" size="sm" disabled={sending} onClick={() => onStatus("dismissed")}>
           Huỷ
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          size="sm"
+          variant={approve ? "default" : "destructive"}
           disabled={sending}
+          isLoading={sending}
+          loadingText="Đang xử lý…"
           onClick={() => void confirm()}
-          className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${RING} ${
-            approve ? "bg-blue-600 hover:bg-blue-700" : "bg-red-600 hover:bg-red-700"
-          }`}
+          className="gap-1.5"
         >
-          {sending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : approve ? (
+          {approve ? (
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           )}
-          {sending ? "Đang xử lý…" : approve ? "Xác nhận duyệt" : "Xác nhận từ chối"}
-        </button>
+          {approve ? "Xác nhận duyệt" : "Xác nhận từ chối"}
+        </Button>
       </div>
     </li>
   );

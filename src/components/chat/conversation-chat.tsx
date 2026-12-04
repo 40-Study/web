@@ -25,6 +25,7 @@ import { CHAT_ATTACHMENT_ACCEPT } from "@/lib/chat-attachment";
 import { ComposerAttachments } from "./composer-attachments";
 import { useChatAttachmentUploads } from "./use-chat-attachment-uploads";
 import { dayDividerLabels } from "@/lib/message-day-divider";
+import { Badge } from "@/components/ui/badge";
 import {
   prependMessage,
   removeMessage,
@@ -216,14 +217,14 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
           <>
             {showBanner && (
               // L-5: role="alert" đặt trên thẻ bao ngoài, không đặt lên <button> (sẽ mất role button).
-              <div
+              <Badge
                 role="alert"
-                className="mb-3 w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                className="mb-3 block w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-normal text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
               >
-                <button onClick={() => refetch()} className="w-full text-left">
+                <Button variant="ghost" onClick={() => refetch()} className="h-auto w-full justify-start whitespace-normal p-0 text-left text-xs font-normal text-inherit hover:bg-transparent hover:text-inherit">
                   Không làm mới được tin nhắn — bấm để thử lại.
-                </button>
-              </div>
+                </Button>
+              </Badge>
             )}
             {messages.length === 0 && (
               <p className="py-8 text-center text-sm text-muted-foreground">
@@ -261,6 +262,7 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
       )}
       <ComposerAttachments items={uploads.items} onRemove={uploads.remove} />
       <div className={cn("flex gap-2 p-3", uploads.items.length === 0 && "border-t")}>
+        {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được nút Đính kèm (Button) kích hoạt */}
         <input
           ref={fileInputRef}
           type="file"

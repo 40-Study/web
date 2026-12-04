@@ -3,7 +3,11 @@
 import { useMemo } from "react";
 import { useMyRoles } from "@/hooks/queries/use-auth";
 import { organizationsFromRoles } from "@/components/teacher/class-organization-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { TimetableSourceFilter } from "@/types/class-schedule";
+
+/** Radix SelectItem không nhận value rỗng: "tất cả lớp" dùng giá trị này, đổi về undefined ở ranh giới. */
+const ALL_CLASSES = "__all__";
 
 /**
  * Ô lọc lịch lớp theo nguồn: tất cả / lớp cá nhân (dạy tự do) / từng tổ chức giảng viên đang thuộc.
@@ -23,19 +27,19 @@ export function TeacherScheduleSourceFilter({
   if (organizations.length === 0) return null;
 
   return (
-    <select
-      aria-label="Lọc lịch lớp theo nguồn"
-      value={value ?? ""}
-      onChange={(e) => onChange(e.target.value || undefined)}
-      className="h-8 rounded-full border border-input bg-background px-3 text-sm"
-    >
-      <option value="">Tất cả lớp</option>
-      <option value="personal">Lớp cá nhân</option>
-      {organizations.map((org) => (
-        <option key={org.id} value={org.id}>
-          {org.name}
-        </option>
-      ))}
-    </select>
+    <Select value={value ?? ALL_CLASSES} onValueChange={(v) => onChange(v === ALL_CLASSES ? undefined : (v as TimetableSourceFilter))}>
+      <SelectTrigger aria-label="Lọc lịch lớp theo nguồn" className="h-8 w-auto min-w-[9rem] rounded-full px-3 py-0">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL_CLASSES}>Tất cả lớp</SelectItem>
+        <SelectItem value="personal">Lớp cá nhân</SelectItem>
+        {organizations.map((org) => (
+          <SelectItem key={org.id} value={org.id}>
+            {org.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

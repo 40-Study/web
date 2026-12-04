@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 /** Màu nhấn theo phong cách đang chọn (--tool-accent do khung xem trước đặt). */
@@ -67,15 +68,10 @@ export function LevelBadge({ level, count }: { level: string; count?: number }) 
   const meta = LEVELS[level];
   if (!meta) return null;
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
-        meta.className
-      )}
-    >
+    <Badge className={meta.className}>
       {meta.label}
       {count !== undefined && ` ${count}`}
-    </span>
+    </Badge>
   );
 }
 
@@ -89,14 +85,12 @@ export function MetaChip({
   children: ReactNode;
 }) {
   return (
-    <span
+    <Badge
+      variant="outline"
       title={title}
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border bg-card px-2.5 py-0.5 text-xs text-muted-foreground",
-        className
-      )}
+      className={cn("gap-1 bg-card font-normal text-muted-foreground", className)}
     >
       {children}
-    </span>
+    </Badge>
   );
 }

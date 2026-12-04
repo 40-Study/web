@@ -2,11 +2,11 @@
 
 /**
  * PriceRangeSlider - dual-handle range slider for min/max price filtering
- * Uses two overlapping range inputs for simplicity and accessibility
+ * Dùng Slider của shadcn (hai thumb); `minStepsBetweenThumbs` giữ khoảng cách tối thiểu một bước giữa hai đầu.
  */
 
-import { useCallback } from "react";
 import { cn } from "@/lib/utils";
+import { Slider } from "@/components/ui/slider";
 
 interface PriceRangeSliderProps {
   min: number;
@@ -39,26 +39,6 @@ export function PriceRangeSlider({
 }: PriceRangeSliderProps) {
   const [minVal, maxVal] = value;
 
-  // Percentage positions for track highlight
-  const minPercent = ((minVal - min) / (max - min)) * 100;
-  const maxPercent = ((maxVal - min) / (max - min)) * 100;
-
-  const handleMinChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const newMin = Math.min(Number(e.target.value), maxVal - step);
-      onChange([newMin, maxVal]);
-    },
-    [maxVal, onChange, step]
-  );
-
-  const handleMaxChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const newMax = Math.max(Number(e.target.value), minVal + step);
-      onChange([minVal, newMax]);
-    },
-    [minVal, onChange, step]
-  );
-
   return (
     <div className={cn("space-y-3", className)}>
       {/* Price labels */}
@@ -67,41 +47,15 @@ export function PriceRangeSlider({
         <span>{formatPrice(maxVal)}</span>
       </div>
 
-      {/* Dual-range track */}
-      <div className="relative h-5 flex items-center">
-        {/* Background track */}
-        <div className="absolute w-full h-1.5 rounded-full bg-muted-foreground/20" />
-
-        {/* Active range highlight */}
-        <div
-          className="absolute h-1.5 rounded-full bg-primary-500"
-          style={{ left: `${minPercent}%`, width: `${maxPercent - minPercent}%` }}
-        />
-
-        {/* Min thumb */}
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={minVal}
-          onChange={handleMinChange}
-          className="absolute w-full h-1.5 appearance-none bg-transparent cursor-pointer price-range-thumb"
-          aria-label="Giá tối thiểu"
-        />
-
-        {/* Max thumb */}
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={maxVal}
-          onChange={handleMaxChange}
-          className="absolute w-full h-1.5 appearance-none bg-transparent cursor-pointer price-range-thumb"
-          aria-label="Giá tối đa"
-        />
-      </div>
+      <Slider
+        min={min}
+        max={max}
+        step={step}
+        minStepsBetweenThumbs={1}
+        value={[minVal, maxVal]}
+        onValueChange={([nextMin, nextMax]) => onChange([nextMin, nextMax])}
+        thumbLabels={["Giá tối thiểu", "Giá tối đa"]}
+      />
 
       {/* Min/max boundary labels */}
       <div className="flex justify-between text-[10px] text-muted-foreground">

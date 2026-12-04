@@ -8,6 +8,7 @@
 
 import { QueryState } from "@/components/common/query-state";
 import { RetryButton } from "@/components/common/retry-button";
+import { RadioGroup } from "@/components/ui/radio-group";
 import { pickableClasses, type EnrolledClassLabel } from "@/lib/class-selection";
 import type { OpenClass } from "@/services/open-class.service";
 import { ClassCard } from "./class-card";
@@ -16,6 +17,7 @@ import type { CourseClassPick } from "./use-course-class-pick";
 export const CLASS_PICKER_SECTION_ID = "class-picker";
 const HEADING_ID = "class-picker-heading";
 const GROUP_NAME = "course-class";
+const LEGEND_ID = "class-picker-legend";
 /** Chỉ khoá học theo lớp tới đây khi chưa có lớp (khoá tự học không có lớp thì mục này bị ẩn). */
 const NO_CLASSES_NOTE = "Khoá học chưa mở lớp.";
 /** Tải danh sách lớp lỗi: vẫn mua/đăng ký được (backend nhận đơn không lớp), nên chỉ báo, không chặn. */
@@ -53,8 +55,15 @@ function LoadFailedNotice({ onRetry }: { onRetry: () => unknown }) {
 function ClassPickGroup({ classes, pick }: { classes: OpenClass[]; pick: CourseClassPick }) {
   const hasSeat = pickableClasses(classes).length > 0;
   return (
-    <fieldset role="radiogroup" className="space-y-3">
-      <legend className="mb-3 text-sm text-foreground/85">
+    <RadioGroup
+      name={GROUP_NAME}
+      value={pick.classId ?? ""}
+      onValueChange={pick.select}
+      required={hasSeat}
+      aria-labelledby={LEGEND_ID}
+      className="gap-3"
+    >
+      <p id={LEGEND_ID} className="text-sm text-foreground/85">
         {hasSeat ? (
           <>
             Chọn lớp bạn muốn học<span aria-hidden="true" className="text-red-600"> *</span>
@@ -65,19 +74,16 @@ function ClassPickGroup({ classes, pick }: { classes: OpenClass[]; pick: CourseC
             ? "Tất cả lớp hiện đã đủ chỗ."
             : "Tất cả lớp hiện đã đủ chỗ. Giáo viên sẽ xếp lớp cho bạn sau khi đăng ký."
         )}
-      </legend>
+      </p>
       {classes.map((openClass) => (
         <ClassCard
           key={openClass.id}
           openClass={openClass}
           selectable
-          groupName={GROUP_NAME}
           selected={pick.classId === openClass.id}
-          required={hasSeat}
-          onSelect={pick.select}
         />
       ))}
-    </fieldset>
+    </RadioGroup>
   );
 }
 

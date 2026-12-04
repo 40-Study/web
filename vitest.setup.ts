@@ -88,3 +88,26 @@ for (const name of ["localStorage", "sessionStorage"] as const) {
     Object.defineProperty(window, name, { configurable: true, writable: true, value: storage });
   }
 }
+
+/**
+ * jsdom thiếu các API trình duyệt mà Radix UI (Select, Popover, Tooltip, Slider...) gọi khi mở popup:
+ * ResizeObserver (đo kích thước), pointer capture và scrollIntoView (chọn mục bằng chuột/bàn phím).
+ * Chỉ bổ sung khi thiếu, nên không đè lên triển khai của test nào tự cài.
+ */
+if (typeof window !== "undefined") {
+  if (!("ResizeObserver" in window)) {
+    class ResizeObserverStub {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.defineProperty(window, "ResizeObserver", { configurable: true, writable: true, value: ResizeObserverStub });
+    Object.defineProperty(globalThis, "ResizeObserver", { configurable: true, writable: true, value: ResizeObserverStub });
+  }
+  // Element.prototype (không phải HTMLElement) để test nào gán `Element.prototype.scrollIntoView = vi.fn()` vẫn thắng.
+  const proto = window.Element.prototype;
+  proto.hasPointerCapture ??= () => false;
+  proto.setPointerCapture ??= () => {};
+  proto.releasePointerCapture ??= () => {};
+  proto.scrollIntoView ??= () => {};
+}

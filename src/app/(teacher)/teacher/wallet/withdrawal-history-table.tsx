@@ -25,6 +25,7 @@ import {
   getWithdrawalStatusVariant,
 } from "@/lib/withdrawal-format";
 import type { WithdrawalItem } from "@/services/wallet.service";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /** Bỏ giây (Q3-22): "28/09/2026 08:00", cùng múi giờ VN với các trang khác. */
 const formatDate = formatVnDateThenTime;
@@ -91,34 +92,34 @@ export function WithdrawalHistoryTable({ items }: { items: WithdrawalItem[] }) {
 
       {/* relative: nhãn sr-only (position:absolute) ở cột thao tác phải bị khung cuộn chứa, nếu không nó kéo giãn cả trang ở 390px. */}
       <div className="relative hidden overflow-x-auto md:block" data-testid="withdrawal-table">
-        <table className="w-full min-w-[720px]">
-          <thead>
-            <tr className="border-b text-left">
-              <th className="p-3 text-xs font-medium text-muted-foreground">MÃ RÚT</th>
-              <th className="p-3 text-xs font-medium text-muted-foreground text-right">SỐ TIỀN</th>
-              <th className="p-3 text-xs font-medium text-muted-foreground">TRẠNG THÁI</th>
-              <th className="p-3 text-xs font-medium text-muted-foreground">NGÀY TẠO</th>
-              <th className="p-3 text-xs font-medium text-muted-foreground">NGÀY XỬ LÝ</th>
-              <th className="p-3 text-xs font-medium text-muted-foreground">GHI CHÚ</th>
-              <th className="p-3 text-xs font-medium text-muted-foreground">
+        <Table className="w-full min-w-[720px]">
+          <TableHeader>
+            <TableRow className="border-b text-left">
+              <TableHead className="p-3 text-xs font-medium text-muted-foreground">MÃ RÚT</TableHead>
+              <TableHead className="p-3 text-xs font-medium text-muted-foreground text-right">SỐ TIỀN</TableHead>
+              <TableHead className="p-3 text-xs font-medium text-muted-foreground">TRẠNG THÁI</TableHead>
+              <TableHead className="p-3 text-xs font-medium text-muted-foreground">NGÀY TẠO</TableHead>
+              <TableHead className="p-3 text-xs font-medium text-muted-foreground">NGÀY XỬ LÝ</TableHead>
+              <TableHead className="p-3 text-xs font-medium text-muted-foreground">GHI CHÚ</TableHead>
+              <TableHead className="p-3 text-xs font-medium text-muted-foreground">
                 <span className="sr-only">Thao tác</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {items.map((w) => (
-              <tr key={w.id} className="border-b last:border-0 hover:bg-muted/50">
-                <td className="p-3 text-sm font-medium">{shortId(w.id)}</td>
-                <td className="p-3 text-sm text-right font-medium">{formatWithdrawalAmount(w.amount)}</td>
-                <td className="p-3">
+              <TableRow key={w.id} className="border-b last:border-0 hover:bg-muted/50">
+                <TableCell className="p-3 text-sm font-medium">{shortId(w.id)}</TableCell>
+                <TableCell className="p-3 text-sm text-right font-medium">{formatWithdrawalAmount(w.amount)}</TableCell>
+                <TableCell className="p-3">
                   <Badge variant={getWithdrawalStatusVariant(w.status)} className="whitespace-nowrap">
                     {getWithdrawalStatusLabel(w.status)}
                   </Badge>
-                </td>
-                <td className="p-3 text-sm text-muted-foreground">{formatDate(w.created_at)}</td>
-                <td className="p-3 text-sm text-muted-foreground">{formatDate(w.processed_at)}</td>
-                <td className="p-3 text-sm text-muted-foreground">{noteFor(w)}</td>
-                <td className="p-3 text-right">
+                </TableCell>
+                <TableCell className="p-3 text-sm text-muted-foreground">{formatDate(w.created_at)}</TableCell>
+                <TableCell className="p-3 text-sm text-muted-foreground">{formatDate(w.processed_at)}</TableCell>
+                <TableCell className="p-3 text-sm text-muted-foreground">{noteFor(w)}</TableCell>
+                <TableCell className="p-3 text-right">
                   {w.status === "pending" && (
                     <Button
                       variant="outline"
@@ -129,11 +130,11 @@ export function WithdrawalHistoryTable({ items }: { items: WithdrawalItem[] }) {
                       Huỷ yêu cầu
                     </Button>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <Dialog open={!!confirming} onOpenChange={(open) => !open && !cancelWithdrawal.isPending && setConfirming(null)}>

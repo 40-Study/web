@@ -7,6 +7,8 @@
 
 import { CheckCircle2, XCircle, Clock, SkipForward } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
     QuizResultProps,
     QuestionStatus,
@@ -88,9 +90,9 @@ const STATUS_DOT: Record<QuestionStatus, string> = {
 };
 
 const STATUS_TEXT: Record<QuestionStatus, string> = {
-    correct: "bg-green-100 text-green-700 border border-green-200 dark:bg-green-500/15 dark:text-green-300 dark:border-green-500/30",
-    incorrect: "bg-red-100 text-red-700 border border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30",
-    skipped: "bg-muted text-muted-foreground border border-border",
+    correct: "hover:bg-green-100 bg-green-100 text-green-700 border border-green-200 dark:bg-green-500/15 dark:text-green-300 dark:border-green-500/30",
+    incorrect: "hover:bg-red-100 bg-red-100 text-red-700 border border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30",
+    skipped: "hover:bg-muted bg-muted text-muted-foreground border border-border",
 };
 
 function QuestionMap({
@@ -114,17 +116,18 @@ function QuestionMap({
                 {questions.map((q, i) => {
                     const status = getQuestionStatus(q, answers);
                     return (
-                        <button
+                        <Button
                             key={q.id}
+                            variant="ghost"
                             onClick={() => onSelect(i)}
                             className={cn(
-                                "w-10 h-10 rounded-lg text-xs font-semibold transition-all",
+                                "h-10 w-10 px-0 py-0 text-xs font-semibold",
                                 STATUS_TEXT[status],
                                 activeIndex === i && "ring-2 ring-offset-1 ring-blue-400"
                             )}
                         >
                             {i + 1}
-                        </button>
+                        </Button>
                     );
                 })}
             </div>
@@ -204,16 +207,12 @@ export function ScoreCardSection({
 
                 {/* Badge */}
                 <div className="flex items-center gap-3">
-                    <span
-                        className={cn(
-                            "px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase",
-                            passed
-                                ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300"
-                                : "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400"
-                        )}
+                    <Badge
+                        variant={passed ? "success" : "destructive"}
+                        className="px-3 py-1 font-bold uppercase tracking-wider"
                     >
                         {passed ? "Passed" : "Failed"}
-                    </span>
+                    </Badge>
                     <span className="text-sm text-muted-foreground">
                         {passed ? "Chúc mừng! Bạn đã vượt qua bài kiểm tra." : "Cần ôn tập thêm và thử lại."}
                     </span>
@@ -221,18 +220,15 @@ export function ScoreCardSection({
 
                 {/* Action buttons */}
                 <div className="flex gap-3 flex-wrap">
-                    <button
+                    <Button
                         onClick={onReview}
-                        className="px-5 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors"
+                        className="h-auto bg-blue-600 py-2 text-sm font-semibold hover:bg-blue-700 dark:hover:bg-blue-700"
                     >
                         Xem lại đáp án
-                    </button>
-                    <button
-                        onClick={onRetry}
-                        className="px-5 py-2 rounded-lg border border-input text-foreground text-sm font-semibold hover:bg-muted/50 transition-colors"
-                    >
+                    </Button>
+                    <Button variant="outline" onClick={onRetry} className="h-auto py-2 text-sm font-semibold">
                         Làm lại bài
-                    </button>
+                    </Button>
                 </div>
             </div>
 

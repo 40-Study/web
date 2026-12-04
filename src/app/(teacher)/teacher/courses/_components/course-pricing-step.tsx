@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,26 +41,28 @@ export function CoursePricingStep({ formData, update }: { formData: CourseFormDa
           <h3 className="font-medium">Cấu hình giá</h3>
 
           <div className="grid grid-cols-2 gap-3">
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => update("is_free", true)}
               className={cn(
-                "rounded-xl border-2 p-4 text-left transition-all",
+                "h-auto flex-col items-stretch justify-start whitespace-normal rounded-xl border-2 p-4 text-left font-normal shadow-none transition-all",
                 formData.is_free
-                  ? "border-primary-500 bg-primary-50 dark:bg-primary-500/10"
+                  ? "border-primary-500 bg-primary-50 hover:bg-primary-50 dark:bg-primary-500/10"
                   : "border-border hover:border-input"
               )}
             >
               <p className="font-medium">Miễn phí</p>
               <p className="text-sm text-muted-foreground">Tất cả đều có thể học</p>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
               onClick={() => update("is_free", false)}
               className={cn(
-                "rounded-xl border-2 p-4 text-left transition-all",
+                "h-auto flex-col items-stretch justify-start whitespace-normal rounded-xl border-2 p-4 text-left font-normal shadow-none transition-all",
                 !formData.is_free
-                  ? "border-primary-500 bg-primary-50 dark:bg-primary-500/10"
+                  ? "border-primary-500 bg-primary-50 hover:bg-primary-50 dark:bg-primary-500/10"
                   : "border-border hover:border-input"
               )}
             >
@@ -70,7 +73,7 @@ export function CoursePricingStep({ formData, update }: { formData: CourseFormDa
                 </div>
                 {!formData.is_free && <Check className="w-5 h-5 text-primary-600 shrink-0 dark:text-primary-400" />}
               </div>
-            </button>
+            </Button>
           </div>
 
           {!formData.is_free && (

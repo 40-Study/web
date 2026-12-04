@@ -17,7 +17,14 @@ import {
   type SubscriptionState,
 } from "@/services/platform-fee.service";
 import { AssignDialog } from "./assign-dialog";
-import { SELECT_CLASS } from "./tier-form-dialog";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+const OWNER_TYPE_FILTERS = [
+  { value: "", label: "Mọi đối tượng" },
+  { value: "TEACHER", label: "Giảng viên" },
+  { value: "ORG", label: "Trung tâm" },
+];
 
 const STATE_FILTERS: { value: SubscriptionState; label: string }[] = [
   { value: "", label: "Tất cả" },
@@ -46,34 +53,26 @@ export function SubscriptionsSection() {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <OptionSelect
           aria-label="Lọc theo hạn"
-          className={`${SELECT_CLASS} sm:w-56`}
+          className="sm:w-56"
           value={state}
-          onChange={(e) => {
-            setState(e.target.value as SubscriptionState);
+          onValueChange={(next) => {
+            setState(next as SubscriptionState);
             setPage(1);
           }}
-        >
-          {STATE_FILTERS.map((f) => (
-            <option key={f.value} value={f.value}>
-              {f.label}
-            </option>
-          ))}
-        </select>
-        <select
+          options={STATE_FILTERS}
+        />
+        <OptionSelect
           aria-label="Lọc theo đối tượng"
-          className={`${SELECT_CLASS} sm:w-44`}
+          className="sm:w-44"
           value={ownerType}
-          onChange={(e) => {
-            setOwnerType(e.target.value as PlatformFeeTarget | "");
+          onValueChange={(next) => {
+            setOwnerType(next as PlatformFeeTarget | "");
             setPage(1);
           }}
-        >
-          <option value="">Mọi đối tượng</option>
-          <option value="TEACHER">Giảng viên</option>
-          <option value="ORG">Trung tâm</option>
-        </select>
+          options={OWNER_TYPE_FILTERS}
+        />
         <Button
           size="sm"
           className="ml-auto"
@@ -99,33 +98,33 @@ export function SubscriptionsSection() {
         emptyDescription="Chưa có đối tác khớp bộ lọc."
       >
         <div className="overflow-x-auto rounded-xl border bg-card">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="p-3">Đối tác</th>
-                <th className="p-3">Mức phí</th>
-                <th className="p-3">Kỳ</th>
-                <th className="p-3">Hạn</th>
-                <th className="p-3">Trạng thái</th>
-                <th className="p-3 text-right">Hoá đơn chờ</th>
-                <th className="p-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+          <Table className="w-full min-w-[760px] text-sm">
+            <TableHeader className="bg-muted/50 text-left text-xs text-muted-foreground">
+              <TableRow className="border-0">
+                <TableHead className="p-3">Đối tác</TableHead>
+                <TableHead className="p-3">Mức phí</TableHead>
+                <TableHead className="p-3">Kỳ</TableHead>
+                <TableHead className="p-3">Hạn</TableHead>
+                <TableHead className="p-3">Trạng thái</TableHead>
+                <TableHead className="p-3 text-right">Hoá đơn chờ</TableHead>
+                <TableHead className="p-3" />
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y">
               {items.map((s) => (
-                <tr key={s.id}>
-                  <td className="p-3">
+                <TableRow key={s.id} className="border-0">
+                  <TableCell className="p-3">
                     <p className="font-medium">{s.owner_name || s.owner_id}</p>
                     <p className="text-xs text-muted-foreground">{PLATFORM_FEE_TARGET_LABELS[s.owner_type]}</p>
-                  </td>
-                  <td className="p-3">{s.tier?.name ?? "—"}</td>
-                  <td className="p-3">{PLATFORM_FEE_PERIOD_LABELS[s.period]}</td>
-                  <td className="p-3">{formatVnDate(s.paid_until)}</td>
-                  <td className="p-3">
+                  </TableCell>
+                  <TableCell className="p-3">{s.tier?.name ?? "—"}</TableCell>
+                  <TableCell className="p-3">{PLATFORM_FEE_PERIOD_LABELS[s.period]}</TableCell>
+                  <TableCell className="p-3">{formatVnDate(s.paid_until)}</TableCell>
+                  <TableCell className="p-3">
                     <StatusBadge sub={s} />
-                  </td>
-                  <td className="p-3 text-right">{s.pending_invoices ?? 0}</td>
-                  <td className="p-3">
+                  </TableCell>
+                  <TableCell className="p-3 text-right">{s.pending_invoices ?? 0}</TableCell>
+                  <TableCell className="p-3">
                     <div className="flex justify-end gap-1">
                       <Button
                         size="sm"
@@ -141,11 +140,11 @@ export function SubscriptionsSection() {
                         Bỏ áp phí
                       </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <PaginationControls page={page} totalCount={subs.data?.total ?? 0} pageSize={20} onPageChange={setPage} />
       </QueryState>

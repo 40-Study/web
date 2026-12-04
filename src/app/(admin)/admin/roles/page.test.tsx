@@ -188,7 +188,7 @@ describe("/admin/roles — QA3-18: xoá role không bắn GET users của id đ�
     });
 
     renderWithProviders(<RolesPage />);
-    fireEvent.click(await screen.findByText("QA3-JUNK", { selector: "span" }));
+    fireEvent.click(await screen.findByText("QA3-JUNK", { selector: "div" }));
     // QA9-ADMIN-04: nút trên thẻ mang tên vai trò ("Xoá vai trò QA3-JUNK"); nút xác nhận trong hộp thoại vẫn là "Xoá vai trò".
     fireEvent.click(await screen.findByRole("button", { name: "Xoá vai trò QA3-JUNK" }));
     const confirmDialog = await screen.findByRole("dialog");
@@ -198,7 +198,7 @@ describe("/admin/roles — QA3-18: xoá role không bắn GET users của id đ�
     fireEvent.click(within(confirmDialog).getByRole("button", { name: "Xoá vai trò" }));
 
     await waitFor(() => expect(mockApi.delete).toHaveBeenCalled());
-    await waitFor(() => expect(screen.queryByText("QA3-JUNK", { selector: "span" })).toBeNull());
+    await waitFor(() => expect(screen.queryByText("QA3-JUNK", { selector: "div" })).toBeNull());
     await new Promise((r) => setTimeout(r, 50));
 
     const deleteOrder = mockApi.delete.mock.invocationCallOrder[0];

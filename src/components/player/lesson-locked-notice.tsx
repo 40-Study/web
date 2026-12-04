@@ -10,6 +10,7 @@
 
 import Link from "next/link";
 import { Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { describeLock } from "@/lib/lesson-lock";
 import type { PlayerLesson } from "@/types/course-player";
 
@@ -41,19 +42,13 @@ export function LessonLockedNotice({
           : "Hoàn thành bài học trước để mở bài này."}
       </p>
       {lesson.lockReason === "not_enrolled" && courseSlug ? (
-        <Link
-          href={`/courses/${courseSlug}`}
-          className="mt-1 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
-        >
-          Xem khoá học
-        </Link>
+        <Button asChild className="mt-1">
+          <Link href={`/courses/${courseSlug}`}>Xem khoá học</Link>
+        </Button>
       ) : previousLesson ? (
-        <Link
-          href={`/learn/${courseSlug}/${previousLesson.id}`}
-          className="mt-1 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
-        >
-          Quay lại: {previousLesson.title}
-        </Link>
+        <Button asChild className="mt-1">
+          <Link href={`/learn/${courseSlug}/${previousLesson.id}`}>Quay lại: {previousLesson.title}</Link>
+        </Button>
       ) : null}
     </div>
   );

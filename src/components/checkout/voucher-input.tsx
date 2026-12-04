@@ -144,9 +144,15 @@ export function VoucherInput({
             <span className="text-sm whitespace-nowrap">Giảm {formatCurrency(applied.discount_amount)}</span>
           </div>
         </div>
-        <button onClick={handleRemove} className="p-1 hover:bg-green-100 rounded dark:hover:bg-green-500/15" aria-label="Xoá voucher">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={handleRemove}
+          className="h-7 w-7 rounded p-1 hover:bg-green-100 dark:hover:bg-green-500/15"
+          aria-label="Xoá voucher"
+        >
           <X className="h-4 w-4 text-green-600 dark:text-green-400" />
-        </button>
+        </Button>
       </div>
     );
   }

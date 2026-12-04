@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
  * Nút "Thử lại" có trạng thái bận (Q8 #139 L7). Sau lỗi, `isLoading` của react-query vẫn false trong lúc refetch nên hộp
@@ -42,9 +43,9 @@ export function RetryButton({
   const label = busy ? "Đang tải lại…" : "Thử lại";
   if (asLink) {
     return (
-      <button type="button" onClick={handleClick} disabled={busy} aria-busy={busy} className={className}>
+      <Button type="button" variant="link" onClick={handleClick} disabled={busy} aria-busy={busy} className={cn("h-auto p-0 text-[length:inherit] font-normal", className)}>
         {label}
-      </button>
+      </Button>
     );
   }
   return (

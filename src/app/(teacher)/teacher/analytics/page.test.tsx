@@ -45,9 +45,11 @@ function mockBackend(analytics: unknown, participants: unknown) {
 }
 
 async function pick(title: RegExp | string) {
-  fireEvent.click(await screen.findByRole("button", { name: /Chọn buổi học/ }));
-  const option = (await screen.findAllByText(title)).find((el) => el.closest("[class*='cursor-pointer']"));
-  fireEvent.click(option!);
+  // Trigger bị disabled tới khi danh sách tải xong; Radix chỉ dựng các mục khi mở nên phải chờ trigger bật rồi mới bấm.
+  const trigger = (await screen.findByRole("combobox", { name: /Chọn buổi học/ })) as HTMLButtonElement;
+  await waitFor(() => expect(trigger.disabled).toBe(false));
+  fireEvent.click(trigger);
+  fireEvent.click(await screen.findByRole("option", { name: title }));
 }
 
 describe("TeacherAnalyticsPage", () => {
@@ -76,10 +78,12 @@ describe("TeacherAnalyticsPage", () => {
   it("danh sách chỉ có buổi đã/đang diễn ra của mình, lọc theo host_id; buổi sắp diễn ra không có để chọn", async () => {
     mockBackend({ session_id: SESSION }, { session_id: SESSION });
     renderWithProviders(<TeacherAnalyticsPage />);
-    await screen.findByRole("button", { name: /Chọn buổi học/ });
+    const trigger = (await screen.findByRole("combobox", { name: /Chọn buổi học/ })) as HTMLButtonElement;
+    await waitFor(() => expect(trigger.disabled).toBe(false));
+    fireEvent.click(trigger);
 
-    expect(await screen.findAllByText(/Giải thuật cơ bản/)).not.toHaveLength(0);
-    expect(screen.queryByText(/Chưa diễn ra/)).toBeNull();
+    expect(await screen.findByRole("option", { name: /Giải thuật cơ bản/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /Chưa diễn ra/ })).toBeNull();
     const listCall = mockApi.get.mock.calls.find((c) => c[0] === "/livestream");
     expect(listCall?.[1]).toMatchObject({ params: { host_id: "teacher-1" } });
   });

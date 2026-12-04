@@ -2,6 +2,8 @@
 import { useRef, useState } from "react";
 import { Check, FileUp, Plus, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
@@ -72,16 +74,13 @@ export function SkillsDialog({
         </DialogDescription>
         {editing ? (
           <div className="mt-5 space-y-4">
-            <label className="block text-sm">
-              Tên skill
-              <input
-                aria-label="Tên skill"
-                maxLength={100}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
-              />
-            </label>
+            <Input
+              label="Tên skill"
+              maxLength={100}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="bg-background"
+            />
             <div className="block text-sm">
               <span className="block">Đầu ra</span>
               <div className="mt-2">
@@ -102,18 +101,17 @@ export function SkillsDialog({
                 </Select>
               </div>
             </div>
-            <label className="block text-sm">
-              Hướng dẫn cho AI
-              <textarea
-                aria-label="Hướng dẫn skill"
-                rows={7}
-                maxLength={8000}
-                value={instructions}
-                onChange={(e) => setInstructions(e.target.value)}
-                className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm"
-                placeholder="Mục tiêu, cách tạo nội dung, giọng văn, cấu trúc và các điều cần kiểm tra…"
-              />
-            </label>
+            <Textarea
+              label="Hướng dẫn cho AI"
+              aria-label="Hướng dẫn skill"
+              rows={7}
+              maxLength={8000}
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+              className="resize-y bg-background"
+              placeholder="Mục tiêu, cách tạo nội dung, giọng văn, cấu trúc và các điều cần kiểm tra…"
+            />
+            {/* eslint-disable-next-line react/forbid-elements -- input file ẩn, được kích hoạt bằng nút "Nhập SKILL.md" */}
             <input
               ref={input}
               type="file"
@@ -159,8 +157,10 @@ export function SkillsDialog({
           <div className="mt-5 space-y-2">
             {[...BUILTIN_SKILLS, ...skills].map((skill) => (
               <div key={skill.id} className="flex items-center rounded-xl border hover:bg-muted/50">
-                <button
-                  className="flex flex-1 items-start gap-3 p-4 text-left"
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto flex-1 items-start justify-start gap-3 whitespace-normal rounded-xl p-4 text-left text-base font-normal hover:bg-transparent"
                   onClick={() => {
                     onSelect(skill);
                     onOpenChange(false);
@@ -176,15 +176,18 @@ export function SkillsDialog({
                     </span>
                   </span>
                   {selected === skill.id && <Check className="h-4 w-4 text-primary" />}
-                </button>
+                </Button>
                 {!BUILTIN_SKILLS.some((s) => s.id === skill.id) && (
-                  <button
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
                     aria-label={`Xoá skill ${skill.name}`}
-                    className="mr-3 rounded-lg p-2 text-muted-foreground hover:text-red-600 dark:hover:text-red-400"
+                    className="mr-3 h-auto w-auto p-2 text-muted-foreground hover:bg-transparent hover:text-red-600 dark:hover:text-red-400"
                     onClick={() => onDelete(skill.id)}
                   >
                     <Trash2 className="h-4 w-4" />
-                  </button>
+                  </Button>
                 )}
               </div>
             ))}

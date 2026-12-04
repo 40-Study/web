@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/lib/meet/use-is-mobile";
 import { RoomParticipantList } from "./room-participant-list";
 import type { SideTab } from "./room-tool-items";
@@ -58,6 +59,7 @@ export function RoomSidePanel({ sideTab, onClose, hostId, sideContent, assistant
   };
 
   return (
+    // ui-primitives-ignore: khung ngăn bên dùng chung desktop/mobile, trợ lý AI bên trong phải giữ nguyên trạng thái nên không bọc bằng Sheet (sẽ remount); focus và Esc tự xử lý
     <aside
       ref={ref}
       className="rl-side"
@@ -78,9 +80,9 @@ export function RoomSidePanel({ sideTab, onClose, hostId, sideContent, assistant
         <div className="rl-side__content" hidden={sideTab !== "assistant"} data-testid="assistant-panel">
           <div className="rl-side__head">
             <span>Trợ giảng AI</span>
-            <button type="button" className="rl-icon-btn" onClick={onClose} aria-label="Đóng trợ giảng" title="Đóng trợ giảng">
+            <Button type="button" variant="ghost" size="icon" className="rl-icon-btn" onClick={onClose} aria-label="Đóng trợ giảng" title="Đóng trợ giảng">
               <X size={18} aria-hidden="true" />
-            </button>
+            </Button>
           </div>
           {assistantPanel}
         </div>

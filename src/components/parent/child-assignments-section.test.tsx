@@ -2,6 +2,7 @@
  * G8: tab Bài tập lọc theo `?status=` (backend #13) và mở chi tiết (dto.ParentChildAssignmentDetailDto).
  */
 import { fireEvent, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api-client", async () => {
@@ -55,7 +56,8 @@ describe("ChildAssignmentsSection", () => {
   it("lọc theo trạng thái gửi ?status= và chỉ hiện bài khớp", async () => {
     renderWithProviders(<ChildAssignmentsSection childId="c1" canViewGrades />);
     await screen.findByText("Quá hạn A");
-    fireEvent.change(screen.getByLabelText("Lọc theo trạng thái"), { target: { value: "completed" } });
+    await userEvent.click(screen.getByLabelText("Lọc theo trạng thái"));
+    await userEvent.click(screen.getByRole("option", { name: "Hoàn thành" }));
     await screen.findByText("Mảng 2 chiều");
     expect(screen.queryByText("Quá hạn A")).toBeNull();
     expect(mockApi.get).toHaveBeenLastCalledWith("/parent/children/c1/assignments", {

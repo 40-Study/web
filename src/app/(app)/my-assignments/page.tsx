@@ -19,6 +19,7 @@ import { QueryState } from "@/components/common/query-state";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { StudentAssignmentRow } from "@/components/student/student-assignment-row";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,6 +41,7 @@ import {
   type StudentAssignment,
 } from "@/lib/student-assignment-grouping";
 import { useAuthStore } from "@/stores/auth.store";
+import { Toggle } from "@/components/ui/toggle";
 
 // A-02: nơi làm bài (code / tự luận / trắc nghiệm, chạy thử, nộp) đã có sẵn ở phòng livestream. Dùng lại đúng
 // màn đó thay vì viết bản thứ hai; tải động vì kéo theo trình soạn thảo nặng mà phần lớn lượt vào trang không dùng.
@@ -129,14 +131,14 @@ function MyAssignmentsContent() {
                 <TabsTrigger key={t.key} value={t.key} className="min-h-11 gap-1.5 sm:min-h-0">
                   {t.label}{" "}
                   {counts[t.key] > 0 && (
-                    <span
+                    <Badge
                       className={cn(
                         "rounded-full px-1.5 py-0.5 text-xs font-semibold",
                         t.key === "todo" && tab !== "todo" ? "bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400" : "bg-muted text-muted-foreground",
                       )}
                     >
                       {counts[t.key]}
-                    </span>
+                    </Badge>
                   )}
                 </TabsTrigger>
               ))}
@@ -173,16 +175,15 @@ function MyAssignmentsContent() {
           {/* Ở 390px lưới và danh sách đều một cột nên ẩn nút chuyển để đủ chỗ */}
           <div className="hidden overflow-hidden rounded-xl border border-border sm:flex">
             {([["list", "Xem dạng danh sách", List], ["grid", "Xem dạng lưới", LayoutGrid]] as const).map(([mode, label, Icon]) => (
-              <button
+              <Toggle
                 key={mode}
-                type="button"
                 aria-label={label}
-                aria-pressed={viewMode === mode}
-                onClick={() => setViewMode(mode)}
-                className={cn("p-2.5 transition-colors", viewMode === mode ? "bg-primary-600 text-white" : "text-muted-foreground hover:bg-muted")}
+                pressed={viewMode === mode}
+                onPressedChange={() => setViewMode(mode)}
+                className="h-9 min-w-9 rounded-none px-2.5 text-muted-foreground data-[state=on]:bg-primary-600 data-[state=on]:text-white data-[state=on]:hover:bg-primary-600 data-[state=on]:hover:text-white"
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
-              </button>
+              </Toggle>
             ))}
           </div>
         </div>

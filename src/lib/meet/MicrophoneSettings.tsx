@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '@/components/ui/button';
 import { useKrispNoiseFilter } from '@livekit/components-react/krisp';
 import { TrackToggle } from '@livekit/components-react';
 import { MediaDeviceMenu } from '@livekit/components-react';
@@ -42,14 +43,15 @@ export function MicrophoneSettings() {
         </div>
       </section>
 
-      <button
-        className="lk-button"
+      <Button
+        type="button"
+        variant="outline"
         onClick={() => setNoiseFilterEnabled(!isNoiseFilterEnabled)}
         disabled={isNoiseFilterPending}
         aria-pressed={isNoiseFilterEnabled}
       >
         {isNoiseFilterEnabled ? 'Disable' : 'Enable'} Enhanced Noise Cancellation
-      </button>
+      </Button>
     </div>
   );
 }

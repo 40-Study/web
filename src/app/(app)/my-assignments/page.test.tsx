@@ -5,6 +5,7 @@
  */
 
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { clickTab } from "@/test/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const nav = vi.hoisted(() => ({ search: "", replace: vi.fn() }));
@@ -185,7 +186,7 @@ describe("/my-assignments — bố cục việc cần làm", () => {
   it("bấm tab ghi ?tab= vào URL và giữ tham số khác", () => {
     nav.search = "foo=1";
     render(<MyAssignmentsPage />);
-    fireEvent.click(screen.getByRole("tab", { name: /Đã nộp/ }));
+    clickTab(screen.getByRole("tab", { name: /Đã nộp/ }));
     expect(nav.replace).toHaveBeenCalledWith("/my-assignments?foo=1&tab=submitted", { scroll: false });
   });
 

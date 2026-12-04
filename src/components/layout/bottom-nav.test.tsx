@@ -217,7 +217,8 @@ describe("BottomNav — giảng viên với tới MỌI trang của sidebar (Q3-
   it("mọi href trong TEACHER_MENU_ITEMS xuất hiện ở tab hoặc trong hộp 'Khác'", () => {
     const dialog = openMore();
     const reachable = new Set([
-      ...screen.getAllByRole("link").map((l) => l.getAttribute("href")),
+      // hidden: true vì hộp thoại modal đặt aria-hidden lên các tab phía sau nó (đúng hành vi mong muốn).
+      ...screen.getAllByRole("link", { hidden: true }).map((l) => l.getAttribute("href")),
       ...within(dialog).getAllByRole("link").map((l) => l.getAttribute("href")),
     ]);
     for (const item of TEACHER_MENU_ITEMS) {

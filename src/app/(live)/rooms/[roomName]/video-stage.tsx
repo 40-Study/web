@@ -10,6 +10,7 @@ import {
 } from "@livekit/components-react";
 import { ConnectionState, DisconnectReason, Track } from "livekit-client";
 import { Hand } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useIsMobile } from "@/lib/meet/use-is-mobile";
 import { resolveStageLayout, resolveWaitingState } from "./room-layout-rules";
@@ -119,9 +120,9 @@ export function VideoStage({ pip = false, handRaised = false, isHost = false, ho
       {lostConnection && !pip && (disconnectReason === undefined || !FINAL_DISCONNECT_REASONS.has(disconnectReason)) && (
         <div className="rl-banner" role="alert">
           <span>Mất kết nối với phòng học.</span>
-          <button type="button" onClick={() => window.location.reload()}>
+          <Button type="button" size="sm" className="h-auto min-h-9" onClick={() => window.location.reload()}>
             Vào lại phòng
-          </button>
+          </Button>
         </div>
       )}
     </div>

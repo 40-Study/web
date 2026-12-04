@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { useChildClasses } from "@/hooks/queries/use-parent-dashboard";
@@ -61,10 +62,11 @@ export function ChildClassesTab({
     <ul className="space-y-2" data-testid="child-class-list">
       {items.map((c) => (
         <li key={c.id}>
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => setSelectedClassId(c.id)}
-            className="flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900"
+            className="h-auto w-full justify-between gap-3 whitespace-normal rounded-lg border p-3 text-left text-base font-normal hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900"
           >
             <div className="min-w-0">
               <p className="font-medium text-foreground dark:text-gray-100">{c.name}</p>
@@ -75,7 +77,7 @@ export function ChildClassesTab({
               </p>
             </div>
             <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
-          </button>
+          </Button>
         </li>
       ))}
     </ul>

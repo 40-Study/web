@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Clock, Calendar, Info, Settings, Video, Link2, X, Paperclip } from "lucide-react";
+import { Clock, Calendar, Info, Settings, Video, Link2, Paperclip } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 import { isValidTime24h, timeRequiredMessage } from "@/lib/time-of-day-24h";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge, BadgeRemoveButton } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -26,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { siteConfig } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { Label } from "@/components/ui/label";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -180,9 +182,9 @@ export function LiveSessionModal({
           {/* Tab 1: Basic Info */}
           <TabsContent value="basic" className="space-y-4">
             <div>
-              <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+              <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                 Tiêu đề buổi học
-              </label>
+              </Label>
               <Input
                 placeholder="VD: Q&A: Giải đáp lỗi cài đặt Go Compiler & VS Code"
                 value={form.title}
@@ -193,12 +195,13 @@ export function LiveSessionModal({
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                   Mô tả và chuẩn bị
-                </label>
-                <label className="flex items-center gap-2 text-sm text-primary-600 cursor-pointer hover:underline dark:text-primary-400">
+                </Label>
+                <Label className="flex items-center gap-2 text-sm text-primary-600 cursor-pointer hover:underline dark:text-primary-400">
                   <Paperclip className="h-4 w-4" />
                   Đính kèm tệp
+                  {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn nằm trong nhãn "Đính kèm tệp" */}
                   <input
                     type="file"
                     multiple
@@ -206,7 +209,7 @@ export function LiveSessionModal({
                     onChange={handleFileSelect}
                     accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg"
                   />
-                </label>
+                </Label>
               </div>
               <Textarea
                 placeholder="Trong buổi này chúng ta sẽ cài đặt các công cụ cần thiết để bắt đầu lập trình với Go và framework bao gồm: Go Compiler, VS Code, và Postman."
@@ -218,20 +221,18 @@ export function LiveSessionModal({
               {form.attachments.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-3">
                   {form.attachments.map((file, idx) => (
-                    <div
+                    <Badge
                       key={idx}
-                      className="flex items-center gap-2 bg-primary-50 text-primary-700 px-3 py-1.5 rounded-full text-sm dark:bg-primary-500/10 dark:text-primary-300"
+                      size="lg"
+                      className="gap-2 py-1.5 font-normal dark:bg-primary-500/10"
                     >
                       <Paperclip className="h-3.5 w-3.5" />
                       <span className="max-w-[150px] truncate">{file.name}</span>
-                      <button
-                        type="button"
+                      <BadgeRemoveButton
+                        aria-label={`Gỡ tệp ${file.name}`}
                         onClick={() => removeAttachment(idx)}
-                        className="hover:text-primary-900 dark:hover:text-primary-300"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                      />
+                    </Badge>
                   ))}
                 </div>
               )}
@@ -242,9 +243,9 @@ export function LiveSessionModal({
           <TabsContent value="schedule" className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                   Ngày học trực tiếp
-                </label>
+                </Label>
                 <div className="relative mt-2">
                   <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -256,9 +257,9 @@ export function LiveSessionModal({
                 </div>
               </div>
               <div>
-                <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                   Giờ bắt đầu
-                </label>
+                </Label>
                 <div className="relative mt-2">
                   <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <TimeInput24h
@@ -278,9 +279,9 @@ export function LiveSessionModal({
             </div>
 
             <div>
-              <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+              <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                 Thời lượng
-              </label>
+              </Label>
               <Select
                 value={String(form.duration)}
                 onValueChange={(v) => updateForm("duration", Number(v))}
@@ -317,9 +318,9 @@ export function LiveSessionModal({
           <TabsContent value="settings" className="space-y-6">
             {/* Platform selection */}
             <div>
-              <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+              <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                 Nền tảng học trực tiếp
-              </label>
+              </Label>
               <div className="grid grid-cols-3 gap-3 mt-3">
                 <PlatformCard
                   icon={<Video className="h-6 w-6" />}
@@ -353,9 +354,9 @@ export function LiveSessionModal({
 
             {/* Additional options */}
             <div className="space-y-4">
-              <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+              <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                 Tuỳ chọn bổ sung
-              </label>
+              </Label>
 
               <div className="flex items-center justify-between p-3 border rounded-xl">
                 <div>
@@ -427,24 +428,25 @@ interface PlatformCardProps {
 
 function PlatformCard({ icon, label, sublabel, selected, onClick }: PlatformCardProps) {
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
       onClick={onClick}
       className={cn(
-        "flex flex-col items-center justify-center gap-2 p-4 rounded-xl border-2 transition-all",
+        "h-auto flex-col gap-2 whitespace-normal rounded-xl border-2 p-4 font-normal shadow-none",
         selected
-          ? "border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300"
+          ? "border-primary-600 bg-primary-50 text-primary-700 hover:bg-primary-50 dark:bg-primary-500/10 dark:text-primary-300"
           : "border-input hover:border-primary-300 hover:bg-muted/50 dark:hover:border-primary-500/30"
       )}
     >
       {icon}
       <span className="text-sm font-medium">{label}</span>
       {sublabel && (
-        <span className="text-xs text-primary-600 bg-primary-100 px-2 py-0.5 rounded-full dark:text-primary-400 dark:bg-primary-500/15">
+        <Badge className="bg-primary-100 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400">
           {sublabel}
-        </span>
+        </Badge>
       )}
-    </button>
+    </Button>
   );
 }
 

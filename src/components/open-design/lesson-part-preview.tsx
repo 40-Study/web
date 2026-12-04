@@ -14,6 +14,7 @@ import type {
   TeachingOutline,
   TeachingReading,
 } from "@/lib/open-design/project";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const CODE_BLOCK = "overflow-x-auto rounded-xl border bg-muted p-3 font-mono text-xs leading-relaxed";
 
@@ -161,26 +162,26 @@ function ExerciseBody({ exercise }: { exercise: TeachingExercise }) {
       <section aria-label="Test chấm">
         <h3 className="mb-2 text-sm font-semibold">Test chấm</h3>
         <div className="overflow-x-auto rounded-xl border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2">#</th>
-                <th className="px-3 py-2">Đầu vào</th>
-                <th className="px-3 py-2">Kết quả mong đợi</th>
-                <th className="px-3 py-2">Loại</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="w-full text-left text-sm">
+            <TableHeader className="bg-muted text-muted-foreground">
+              <TableRow>
+                <TableHead className="px-3 py-2">#</TableHead>
+                <TableHead className="px-3 py-2">Đầu vào</TableHead>
+                <TableHead className="px-3 py-2">Kết quả mong đợi</TableHead>
+                <TableHead className="px-3 py-2">Loại</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {exercise.test_cases.map((test, i) => (
-                <tr key={i} className="border-t align-top">
-                  <td className="px-3 py-2">{i + 1}</td>
-                  <td className="px-3 py-2">
+                <TableRow key={i} className="border-t align-top">
+                  <TableCell className="px-3 py-2">{i + 1}</TableCell>
+                  <TableCell className="px-3 py-2">
                     <pre className="whitespace-pre-wrap">{test.input}</pre>
-                  </td>
-                  <td className="px-3 py-2">
+                  </TableCell>
+                  <TableCell className="px-3 py-2">
                     <pre className="whitespace-pre-wrap">{test.expected_output}</pre>
-                  </td>
-                  <td className="px-3 py-2">
+                  </TableCell>
+                  <TableCell className="px-3 py-2">
                     {test.is_hidden ? (
                       <span className="inline-flex items-center gap-1">
                         <EyeOff className="h-3 w-3" /> Ẩn
@@ -188,11 +189,11 @@ function ExerciseBody({ exercise }: { exercise: TeachingExercise }) {
                     ) : (
                       "Mẫu"
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
           Học viên chỉ thấy test mẫu. Hãy chạy thử lời giải của bạn với các test này trước khi lưu.

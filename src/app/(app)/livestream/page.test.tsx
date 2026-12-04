@@ -22,7 +22,7 @@ vi.mock("@/lib/api-client", async () => {
 
 import StudentLivestreamPage from "./page";
 import { mockApi, resetMockApi } from "@/test/mock-api";
-import { renderWithProviders } from "@/test/utils";
+import { renderWithProviders, clickTab } from "@/test/utils";
 
 const base = {
   description: "",
@@ -162,7 +162,7 @@ describe("StudentLivestreamPage", () => {
     const { container } = renderWithProviders(<StudentLivestreamPage />);
     await screen.findByText("Buổi A");
     expect(container.textContent).not.toContain("class-uuid-123");
-    fireEvent.click(screen.getByRole("tab", { name: /Đã kết thúc/ }));
+    clickTab(screen.getByRole("tab", { name: /Đã kết thúc/ }));
     expect(nav.replace).toHaveBeenCalledWith("/livestream?tab=past", { scroll: false });
   });
 

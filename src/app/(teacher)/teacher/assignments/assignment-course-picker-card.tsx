@@ -3,12 +3,14 @@
 import { useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { QueryState } from "@/components/common/query-state";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { matchesSearchQuery } from "@/lib/text-search";
 import { COURSE_STATUS_LABEL, isCourseStatus } from "@/types/approval";
+import { pickerCardClass } from "./assignment-picker-card-class";
 import type { AssignmentCourseOption } from "./assignment-course-order";
 
 interface Props {
@@ -43,13 +45,12 @@ export function AssignmentCoursePickerCard(props: Props) {
   const visibleCount = filtered.published.length + (othersVisible ? filtered.others.length : 0);
 
   const renderCourse = (course: AssignmentCourseOption) => (
-    <button
+    <Button
       key={course.id}
       type="button"
+      variant="outline"
       onClick={() => onSelect(course.id)}
-      className={`w-full rounded-lg border p-3 text-left transition-colors ${
-        selectedId === course.id ? "border-primary-500 bg-primary-50 dark:bg-primary-500/10" : "hover:bg-muted/50"
-      }`}
+      className={pickerCardClass(selectedId === course.id)}
     >
       <p className="text-sm font-medium">{course.title}</p>
       <Badge
@@ -58,7 +59,7 @@ export function AssignmentCoursePickerCard(props: Props) {
       >
         {isCourseStatus(course.status) ? COURSE_STATUS_LABEL[course.status] : "Chưa xuất bản"}
       </Badge>
-    </button>
+    </Button>
   );
 
   return (
@@ -95,14 +96,15 @@ export function AssignmentCoursePickerCard(props: Props) {
             )}
             {filtered.others.length > 0 && (
               <>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   aria-expanded={othersVisible}
                   onClick={onToggleUnpublished}
-                  className="w-full pt-2 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
+                  className="h-auto w-full justify-start px-0 pt-2 text-left text-xs text-muted-foreground hover:bg-transparent hover:text-foreground"
                 >
                   {othersVisible ? "Ẩn" : "Hiện"} khoá chưa xuất bản ({filtered.others.length})
-                </button>
+                </Button>
                 {othersVisible && filtered.others.map(renderCourse)}
               </>
             )}

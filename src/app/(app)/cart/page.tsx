@@ -24,6 +24,7 @@ import { CartItemClassPicker } from "@/components/cart/cart-item-class-picker";
 import { useOpenClassesByCourse, useSetCartItemClass } from "@/hooks/queries/use-class-selection";
 import { isCohortCourse } from "@/lib/course-delivery-mode";
 import { classPickStatus, isClassPickBlocking } from "@/lib/class-selection";
+import { Label } from "@/components/ui/label";
 
 function formatPrice(price: number | string | null | undefined): string {
   // Phòng thủ: backend decimal có thể serialize thành number hoặc chuỗi tuỳ phiên bản.
@@ -246,15 +247,16 @@ export default function CartPage() {
                       <p className="text-lg font-bold text-primary-600 dark:text-primary-400">
                         <CartItemPrice item={item} />
                       </p>
-                      <button
+                      <Button
+                        variant="ghost"
                         className={cn(
-                          "mt-2 text-sm text-muted-foreground hover:text-red-500 transition-colors",
+                          "mt-2 h-auto p-0 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-red-500",
                           removeFromCart.isPending && "opacity-50 pointer-events-none"
                         )}
                         onClick={() => removeFromCart.mutate(item.course_id)}
                       >
                         Xoá
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   <CartItemClassPicker
@@ -283,9 +285,9 @@ export default function CartPage() {
 
                 {/* Voucher input */}
                 <div className="mb-4">
-                  <label className="text-sm font-medium text-foreground mb-2 block">
+                  <Label className="text-sm font-medium text-foreground mb-2 block leading-normal">
                     Mã giảm giá
-                  </label>
+                  </Label>
                   <VoucherInput
                     courseIds={selectedIds.length > 0 ? selectedIds : items.map((i) => i.course_id)}
                     subtotal={effectiveSubtotal}

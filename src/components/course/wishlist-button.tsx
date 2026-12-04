@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Heart } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useToggleWishlist, useWishlistIds } from "@/hooks/queries/use-wishlist";
 import { buildLoginRedirectUrl } from "@/lib/login-redirect";
 import { normalizeRole, resolveNavRole } from "@/lib/routes";
@@ -62,23 +63,24 @@ export function WishlistButton({ courseId, variant = "icon", className }: Wishli
   };
 
   return (
-    <button
+    <Button
       type="button"
+      variant={variant === "icon" ? "ghost" : "outline"}
       onClick={handleClick}
       disabled={toggle.isPending}
       aria-label={label}
       aria-pressed={saved}
       className={cn(
-        "inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60",
+        "gap-2 disabled:opacity-60",
         variant === "icon"
-          ? "h-9 w-9 rounded-full bg-white/95 text-slate-600 shadow-xs backdrop-blur-sm hover:text-rose-600 dark:bg-slate-900/95 dark:text-slate-300"
-          : "rounded-full border border-input bg-card px-4 py-2 text-sm font-medium text-foreground hover:border-rose-300 hover:text-rose-600 dark:hover:border-rose-500/30 dark:hover:text-rose-400",
+          ? "h-9 w-9 rounded-full bg-white/95 p-0 text-slate-600 shadow-xs backdrop-blur-sm hover:bg-white/95 hover:text-rose-600 dark:bg-slate-900/95 dark:text-slate-300 dark:hover:bg-slate-900/95"
+          : "h-auto rounded-full px-4 py-2 text-sm hover:border-rose-300 hover:bg-card hover:text-rose-600 dark:hover:border-rose-500/30 dark:hover:text-rose-400",
         saved && "text-rose-600 dark:text-rose-400",
         className,
       )}
     >
       <Heart className={cn("h-4 w-4", saved && "fill-rose-500")} aria-hidden="true" />
       {variant === "button" && <span>{saved ? "Đã lưu yêu thích" : "Lưu vào yêu thích"}</span>}
-    </button>
+    </Button>
   );
 }

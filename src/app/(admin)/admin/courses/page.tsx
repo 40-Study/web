@@ -25,6 +25,10 @@ import {
 } from "@/types/approval";
 import { ACTION_BUTTON_GROUP, STICKY_ACTION_CELL, STICKY_ACTION_HEAD } from "@/app/(admin)/admin/_lib/sticky-action-column";
 import { useUrlEnumParam } from "@/app/(admin)/admin/_lib/use-url-enum-param";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const PAGE_SIZE = 20;
 
@@ -36,7 +40,9 @@ const STATUS_VARIANT: Record<CourseStatus, "success" | "warning" | "destructive"
   archived: "secondary",
 };
 
-const ACTION_BTN = "rounded px-2 py-1 text-xs font-medium disabled:opacity-50";
+const ACTION_BTN = "h-7 px-2 text-xs";
+
+const STATUS_OPTIONS = COURSE_STATUSES.map((s) => ({ value: s, label: COURSE_STATUS_LABEL[s] }));
 
 export default function AdminCoursesPage() {
   // Mặc định "Chờ duyệt": việc chính của trang là xử lý hàng đợi duyệt.
@@ -103,7 +109,7 @@ export default function AdminCoursesPage() {
 
       <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
         <div className="grid gap-3 sm:grid-cols-2">
-          <input
+          <Input
             value={keyword}
             onChange={(e) => {
               setKeyword(e.target.value);
@@ -111,24 +117,17 @@ export default function AdminCoursesPage() {
             }}
             placeholder="Tìm theo tên khoá học..."
             aria-label="Tìm khoá học"
-            className="h-10 rounded-lg border border-border px-3 text-sm dark:bg-gray-900"
           />
-          <select
+          <OptionSelect
             value={status}
             aria-label="Lọc theo trạng thái"
             data-testid="course-status-filter"
-            onChange={(e) => {
-              if (isCourseStatus(e.target.value)) setStatus(e.target.value);
+            onValueChange={(next) => {
+              if (isCourseStatus(next)) setStatus(next);
               setPage(1);
             }}
-            className="h-10 rounded-lg border border-border px-3 text-sm dark:bg-gray-900"
-          >
-            {COURSE_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {COURSE_STATUS_LABEL[s]}
-              </option>
-            ))}
-          </select>
+            options={STATUS_OPTIONS}
+          />
         </div>
       </section>
 
@@ -151,33 +150,33 @@ export default function AdminCoursesPage() {
       >
         <section className="overflow-hidden rounded-xl border bg-card shadow-sm dark:border-gray-800">
           <div className="overflow-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="px-4 py-3 text-left">Khoá học</th>
-                  <th className="px-4 py-3 text-left">Giáo viên</th>
-                  <th className="px-4 py-3 text-left">Ngày nộp</th>
-                  <th className="px-4 py-3 text-left">Trạng thái</th>
-                  <th className={`px-4 py-3 text-left ${STICKY_ACTION_HEAD}`} />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="min-w-full text-sm">
+              <TableHeader className="bg-muted/50">
+                <TableRow className="border-0">
+                  <TableHead className="px-4 py-3 text-left">Khoá học</TableHead>
+                  <TableHead className="px-4 py-3 text-left">Giáo viên</TableHead>
+                  <TableHead className="px-4 py-3 text-left">Ngày nộp</TableHead>
+                  <TableHead className="px-4 py-3 text-left">Trạng thái</TableHead>
+                  <TableHead className={`px-4 py-3 text-left ${STICKY_ACTION_HEAD}`} />
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {courses.map((course) => (
-                  <tr key={course.id} data-testid={`course-row-${course.id}`}>
-                    <td className="px-4 py-3 font-medium">{course.title}</td>
-                    <td className="px-4 py-3">
+                  <TableRow key={course.id} data-testid={`course-row-${course.id}`} className="border-0">
+                    <TableCell className="px-4 py-3 font-medium">{course.title}</TableCell>
+                    <TableCell className="px-4 py-3">
                       <p>{course.instructor_name || "—"}</p>
                       <p className="text-xs text-muted-foreground">{course.instructor_email}</p>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-muted-foreground">
                       {/* A9: `submitted_at` chỉ được ghi khi khoá gửi duyệt, có khoá (seed/cũ) mang
                           giá trị null nên trước đây hiện "—". Rơi về `created_at` để hàng đợi luôn
                           có mốc thời gian để admin ưu tiên. */}
                       {course.submitted_at || course.created_at
                         ? formatDate(course.submitted_at || course.created_at!)
                         : "—"}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       {isCourseStatus(course.status) ? (
                         <Badge variant={STATUS_VARIANT[course.status]}>
                           {COURSE_STATUS_LABEL[course.status]}
@@ -185,32 +184,32 @@ export default function AdminCoursesPage() {
                       ) : (
                         <Badge variant="outline">{course.status ?? "—"}</Badge>
                       )}
-                    </td>
-                    <td className={`px-4 py-3 ${STICKY_ACTION_CELL}`}>
+                    </TableCell>
+                    <TableCell className={`px-4 py-3 ${STICKY_ACTION_CELL}`}>
                       <div className={ACTION_BUTTON_GROUP}>
-                        <button
-                          onClick={() => setDetailId(course.id)}
-                          className={`${ACTION_BTN} bg-muted hover:bg-muted-foreground/20`}
-                        >
+                        <Button type="button" variant="secondary" className={ACTION_BTN} onClick={() => setDetailId(course.id)}>
                           Xem chi tiết
-                        </button>
+                        </Button>
                         {/* Duyệt/từ chối chỉ hợp lệ khi đang chờ duyệt (backend 400 INVALID_COURSE_STATUS). */}
                         {course.status === "pending_review" && (
                           <Can permission={PERMISSIONS.COURSES_APPROVE_ALL}>
-                            <button
+                            <Button
+                              type="button"
                               onClick={() => setApproveTarget(course)}
                               data-testid="course-approve"
-                              className={`${ACTION_BTN} bg-green-700 text-white hover:bg-green-800`}
+                              className={`${ACTION_BTN} bg-green-700 hover:bg-green-800 dark:hover:bg-green-800`}
                             >
                               Duyệt
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="destructive"
                               onClick={() => setRejectTarget(course)}
                               data-testid="course-reject"
-                              className={`${ACTION_BTN} bg-red-600 text-white hover:bg-red-700`}
+                              className={ACTION_BTN}
                             >
                               Từ chối
-                            </button>
+                            </Button>
                           </Can>
                         )}
                         {/* Backend cho admin (SYSTEM_SETTINGS_MANAGE) xoá khoá; khoá chờ duyệt bị 409 COURSE_PENDING_REVIEW. */}
@@ -219,16 +218,16 @@ export default function AdminCoursesPage() {
                             <CourseDeleteAction
                               courseId={course.id}
                               title={course.title}
-                              className={`${ACTION_BTN} bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-500/15`}
+                              className={`${ACTION_BTN} bg-red-50 dark:bg-red-950`}
                             />
                           </Can>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </section>
 
@@ -238,20 +237,12 @@ export default function AdminCoursesPage() {
               Trang {page}/{totalPages} — {data.total} khoá học
             </span>
             <div className="flex gap-2">
-              <button
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
-              >
+              <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
                 Trước
-              </button>
-              <button
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
-              >
+              </Button>
+              <Button type="button" variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
                 Sau
-              </button>
+              </Button>
             </div>
           </div>
         )}

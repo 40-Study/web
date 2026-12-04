@@ -4,7 +4,8 @@
  * /courses?category=<slug>.
  */
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockCategories = [
@@ -50,12 +51,12 @@ describe("CategoryMenu — dropdown Danh mục", () => {
   it("đóng bằng phím Esc", () => {
     render(<CategoryMenu />);
     openMenu();
-    expect(screen.getByRole("menu")) != null;
+    expect(screen.getByRole("dialog")) != null;
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("đóng khi click ra ngoài", () => {
+  it("đóng khi click ra ngoài", async () => {
     render(
       <div>
         <div data-testid="outside" />
@@ -63,9 +64,9 @@ describe("CategoryMenu — dropdown Danh mục", () => {
       </div>
     );
     openMenu();
-    expect(screen.getByRole("menu")) != null;
-    fireEvent.mouseDown(screen.getByTestId("outside"));
-    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("dialog")) != null;
+    await userEvent.setup().click(screen.getByTestId("outside"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("đang tải thì hiển thị trạng thái loading", () => {

@@ -4,6 +4,7 @@ import { useDevices } from "@/hooks/queries/use-auth";
 import { LogoutAllButton } from "@/components/settings/logout-all-button";
 import { describeDevice } from "@/lib/device-label";
 import { formatVnDateTime } from "@/lib/vn-datetime";
+import { Badge } from "@/components/ui/badge";
 
 export default function DevicesPage() {
   const { data, isLoading } = useDevices();
@@ -44,9 +45,9 @@ export default function DevicesPage() {
                 <div className="flex items-center gap-2">
                   <span className="font-medium text-foreground">{label}</span>
                   {device.is_current && (
-                    <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-500/15 dark:text-green-300">
+                    <Badge className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-500/15 dark:text-green-300">
                       Thiết bị này
-                    </span>
+                    </Badge>
                   )}
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">

@@ -3,6 +3,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ContestCodeProblemInput } from "@/types/contest";
+import { Checkbox } from "@/components/ui/checkbox";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Label } from "@/components/ui/label";
+const DIFFICULTY_OPTIONS = [
+  { value: "EASY", label: "Dễ" },
+  { value: "MEDIUM", label: "Trung bình" },
+  { value: "HARD", label: "Khó" },
+];
+
 export const emptyCodeProblem = (): ContestCodeProblemInput => ({
   title: "",
   description: "",
@@ -51,21 +60,18 @@ export function CodeProblemBuilder({
             placeholder="Mô tả đề, định dạng đầu vào, đầu ra và ràng buộc."
           />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <label className="text-sm">
+            <Label className="text-sm leading-normal font-normal">
               Độ khó
-              <select
+              <OptionSelect
                 aria-label={`Độ khó bài ${i + 1}`}
-                className="mt-1 h-10 w-full rounded-lg border bg-background p-2"
+                className="mt-1"
                 value={p.difficulty}
-                onChange={(e) =>
-                  update(i, { difficulty: e.target.value as ContestCodeProblemInput["difficulty"] })
+                onValueChange={(next) =>
+                  update(i, { difficulty: next as ContestCodeProblemInput["difficulty"] })
                 }
-              >
-                <option value="EASY">Dễ</option>
-                <option value="MEDIUM">Trung bình</option>
-                <option value="HARD">Khó</option>
-              </select>
-            </label>
+                options={DIFFICULTY_OPTIONS}
+              />
+            </Label>
             <Input
               label={`Điểm bài ${i + 1}`}
               type="number"
@@ -98,27 +104,29 @@ export function CodeProblemBuilder({
             <div key={j} className="space-y-2 rounded-lg border bg-muted/20 p-3">
               <div className="flex items-center justify-between text-sm">
                 <span>Test {j + 1}</span>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
+                <Label className="flex items-center gap-2 leading-normal font-normal">
+                  <Checkbox
                     checked={t.hidden}
-                    onChange={(e) =>
+                    onCheckedChange={(checked) =>
                       update(i, {
                         tests: p.tests.map((test, n) =>
-                          n === j ? { ...test, hidden: e.target.checked } : test
+                          n === j ? { ...test, hidden: checked === true } : test
                         ),
                       })
                     }
                   />
                   Test ẩn
-                </label>
+                </Label>
                 {p.tests.length > 1 && (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-sm font-normal"
                     onClick={() => update(i, { tests: p.tests.filter((_, n) => n !== j) })}
                   >
                     Xoá test
-                  </button>
+                  </Button>
                 )}
               </div>
               <div className="grid gap-2 sm:grid-cols-2">

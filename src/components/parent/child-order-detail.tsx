@@ -19,6 +19,7 @@ import { ChildOrderCancelButton } from "./child-order-cancel-button";
 import { ChildOrderPaymentDialog } from "./child-order-payment-dialog";
 import { PAYMENT_STATE_HINT, paymentStateBadge, paymentStateLabel } from "./child-tuition-labels";
 import { usePayOnBehalf } from "./use-pay-on-behalf";
+import { Badge } from "@/components/ui/badge";
 
 /** Lưu Blob thành file tải về (biên lai PDF). */
 function saveBlob(blob: Blob, filename: string) {
@@ -79,14 +80,15 @@ export function ChildOrderDetail({
   return (
     <div className="space-y-4">
       {isError && <StaleDataNotice resourceLabel="chi tiết đơn" onRetry={() => refetch()} />}
-      <button
+      <Button
         type="button"
+        variant="ghost"
         onClick={onBack}
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary-600 dark:text-gray-300"
+        className="h-auto gap-1 p-0 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-primary-600 dark:text-gray-300"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
         Danh sách đơn
-      </button>
+      </Button>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -95,9 +97,9 @@ export function ChildOrderDetail({
             Tạo lúc {formatVnDateTime(order.created_at)} · {ORDER_STATUS_LABEL[order.status] ?? order.status}
           </p>
         </div>
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${paymentStateBadge(order.payment_state)}`}>
+        <Badge className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${paymentStateBadge(order.payment_state)}`}>
           {paymentStateLabel(order.payment_state)}
-        </span>
+        </Badge>
       </div>
       <p className="text-sm text-muted-foreground dark:text-gray-300">{PAYMENT_STATE_HINT[order.payment_state] ?? ""}</p>
 

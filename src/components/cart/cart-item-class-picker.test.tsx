@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { makeOpenClass } from "@/test/open-class-fixture";
 import { CartItemClassPicker } from "./cart-item-class-picker";
@@ -28,12 +29,12 @@ function setup(over: Partial<React.ComponentProps<typeof CartItemClassPicker>> =
 }
 
 describe("CartItemClassPicker", () => {
-  it("<select> có tên truy cập; lớp đầy bị khoá, lớp còn chỗ kèm số chỗ", () => {
+  it("ô chọn có tên truy cập; lớp đầy bị khoá, lớp còn chỗ kèm số chỗ", async () => {
     setup();
-    const select = screen.getByRole("combobox", { name: "Lớp học của Toán 9" }) as HTMLSelectElement;
-    const options = Array.from(select.options);
-    expect(options.find((o) => o.value === "k1")?.text).toBe("Lớp tối · Còn 18 chỗ");
-    expect((options.find((o) => o.value === "k2") as HTMLOptionElement).disabled).toBe(true);
+    await userEvent.click(screen.getByRole("combobox", { name: "Lớp học của Toán 9" }));
+    expect(screen.getByRole("option", { name: "Lớp tối · Còn 18 chỗ" })).toBeTruthy();
+    const full = screen.getByRole("option", { name: /Lớp sáng/ });
+    expect(full.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("chưa chọn: nhắc chọn lớp, ô đánh dấu aria-invalid và trỏ tới lời nhắc", () => {
@@ -46,19 +47,24 @@ describe("CartItemClassPicker", () => {
     expect(select.getAttribute("aria-describedby")).toBe(warning.id);
   });
 
-  it("đổi lớp gọi onChange(classId); chọn 'Chọn lớp…' gọi onChange(null)", () => {
+  it("đổi lớp gọi onChange(classId); chọn 'Chọn lớp…' gọi onChange(null)", async () => {
     const { onChange } = setup({ pickedClassId: "k1", pickedClassName: "Lớp tối", status: "ok" });
-    const select = screen.getByRole("combobox");
-    fireEvent.change(select, { target: { value: "" } });
+    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.click(screen.getByRole("option", { name: "Chọn lớp…" }));
     expect(onChange).toHaveBeenCalledWith(null);
-    fireEvent.change(select, { target: { value: "k1" } });
-    expect(onChange).toHaveBeenCalledWith("k1");
+  });
+
+  it("chọn một lớp còn chỗ gọi onChange(classId)", async () => {
+    const { onChange } = setup({ classes: [...classes, makeOpenClass({ id: "k3", name: "Lớp chiều" })] });
+    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.click(screen.getByRole("option", { name: /Lớp chiều/ }));
+    expect(onChange).toHaveBeenCalledWith("k3");
   });
 
   it("đã chọn hợp lệ: không có cảnh báo", () => {
     setup({ pickedClassId: "k1", pickedClassName: "Lớp tối", status: "ok" });
     expect(screen.queryByRole("status")).toBeNull();
-    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("k1");
+    expect(screen.getByRole("combobox").textContent).toContain("Lớp tối");
   });
 
   it("lớp đã chọn vừa hết chỗ: cảnh báo kèm tên lớp, yêu cầu chọn lớp khác", () => {

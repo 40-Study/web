@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import type { AttendanceStatus } from "@/services/session.service";
 
 /** Nhãn + màu cho 4 trạng thái backend (model.AttendanceStatus) */
@@ -30,6 +31,23 @@ export const ATTENDANCE_STATUS_META: Record<
   },
 };
 
+/**
+ * Class của nút chọn trạng thái (dùng với <Button variant="outline">): đang chọn thì tô màu theo trạng thái,
+ * giữ nguyên màu nền khi rê chuột (Button outline mặc định đổi nền khi hover).
+ */
+export function statusToggleClass(status: AttendanceStatus, active: boolean, extra?: string): string {
+  const meta = ATTENDANCE_STATUS_META[status];
+  const hoverActive = meta.button
+    .split(" ")
+    .filter((c) => c.startsWith("bg-"))
+    .map((c) => `hover:${c}`);
+  return cn(
+    "h-auto rounded-full px-3 text-xs shadow-none transition-colors",
+    active ? [meta.button, ...hoverActive] : "border-border bg-card text-muted-foreground hover:bg-muted",
+    extra
+  );
+}
+
 /** Thứ tự hiển thị nút trong bảng điểm danh */
 export const ATTENDANCE_STATUSES: AttendanceStatus[] = [
   "present",
@@ -48,14 +66,8 @@ export function AttendanceStatusBadge({
   const meta = ATTENDANCE_STATUS_META[status];
 
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium",
-        meta.badge,
-        className
-      )}
-    >
+    <Badge className={cn("shrink-0 whitespace-nowrap border", meta.badge, className)}>
       {meta.label}
-    </span>
+    </Badge>
   );
 }

@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Play, Send, ChevronDown } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Play, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import { CodeExerciseProblemPanel } from "./code-exercise-problem-panel";
 
 export interface CodeExerciseProps {
@@ -41,12 +44,10 @@ export function CodeExercise({ exercise, onSubmit, onRun }: CodeExerciseProps) {
   const [selectedLanguage, setSelectedLanguage] = useState(firstLang);
   const [code, setCode] = useState(exercise.starterCode[firstLang] ?? "");
   const [activeTestCase, setActiveTestCase] = useState(0);
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
 
   function handleLanguageChange(lang: string) {
     setSelectedLanguage(lang);
     setCode(exercise.starterCode[lang] ?? "");
-    setLangMenuOpen(false);
   }
 
   return (
@@ -77,52 +78,33 @@ export function CodeExercise({ exercise, onSubmit, onRun }: CodeExerciseProps) {
         {/* Top bar */}
         <div className="flex items-center gap-3 px-4 py-2.5 bg-card border-b border-border">
           {/* Language selector */}
-          <div className="relative">
-            <button
-              onClick={() => setLangMenuOpen((v) => !v)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded border border-input bg-card text-sm font-medium hover:bg-muted/50 transition-colors"
-            >
-              <span className="w-2 h-2 rounded-full bg-green-500" />
-              {LANGUAGE_LABELS[selectedLanguage] ?? selectedLanguage}
-              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-            </button>
-            {langMenuOpen && (
-              <div className="absolute top-full left-0 mt-1 z-10 bg-card border border-border rounded-md shadow-lg min-w-[160px]">
-                {exercise.supportedLanguages.map((lang) => (
-                  <button
-                    key={lang}
-                    onClick={() => handleLanguageChange(lang)}
-                    className={cn(
-                      "w-full text-left px-4 py-2 text-sm hover:bg-muted/50",
-                      lang === selectedLanguage && "bg-primary-50 text-primary-700 font-medium dark:bg-primary-500/10 dark:text-primary-300"
-                    )}
-                  >
-                    {LANGUAGE_LABELS[lang] ?? lang}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
+            <SelectTrigger aria-label="Ngôn ngữ" className="h-9 w-auto min-w-[160px] justify-start gap-2 font-medium">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-green-500" aria-hidden="true" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {exercise.supportedLanguages.map((lang) => (
+                <SelectItem key={lang} value={lang}>
+                  {LANGUAGE_LABELS[lang] ?? lang}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           <div className="flex-1" />
 
           {/* Run button */}
-          <button
-            onClick={() => onRun(code, selectedLanguage)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-input text-sm font-medium hover:bg-muted/50 transition-colors"
-          >
-            <Play className="h-3.5 w-3.5" />
+          <Button variant="outline" size="sm" onClick={() => onRun(code, selectedLanguage)}>
+            <Play className="mr-1.5 h-3.5 w-3.5" />
             Chạy thử
-          </button>
+          </Button>
 
           {/* Submit button */}
-          <button
-            onClick={() => onSubmit(code, selectedLanguage)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary-600 text-white text-sm font-medium hover:bg-primary-700 transition-colors"
-          >
-            <Send className="h-3.5 w-3.5" />
+          <Button size="sm" onClick={() => onSubmit(code, selectedLanguage)}>
+            <Send className="mr-1.5 h-3.5 w-3.5" />
             Nộp bài
-          </button>
+          </Button>
         </div>
 
         {/* Code editor */}
@@ -134,12 +116,15 @@ export function CodeExercise({ exercise, onSubmit, onRun }: CodeExerciseProps) {
             ))}
           </div>
           {/* Textarea */}
-          <textarea
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            spellCheck={false}
-            className="flex-1 bg-transparent text-gray-100 text-sm font-mono leading-6 p-4 pl-2 resize-none outline-none caret-white"
-          />
+          <div className="min-w-0 flex-1 [&>div]:h-full">
+            <Textarea
+              aria-label="Mã nguồn"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              spellCheck={false}
+              className="h-full rounded-none border-0 bg-transparent p-4 pl-2 font-mono text-sm leading-6 text-gray-100 caret-white hover:border-0 focus-visible:ring-0 focus-visible:ring-offset-0 sm:text-sm"
+            />
+          </div>
         </div>
 
         {/* ── Test cases panel ── */}
@@ -148,44 +133,49 @@ export function CodeExercise({ exercise, onSubmit, onRun }: CodeExerciseProps) {
           <div className="px-4 pt-2 pb-0 flex items-center gap-1 text-xs font-bold text-muted-foreground tracking-widest uppercase">
             Testcases
           </div>
-          {/* Case tabs */}
-          <div className="flex gap-1 px-4 pt-2">
+          <Tabs
+            value={String(activeTestCase)}
+            onValueChange={(v) => setActiveTestCase(Number(v))}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            {/* Case tabs */}
+            <TabsList className="mx-4 mt-2 h-auto w-auto justify-start gap-1 self-start bg-transparent p-0">
+              {exercise.testCases.map((tc, idx) => (
+                <TabsTrigger
+                  key={tc.id}
+                  value={String(idx)}
+                  className="rounded px-3 py-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none"
+                >
+                  Case {idx + 1}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {/* Case details */}
             {exercise.testCases.map((tc, idx) => (
-              <button
+              <TabsContent
                 key={tc.id}
-                onClick={() => setActiveTestCase(idx)}
-                className={cn(
-                  "px-3 py-1 rounded text-sm font-medium transition-colors",
-                  idx === activeTestCase
-                    ? "bg-primary-600 text-white"
-                    : "text-muted-foreground hover:bg-muted"
-                )}
+                value={String(idx)}
+                className="mt-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm"
               >
-                Case {idx + 1}
-              </button>
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wide">
+                    Input
+                  </p>
+                  <div className="bg-muted/50 rounded border border-border px-3 py-2 font-mono text-foreground">
+                    {tc.input}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wide">
+                    Expected
+                  </p>
+                  <div className="bg-muted/50 rounded border border-border px-3 py-2 font-mono text-foreground">
+                    {tc.expected}
+                  </div>
+                </div>
+              </TabsContent>
             ))}
-          </div>
-          {/* Case details */}
-          {exercise.testCases[activeTestCase] && (
-            <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 text-sm">
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wide">
-                  Input
-                </p>
-                <div className="bg-muted/50 rounded border border-border px-3 py-2 font-mono text-foreground">
-                  {exercise.testCases[activeTestCase].input}
-                </div>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wide">
-                  Expected
-                </p>
-                <div className="bg-muted/50 rounded border border-border px-3 py-2 font-mono text-foreground">
-                  {exercise.testCases[activeTestCase].expected}
-                </div>
-              </div>
-            </div>
-          )}
+          </Tabs>
         </div>
       </div>
     </div>

@@ -25,9 +25,17 @@ import {
   type QuestionDraft,
 } from "@/lib/contest-manage/quiz-draft";
 import { quizService } from "@/services/quiz.service";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Label } from "@/components/ui/label";
 
-const FIELD =
-  "w-full rounded-lg border border-border px-3 py-2 text-sm disabled:bg-muted/50 disabled:text-muted-foreground dark:bg-gray-900";
+const QUESTION_TYPE_OPTIONS = (Object.keys(QUESTION_TYPE_LABEL) as ContestQuestionType[]).map((t) => ({
+  value: t,
+  label: QUESTION_TYPE_LABEL[t],
+}));
 
 interface QuizBuilderProps {
   onCreated: (quizId: string) => void;
@@ -113,21 +121,54 @@ export function QuizBuilder({ onCreated, onCancel }: QuizBuilderProps) {
   return (
     <div className="space-y-4 rounded-xl border border-primary-200 bg-primary-50/40 p-4 dark:border-primary-900 dark:bg-primary-950/20" data-testid="quiz-builder">
       <div>
-        <label htmlFor="quiz-title" className="mb-1 block text-sm font-medium">
+        <Label htmlFor="quiz-title" className="mb-1 block text-sm font-medium leading-normal">
           Tên bài trắc nghiệm <span className="text-red-500">*</span>
-        </label>
-        <input
-          id="quiz-title"
-          value={title}
-          disabled={!!partial}
-          onChange={(e) => setTitle(e.target.value)}
-          className={FIELD}
-        />
+        </Label>
+        <Input id="quiz-title" value={title} disabled={!!partial} onChange={(e) => setTitle(e.target.value)} />
       </div>
 
       {questions.map((q, qi) => {
         const locked = isLocked(qi);
         const fillBlank = q.type === "fill_blank";
+        // Chọn một đáp án đúng (một lựa chọn / đúng-sai) dùng nhóm radio; nhiều lựa chọn dùng checkbox.
+        const singleChoice = !fillBlank && q.type !== "multiple_choice";
+        const answerRows = q.answers.map((a, ai) => (
+          <div key={ai} className="flex items-center gap-2">
+            {!fillBlank &&
+              (singleChoice ? (
+                <RadioGroupItem value={String(ai)} disabled={locked} aria-label={`Câu ${qi + 1} đáp án ${ai + 1} đúng`} />
+              ) : (
+                <Checkbox
+                  checked={a.correct}
+                  disabled={locked}
+                  onCheckedChange={(checked) => setCorrect(qi, ai, checked === true)}
+                  aria-label={`Câu ${qi + 1} đáp án ${ai + 1} đúng`}
+                />
+              ))}
+            <Input
+              value={a.text}
+              disabled={locked || q.type === "true_false"}
+              onChange={(e) =>
+                updateQuestion(qi, {
+                  answers: q.answers.map((x, i) => (i === ai ? { ...x, text: e.target.value } : x)),
+                })
+              }
+              placeholder={fillBlank ? `Đáp án chấp nhận ${ai + 1}` : `Đáp án ${ai + 1}`}
+              aria-label={fillBlank ? `Câu ${qi + 1} đáp án chấp nhận ${ai + 1}` : `Câu ${qi + 1} đáp án ${ai + 1}`}
+            />
+            {!locked && q.type !== "true_false" && q.answers.length > (fillBlank ? 1 : 2) && (
+              <Button
+                type="button"
+                variant="destructiveGhost"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={() => updateQuestion(qi, { answers: q.answers.filter((_, i) => i !== ai) })}
+              >
+                Xoá
+              </Button>
+            )}
+          </div>
+        ));
         return (
           <div key={qi} className="space-y-2 rounded-lg border border-border bg-card p-3" data-testid={`question-${qi}`}>
             <div className="flex items-center justify-between gap-2">
@@ -146,33 +187,26 @@ export function QuizBuilder({ onCreated, onCancel }: QuizBuilderProps) {
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
-            <textarea
+            <Textarea
               value={q.text}
               disabled={locked}
               onChange={(e) => updateQuestion(qi, { text: e.target.value })}
               rows={2}
               placeholder={fillBlank ? "Nội dung câu hỏi, ví dụ: Thủ đô của Việt Nam là ___" : "Nội dung câu hỏi"}
               aria-label={`Nội dung câu ${qi + 1}`}
-              className={FIELD}
             />
             <div className="grid gap-2 sm:grid-cols-2">
-              <select
+              <OptionSelect
                 value={q.type}
                 disabled={locked}
                 aria-label={`Loại câu ${qi + 1}`}
-                onChange={(e) => {
-                  const type = e.target.value as ContestQuestionType;
+                onValueChange={(next) => {
+                  const type = next as ContestQuestionType;
                   updateQuestion(qi, { ...newQuestion(type), text: q.text, points: q.points });
                 }}
-                className={FIELD}
-              >
-                {(Object.keys(QUESTION_TYPE_LABEL) as ContestQuestionType[]).map((t) => (
-                  <option key={t} value={t}>
-                    {QUESTION_TYPE_LABEL[t]}
-                  </option>
-                ))}
-              </select>
-              <input
+                options={QUESTION_TYPE_OPTIONS}
+              />
+              <Input
                 type="number"
                 min={0.5}
                 step={0.5}
@@ -180,7 +214,6 @@ export function QuizBuilder({ onCreated, onCancel }: QuizBuilderProps) {
                 disabled={locked}
                 aria-label={`Điểm câu ${qi + 1}`}
                 onChange={(e) => updateQuestion(qi, { points: e.target.value })}
-                className={FIELD}
               />
             </div>
             {fillBlank && (
@@ -191,51 +224,29 @@ export function QuizBuilder({ onCreated, onCancel }: QuizBuilderProps) {
               </p>
             )}
             <div className="space-y-2">
-              {q.answers.map((a, ai) => (
-                <div key={ai} className="flex items-center gap-2">
-                  {!fillBlank && (
-                    <input
-                      type={q.type === "multiple_choice" ? "checkbox" : "radio"}
-                      name={`correct-${qi}`}
-                      checked={a.correct}
-                      disabled={locked}
-                      onChange={(e) => setCorrect(qi, ai, e.target.checked)}
-                      aria-label={`Câu ${qi + 1} đáp án ${ai + 1} đúng`}
-                    />
-                  )}
-                  <input
-                    value={a.text}
-                    disabled={locked || q.type === "true_false"}
-                    onChange={(e) =>
-                      updateQuestion(qi, {
-                        answers: q.answers.map((x, i) => (i === ai ? { ...x, text: e.target.value } : x)),
-                      })
-                    }
-                    placeholder={fillBlank ? `Đáp án chấp nhận ${ai + 1}` : `Đáp án ${ai + 1}`}
-                    aria-label={fillBlank ? `Câu ${qi + 1} đáp án chấp nhận ${ai + 1}` : `Câu ${qi + 1} đáp án ${ai + 1}`}
-                    className={FIELD}
-                  />
-                  {!locked && q.type !== "true_false" && q.answers.length > (fillBlank ? 1 : 2) && (
-                    <button
-                      type="button"
-                      className="text-xs text-red-600 dark:text-red-400"
-                      onClick={() => updateQuestion(qi, { answers: q.answers.filter((_, i) => i !== ai) })}
-                    >
-                      Xoá
-                    </button>
-                  )}
-                </div>
-              ))}
+              {singleChoice ? (
+                <RadioGroup
+                  value={String(q.answers.findIndex((a) => a.correct))}
+                  onValueChange={(next) => setCorrect(qi, Number(next), true)}
+                  disabled={locked}
+                  aria-label={`Đáp án đúng của câu ${qi + 1}`}
+                >
+                  {answerRows}
+                </RadioGroup>
+              ) : (
+                <div className="space-y-2">{answerRows}</div>
+              )}
               {!locked && q.type !== "true_false" && q.answers.length < (fillBlank ? FILL_BLANK_MAX_ACCEPTED : 6) && (
-                <button
+                <Button
                   type="button"
-                  className="text-xs font-medium text-primary-700 dark:text-primary-300"
+                  variant="link"
+                  className="h-auto p-0 text-xs font-medium"
                   onClick={() =>
                     updateQuestion(qi, { answers: [...q.answers, { text: "", correct: fillBlank }] })
                   }
                 >
                   {fillBlank ? "+ Thêm cách viết khác" : "+ Thêm đáp án"}
-                </button>
+                </Button>
               )}
             </div>
           </div>

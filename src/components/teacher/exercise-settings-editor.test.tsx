@@ -46,7 +46,7 @@ describe("ExerciseSettingsEditor", () => {
     expect((screen.getByLabelText("Giới hạn bộ nhớ (MB)") as HTMLInputElement).value).toBe("256");
     expect((screen.getByLabelText("Điểm đạt (%)") as HTMLInputElement).value).toBe("100");
     expect((screen.getByLabelText("Đầu ra mong đợi test 2") as HTMLTextAreaElement).value).toBe("10");
-    expect((screen.getByLabelText("Test ẩn 2") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("checkbox", { name: "Test ẩn 2" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("chưa sửa gì: không có gì để lưu, không chặn", async () => {

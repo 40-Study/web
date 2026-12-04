@@ -27,6 +27,10 @@ import { formatVnDateTime } from "../_lib/format-vn-datetime";
 import { ORG_SCOPED_ROLE_HINT, isOrgScopedSystemRole, roleUserCountLabel } from "../_lib/org-scoped-role";
 import Link from "next/link";
 import { ROLE_NAME_EXISTS_MESSAGE, isRoleNameTakenError } from "../_lib/role-name-taken";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 // A1: vai trò hệ thống dựng sẵn (seed từ data/roles.json) không xoá được — backend trả 409
 // SYSTEM_ROLE_PROTECTED. Danh sách lấy từ SYSTEM_ROLES (SSOT dùng chung) thay vì hardcode.
@@ -227,16 +231,20 @@ export default function RolesPage() {
 
               return (
                 <div key={role.id} className={`rounded-lg bg-card p-4 shadow-sm ${active ? "ring-2 ring-primary-200" : ""}`}>
-                  <button className="w-full text-left" onClick={() => setSelectedRoleId(role.id)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-auto w-full flex-col items-stretch justify-start whitespace-normal rounded-none p-0 text-left text-base font-normal hover:bg-transparent"
+                    onClick={() => setSelectedRoleId(role.id)}
+                  >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <h2 className="font-medium text-foreground">{getSystemRoleLabel(role.name)}</h2>
-                        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground/85">{role.name}</span>
+                        <Badge variant="outline" className="rounded px-1.5 font-mono text-[11px]">{role.name}</Badge>
                       </div>
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-1 text-xs ${
-                          role.userCountError ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" : "bg-muted text-foreground/85"
-                        }`}
+                      <Badge
+                        variant={role.userCountError ? "warning" : "outline"}
+                        className="shrink-0"
                         title={
                           isOrgScopedSystemRole(role.name)
                             ? ORG_SCOPED_ROLE_HINT
@@ -246,11 +254,11 @@ export default function RolesPage() {
                         }
                       >
                         {roleUserCountLabel(role)}
-                      </span>
+                      </Badge>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">{role.description || "Không có mô tả"}</p>
                     {isOrgScopedSystemRole(role.name) && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{ORG_SCOPED_ROLE_HINT}</p>}
-                  </button>
+                  </Button>
 
                   <Can permission={PERMISSIONS.MANAGE_ROLES}>
                     <div className="mt-3 flex gap-2">
@@ -281,7 +289,7 @@ export default function RolesPage() {
             <form onSubmit={submitRole} className="rounded-lg bg-card p-4 shadow-sm">
               <h2 className="text-base font-semibold text-foreground">{roleForm.id ? "Cập nhật vai trò" : "Tạo vai trò mới"}</h2>
               <div className="mt-3 space-y-2">
-                <input
+                <Input
                   placeholder="Tên vai trò"
                   aria-label="Tên vai trò"
                   aria-invalid={nameError ? true : undefined}
@@ -290,14 +298,13 @@ export default function RolesPage() {
                     setRoleForm((prev) => ({ ...prev, name: e.target.value }));
                     if (nameError) setNameError(null);
                   }}
-                  className="h-10 w-full rounded border border-border px-3 text-sm"
                 />
                 {nameError && (
                   <p role="alert" className="text-xs text-red-600 dark:text-red-400">
                     {nameError}
                   </p>
                 )}
-                <input placeholder="Mô tả" aria-label="Mô tả vai trò" value={roleForm.description} onChange={(e) => setRoleForm((prev) => ({ ...prev, description: e.target.value }))} className="h-10 w-full rounded border border-border px-3 text-sm" />
+                <Input placeholder="Mô tả" aria-label="Mô tả vai trò" value={roleForm.description} onChange={(e) => setRoleForm((prev) => ({ ...prev, description: e.target.value }))} />
                 {/* QA9-ADMIN-01: GET /permissions lỗi thì ô chọn quyền không được trống im lặng. Hộp lỗi nằm NGOÀI ô cuộn
                     max-h-32 (128px): đặt trong đó thì nút "Thử lại" rơi xuống dưới đáy ô, phải cuộn ô nhỏ mới thấy. */}
                 {permsError && permsData.length === 0 ? (
@@ -310,25 +317,21 @@ export default function RolesPage() {
                     {permsError && <StaleDataNotice resourceLabel="danh sách quyền" onRetry={() => refetchPerms()} />}
                   <div className="max-h-32 space-y-1 overflow-auto rounded border border-border p-2">
                     {permsData.map((perm) => (
-                      <label key={perm.id} className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={roleForm.permissions.includes(perm.name)} onChange={() => togglePermission(perm.name)} />
+                      <Label key={perm.id} className="flex items-center gap-2 text-sm leading-normal font-normal">
+                        <Checkbox checked={roleForm.permissions.includes(perm.name)} onCheckedChange={() => togglePermission(perm.name)} />
                         <span>{perm.name}</span>
-                      </label>
+                      </Label>
                     ))}
                   </div>
                   </>
                 )}
                 <div className="flex gap-2">
-                  <button
-                    type="submit"
-                    disabled={updateRole.isPending || createRole.isPending || setRolePermissions.isPending}
-                    className="rounded bg-primary-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
-                  >
+                  <Button type="submit" disabled={updateRole.isPending || createRole.isPending || setRolePermissions.isPending}>
                     {roleForm.id ? "Lưu vai trò" : "Tạo vai trò"}
-                  </button>
-                  <button type="button" onClick={resetRoleForm} className="rounded bg-muted px-3 py-2 text-sm font-medium">
+                  </Button>
+                  <Button type="button" variant="secondary" onClick={resetRoleForm}>
                     {roleForm.id ? "Huỷ sửa" : "Xoá nội dung đã nhập"}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </form>

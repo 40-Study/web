@@ -847,13 +847,13 @@ export function OpenDesignWorkspace() {
               ? "Trình duyệt đang giữ bản sao lưu của bản lưu cũ."
               : "Bản lưu hiện không đọc được và chưa có bản sao lưu."}
           </span>
-          <button type="button" className="font-medium underline" onClick={downloadBackups}>
+          <Button type="button" variant="link" className="h-auto p-0 text-sm font-medium text-amber-900 underline hover:text-amber-950 dark:text-amber-300 dark:hover:text-amber-200" onClick={downloadBackups}>
             Tải bản sao lưu
-          </button>
+          </Button>
           {hasBackup && (
-            <button type="button" className="font-medium underline" onClick={deleteBackups}>
+            <Button type="button" variant="link" className="h-auto p-0 text-sm font-medium text-amber-900 underline hover:text-amber-950 dark:text-amber-300 dark:hover:text-amber-200" onClick={deleteBackups}>
               Xoá bản sao lưu
-            </button>
+            </Button>
           )}
         </div>
       )}

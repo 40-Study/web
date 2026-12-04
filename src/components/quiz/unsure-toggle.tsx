@@ -12,6 +12,7 @@
  * không mỗi màn một kiểu.
  */
 
+import { Toggle } from "@/components/ui/toggle";
 import { Flag } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -44,23 +45,23 @@ interface UnsureToggleProps {
 
 export function UnsureToggle({ isUnsure, onToggle, compact = false, className }: UnsureToggleProps) {
   return (
-    <button
+    <Toggle
       type="button"
-      onClick={onToggle}
-      aria-pressed={isUnsure}
+      pressed={isUnsure}
+      onPressedChange={() => onToggle()}
       title={isUnsure ? "Bỏ đánh dấu chưa chắc" : "Đánh dấu câu này là chưa chắc"}
       className={cn(
-        "flex items-center gap-1.5 rounded-lg border text-xs font-medium transition-colors",
+        "h-auto min-w-0 gap-1.5 rounded-lg border text-xs font-medium",
         compact ? "p-2.5" : "px-2.5 py-2",
         isUnsure
-          ? "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+          ? "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-50 hover:text-amber-700 data-[state=on]:bg-amber-50 data-[state=on]:text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
           : "border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground",
         className
       )}
     >
       <Flag className={cn("h-4 w-4", isUnsure && "fill-amber-400 text-amber-500")} aria-hidden="true" />
       {!compact && (isUnsure ? "Chưa chắc" : "Chưa chắc?")}
-    </button>
+    </Toggle>
   );
 }
 

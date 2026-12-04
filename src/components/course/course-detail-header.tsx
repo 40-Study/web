@@ -11,6 +11,7 @@ import { CourseDetail } from "@/types/course";
 import { WishlistButton } from "@/components/course/wishlist-button";
 import { CourseDeliveryModeBadge } from "@/components/course/course-delivery-mode-badge";
 import type { CourseRatingSummary } from "@/components/course/course-rating-summary";
+import { Badge } from "@/components/ui/badge";
 
 interface CourseDetailHeaderProps {
   course: CourseDetail;
@@ -70,10 +71,10 @@ export function CourseDetailHeader({ course, ratingSummary, isEnrolled = false }
 
           {/* QA-A-02: nhãn cũ "Bestseller" gắn theo mức giảm giá (khoá 1 học viên vẫn "bán chạy") — nói đúng là giảm giá. */}
           {discountPct >= 20 && (
-            <span className="flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+            <Badge className="flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
               <Tag className="h-3.5 w-3.5" aria-hidden="true" />
               Giảm {discountPct}%
-            </span>
+            </Badge>
           )}
 
           {summary.status === "loading" ? (

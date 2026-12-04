@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Ticket, Clock, CheckCircle, XCircle, Copy } from "lucide-react";
 import { QueryState } from "@/components/common/query-state";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useMyVouchersWithDetails, type MyVoucherWithDetails } from "@/hooks/queries/use-voucher";
 import { formatVoucherDiscountLabel, type Voucher } from "@/services/voucher.service";
@@ -136,7 +137,7 @@ function VoucherCard({ entry }: { entry: MyVoucherWithDetails }) {
             {voucher.code}
           </span>
         </div>
-        <span
+        <Badge
           className={cn(
             "flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium shrink-0",
             effectiveStatus.className
@@ -144,20 +145,20 @@ function VoucherCard({ entry }: { entry: MyVoucherWithDetails }) {
         >
           {effectiveStatus.icon}
           {effectiveStatus.label}
-        </span>
+        </Badge>
       </div>
 
       {/* Discount value */}
       <p className="text-sm font-semibold text-primary-600 mb-1 dark:text-primary-400">
         {discountLabel}
         {voucher.holders_only && (
-          <span
+          <Badge
             data-testid="holders-only-badge"
             title="Voucher dành riêng cho bạn: người khác không dùng được"
             className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 align-middle text-xs font-medium text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300"
           >
             Dành riêng cho bạn
-          </span>
+          </Badge>
         )}
       </p>
 

@@ -12,25 +12,17 @@ import {
   useUpdateCoinReward,
   type AdminCoinRewardRow,
 } from "@/hooks/queries/use-admin-coin-rewards";
-import { cn } from "@/lib/utils";
 import { CoinRewardFormDialog } from "./coin-reward-form-dialog";
 import { toCreateInput, toUpdateInput, type CoinRewardFormValues } from "./coin-reward-form-model";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const formatNumber = (n: number) => new Intl.NumberFormat("vi-VN").format(n);
 
 function ActiveBadge({ active }: { active: boolean | null }) {
   const label = active === null ? "Không rõ" : active ? "Đang bật" : "Đang tắt";
   return (
-    <span
-      className={cn(
-        "rounded-full px-2 py-0.5 text-xs font-medium",
-        active === true && "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-        active === false && "bg-muted text-muted-foreground dark:bg-white/10 dark:text-gray-300",
-        active === null && "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
-      )}
-    >
-      {label}
-    </span>
+    <Badge variant={active === true ? "success" : active === false ? "outline" : "warning"}>{label}</Badge>
   );
 }
 
@@ -92,31 +84,31 @@ export default function AdminCoinRewardsPage() {
       >
         {rewards.data?.length ? (
           <div className="overflow-x-auto rounded-xl border border-border dark:border-gray-700">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground dark:bg-gray-800/60 dark:text-gray-400">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Phần thưởng</th>
-                  <th className="px-4 py-3 font-medium">Giá</th>
-                  <th className="px-4 py-3 font-medium">Kho</th>
-                  <th className="px-4 py-3 font-medium">Trạng thái</th>
-                  <th className="px-4 py-3" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+            <Table className="w-full min-w-[640px] text-sm">
+              <TableHeader className="bg-muted/50 text-left text-xs uppercase text-muted-foreground dark:bg-gray-800/60 dark:text-gray-400">
+                <TableRow className="border-0">
+                  <TableHead className="px-4 py-3 font-medium">Phần thưởng</TableHead>
+                  <TableHead className="px-4 py-3 font-medium">Giá</TableHead>
+                  <TableHead className="px-4 py-3 font-medium">Kho</TableHead>
+                  <TableHead className="px-4 py-3 font-medium">Trạng thái</TableHead>
+                  <TableHead className="px-4 py-3" />
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {rewards.data.map((r) => (
-                  <tr key={r.id} data-testid="coin-reward-row">
-                    <td className="px-4 py-3">
+                  <TableRow key={r.id} data-testid="coin-reward-row" className="border-0">
+                    <TableCell className="px-4 py-3">
                       <p className="font-medium text-foreground dark:text-gray-100">{r.title}</p>
                       {r.description && <p className="line-clamp-1 text-xs text-muted-foreground dark:text-gray-400">{r.description}</p>}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-foreground/85 dark:text-gray-300">{formatNumber(r.coin_cost)} xu</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-foreground/85 dark:text-gray-300">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap px-4 py-3 text-foreground/85 dark:text-gray-300">{formatNumber(r.coin_cost)} xu</TableCell>
+                    <TableCell className="whitespace-nowrap px-4 py-3 text-foreground/85 dark:text-gray-300">
                       {r.stock === null ? "Không giới hạn" : formatNumber(r.stock)}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       <ActiveBadge active={r.is_active} />
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap px-4 py-3 text-right">
                       <Button size="sm" variant="outline" onClick={() => setForm({ open: true, editing: r })} aria-label={`Sửa ${r.title}`}>
                         Sửa
                       </Button>
@@ -129,11 +121,11 @@ export default function AdminCoinRewardsPage() {
                       >
                         Xoá
                       </Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         ) : (
           <p className="rounded-xl border border-dashed border-gray-300 p-10 text-center text-sm text-muted-foreground dark:border-gray-700 dark:text-gray-400">

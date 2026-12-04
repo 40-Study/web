@@ -2,13 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, LogOut, Settings } from "lucide-react";
+import { Check, LogOut, Settings } from "lucide-react";
 
 import { RoleGuard } from "@/components/guards";
 import { AdminMobileNav } from "@/components/admin/admin-mobile-nav";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useLogout, useMyRoles, useSwitchRole } from "@/hooks/queries/use-auth";
 import { cn } from "@/lib/utils";
 import { adminMenu, getVisibleAdminMenu } from "@/lib/admin-menu";
@@ -27,24 +37,11 @@ export default function AdminLayout({
   const visibleMenu = getVisibleAdminMenu(permissions);
   const pageSubtitle = findActiveAdminNavItem(pathname, adminMenu)?.description ?? "Quản trị nền tảng ForteX";
   const logoutMutation = useLogout();
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
   // QA3-20: admin có thêm vai trò khác (vd chủ tổ chức) phải đổi vai trò được ngay trong app, như menu
   // tài khoản của header chính. Dùng chung cơ chế `useSwitchRole`; chỉ hiện khi có từ 2 vai trò trở lên.
   const switchRoleMutation = useSwitchRole();
   const { data: myRolesData } = useMyRoles();
   const availableRoles = myRolesData?.roles ?? roles ?? [];
-  const [showRoleSwitcher, setShowRoleSwitcher] = useState(false);
-  const profileMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const onClickOutside = (event: MouseEvent) => {
-      if (!profileMenuRef.current?.contains(event.target as Node)) {
-        setIsProfileOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
-  }, []);
 
   return (
     // Review đối kháng PR #24 (MAJOR): trước đây cho cả ORG_OWNER vào toàn bộ /admin/**, nhưng
@@ -71,19 +68,22 @@ export default function AdminLayout({
               const isActive = isAdminNavActive(pathname, item.href);
 
               return (
-                <Link
+                <Button
                   key={item.href}
-                  href={item.href}
+                  asChild
+                  variant="ghost"
                   className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                    "h-auto w-full justify-start gap-3 whitespace-normal px-3 py-2 text-left text-sm active:scale-100",
                     isActive
-                      ? "bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      ? "bg-primary-50 text-primary-700 hover:bg-primary-50 dark:bg-primary-900/30 dark:text-primary-300 dark:hover:bg-primary-900/30"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  <item.icon className="h-5 w-5" aria-hidden="true" />
-                  {item.label}
-                </Link>
+                  <Link href={item.href}>
+                    <item.icon className="h-5 w-5" aria-hidden="true" />
+                    {item.label}
+                  </Link>
+                </Button>
               );
             })}
           </nav>
@@ -100,91 +100,68 @@ export default function AdminLayout({
               <div className="flex shrink-0 items-center gap-2">
                 {/* Bảng lệnh Ctrl+K chỉ nhận đúng các mục admin đang được thấy (cùng danh sách với sidebar). */}
                 <CommandPalette items={visibleMenu} areaLabel="khu quản trị" />
-                <div className="relative" ref={profileMenuRef}>
-                  <button
-                    onClick={() => setIsProfileOpen((v) => !v)}
-                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <Avatar src={user?.avatar} fallback={user?.name || "AD"} size="sm" />
-                    <span className="hidden text-sm font-medium md:inline">{user?.name || "Administrator"}</span>
-                  </button>
-
-                  {isProfileOpen && (
-                    <div className="absolute right-0 top-11 w-52 rounded-2xl border border-border bg-popover py-2 shadow-raised">
-                      {/* A-P2-4 (cũ): link /settings từng bị (app)/layout.tsx đá về /admin; nay đã mở được (xem mục Tài khoản bên dưới). */}
-                      {availableRoles.length > 1 && (
-                        <div className="mb-1 border-b border-border pb-1">
-                          <button
-                            type="button"
-                            aria-expanded={showRoleSwitcher}
-                            onClick={() => setShowRoleSwitcher((v) => !v)}
-                            className="flex w-full items-center justify-between px-4 py-2 text-sm text-foreground hover:bg-muted"
-                          >
-                            Chuyển vai trò
-                            <ChevronDown className={cn("h-4 w-4 transition-transform", showRoleSwitcher && "rotate-180")} aria-hidden="true" />
-                          </button>
-                          {showRoleSwitcher && (
-                            <ul className="space-y-1 px-2 pb-1" aria-label="Vai trò của bạn">
-                              {availableRoles.map((role) => {
-                                const isActive = activeUnifiedRole?.id === role.id;
-                                return (
-                                  <li key={role.id}>
-                                    <button
-                                      type="button"
-                                      disabled={isActive || switchRoleMutation.isPending}
-                                      onClick={() => {
-                                        setIsProfileOpen(false);
-                                        setShowRoleSwitcher(false);
-                                        switchRoleMutation.mutate({
-                                          role_id: role.id,
-                                          role_type: role.type,
-                                          organization_id: role.organization_id || undefined,
-                                        });
-                                      }}
-                                      className={cn(
-                                        "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm disabled:opacity-60",
-                                        isActive ? "bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300" : "hover:bg-muted"
-                                      )}
-                                    >
-                                      <span className="min-w-0 flex-1">
-                                        <span className="block truncate font-medium">{getSystemRoleLabel(role.role_name)}</span>
-                                        {role.organization_name?.trim() && (
-                                          <span className="block truncate text-xs text-muted-foreground">{role.organization_name.trim()}</span>
-                                        )}
-                                      </span>
-                                      {isActive && <Check className="h-4 w-4 shrink-0" aria-label="Đang dùng" />}
-                                    </button>
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          )}
-                        </div>
-                      )}
-                      {/* QA-C-23: menu avatar từng chỉ có "Đăng xuất". (app)/layout.tsx nay cho admin mở /settings
-                          (đã kiểm sống 10/11/2026), nên thêm lối vào Tài khoản như khu /org. */}
-                      <Link
-                        href="/settings"
-                        onClick={() => setIsProfileOpen(false)}
-                        className="flex w-full items-center gap-2 px-4 py-2 text-sm hover:bg-muted"
-                      >
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" className="h-auto gap-2 px-2 py-1.5">
+                      <Avatar src={user?.avatar} fallback={user?.name || "AD"} size="sm" />
+                      <span className="hidden text-sm font-medium md:inline">{user?.name || "Administrator"}</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-52 rounded-2xl py-2">
+                    {/* A-P2-4 (cũ): link /settings từng bị (app)/layout.tsx đá về /admin; nay đã mở được (xem mục Tài khoản bên dưới). */}
+                    {availableRoles.length > 1 && (
+                      <>
+                        <DropdownMenuSub>
+                          <DropdownMenuSubTrigger className="px-4 py-2">Chuyển vai trò</DropdownMenuSubTrigger>
+                          <DropdownMenuSubContent aria-label="Vai trò của bạn" className="w-56">
+                            {availableRoles.map((role) => {
+                              const isActive = activeUnifiedRole?.id === role.id;
+                              return (
+                                <DropdownMenuItem
+                                  key={role.id}
+                                  disabled={isActive || switchRoleMutation.isPending}
+                                  onSelect={() =>
+                                    switchRoleMutation.mutate({
+                                      role_id: role.id,
+                                      role_type: role.type,
+                                      organization_id: role.organization_id || undefined,
+                                    })
+                                  }
+                                  className={cn("gap-2", isActive && "bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300")}
+                                >
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate font-medium">{getSystemRoleLabel(role.role_name)}</span>
+                                    {role.organization_name?.trim() && (
+                                      <span className="block truncate text-xs text-muted-foreground">{role.organization_name.trim()}</span>
+                                    )}
+                                  </span>
+                                  {isActive && <Check className="h-4 w-4 shrink-0" aria-label="Đang dùng" />}
+                                </DropdownMenuItem>
+                              );
+                            })}
+                          </DropdownMenuSubContent>
+                        </DropdownMenuSub>
+                        <DropdownMenuSeparator />
+                      </>
+                    )}
+                    {/* QA-C-23: menu avatar từng chỉ có "Đăng xuất". (app)/layout.tsx nay cho admin mở /settings
+                        (đã kiểm sống 10/11/2026), nên thêm lối vào Tài khoản như khu /org. */}
+                    <DropdownMenuItem asChild className="px-4 py-2">
+                      <Link href="/settings">
                         <Settings className="h-4 w-4" aria-hidden="true" />
                         Tài khoản
                       </Link>
-                      <button
-                        onClick={() => {
-                          setIsProfileOpen(false);
-                          logoutMutation.mutate();
-                        }}
-                        disabled={logoutMutation.isPending}
-                        className="flex w-full items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950/40"
-                      >
-                        <LogOut className="h-4 w-4" />
-                        Đăng xuất
-                      </button>
-                    </div>
-                  )}
-                </div>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => logoutMutation.mutate()}
+                      disabled={logoutMutation.isPending}
+                      className="px-4 py-2 text-red-600 focus:bg-red-50 focus:text-red-600 dark:text-red-400 dark:focus:bg-red-950/40 dark:focus:text-red-400"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      Đăng xuất
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
             <AdminMobileNav items={visibleMenu} isActive={(href) => isAdminNavActive(pathname, href)} />

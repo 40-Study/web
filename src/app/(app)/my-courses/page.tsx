@@ -24,6 +24,7 @@ import { AchievementSidebar } from "@/components/student/achievement-sidebar";
 import { SupportCard } from "@/components/student/support-card";
 import { compareByRecentAccess, pickContinueCourse } from "@/lib/continue-course";
 import { formatCompletedMonth } from "@/lib/format-completed-month";
+import { Button } from "@/components/ui/button";
 
 function LoadingSkeleton() {
   return (
@@ -56,13 +57,12 @@ function EmptyState() {
       <p className="text-sm text-muted-foreground text-center mb-6 max-w-sm">
         Bạn chưa đăng ký khoá học nào. Khám phá các khoá học để bắt đầu hành trình học tập!
       </p>
-      <Link
-        href="/courses"
-        className="inline-flex items-center gap-2 px-6 py-3 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-colors"
-      >
-        Khám phá khoá học
-        <ChevronRight className="w-4 h-4" />
-      </Link>
+      <Button asChild size="lg" className="h-auto gap-2 rounded-xl px-6 py-3 font-semibold">
+        <Link href="/courses">
+          Khám phá khoá học
+          <ChevronRight className="w-4 h-4" />
+        </Link>
+      </Button>
     </div>
   );
 }

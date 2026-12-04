@@ -5,6 +5,7 @@
  */
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { clickTab } from "@/test/utils";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -53,7 +54,7 @@ import ChildDetailPage from "./page";
 describe("ChildDetailPage — tab Điểm số", () => {
   it("cột 'Chấm bởi' hiện tên người chấm, và '—' khi không có tên", () => {
     render(<ChildDetailPage />);
-    fireEvent.click(screen.getByRole("tab", { name: /Điểm số/ }));
+    clickTab(screen.getByRole("tab", { name: /Điểm số/ }));
 
     expect(screen.getByRole("columnheader", { name: "Chấm bởi" })).toBeTruthy();
     const rows = screen.getAllByRole("row");

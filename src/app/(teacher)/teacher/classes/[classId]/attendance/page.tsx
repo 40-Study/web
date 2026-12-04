@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AttendanceCardList } from "@/components/attendance/attendance-card-list";
 import { AttendanceTable } from "@/components/attendance/attendance-table";
 import { useAttendanceDraft } from "@/components/attendance/use-attendance-draft";
@@ -28,15 +30,14 @@ import {
 } from "@/hooks/queries/use-sessions";
 import type { ClassSession } from "@/services/session.service";
 import { groupAttendanceSessions } from "./attendance-session-order";
+import { Label } from "@/components/ui/label";
 
 function SessionOption({ session: s }: { session: ClassSession }) {
-  return (
-    <option value={s.id}>
-      {formatVnDateOnly(s.date)} · {s.start_time}–{s.end_time}
-      {s.topic ? ` · ${s.topic}` : ""}
-      {s.status === "cancelled" ? " · Đã huỷ" : s.attendance_complete ? " · Đã điểm danh đủ" : ""}
-    </option>
-  );
+  const label =
+    `${formatVnDateOnly(s.date)} · ${s.start_time}–${s.end_time}` +
+    (s.topic ? ` · ${s.topic}` : "") +
+    (s.status === "cancelled" ? " · Đã huỷ" : s.attendance_complete ? " · Đã điểm danh đủ" : "");
+  return <SelectItem value={s.id}>{label}</SelectItem>;
 }
 
 /**
@@ -222,57 +223,58 @@ export default function ClassAttendancePage() {
             />
           )}
           <div className="mb-4 flex flex-wrap items-end gap-3">
-            <label className="flex-1 min-w-[240px]">
+            <Label className="flex-1 min-w-[240px]">
               <span className="mb-1 block text-xs font-medium text-muted-foreground">
                 Buổi học
               </span>
-              <select
+              <Select
                 value={sessionId}
-                onChange={(e) => {
-                  if (e.target.value === sessionId) return;
+                onValueChange={(next) => {
+                  if (next === sessionId) return;
                   if (hasChanges) {
-                    setPendingSessionId(e.target.value);
+                    setPendingSessionId(next);
                     return;
                   }
                   reset();
-                  setSessionId(e.target.value);
+                  setSessionId(next);
                 }}
-                className="w-full rounded-md border border-border px-3 py-2 text-sm outline-none focus:border-primary-500"
               >
-                {groups.past.length > 0 && (
-                  <optgroup label="Hôm nay và đã qua">
-                    {groups.past.map((s) => (
-                      <SessionOption key={s.id} session={s} />
-                    ))}
-                  </optgroup>
-                )}
-                {groups.upcoming.length > 0 && (
-                  <optgroup label="Sắp tới (chưa điểm danh được)">
-                    {groups.upcoming.map((s) => (
-                      <SessionOption key={s.id} session={s} />
-                    ))}
-                  </optgroup>
-                )}
-              </select>
-            </label>
+                <SelectTrigger aria-label="Buổi học" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {groups.past.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>Hôm nay và đã qua</SelectLabel>
+                      {groups.past.map((s) => (
+                        <SessionOption key={s.id} session={s} />
+                      ))}
+                    </SelectGroup>
+                  )}
+                  {groups.upcoming.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>Sắp tới (chưa điểm danh được)</SelectLabel>
+                      {groups.upcoming.map((s) => (
+                        <SessionOption key={s.id} session={s} />
+                      ))}
+                    </SelectGroup>
+                  )}
+                </SelectContent>
+              </Select>
+            </Label>
 
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={markAllPresent}
               disabled={readOnly || saving || rows.length === 0}
-              className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground/85 hover:bg-muted/50 disabled:opacity-50"
             >
               Đánh dấu tất cả có mặt
-            </button>
+            </Button>
 
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={readOnly || !hasChanges || saving}
-              className="rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
-            >
+            <Button type="button" onClick={handleSave} disabled={readOnly || !hasChanges || saving}>
               {saving ? "Đang lưu…" : "Lưu điểm danh"}
-            </button>
+            </Button>
           </div>
 
           {archived && (

@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import { Button } from '@/components/ui/button';
 import { Track } from 'livekit-client';
 import {
   useMaybeLayoutContext,
@@ -79,8 +80,10 @@ export function SettingsMenu(props: SettingsMenuProps) {
         {tabs.map(
           (tab) =>
             settings[tab] && (
-              <button
-                className={`${styles.tab} lk-button`}
+              <Button
+                type="button"
+                variant={tab === activeTab ? 'secondary' : 'outline'}
+                className={styles.tab}
                 key={tab}
                 onClick={() => setActiveTab(tab)}
                 aria-pressed={tab === activeTab}
@@ -89,7 +92,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
                   // @ts-ignore
                   settings[tab].label
                 }
-              </button>
+              </Button>
             ),
         )}
       </div>
@@ -134,20 +137,21 @@ export function SettingsMenu(props: SettingsMenuProps) {
                   ? 'Meeting is currently being recorded'
                   : 'No active recordings for this meeting'}
               </p>
-              <button disabled={processingRecRequest} onClick={() => toggleRoomRecording()}>
+              <Button type="button" disabled={processingRecRequest} onClick={() => toggleRoomRecording()}>
                 {isRecording ? 'Stop' : 'Start'} Recording
-              </button>
+              </Button>
             </section>
           </>
         )}
       </div>
       <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
-        <button
-          className={`lk-button`}
+        <Button
+          type="button"
+          variant="outline"
           onClick={() => layoutContext?.widget.dispatch?.({ msg: 'toggle_settings' })}
         >
           Close
-        </button>
+        </Button>
       </div>
     </div>
   );

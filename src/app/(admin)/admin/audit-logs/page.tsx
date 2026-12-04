@@ -11,6 +11,10 @@ import { isUuid } from "@/lib/uuid";
 import { Badge } from "@/components/ui/badge";
 import { formatVnDateTime } from "../_lib/format-vn-datetime";
 import { lastPageToClampTo } from "../_lib/clamp-page";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const PAGE_SIZE = 20;
 // Tiêu đề cột; ô tương ứng mang cùng chuỗi ở `data-label` để dưới `sm` (thẻ xếp dọc) vẫn có nhãn.
@@ -29,8 +33,6 @@ const ACTION_COLUMN_CLASS = "sm:min-w-[10rem]";
 const CELL_CLASS =
   "flex items-start justify-between gap-4 px-4 py-1.5 text-right before:shrink-0 before:text-left before:font-medium before:text-muted-foreground before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:text-left sm:before:hidden";
 const DATE_RANGE_ERROR = "Từ ngày phải trước hoặc cùng ngày với Đến ngày.";
-const INPUT_CLASS =
-  "h-10 rounded-lg border border-border px-3 text-sm dark:bg-gray-900";
 
 function parsePage(value: string | null): number {
   const n = Number(value);
@@ -134,43 +136,36 @@ function AuditLogsContent() {
 
       <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <select
+          <OptionSelect
             aria-label="Lọc theo hành động"
             value={action}
-            onChange={(e) => updateQuery({ action: e.target.value, page: null })}
-            className={INPUT_CLASS}
-          >
-            <option value="">Tất cả hành động</option>
-            {actions.map((code) => (
-              <option key={code} value={code}>
-                {auditActionLabel(code)}
-              </option>
-            ))}
-          </select>
-          <input
+            onValueChange={(next) => updateQuery({ action: next, page: null })}
+            options={[
+              { value: "", label: "Tất cả hành động" },
+              ...actions.map((code) => ({ value: code, label: auditActionLabel(code) })),
+            ]}
+          />
+          <Input
             aria-label="Lọc theo ID người thao tác"
             value={actorDraft}
             onChange={(e) => setActorDraft(e.target.value)}
             placeholder="ID người thao tác (UUID)..."
             aria-invalid={!actorFilterShouldSync}
             aria-describedby={actorFilterShouldSync ? undefined : "actor-id-hint"}
-            className={INPUT_CLASS}
           />
-          <input
+          <Input
             type="date"
             aria-label="Từ ngày"
             value={from}
             max={to || undefined}
             onChange={(e) => updateQuery({ from: e.target.value, page: null })}
-            className={INPUT_CLASS}
           />
-          <input
+          <Input
             type="date"
             aria-label="Đến ngày"
             value={to}
             min={from || undefined}
             onChange={(e) => updateQuery({ to: e.target.value, page: null })}
-            className={INPUT_CLASS}
           />
         </div>
         {dateRangeError && (
@@ -201,27 +196,27 @@ function AuditLogsContent() {
       >
         {/* overflow-x-auto để bảng nhiều cột cuộn ngang được trên mobile (H-11) */}
         <div className="overflow-x-auto rounded-xl border bg-card shadow-sm dark:border-gray-800">
-          <table className="block w-full divide-y sm:table sm:min-w-full divide-border text-sm">
-            <thead className="hidden bg-muted/50 sm:table-header-group">
-              <tr>
+          <Table className="block w-full divide-y sm:table sm:min-w-full divide-border text-sm">
+            <TableHeader className="hidden bg-muted/50 sm:table-header-group">
+              <TableRow className="border-0">
                 {HEADERS.map((h) => (
-                  <th
+                  <TableHead
                     key={h || "expand"}
                     className={`px-4 py-3 text-left font-medium text-muted-foreground ${h === COL.action ? ACTION_COLUMN_CLASS : ""}`}
                   >
                     {h}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody className="block divide-y divide-border sm:table-row-group">
+              </TableRow>
+            </TableHeader>
+            <TableBody className="block divide-y divide-border sm:table-row-group">
               {items.map((log) => (
                 <Fragment key={log.id}>
-                  <tr className="block py-2 sm:table-row sm:py-0">
-                    <td data-label={COL.time} className={`${CELL_CLASS} whitespace-nowrap text-muted-foreground`}>
+                  <TableRow className="block py-2 sm:table-row sm:py-0 border-0">
+                    <TableCell data-label={COL.time} className={`${CELL_CLASS} whitespace-nowrap text-muted-foreground`}>
                       {formatVnDateTime(log.created_at)}
-                    </td>
-                    <td data-label={COL.actor} className={CELL_CLASS}>
+                    </TableCell>
+                    <TableCell data-label={COL.actor} className={CELL_CLASS}>
                       {log.actor ? (
                         <div>
                           <p className="font-medium text-foreground">{log.actor.name}</p>
@@ -230,48 +225,49 @@ function AuditLogsContent() {
                       ) : (
                         <span className="text-muted-foreground dark:text-gray-400">Tài khoản không còn</span>
                       )}
-                    </td>
-                    <td data-label={COL.action} className={`${CELL_CLASS} text-foreground ${ACTION_COLUMN_CLASS}`}>
+                    </TableCell>
+                    <TableCell data-label={COL.action} className={`${CELL_CLASS} text-foreground ${ACTION_COLUMN_CLASS}`}>
                       {auditActionLabel(log.action)}
-                    </td>
-                    <td data-label={COL.target} className={`${CELL_CLASS} min-w-0 max-w-xs break-words [overflow-wrap:anywhere] text-muted-foreground dark:text-gray-300`}>
+                    </TableCell>
+                    <TableCell data-label={COL.target} className={`${CELL_CLASS} min-w-0 max-w-xs break-words [overflow-wrap:anywhere] text-muted-foreground dark:text-gray-300`}>
                       <div>
                         <p>{auditTargetText(log)}</p>
                         {auditContextText(log) && <p className="text-xs text-muted-foreground">{auditContextText(log)}</p>}
                       </div>
-                    </td>
-                    <td data-label={COL.result} className={CELL_CLASS}>
+                    </TableCell>
+                    <TableCell data-label={COL.result} className={CELL_CLASS}>
                       <Badge variant="success">{log.status_code}</Badge>
-                    </td>
-                    <td data-label={COL.ip} className={`${CELL_CLASS} text-muted-foreground`}>
+                    </TableCell>
+                    <TableCell data-label={COL.ip} className={`${CELL_CLASS} text-muted-foreground`}>
                       {log.ip ?? "—"}
-                    </td>
-                    <td className={CELL_CLASS}>
+                    </TableCell>
+                    <TableCell className={CELL_CLASS}>
                       {log.metadata && (
-                        <button
+                        <Button
                           type="button"
+                          variant="secondary"
                           aria-expanded={expanded === log.id}
                           onClick={() => setExpanded(expanded === log.id ? null : log.id)}
-                          className="ml-auto rounded bg-muted px-2 py-1 text-xs font-medium hover:bg-muted-foreground/20 sm:ml-0"
+                          className="ml-auto h-7 px-2 text-xs sm:ml-0"
                         >
                           {expanded === log.id ? "Ẩn chi tiết" : "Chi tiết"}
-                        </button>
+                        </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                   {log.metadata && expanded === log.id && (
-                    <tr className="block sm:table-row">
-                      <td colSpan={7} className="block bg-muted/50 px-4 py-3 sm:table-cell">
+                    <TableRow className="block sm:table-row border-0">
+                      <TableCell colSpan={7} className="block bg-muted/50 px-4 py-3 sm:table-cell">
                         <pre className="overflow-x-auto text-xs text-foreground">
                           {JSON.stringify(log.metadata, null, 2)}
                         </pre>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   )}
                 </Fragment>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
         {totalPages > 1 && (
@@ -280,20 +276,12 @@ function AuditLogsContent() {
               Trang {page}/{totalPages} — {data?.total} thao tác
             </span>
             <div className="flex gap-2">
-              <button
-                disabled={page <= 1}
-                onClick={() => updateQuery({ page: page - 1 })}
-                className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
-              >
+              <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => updateQuery({ page: page - 1 })}>
                 Trước
-              </button>
-              <button
-                disabled={page >= totalPages}
-                onClick={() => updateQuery({ page: page + 1 })}
-                className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
-              >
+              </Button>
+              <Button type="button" variant="outline" size="sm" disabled={page >= totalPages} onClick={() => updateQuery({ page: page + 1 })}>
                 Sau
-              </button>
+              </Button>
             </div>
           </div>
         )}

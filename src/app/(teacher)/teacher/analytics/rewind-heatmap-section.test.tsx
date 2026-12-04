@@ -1,7 +1,7 @@
 /**
  * G9: đoạn video tua lại nhiều (contract C1 GET /teacher/courses/:courseId/rewind-heatmap?lesson_id=).
  */
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api-client", async () => {
@@ -42,9 +42,11 @@ function mockBackend(heatmap: () => unknown) {
 }
 
 async function pick(trigger: RegExp, option: string) {
-  fireEvent.click(await screen.findByRole("button", { name: trigger }));
-  const el = (await screen.findAllByText(option)).find((e) => e.closest("[class*='cursor-pointer']"));
-  fireEvent.click(el!);
+  // Trigger bị disabled tới khi danh sách tải xong; Radix chỉ dựng các mục khi mở nên phải chờ trigger bật rồi mới bấm.
+  const el = (await screen.findByRole("combobox", { name: trigger })) as HTMLButtonElement;
+  await waitFor(() => expect(el.disabled).toBe(false));
+  fireEvent.click(el);
+  fireEvent.click(await screen.findByRole("option", { name: option }));
 }
 
 async function pickLesson() {

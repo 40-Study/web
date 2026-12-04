@@ -19,6 +19,8 @@ import {
   REPORT_ACTION_SPECS,
   getReportActionErrorMessage,
 } from "../_lib/report-actions";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 interface ReportActionDialogProps {
   report: Report;
@@ -65,10 +67,10 @@ export function ReportActionDialog({ report, action, onClose }: ReportActionDial
             helperText={`Từ ${MIN_REASON_LENGTH} đến ${MAX_REASON_LENGTH} ký tự.`}
           />
         )}
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={resolve} onChange={(e) => setResolve(e.target.checked)} />
+        <Label className="flex items-center gap-2 text-sm leading-normal font-normal">
+          <Checkbox checked={resolve} onCheckedChange={(checked) => setResolve(checked === true)} />
           Đồng thời đánh dấu báo cáo đã xử lý
-        </label>
+        </Label>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Huỷ

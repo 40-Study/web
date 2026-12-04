@@ -9,6 +9,7 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { PERIOD_NOUN, TREND_LABEL, bucketLabel, formatPercentVi } from "./child-analytics-format";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const TREND_ICON = { up: TrendingUp, down: TrendingDown, flat: Minus } as const;
 
@@ -144,25 +145,25 @@ export function ChildInsightsCard({
             </ResponsiveContainer>
           </div>
           {/* Bảng ẩn cho trình đọc màn hình (biểu đồ là aria-hidden) và để kiểm số liệu. */}
-          <table className="sr-only">
-            <caption>Số bài đã nộp và điểm trung bình theo từng mốc</caption>
-            <thead>
-              <tr>
-                <th>Mốc</th>
-                <th>Bài đã nộp</th>
-                <th>Điểm trung bình</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="sr-only">
+            <TableCaption>Số bài đã nộp và điểm trung bình theo từng mốc</TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="h-auto">Mốc</TableHead>
+                <TableHead className="h-auto">Bài đã nộp</TableHead>
+                <TableHead className="h-auto">Điểm trung bình</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {chartData.map((p) => (
-                <tr key={p.label}>
-                  <td>{p.label}</td>
-                  <td>{p.submitted_count}</td>
-                  <td>{formatPercentVi(p.average_score)}</td>
-                </tr>
+                <TableRow key={p.label}>
+                  <TableCell>{p.label}</TableCell>
+                  <TableCell>{p.submitted_count}</TableCell>
+                  <TableCell>{formatPercentVi(p.average_score)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

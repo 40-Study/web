@@ -41,6 +41,7 @@ import { SubmissionGradeDialog, formatDateTime } from "./submission-grade-dialog
 import { SubmissionCardList } from "./submission-card-list";
 import { getInitials } from "@/lib/initials";
 import { formatScoreOutOf } from "@/lib/format-score-vi";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type StatusFilter = "all" | "ungraded" | "graded" | "late";
 
@@ -216,40 +217,40 @@ export function SubmissionGradingPanel({ assignmentId }: SubmissionGradingPanelP
           <SubmissionCardList rows={filtered} canGrade={canGrade} onOpen={setOpenStudentId} />
         </div>
         <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[720px]">
-          <thead className="bg-muted/50">
-            <tr>
-              <th className="p-3 text-left text-sm font-medium">Học viên</th>
-              <th className="p-3 text-left text-sm font-medium">Trạng thái</th>
-              <th className="p-3 text-left text-sm font-medium">Thời gian nộp</th>
-              <th className="p-3 text-left text-sm font-medium">Điểm</th>
-              <th className="p-3 text-right text-sm font-medium">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full min-w-[720px]">
+          <TableHeader className="bg-muted/50">
+            <TableRow>
+              <TableHead className="h-auto p-3 text-left text-sm font-medium">Học viên</TableHead>
+              <TableHead className="h-auto p-3 text-left text-sm font-medium">Trạng thái</TableHead>
+              <TableHead className="h-auto p-3 text-left text-sm font-medium">Thời gian nộp</TableHead>
+              <TableHead className="h-auto p-3 text-left text-sm font-medium">Điểm</TableHead>
+              <TableHead className="h-auto p-3 text-right text-sm font-medium">Thao tác</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filtered.map((row) => (
-              <tr key={row.studentId} className="border-t transition-colors hover:bg-muted/30">
-                <td className="p-3">
+              <TableRow key={row.studentId} className="border-t transition-colors hover:bg-muted/30">
+                <TableCell className="p-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 text-sm font-medium text-primary-700">
                       {getInitials(row.studentName)}
                     </div>
                     <span className="font-medium">{row.studentName}</span>
                   </div>
-                </td>
-                <td className="p-3">
+                </TableCell>
+                <TableCell className="p-3">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant={row.status === "graded" ? "success" : "default"}>
                       {row.status === "graded" ? "Đã chấm" : "Chưa chấm"}
                     </Badge>
                     {row.late && <Badge variant="warning">Nộp muộn</Badge>}
                   </div>
-                </td>
-                <td className="p-3 text-sm text-muted-foreground">
+                </TableCell>
+                <TableCell className="p-3 text-sm text-muted-foreground">
                   {formatDateTime(row.submission.created_at)}
                   {row.attempts > 1 && <span className="block text-xs">{row.attempts} lần nộp</span>}
-                </td>
-                <td className="p-3">
+                </TableCell>
+                <TableCell className="p-3">
                   {row.grade ? (
                     <div>
                       <span className="font-medium">
@@ -262,8 +263,8 @@ export function SubmissionGradingPanel({ assignmentId }: SubmissionGradingPanelP
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
-                </td>
-                <td className="p-3">
+                </TableCell>
+                <TableCell className="p-3">
                   <div className="flex items-center justify-end gap-2">
                     <Button variant="ghost" size="sm" className="gap-1" onClick={() => setOpenStudentId(row.studentId)}>
                       <Eye className="h-4 w-4" />
@@ -276,11 +277,11 @@ export function SubmissionGradingPanel({ assignmentId }: SubmissionGradingPanelP
                       </Button>
                     )}
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
         </div>
 
         {filtered.length === 0 && (

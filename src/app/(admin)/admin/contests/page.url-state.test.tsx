@@ -53,14 +53,15 @@ describe("AdminContestsPage — QA7-A08 bộ lọc trên URL", () => {
     render(<AdminContestsPage />);
 
     expect(screen.getByTestId("tab-all").getAttribute("aria-selected")).toBe("true");
-    expect((screen.getByLabelText("Lọc theo trạng thái") as HTMLSelectElement).value).toBe("PUBLISHED");
+    expect(screen.getByLabelText("Lọc theo trạng thái").textContent).toContain("Đã công bố");
     expect((screen.getByLabelText("Tìm cuộc thi") as HTMLInputElement).value).toBe("toan");
     expect(lastParams()).toMatchObject({ status: "PUBLISHED", q: "toan", page: 2 });
   });
 
   it("bấm tab 'Tất cả' ghi ?tab=all lên URL (replace, không đẩy history)", () => {
     render(<AdminContestsPage />);
-    fireEvent.click(screen.getByTestId("tab-all"));
+    // Radix Tabs kích hoạt ở mousedown (không phải click).
+    fireEvent.mouseDown(screen.getByTestId("tab-all"), { button: 0 });
 
     expect(replace).toHaveBeenCalledWith("/admin/contests?tab=all", { scroll: false });
   });
@@ -68,7 +69,7 @@ describe("AdminContestsPage — QA7-A08 bộ lọc trên URL", () => {
   it("về tab 'Chờ duyệt' xoá tab, status và page khỏi URL nhưng giữ từ khoá", () => {
     mockSearch = "tab=all&status=PUBLISHED&page=3&q=toan";
     render(<AdminContestsPage />);
-    fireEvent.click(screen.getByTestId("tab-pending"));
+    fireEvent.mouseDown(screen.getByTestId("tab-pending"), { button: 0 });
 
     expect(replace).toHaveBeenCalledWith("/admin/contests?q=toan", { scroll: false });
   });
@@ -76,7 +77,8 @@ describe("AdminContestsPage — QA7-A08 bộ lọc trên URL", () => {
   it("đổi bộ lọc trạng thái ghi ?status= và về trang 1", () => {
     mockSearch = "tab=all&page=3";
     render(<AdminContestsPage />);
-    fireEvent.change(screen.getByLabelText("Lọc theo trạng thái"), { target: { value: "PUBLISHED" } });
+    fireEvent.click(screen.getByLabelText("Lọc theo trạng thái"));
+    fireEvent.click(screen.getByRole("option", { name: "Đã công bố" }));
 
     expect(replace).toHaveBeenCalledWith("/admin/contests?tab=all&status=PUBLISHED", { scroll: false });
   });

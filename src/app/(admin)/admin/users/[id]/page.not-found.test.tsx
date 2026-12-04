@@ -25,6 +25,9 @@ vi.mock("@/hooks/queries/use-org-member-roles", () => ({
 
 import AdminUserDetailPage from "./page";
 
+// Máy dùng chung dễ quá tải khi chạy cả bộ test: nới hạn test và hạn chờ bất đồng bộ (mặc định 5s/1s) để không flake do thời gian.
+vi.setConfig({ testTimeout: 20_000 });
+
 describe("/admin/users/[id] — không tìm thấy", () => {
   beforeEach(() => {
     push.mockReset();

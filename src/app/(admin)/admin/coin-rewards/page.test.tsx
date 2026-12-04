@@ -75,8 +75,8 @@ describe("AdminCoinRewardsPage", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /Thêm phần thưởng/ }));
     const select = await screen.findByLabelText("Voucher cấp khi đổi");
-    await screen.findByRole("option", { name: "FTX9 · Giảm 9%" });
-    fireEvent.change(select, { target: { value: "v9" } });
+    fireEvent.click(select);
+    fireEvent.click(await screen.findByRole("option", { name: "FTX9 · Giảm 9%" }));
     fireEvent.change(screen.getByLabelText("Tên phần thưởng"), { target: { value: "Voucher 9%" } });
     fireEvent.change(screen.getByLabelText("Giá (xu)"), { target: { value: "150" } });
     fireEvent.change(screen.getByLabelText("Kho"), { target: { value: "10" } });
@@ -109,8 +109,8 @@ describe("AdminCoinRewardsPage", () => {
     admin.create.mockRejectedValue(new ApiError(400, "ERR_VALIDATION", "ERR_VALIDATION"));
     fireEvent.click(screen.getByRole("button", { name: /Thêm phần thưởng/ }));
     const select = await screen.findByLabelText("Voucher cấp khi đổi");
-    await screen.findByRole("option", { name: "FTX9 · Giảm 9%" });
-    fireEvent.change(select, { target: { value: "v9" } });
+    fireEvent.click(select);
+    fireEvent.click(await screen.findByRole("option", { name: "FTX9 · Giảm 9%" }));
     fireEvent.change(screen.getByLabelText("Tên phần thưởng"), { target: { value: "X" } });
     fireEvent.change(screen.getByLabelText("Giá (xu)"), { target: { value: "5" } });
     fireEvent.click(screen.getByRole("button", { name: "Tạo" }));

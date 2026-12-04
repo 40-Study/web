@@ -1,81 +1,42 @@
 "use client";
 
 import * as React from "react";
+import * as SliderPrimitive from "@radix-ui/react-slider";
 import { cn } from "@/lib/utils";
 
-interface SliderProps
-  extends Omit<
-    React.InputHTMLAttributes<HTMLInputElement>,
-    "type" | "onChange" | "value"
-  > {
-  value: number[];
-  onValueChange: (value: number[]) => void;
-  min?: number;
-  max?: number;
-  step?: number;
-}
+type SliderProps = React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> & {
+  /** Tên riêng cho từng thumb của slider khoảng, theo thứ tự (["Giá tối thiểu", "Giá tối đa"]); ưu tiên hơn `aria-label`. */
+  thumbLabels?: string[];
+};
 
-const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
-  (
-    {
-      className,
-      value,
-      onValueChange,
-      min = 0,
-      max = 100,
-      step = 1,
-      disabled,
-      ...props
-    },
-    ref
-  ) => {
-    const percentage = ((value[0] - min) / (max - min)) * 100;
-
+/**
+ * shadcn Slider. Radix đặt role=slider trên Thumb nên `aria-label`/`aria-labelledby` của Root (không có tác dụng
+ * trên phần tử không có role) được chuyển xuống từng Thumb để thanh trượt có tên truy cập.
+ */
+const Slider = React.forwardRef<React.ElementRef<typeof SliderPrimitive.Root>, SliderProps>(
+  ({ className, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, thumbLabels, ...props }, ref) => {
+    const thumbCount = (props.value ?? props.defaultValue ?? [0]).length;
     return (
-      <div className={cn("relative w-full", className)}>
-        <input
-          type="range"
-          ref={ref}
-          min={min}
-          max={max}
-          step={step}
-          value={value[0]}
-          disabled={disabled}
-          onChange={(e) => onValueChange([Number(e.target.value)])}
-          className="sr-only"
-          {...props}
-        />
-        <div
-          className={cn(
-            "relative h-2 w-full cursor-pointer overflow-hidden rounded-full bg-muted-foreground/20",
-            disabled && "cursor-not-allowed opacity-50"
-          )}
-          onClick={(e) => {
-            if (disabled) return;
-            const rect = e.currentTarget.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const newPercentage = (x / rect.width) * 100;
-            const newValue = min + (newPercentage / 100) * (max - min);
-            const steppedValue = Math.round(newValue / step) * step;
-            onValueChange([Math.min(max, Math.max(min, steppedValue))]);
-          }}
-        >
-          <div
-            className="absolute h-full bg-primary-600 transition-all"
-            style={{ width: `${percentage}%` }}
+      <SliderPrimitive.Root
+        ref={ref}
+        className={cn("relative flex w-full touch-none select-none items-center", className)}
+        {...props}
+      >
+        <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-primary/20">
+          <SliderPrimitive.Range className="absolute h-full bg-primary" />
+        </SliderPrimitive.Track>
+        {Array.from({ length: thumbCount }, (_, index) => (
+          <SliderPrimitive.Thumb
+            key={index}
+            aria-label={thumbLabels?.[index] ?? ariaLabel}
+            aria-labelledby={ariaLabelledby}
+            className="block h-5 w-5 rounded-full border border-primary/50 bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
           />
-        </div>
-        <div
-          className={cn(
-            "absolute top-1/2 -translate-y-1/2 h-5 w-5 rounded-full border-2 border-primary-600 bg-card shadow transition-all cursor-pointer",
-            disabled && "cursor-not-allowed"
-          )}
-          style={{ left: `calc(${percentage}% - 10px)` }}
-        />
-      </div>
+        ))}
+      </SliderPrimitive.Root>
     );
   }
 );
-Slider.displayName = "Slider";
+Slider.displayName = SliderPrimitive.Root.displayName;
 
 export { Slider };

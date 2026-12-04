@@ -5,6 +5,7 @@
  * package.json không có thư viện markdown và lane này không được thêm dependency.
  */
 import { Fragment, type ReactNode } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Block =
   | { kind: "code"; lang: string; text: string }
@@ -250,36 +251,36 @@ export function AiMarkdown({ text, className }: { text: string; className?: stri
         if (block.kind === "table")
           return (
             <div key={i} className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full border-collapse text-left text-[13px] leading-snug">
-                <thead>
-                  <tr className="border-b border-border bg-muted/50">
+              <Table className="w-full border-collapse text-left text-[13px] leading-snug">
+                <TableHeader>
+                  <TableRow className="border-b border-border bg-muted/50">
                     {block.headers.map((header, h) => (
-                      <th
+                      <TableHead
                         key={h}
                         style={{ textAlign: block.alignments[h] ?? "left" }}
                         className="px-2.5 py-2 font-semibold text-foreground"
                       >
                         {renderInline(header)}
-                      </th>
+                      </TableHead>
                     ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/70">
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border/70">
                   {block.rows.map((row, r) => (
-                    <tr key={r} className="hover:bg-muted/25">
+                    <TableRow key={r} className="hover:bg-muted/25">
                       {block.headers.map((_, c) => (
-                        <td
+                        <TableCell
                           key={c}
                           style={{ textAlign: block.alignments[c] ?? "left" }}
                           className="px-2.5 py-1.5 align-top text-foreground"
                         >
                           {renderInline(row[c] ?? "")}
-                        </td>
+                        </TableCell>
                       ))}
-                    </tr>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           );
         if (block.kind === "list") {

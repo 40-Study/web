@@ -147,15 +147,17 @@ function CourseCard({ course, onDelete, priority }: { course: Course; onDelete: 
         {/* QA-B-05: nút xoá từng chỉ hiện khi rê chuột (opacity-0 group-hover), không có trên cảm ứng và
             không có tên cho trình đọc màn hình. Nay luôn hiện, đủ lớn để chạm (32px), có aria-label. */}
         {canDelete && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={handleDelete}
-            className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-red-600 shadow-sm ring-1 ring-red-200 transition-colors hover:bg-red-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:bg-gray-900/90"
+            className="absolute bottom-2 right-2 h-8 w-8 rounded-full bg-white/90 text-red-600 shadow-sm ring-1 ring-red-200 hover:bg-red-600 hover:text-white focus-visible:ring-red-500 dark:bg-gray-900/90"
             title="Xoá khoá học"
             aria-label={`Xoá khoá học ${course.title}`}
           >
             <Trash2 className="w-4 h-4" />
-          </button>
+          </Button>
         )}
       </div>
 

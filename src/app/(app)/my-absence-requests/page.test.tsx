@@ -3,6 +3,7 @@
  * 409 ERR_ABSENCE_CONFIRM_REQUIRED từ backend mở lại hộp xác nhận, 422 buổi đã bắt đầu hiện tiếng Việt, huỷ đơn mình gửi.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ request: vi.fn(), get: vi.fn(), post: vi.fn() }));
@@ -64,8 +65,8 @@ beforeEach(() => {
 async function fillAndSubmit() {
   renderWithProviders(<MyAbsenceRequestsPage />);
   const form = within(await screen.findByRole("form", { name: "Gửi đơn xin nghỉ" }));
-  const select = (await form.findByLabelText("Buổi học")) as HTMLSelectElement;
-  fireEvent.change(select, { target: { value: "s2" } });
+  await userEvent.click(await form.findByLabelText("Buổi học"));
+  await userEvent.click(await screen.findByRole("option", { name: /Toán 9A/ }));
   fireEvent.change(form.getByLabelText("Lý do"), { target: { value: " Em ốm " } });
   fireEvent.click(form.getByRole("button", { name: "Gửi đơn" }));
 }
@@ -75,8 +76,9 @@ const posts = () => api.request.mock.calls.filter(([c]) => c.method === "POST" &
 describe("MyAbsenceRequestsPage", () => {
   it("chỉ liệt kê buổi chưa bắt đầu, chưa huỷ; lấy lịch theo khoảng ngày", async () => {
     renderWithProviders(<MyAbsenceRequestsPage />);
-    const select = (await screen.findByLabelText("Buổi học")) as HTMLSelectElement;
-    expect(Array.from(select.options).map((o) => o.value)).toEqual(["", "s2"]);
+    await userEvent.click(await screen.findByLabelText("Buổi học"));
+    // Radix chỉ dựng mục khi danh sách mở: chỉ còn đúng buổi s2 (08:00, 02/12/2099).
+    expect(await screen.findAllByRole("option")).toHaveLength(1);
     expect(api.get).toHaveBeenCalledWith("/me/timetable", expect.objectContaining({ params: expect.objectContaining({ sessions_from: expect.any(String) }) }));
   });
 
@@ -92,8 +94,9 @@ describe("MyAbsenceRequestsPage", () => {
     renderWithProviders(<MyAbsenceRequestsPage />);
     expect(screen.getAllByRole("status").length).toBeGreaterThan(0);
     await screen.findByTestId("my-absence-list");
-    const select = (await screen.findByLabelText("Buổi học")) as HTMLSelectElement;
-    await waitFor(() => expect(Array.from(select.options).map((o) => o.value)).toEqual(["", "s3", "s4"]));
+    await userEvent.click(await screen.findByLabelText("Buổi học"));
+    // s2 đã có đơn chờ duyệt/đã cho phép nên không có trong danh sách; còn s3, s4.
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(2));
   });
 
   it("không có cảnh báo: gửi luôn với confirm_warnings=false", async () => {

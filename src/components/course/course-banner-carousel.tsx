@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { Award, ChevronLeft, ChevronRight, LifeBuoy, Trophy, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 interface BannerSlide {
   id: string;
@@ -107,7 +107,7 @@ export function CourseBannerCarousel() {
   };
 
   const arrowClass =
-    "absolute top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-white/90 text-slate-700 shadow-xs transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:flex dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:bg-slate-900";
+    "absolute top-1/2 z-10 hidden -translate-y-1/2 rounded-full border-white/30 bg-white/90 text-slate-700 hover:bg-white md:flex dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:bg-slate-900";
 
   return (
     <section
@@ -176,33 +176,38 @@ export function CourseBannerCarousel() {
         </div>
       </div>
 
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="icon"
         aria-label="Slide trước"
         onClick={prev}
         className={cn(arrowClass, "left-3")}
       >
         <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="outline"
+        size="icon"
         aria-label="Slide sau"
         onClick={next}
         className={cn(arrowClass, "right-3")}
       >
         <ChevronRight className="h-5 w-5" aria-hidden="true" />
-      </button>
+      </Button>
 
       {/* Dots: chấm 6px, vùng bấm lớn hơn để đủ touch target */}
       <div className="absolute bottom-0 right-2 flex md:right-1/2 md:translate-x-1/2">
         {BANNERS.map((banner, i) => (
-          <button
+          <Button
             key={banner.id}
             type="button"
+            variant="ghost"
             aria-label={`Chuyển tới slide ${i + 1}`}
             aria-current={i === current}
             onClick={() => goTo(i)}
-            className="group grid size-6 place-items-center focus-visible:outline-none"
+            className="group grid size-6 place-items-center rounded-none p-0 hover:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 active:scale-100"
           >
             <span
               className={cn(
@@ -212,7 +217,7 @@ export function CourseBannerCarousel() {
                   : "w-1.5 bg-white/40 group-hover:bg-white/70"
               )}
             />
-          </button>
+          </Button>
         ))}
       </div>
     </section>

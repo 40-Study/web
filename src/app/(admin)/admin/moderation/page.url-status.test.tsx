@@ -40,7 +40,7 @@ describe("/admin/moderation — QA8-A11 bộ lọc trạng thái trên URL", () 
   it("bấm 'Đã xử lý' ghi status lên URL", () => {
     search = "";
     render(<AdminModerationPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Đã xử lý" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Đã xử lý" }));
     expect(replace).toHaveBeenCalledWith("/admin/moderation?status=resolved", { scroll: false });
   });
 });

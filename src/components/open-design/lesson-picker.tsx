@@ -13,7 +13,9 @@ import {
   Presentation,
   Search,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { KIND_META, MAX_CONTEXT_LESSONS } from "@/lib/open-design/project";
@@ -23,6 +25,7 @@ import type { OutputKind, SaveTarget, SavedRecord } from "@/lib/open-design/proj
 import { normalizeRole } from "@/lib/routes";
 import { openDesignService } from "@/services/open-design.service";
 import { useAuthStore } from "@/stores/auth.store";
+import { Label } from "@/components/ui/label";
 
 export interface PickedLesson {
   id: string;
@@ -36,7 +39,7 @@ export interface PickedLesson {
 
 const PICKER_EMPTY =
   "flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground";
-const PICKER_TAG = "shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground";
+const PICKER_TAG = "shrink-0 rounded-md bg-muted px-1.5 font-normal text-muted-foreground";
 const SAVE_CARD = "mt-3 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-xl border p-3";
 const SAVE_ICON = "grid h-8 w-8 shrink-0 place-items-center rounded-lg";
 
@@ -138,16 +141,18 @@ export function LessonPickerDialog({
         <div className="border-b p-5 pb-4">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="mt-1">{description}</DialogDescription>
-          <label className="mt-4 flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-2 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
+          <Label className="mt-4 flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-2 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
             <Search className="h-4 w-4 text-muted-foreground" />
-            <input
-              autoFocus
-              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm khoá học, chương hoặc bài giảng…"
-            />
-          </label>
+            <div className="min-w-0 flex-1">
+              <Input
+                autoFocus
+                className="h-auto border-0 bg-transparent p-0 text-sm shadow-none hover:border-0 focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Tìm khoá học, chương hoặc bài giảng…"
+              />
+            </div>
+          </Label>
         </div>
         <div className="max-h-[min(55vh,460px)] overflow-y-auto px-3 py-2" role="group" aria-label="Bài giảng">
           {outline.isPending && (
@@ -172,9 +177,11 @@ export function LessonPickerDialog({
                   <span className="truncate font-normal">{section}</span>
                 </p>
                 {items.map((lesson) => (
-                  <button
+                  // ui-primitives-ignore: hàng chọn có nội dung phong phú (biểu tượng, tiêu đề, thẻ), Checkbox/RadioGroupItem không chứa được; vai trò + aria-checked giữ nguyên
+                  <Button
                     key={lesson.id}
                     type="button"
+                    variant="ghost"
                     role={multiple ? "checkbox" : "radio"}
                     aria-label={lesson.title}
                     aria-checked={selected.includes(lesson.id)}
@@ -186,7 +193,7 @@ export function LessonPickerDialog({
                         !selected.includes(lesson.id))
                     }
                     className={cn(
-                      "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50",
+                      "h-auto w-full justify-start gap-2.5 whitespace-normal px-2.5 py-2 text-left text-sm font-normal focus-visible:ring-primary focus-visible:ring-offset-0",
                       selected.includes(lesson.id) && "bg-primary/10 ring-1 ring-primary/40"
                     )}
                     onClick={() => toggle(lesson.id)}
@@ -194,17 +201,17 @@ export function LessonPickerDialog({
                     <BookOpen className="h-4 w-4 shrink-0 opacity-60" />
                     <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
                     {lockReviewCourses && lesson.course_status === COURSE_UNDER_REVIEW && (
-                      <span className={PICKER_TAG} title="Khoá học đang chờ duyệt nên chưa thể lưu thêm nội dung">
+                      <Badge className={PICKER_TAG} title="Khoá học đang chờ duyệt nên chưa thể lưu thêm nội dung">
                         Đang chờ duyệt
-                      </span>
+                      </Badge>
                     )}
                     {lesson.types.slice(0, 3).map((t) => (
-                      <span key={t} className={PICKER_TAG}>
+                      <Badge key={t} className={PICKER_TAG}>
                         {typeLabel[t] ?? t}
-                      </span>
+                      </Badge>
                     ))}
                     {selected.includes(lesson.id) && <Check className="h-4 w-4 text-primary" />}
-                  </button>
+                  </Button>
                 ))}
               </div>
             );

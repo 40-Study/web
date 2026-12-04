@@ -30,7 +30,8 @@ function fillBasics() {
 
 function addFillBlankQuestion() {
   fireEvent.click(screen.getByRole("button", { name: /Thêm câu hỏi/ }));
-  fireEvent.change(screen.getByLabelText("Loại câu 2"), { target: { value: "fill_blank" } });
+  fireEvent.click(screen.getByRole("combobox", { name: "Loại câu 2" }));
+  fireEvent.click(screen.getByRole("option", { name: "Điền khuyết" }));
   fireEvent.change(screen.getByLabelText("Nội dung câu 2"), { target: { value: "Thủ đô Việt Nam là ___" } });
   fireEvent.change(screen.getByLabelText("Câu 2 đáp án chấp nhận 1"), { target: { value: "Hà Nội" } });
 }

@@ -105,6 +105,7 @@ export function TiptapEditor({
 
     const handleImageUpload = useCallback(async () => {
         if (!editor) return;
+        // ui-primitives-ignore: <input type=file> tạm, không gắn vào DOM, chỉ để mở hộp chọn ảnh của trình duyệt
         const input = document.createElement("input");
         input.type = "file";
         input.accept = "image/*";
@@ -124,6 +125,7 @@ export function TiptapEditor({
 
     const handleFileUpload = useCallback(async () => {
         if (!editor) return;
+        // ui-primitives-ignore: <input type=file> tạm, không gắn vào DOM, chỉ để mở hộp chọn tệp của trình duyệt
         const input = document.createElement("input");
         input.type = "file";
         input.accept = "*/*";

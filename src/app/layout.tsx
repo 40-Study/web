@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { ThemeProvider } from "@/components/providers/theme-provider";
-import { SkipLink } from "@/components/ui";
+import { SkipLink } from "@/components/ui/skip-link";
 import { SITE_URL } from "@/lib/seo";
 import { SITE_OG_IMAGES } from "@/lib/page-metadata";
 import { THEME_INIT_SCRIPT, fontSizeBootScript } from "@/lib/appearance-storage";

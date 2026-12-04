@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 /**
@@ -32,19 +33,21 @@ vi.mock("@/lib/meet/api", async () => {
 
 import AssignmentWorkOverlay from "./AssignmentWorkOverlay";
 
+/** Mở ô chọn ngôn ngữ (Radix Select chỉ dựng các mục khi mở) rồi trả về nhãn các mục. */
 async function languageOptions(): Promise<string[]> {
   render(<AssignmentWorkOverlay assignmentId="a1" title="T" userId="u1" onClose={() => {}} />);
-  const select = (await screen.findByRole("combobox")) as HTMLSelectElement;
-  return Array.from(select.options).map((o) => o.value);
+  const select = await screen.findByRole("combobox", { name: "Ngôn ngữ lập trình" });
+  await userEvent.setup().click(select);
+  return screen.getAllByRole("option").map((o) => o.textContent ?? "");
 }
 
 describe("AssignmentWorkOverlay — danh sách ngôn ngữ", () => {
-  it("language rỗng ([]) = không giới hạn: <select> liệt kê đủ ngôn ngữ và mặc định là python", async () => {
+  it("language rỗng ([]) = không giới hạn: ô chọn liệt kê đủ ngôn ngữ và mặc định là python", async () => {
     language.value = [];
     const options = await languageOptions();
     expect(options.length).toBeGreaterThan(1);
-    expect(options).toContain("python");
-    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("python");
+    expect(options).toContain("Python");
+    expect(screen.getByRole("combobox", { name: "Ngôn ngữ lập trình", hidden: true }).textContent).toContain("Python");
   });
 
   it("language không có (undefined) = không giới hạn: liệt kê đủ ngôn ngữ", async () => {
@@ -54,6 +57,6 @@ describe("AssignmentWorkOverlay — danh sách ngôn ngữ", () => {
 
   it("language có giới hạn (['go']) vẫn chỉ liệt kê ngôn ngữ được phép", async () => {
     language.value = ["go"];
-    expect(await languageOptions()).toEqual(["go"]);
+    expect(await languageOptions()).toEqual(["Go"]);
   });
 });

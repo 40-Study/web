@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { useRevealForm } from "../_lib/use-reveal-form";
 import { formatVnDateTime } from "@/lib/vn-datetime";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 
 // Danh mục khoá học: backend đã có CRUD đầy đủ (GET/POST/PUT/DELETE /api/categories) và hook
 // react-query có sẵn ở src/hooks/queries/use-categories.ts (dùng cho trang này nguyên trạng,
@@ -143,29 +145,34 @@ export default function AdminCategoriesPage() {
                 key={cat.id}
                 className={`rounded-xl bg-card p-4 shadow-sm ${selected?.id === cat.id ? "ring-2 ring-primary-200" : ""}`}
               >
-                <button className="w-full min-w-0 text-left" onClick={() => setSelectedId(cat.id)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto w-full min-w-0 flex-col items-start justify-start whitespace-normal rounded-none p-0 text-left text-base font-normal hover:bg-transparent"
+                  onClick={() => setSelectedId(cat.id)}
+                >
                   {/* QA5-A03: tên/mô tả dài không có khoảng trắng (cho phép 64/120 ký tự) làm tràn thẻ và cả trang. */}
                   <h2 className="min-w-0 break-words font-semibold text-foreground">{cat.name}</h2>
                   <p className="min-w-0 break-words text-sm text-muted-foreground">{cat.description || "Không có mô tả"}</p>
                   {cat.is_active === false && (
-                    <span className="mt-1 inline-block rounded bg-muted px-1.5 py-0.5 text-[11px] text-foreground/85">
+                    <Badge variant="outline" className="mt-1 px-1.5 text-[11px]">
                       Đã ẩn
-                    </span>
+                    </Badge>
                   )}
-                </button>
+                </Button>
                 <div className="mt-3 flex gap-2">
-                  <button
-                    onClick={() => startEdit(cat)}
-                    className="rounded bg-primary-100 px-3 py-1 text-xs font-medium text-primary-700 dark:bg-primary-500/15 dark:text-primary-300"
-                  >
+                  <Button type="button" variant="secondary" size="sm" className="h-7 px-3 text-xs" onClick={() => startEdit(cat)}>
                     Sửa
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructiveGhost"
+                    size="sm"
+                    className="h-7 bg-red-50 px-3 text-xs dark:bg-red-500/15"
                     onClick={() => setConfirmDeleteId(cat.id)}
-                    className="rounded bg-red-100 px-3 py-1 text-xs font-medium text-red-700 dark:bg-red-500/15 dark:text-red-300"
                   >
                     Xoá
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
@@ -179,7 +186,7 @@ export default function AdminCategoriesPage() {
               {form.id ? "Cập nhật danh mục" : "Tạo danh mục mới"}
             </h2>
             <div className="mt-3 space-y-2">
-              <input
+              <Input
                 placeholder="Tên danh mục"
                 aria-label="Tên danh mục"
                 aria-invalid={nameError ? true : undefined}
@@ -189,38 +196,32 @@ export default function AdminCategoriesPage() {
                   setForm((prev) => ({ ...prev, name: e.target.value }));
                   if (nameError) setNameError(null);
                 }}
-                className="h-10 w-full rounded border border-border px-3 text-sm"
               />
               {nameError && (
                 <p id="category-name-error" role="alert" className="text-xs text-red-600 dark:text-red-400">
                   {nameError}
                 </p>
               )}
-              <input
+              <Input
                 placeholder="Mô tả (tuỳ chọn)"
                 aria-label="Mô tả danh mục"
                 value={form.description}
                 onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-                className="h-10 w-full rounded border border-border px-3 text-sm"
               />
               <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={createCategory.isPending || updateCategory.isPending}
-                  className="rounded bg-primary-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
-                >
+                <Button type="submit" disabled={createCategory.isPending || updateCategory.isPending}>
                   {form.id ? "Lưu" : "Tạo"}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="secondary"
                   onClick={() => {
                     setForm(emptyForm);
                     setNameError(null);
                   }}
-                  className="rounded bg-muted px-3 py-2 text-sm font-medium"
                 >
                   Xoá nội dung đã nhập
-                </button>
+                </Button>
               </div>
             </div>
           </form>

@@ -13,6 +13,7 @@ import {
   PlayCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Section, Lesson } from "@/types/course";
 
@@ -118,9 +119,12 @@ export function LessonSidebar({
           return (
             <div key={section.id} className="mb-2">
               {/* Section header */}
-              <button
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={() => toggleSection(section.id.toString())}
-                className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-muted rounded transition-colors"
+                aria-expanded={isExpanded}
+                className="h-auto w-full justify-between rounded px-3 py-2 text-left font-normal"
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <ChevronRight
@@ -136,7 +140,7 @@ export function LessonSidebar({
                 <span className="text-xs text-muted-foreground ml-2">
                   {sectionCompletedCount}/{section.lessons.length}
                 </span>
-              </button>
+              </Button>
 
               {/* Lessons */}
               {isExpanded && (
@@ -146,25 +150,30 @@ export function LessonSidebar({
                       lesson.id.toString() === currentLessonId;
 
                     return (
-                      <Link
+                      <Button
                         key={lesson.id}
-                        href={`/learn/${courseSlug}/${lesson.id}`}
-                        onClick={() => onSelectLesson?.(lesson.id.toString())}
+                        asChild
+                        variant="ghost"
                         className={cn(
-                          "w-full px-3 py-2 flex items-center gap-3 text-left rounded text-sm transition-colors",
+                          "h-auto w-full justify-start gap-3 rounded px-3 py-2 text-left text-sm font-normal",
                           isCurrent
-                            ? "bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
+                            ? "bg-primary-100 text-primary-700 hover:bg-primary-100 dark:bg-primary-900/30 dark:text-primary-300 dark:hover:bg-primary-900/30"
                             : "hover:bg-muted"
                         )}
                       >
-                        {getLessonIcon(lesson.type, lesson.completed, isCurrent)}
-                        <span className="flex-1 line-clamp-1">
-                          {lesson.title}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {formatDuration(lesson.duration)}
-                        </span>
-                      </Link>
+                        <Link
+                          href={`/learn/${courseSlug}/${lesson.id}`}
+                          onClick={() => onSelectLesson?.(lesson.id.toString())}
+                        >
+                          {getLessonIcon(lesson.type, lesson.completed, isCurrent)}
+                          <span className="flex-1 line-clamp-1 whitespace-normal">
+                            {lesson.title}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {formatDuration(lesson.duration)}
+                          </span>
+                        </Link>
+                      </Button>
                     );
                   })}
                 </div>

@@ -8,14 +8,14 @@ import { AppearanceSettings } from "./appearance-settings";
 describe("AppearanceSettings (Q13)", () => {
   it("ô ngôn ngữ hiện nhãn 'Tiếng Việt', không phải mã 'vi'", () => {
     render(<AppearanceSettings initialLanguage="vi" />);
-    const trigger = screen.getByRole("button", { name: "Ngôn ngữ hiển thị" });
+    const trigger = screen.getByRole("combobox", { name: "Ngôn ngữ hiển thị" });
     expect(trigger.textContent).toContain("Tiếng Việt");
     expect(trigger.textContent).not.toMatch(/^vi$/);
   });
 
   it("ngôn ngữ English hiện nhãn English", () => {
     render(<AppearanceSettings initialLanguage="en" />);
-    expect(screen.getByRole("button", { name: "Ngôn ngữ hiển thị" }).textContent).toContain("English");
+    expect(screen.getByRole("combobox", { name: "Ngôn ngữ hiển thị" }).textContent).toContain("English");
   });
 
   it("UX-A-20: nút chủ đề báo trạng thái đang chọn bằng aria-pressed", () => {

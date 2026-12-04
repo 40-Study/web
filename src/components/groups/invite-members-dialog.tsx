@@ -22,6 +22,7 @@ import { useGroupMembers, useInviteGroupMembers } from "@/hooks/queries/use-grou
 import { friendDisplayName } from "@/services/friend.service";
 import type { Group, InviteMembersResult } from "@/services/group.service";
 import { InviteResultSummary } from "./invite-result-summary";
+import { Label } from "@/components/ui/label";
 
 /** Khớp `max=50` của `InviteMembersRequest` ở backend. */
 export const INVITE_MAX = 50;
@@ -150,12 +151,12 @@ export function InviteMembersDialog({ group, open, onOpenChange }: InviteMembers
                           id={id}
                           checked={checked}
                           disabled={inGroup || (!checked && selectedIds.length >= INVITE_MAX)}
-                          onCheckedChange={(c) => toggle(user.user_id, name, c)}
+                          onCheckedChange={(c) => toggle(user.user_id, name, c === true)}
                         />
                         <Avatar src={user.avatar_url} fallback={name} size="sm" />
-                        <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer truncate text-sm font-medium">
+                        <Label htmlFor={id} className="min-w-0 flex-1 cursor-pointer truncate text-sm font-medium">
                           {name}
-                        </label>
+                        </Label>
                         {inGroup && <span className="shrink-0 text-xs text-muted-foreground">Đã trong nhóm</span>}
                       </li>
                     );

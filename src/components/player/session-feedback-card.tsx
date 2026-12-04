@@ -9,6 +9,8 @@
  */
 
 import { Coffee, RotateCcw, Sparkles, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { SessionFeedback, SessionLabel } from "@/services/learning-session.service";
 
@@ -51,14 +53,16 @@ export function SessionFeedbackCard({ feedback, onSeek, onDismiss }: SessionFeed
       aria-labelledby="session-feedback-title"
       className="relative rounded-2xl border border-primary-100 bg-card p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-5"
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={onDismiss}
         aria-label="Đóng phản hồi phiên học"
-        className="absolute right-3 top-3 rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+        className="absolute right-3 top-3 h-6 w-6 rounded text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
       >
         <X className="h-4 w-4" />
-      </button>
+      </Button>
 
       <div className="flex items-center gap-2 pr-8">
         <Sparkles className="h-5 w-5 text-primary-500" aria-hidden="true" />
@@ -81,9 +85,9 @@ export function SessionFeedbackCard({ feedback, onSeek, onDismiss }: SessionFeed
           </p>
         )}
         {label && (
-          <span className={cn("rounded-full px-3 py-1 text-xs font-medium", LABEL_TONE[label])}>
+          <Badge className={cn("px-3 py-1", LABEL_TONE[label])}>
             {SESSION_LABEL_VI[label]}
-          </span>
+          </Badge>
         )}
         <span className="text-sm text-muted-foreground dark:text-gray-400">
           Học tích cực: {formatActiveTime(feedback.active_seconds)}
@@ -104,14 +108,15 @@ export function SessionFeedbackCard({ feedback, onSeek, onDismiss }: SessionFeed
               )}
               <span className="flex-1">{s.text}</span>
               {s.type === "rewatch" && typeof s.from_seconds === "number" && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={() => onSeek(s.from_seconds as number)}
-                  className="self-start whitespace-nowrap rounded-full border border-primary-200 px-3 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50 dark:border-primary-800 dark:text-primary-300 dark:hover:bg-primary-950/40 sm:self-auto"
+                  className="h-auto self-start rounded-full border-primary-200 px-3 py-1 text-xs text-primary-700 hover:bg-primary-50 dark:border-primary-800 dark:text-primary-300 dark:hover:bg-primary-950/40 sm:self-auto"
                 >
                   Xem lại {formatClock(s.from_seconds)}
                   {typeof s.to_seconds === "number" ? `–${formatClock(s.to_seconds)}` : ""}
-                </button>
+                </Button>
               )}
             </li>
           ))}

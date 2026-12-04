@@ -36,7 +36,9 @@ function renderList() {
   return renderWithProviders(<LinkedParentsList />, { queryClient });
 }
 
-const toggle = (name: string) => screen.getByRole("switch", { name }) as HTMLInputElement;
+const toggle = (name: string) => screen.getByRole("switch", { name }) as HTMLButtonElement;
+/** Radix Switch là <button role="switch">: trạng thái bật nằm ở aria-checked, không phải thuộc tính checked của input. */
+const isOn = (name: string) => toggle(name).getAttribute("aria-checked") === "true";
 
 beforeEach(() => {
   resetMockApi();
@@ -51,10 +53,10 @@ describe("LinkedParentViewPermissions", () => {
     expect(await screen.findByRole("group", { name: "Quyền xem của Mẹ Lan" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Quyền xem của Bố Hùng" })).toBeTruthy();
 
-    expect(toggle("Xem tiến độ học - Mẹ Lan").checked).toBe(true);
-    expect(toggle("Xem điểm số - Mẹ Lan").checked).toBe(true);
-    expect(toggle("Xem chuyên cần - Mẹ Lan").checked).toBe(false);
-    expect(toggle("Xem chuyên cần - Bố Hùng").checked).toBe(true);
+    expect(isOn("Xem tiến độ học - Mẹ Lan")).toBe(true);
+    expect(isOn("Xem điểm số - Mẹ Lan")).toBe(true);
+    expect(isOn("Xem chuyên cần - Mẹ Lan")).toBe(false);
+    expect(isOn("Xem chuyên cần - Bố Hùng")).toBe(true);
 
     const grades = toggle("Xem điểm số - Mẹ Lan");
     const description = document.getElementById(grades.getAttribute("aria-describedby") ?? "");
@@ -71,21 +73,21 @@ describe("LinkedParentViewPermissions", () => {
     fireEvent.click(toggle("Xem điểm số - Mẹ Lan"));
 
     // Lạc quan: công tắc đã tắt khi backend CHƯA trả lời; phụ huynh kia và quyền khác không đổi.
-    await waitFor(() => expect(toggle("Xem điểm số - Mẹ Lan").checked).toBe(false));
+    await waitFor(() => expect(isOn("Xem điểm số - Mẹ Lan")).toBe(false));
     expect(mockApi.patch).toHaveBeenCalledWith("/family/parents/p-1/permissions", { can_view_grades: false });
-    expect(toggle("Xem tiến độ học - Mẹ Lan").checked).toBe(true);
-    expect(toggle("Xem điểm số - Bố Hùng").checked).toBe(true);
+    expect(isOn("Xem tiến độ học - Mẹ Lan")).toBe(true);
+    expect(isOn("Xem điểm số - Bố Hùng")).toBe(true);
 
     // Đang lưu: công tắc của phụ huynh này mờ đi + aria-disabled (vẫn focus được); phụ huynh kia không đổi.
     await waitFor(() => expect(toggle("Xem điểm số - Mẹ Lan").getAttribute("aria-disabled")).toBe("true"));
     expect(toggle("Xem điểm số - Mẹ Lan").disabled).toBe(false);
-    expect(toggle("Xem điểm số - Mẹ Lan").closest("label")?.className).toContain("opacity-60");
+    expect(toggle("Xem điểm số - Mẹ Lan").className).toContain("opacity-60");
     expect(toggle("Xem điểm số - Bố Hùng").getAttribute("aria-disabled")).toBe("false");
 
     resolvePatch(envelope({ ...me, can_view_grades: false }));
     await waitFor(() => expect(toggle("Xem điểm số - Mẹ Lan").getAttribute("aria-disabled")).toBe("false"));
-    expect(toggle("Xem điểm số - Mẹ Lan").checked).toBe(false);
-    expect(toggle("Xem điểm số - Mẹ Lan").closest("label")?.className).not.toContain("opacity-60");
+    expect(isOn("Xem điểm số - Mẹ Lan")).toBe(false);
+    expect(toggle("Xem điểm số - Mẹ Lan").className).not.toContain("opacity-60");
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
   });
@@ -97,7 +99,7 @@ describe("LinkedParentViewPermissions", () => {
 
     fireEvent.click(within(group).getByText("Xem điểm số"));
 
-    await waitFor(() => expect(toggle("Xem điểm số - Mẹ Lan").checked).toBe(false));
+    await waitFor(() => expect(isOn("Xem điểm số - Mẹ Lan")).toBe(false));
     expect(mockApi.patch).toHaveBeenCalledWith("/family/parents/p-1/permissions", { can_view_grades: false });
   });
 
@@ -117,7 +119,7 @@ describe("LinkedParentViewPermissions", () => {
 
     fireEvent.click(toggle("Xem chuyên cần - Mẹ Lan"));
 
-    await waitFor(() => expect(toggle("Xem chuyên cần - Mẹ Lan").checked).toBe(true));
+    await waitFor(() => expect(isOn("Xem chuyên cần - Mẹ Lan")).toBe(true));
     expect(mockApi.patch).toHaveBeenCalledWith("/family/parents/p-1/permissions", { can_view_attendance: true });
   });
 
@@ -128,11 +130,11 @@ describe("LinkedParentViewPermissions", () => {
     await screen.findByRole("group", { name: "Quyền xem của Mẹ Lan" });
 
     fireEvent.click(toggle("Xem tiến độ học - Mẹ Lan"));
-    await waitFor(() => expect(toggle("Xem tiến độ học - Mẹ Lan").checked).toBe(false));
+    await waitFor(() => expect(isOn("Xem tiến độ học - Mẹ Lan")).toBe(false));
 
     rejectPatch(new ApiError(404, "LINK_NOT_FOUND", "Không tìm thấy liên kết đang hoạt động."));
 
-    await waitFor(() => expect(toggle("Xem tiến độ học - Mẹ Lan").checked).toBe(true));
+    await waitFor(() => expect(isOn("Xem tiến độ học - Mẹ Lan")).toBe(true));
     expect(toast.error).toHaveBeenCalledTimes(1);
     expect(toast.error).toHaveBeenCalledWith("Không tìm thấy liên kết đang hoạt động.");
     expect(toast.success).not.toHaveBeenCalled();
@@ -148,6 +150,6 @@ describe("LinkedParentViewPermissions", () => {
     fireEvent.click(toggle("Xem tiến độ học - Mẹ Lan"));
 
     expect(mockApi.patch).toHaveBeenCalledTimes(1);
-    expect(toggle("Xem tiến độ học - Mẹ Lan").checked).toBe(true);
+    expect(isOn("Xem tiến độ học - Mẹ Lan")).toBe(true);
   });
 });

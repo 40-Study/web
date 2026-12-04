@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Play, Send, CheckCircle2, Terminal, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import { MonacoSourceEditor } from "@/components/code-workspace/monaco-source-editor";
 import {
   CodeJudgeResult,
@@ -316,22 +319,21 @@ export function LessonCodeWorkspace({
         </section>
         <section aria-label="Làm bài" className="code-editor-panel">
           <div className="code-editor-toolbar">
-            <label className="text-sm">
-              Ngôn ngữ{" "}
-              <select
-                aria-label="Ngôn ngữ bài tập"
-                className="ml-2 rounded-lg border bg-background p-2"
-                value={selected}
-                disabled={!!busy}
-                onChange={(e) => chooseLanguage(e.target.value)}
-              >
-                {languages.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="flex items-center gap-2 text-sm">
+              <span>Ngôn ngữ</span>
+              <Select value={selected} disabled={!!busy} onValueChange={chooseLanguage}>
+                <SelectTrigger aria-label="Ngôn ngữ bài tập" className="h-9 w-auto min-w-[125px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {languages.map((l) => (
+                    <SelectItem key={l.id} value={l.id}>
+                      {l.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             {/* Lane C (G11): chọn bố cục Đề | Code, Code | Kết quả, Xếp dọc. */}
             <CodeLayoutToggle value={layout} onChange={setLayout} />
           </div>
@@ -379,34 +381,37 @@ export function LessonCodeWorkspace({
               </Button>
             </div>
           </div>
-          <div className="code-panel-tabs" role="tablist" aria-label="Bảng điều khiển bài tập">
-            <button
-              role="tab"
-              aria-selected={consoleTab === "input"}
-              onClick={() => setConsoleTab("input")}
+          {/* `code-panel-root`: một ô của lưới .code-editor-panel (bố cục Code | Kết quả), chứa thanh tab và thân bảng. */}
+          <Tabs
+            value={consoleTab}
+            onValueChange={(v) => setConsoleTab(v as "input" | "result")}
+            className="code-panel-root"
+          >
+            <TabsList
+              aria-label="Bảng điều khiển bài tập"
+              className="code-panel-tabs h-auto w-full justify-start gap-5 rounded-none border-b border-border bg-muted px-4 py-0 text-muted-foreground"
             >
-              <Terminal className="h-3.5 w-3.5" />
-              Đầu vào tuỳ chỉnh
-            </button>
-            <button
-              role="tab"
-              aria-selected={consoleTab === "result"}
-              onClick={() => setConsoleTab("result")}
-            >
-              <FileText className="h-3.5 w-3.5" />
-              Kết quả
-            </button>
-          </div>
-          <div className="code-panel-body">
-            {consoleTab === "input" ? (
-              <textarea
+              <ConsoleTabTrigger value="input">
+                <Terminal className="h-3.5 w-3.5" />
+                Đầu vào tuỳ chỉnh
+              </ConsoleTabTrigger>
+              <ConsoleTabTrigger value="result">
+                <FileText className="h-3.5 w-3.5" />
+                Kết quả
+              </ConsoleTabTrigger>
+            </TabsList>
+            <TabsContent value="input" className="code-panel-body mt-0">
+              <Textarea
                 aria-label="Đầu vào bài tập"
                 rows={3}
                 value={stdin}
                 disabled={!!busy}
                 onChange={(event) => setStdin(event.target.value)}
+                className="min-h-[76px] resize-y rounded-md bg-muted p-3 font-mono text-xs"
               />
-            ) : busy ? (
+            </TabsContent>
+            <TabsContent value="result" className="code-panel-body mt-0">
+            {busy ? (
               <p role="status" className="code-panel-empty">
                 {busy === "submit" ? "Đang chấm test mẫu và test ẩn…" : "Đang chạy mã…"}
               </p>
@@ -422,7 +427,8 @@ export function LessonCodeWorkspace({
             ) : (
               <p className="code-panel-empty">Chạy thử hoặc nộp lời giải để xem kết quả.</p>
             )}
-          </div>
+            </TabsContent>
+          </Tabs>
         </section>
       </div>
       {/* Lane C (G5): gợi ý AI 3 mức cho bài này, gửi mã đang viết + bài nộp gần nhất. */}
@@ -438,5 +444,16 @@ export function LessonCodeWorkspace({
         </div>
       )}
     </section>
+  );
+}
+
+function ConsoleTabTrigger({ value, children }: { value: "input" | "result"; children: ReactNode }) {
+  return (
+    <TabsTrigger
+      value={value}
+      className="-mb-px gap-[7px] rounded-none border-b-2 border-transparent bg-transparent px-px py-3.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-transparent data-[state=active]:border-b-[#109867] data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-[#087c51] data-[state=active]:shadow-none"
+    >
+      {children}
+    </TabsTrigger>
   );
 }

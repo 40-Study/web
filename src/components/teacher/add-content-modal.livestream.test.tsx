@@ -7,6 +7,7 @@
  */
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { clickTab } from "@/test/utils";
 import { describe, expect, it, vi } from "vitest";
 import type { Class } from "@/services/class.service";
 import { AddContentModal } from "./add-content-modal";
@@ -36,7 +37,7 @@ function renderModal(props: Partial<Parameters<typeof AddContentModal>[0]> = {})
  */
 async function openLivestreamForm() {
   await act(async () => {
-    fireEvent.click(screen.getByText("Buổi học trực tiếp"));
+    clickTab(screen.getByText("Buổi học trực tiếp"));
   });
   await act(async () => {
     fireEvent.change(screen.getByLabelText("Tiêu đề buổi học trực tiếp"), {
@@ -44,7 +45,7 @@ async function openLivestreamForm() {
     });
   });
   await act(async () => {
-    fireEvent.click(screen.getByText("Lịch trình"));
+    clickTab(screen.getByText("Lịch trình"));
   });
 }
 

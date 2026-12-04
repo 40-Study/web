@@ -151,11 +151,11 @@ describe("AdminAuditLogsPage", () => {
     expect(useAuditLogs).toHaveBeenLastCalledWith({
       page: 3, page_size: 20, action: "course.approve", actor_id: ACTOR, from: "2026-10-01", to: "2026-10-05",
     });
-    expect((screen.getByLabelText("Lọc theo hành động") as HTMLSelectElement).value).toBe("course.approve");
+    expect(screen.getByLabelText("Lọc theo hành động").textContent).toContain("Duyệt khoá học");
     expect((screen.getByLabelText("Từ ngày") as HTMLInputElement).value).toBe("2026-10-01");
   });
 
-  it("đổi bộ lọc ghi lên URL và về trang 1; chọn Tất cả xoá tham số", () => {
+  it("đổi bộ lọc ghi lên URL và về trang 1; chọn Tất cả xoá tham số", async () => {
     search = "page=4&action=user.lock";
     ok([log({})], 100);
     const { rerender } = render(<AdminAuditLogsPage />);
@@ -166,11 +166,13 @@ describe("AdminAuditLogsPage", () => {
       rerender(<AdminAuditLogsPage />);
     };
 
-    fireEvent.change(screen.getByLabelText("Lọc theo hành động"), { target: { value: "course.approve" } });
+    fireEvent.click(screen.getByLabelText("Lọc theo hành động"));
+    fireEvent.click(await screen.findByRole("option", { name: "Duyệt khoá học" }));
     expect(replace).toHaveBeenLastCalledWith("/admin/audit-logs?action=course.approve", { scroll: false });
     commitUrl();
 
-    fireEvent.change(screen.getByLabelText("Lọc theo hành động"), { target: { value: "" } });
+    fireEvent.click(screen.getByLabelText("Lọc theo hành động"));
+    fireEvent.click(await screen.findByRole("option", { name: "Tất cả hành động" }));
     expect(replace).toHaveBeenLastCalledWith("/admin/audit-logs", { scroll: false });
     commitUrl();
 

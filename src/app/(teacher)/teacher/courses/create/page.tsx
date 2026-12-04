@@ -192,15 +192,16 @@ export default function CreateCoursePage() {
               const isCurrent = step.id === currentStep;
 
               return (
-                <button
+                <Button
                   key={step.id}
+                  variant="ghost"
                   data-step-state={isCurrent ? "current" : isCompleted ? "completed" : "todo"}
                   onClick={() => step.id <= currentStep && goToStep(step.id)}
                   className={cn(
-                    "flex items-center gap-3 w-full rounded-lg px-3 py-2.5 text-sm transition-colors text-left",
-                    isCurrent && "bg-primary-50 text-primary-700 font-medium dark:bg-primary-500/10 dark:text-primary-300",
-                    isCompleted && "text-green-600 hover:bg-green-50 cursor-pointer dark:text-green-400 dark:hover:bg-green-500/10",
-                    !isCurrent && !isCompleted && "text-muted-foreground cursor-default"
+                    "h-auto w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-normal transition-colors",
+                    isCurrent && "bg-primary-50 font-medium text-primary-700 hover:bg-primary-50 dark:bg-primary-500/10 dark:text-primary-300",
+                    isCompleted && "cursor-pointer text-green-600 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-500/10",
+                    !isCurrent && !isCompleted && "cursor-default text-muted-foreground hover:bg-transparent"
                   )}
                 >
                   <div
@@ -214,7 +215,7 @@ export default function CreateCoursePage() {
                     {isCompleted ? <Check className="w-3.5 h-3.5" /> : step.id}
                   </div>
                   {step.title}
-                </button>
+                </Button>
               );
             })}
 

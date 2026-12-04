@@ -87,7 +87,8 @@ describe("LessonCodeWorkspace — lane C", () => {
 
   it("chọn bố cục: gắn data-layout và nhớ lựa chọn", async () => {
     const { container } = renderWorkspace();
-    fireEvent.click(await screen.findByRole("button", { name: "Code | Kết quả" }));
+    // ToggleGroup chọn một: mỗi mục là role=radio.
+    fireEvent.click(await screen.findByRole("radio", { name: "Code | Kết quả" }));
     expect(container.querySelector(".code-contest-columns")?.getAttribute("data-layout")).toBe("code-output");
     expect(localStorage.getItem("fortex:code-workspace-layout")).toBe("code-output");
   });

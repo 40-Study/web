@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { Loader2, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
 import { useCreateReview } from "@/hooks/queries/use-reviews";
@@ -98,39 +101,39 @@ export function LessonReviewsPanel({ courseId, data, isLoading, isError }: Lesso
       ) : (
         <form onSubmit={submit} className="space-y-3 border border-border rounded-lg p-4">
           <p className="text-sm font-medium text-foreground">Viết đánh giá của bạn</p>
-          <div className="flex items-center gap-1" role="radiogroup" aria-label="Chọn số sao">
+          {/* Chọn một sao (radio): bấm lại đúng sao đang chọn không bỏ chọn. */}
+          <ToggleGroup
+            type="single"
+            value={rating > 0 ? String(rating) : ""}
+            onValueChange={(v) => v && setRating(Number(v))}
+            aria-label="Chọn số sao"
+            className="justify-start gap-1"
+          >
             {[1, 2, 3, 4, 5].map((star) => (
-              <button
+              <ToggleGroupItem
                 key={star}
-                type="button"
-                role="radio"
-                aria-checked={rating === star}
+                value={String(star)}
                 aria-label={`${star} sao`}
-                onClick={() => setRating(star)}
-                className="p-0.5"
+                className="h-auto min-w-0 p-0.5 hover:bg-transparent data-[state=on]:bg-transparent [&_svg]:size-6"
               >
                 <Star
                   className={cn("w-6 h-6", star <= rating ? "text-yellow-400 fill-yellow-400" : "text-gray-300")}
                 />
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
-          <textarea
+          </ToggleGroup>
+          <Textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             rows={3}
             maxLength={2000}
             placeholder="Chia sẻ cảm nhận của bạn về khoá học (không bắt buộc)"
-            className="w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-200"
+            aria-label="Nội dung đánh giá"
+            className="min-h-0"
           />
-          <button
-            type="submit"
-            disabled={rating < 1 || createReview.isPending}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {createReview.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+          <Button type="submit" disabled={rating < 1} isLoading={createReview.isPending} loadingText="Gửi đánh giá">
             Gửi đánh giá
-          </button>
+          </Button>
         </form>
       )}
 

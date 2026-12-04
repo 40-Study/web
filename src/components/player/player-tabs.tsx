@@ -3,7 +3,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Download, ExternalLink, FileText, Link as LinkIcon, ClipboardCheck, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseReviews } from "@/hooks/queries/use-reviews";
 import type { PlayerCourse, PlayerResource } from "@/types/course-player";
 import type { Quiz } from "@/services/quiz.service";
@@ -90,31 +90,26 @@ export const PlayerTabs = forwardRef<PlayerTabsHandle, PlayerTabsProps>(
     useEffect(() => updateMoreTabs(), [updateMoreTabs, tabsKey]);
 
     return (
-      <div className="mt-4">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabKey)} className="mt-4">
         {/* Tab navigation — cuộn ngang trên mobile (S-P1-5): 5 tab (kể cả nhãn
             dài "Đánh giá (N)"/"Hỏi & Đáp") vỡ chữ dọc ở 390px nếu để flex co lại.
             S7-10: vệt mờ ở mép phải khi còn tab bị cắt, để biết còn cuộn được. */}
         <div className="relative">
-          <div
+          <TabsList
             ref={tabsRef}
             onScroll={updateMoreTabs}
-            className="flex gap-0 overflow-x-auto whitespace-nowrap border-b border-border"
+            className="flex h-auto w-full justify-start gap-0 overflow-x-auto whitespace-nowrap rounded-none border-b border-border bg-transparent p-0"
           >
             {tabs.map((tab) => (
-              <button
+              <TabsTrigger
                 key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={cn(
-                  "shrink-0 px-3 py-2.5 text-sm sm:px-5 font-medium transition-colors border-b-2 -mb-px",
-                  activeTab === tab.key
-                    ? "border-primary-500 text-primary-600"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                )}
+                value={tab.key}
+                className="-mb-px shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-3 py-2.5 text-sm text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=active]:border-primary-500 data-[state=active]:bg-transparent data-[state=active]:text-primary-600 data-[state=active]:shadow-none sm:px-5"
               >
                 {tab.label}
-              </button>
+              </TabsTrigger>
             ))}
-          </div>
+          </TabsList>
           {moreTabs && (
             <div
               aria-hidden="true"
@@ -125,8 +120,8 @@ export const PlayerTabs = forwardRef<PlayerTabsHandle, PlayerTabsProps>(
         </div>
 
         {/* Tab content */}
-        <div className="py-5">
-          {activeTab === "overview" && (
+        <div>
+          <TabsContent value="overview" className="mt-0 py-5">
             <div className="space-y-5">
               <div className="text-sm text-muted-foreground leading-relaxed" dangerouslySetInnerHTML={{ __html: sanitizeHtml(course.description) }} />
 
@@ -166,9 +161,9 @@ export const PlayerTabs = forwardRef<PlayerTabsHandle, PlayerTabsProps>(
                 </div>
               </div>
             </div>
-          )}
+          </TabsContent>
 
-          {activeTab === "quiz" && (
+          <TabsContent value="quiz" className="mt-0 py-5">
             <div className="space-y-2">
               {lessonQuizzes.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">Bài học này chưa có bài kiểm tra.</p>
@@ -200,11 +195,12 @@ export const PlayerTabs = forwardRef<PlayerTabsHandle, PlayerTabsProps>(
                 ))
               )}
             </div>
-          )}
+          </TabsContent>
 
-          {activeTab === "resources" && lessonId && <LessonAttachmentsPanel lessonId={lessonId} />}
-
-          {activeTab === "resources" && !lessonId && (
+          <TabsContent value="resources" className="mt-0 py-5">
+            {lessonId ? (
+              <LessonAttachmentsPanel lessonId={lessonId} />
+            ) : (
             <div className="space-y-3">
               {course.resources.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Chưa có tài liệu học tập.</p>
@@ -229,18 +225,19 @@ export const PlayerTabs = forwardRef<PlayerTabsHandle, PlayerTabsProps>(
                 ))
               )}
             </div>
-          )}
+            )}
+          </TabsContent>
 
-          {activeTab === "reviews" && (
+          <TabsContent value="reviews" className="mt-0 py-5">
             <LessonReviewsPanel
               courseId={course.id}
               data={reviewsQuery.data}
               isLoading={reviewsQuery.isLoading}
               isError={reviewsQuery.isError}
             />
-          )}
+          </TabsContent>
         </div>
-      </div>
+      </Tabs>
     );
   }
 );

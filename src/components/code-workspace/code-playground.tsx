@@ -3,6 +3,19 @@ import { MonacoSourceEditor } from "./monaco-source-editor";
 import { useEffect, useRef, useState } from "react";
 import { Download, Play, RotateCcw, Upload, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useCodeRunner } from "@/components/code_sanbox/hooks/useCodeRunner";
 import { LANGUAGES, BOILERPLATES } from "@/components/code_sanbox/config/languages";
 import { useAuthStore } from "@/stores/auth.store";
@@ -116,9 +129,11 @@ export function CodePlayground() {
           </Button>
         </div>
       </div>
+      {/* eslint-disable-next-line react/forbid-elements -- input file ẩn, được nút "Mở file" kích hoạt */}
       <input
         ref={fileRef}
         hidden
+        className="hidden"
         type="file"
         accept=".py,.cpp,.c,.js"
         onChange={(e) => {
@@ -135,22 +150,31 @@ export function CodePlayground() {
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(260px,1fr)]">
         <div className="flex min-h-[350px] min-w-0 flex-col overflow-hidden rounded-xl border">
           <div className="flex items-center justify-between border-b bg-muted/30 px-3 py-2">
-            <label className="text-sm">
-              Ngôn ngữ{" "}
-              <select
-                aria-label="Ngôn ngữ luyện code"
+            <div className="flex items-center gap-2 text-sm">
+              <Label htmlFor="code-playground-language" className="font-normal">
+                Ngôn ngữ
+              </Label>
+              <Select
+                value={String(languageID)}
                 disabled={running}
-                value={languageID}
-                className="ml-2 rounded-lg border bg-background p-2"
-                onChange={(e) => changeLanguage(Number(e.target.value))}
+                onValueChange={(next) => changeLanguage(Number(next))}
               >
-                {languages.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <SelectTrigger
+                  id="code-playground-language"
+                  aria-label="Ngôn ngữ luyện code"
+                  className="h-9 w-auto min-w-[120px]"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {languages.map((l) => (
+                    <SelectItem key={l.id} value={String(l.id)}>
+                      {l.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <span className="text-xs text-muted-foreground">
               main{language.ext} · {code.split("\n").length} dòng
             </span>
@@ -165,18 +189,21 @@ export function CodePlayground() {
           />
         </div>
         <div className="flex min-h-0 flex-col gap-4">
-          <label className="block rounded-xl border bg-card p-4 text-sm font-semibold">
-            Đầu vào (stdin)
-            <textarea
+          <div className="rounded-xl border bg-card p-4">
+            <Label htmlFor="code-playground-stdin" className="text-sm font-semibold">
+              Đầu vào (stdin)
+            </Label>
+            <Textarea
+              id="code-playground-stdin"
               aria-label="Đầu vào luyện code"
               disabled={running}
               value={stdin}
               onChange={(e) => save(code, e.target.value)}
               rows={5}
-              className="mt-3 w-full rounded-lg border bg-muted/20 p-3 font-mono text-sm font-normal"
+              className="mt-3 bg-muted/20 p-3 font-mono"
               placeholder="Nhập dữ liệu chương trình cần đọc…"
             />
-          </label>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span role="status" className="text-xs text-muted-foreground">
               {running ? "Judge0 đang chạy…" : notice}
@@ -226,35 +253,25 @@ export function CodePlayground() {
           </section>
         </div>
       </div>
-      {reset && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Khôi phục mã mẫu"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-        >
-          <div className="max-w-md space-y-4 rounded-xl bg-card p-6">
-            <h3 className="font-semibold">Thay mã hiện tại bằng mã mẫu?</h3>
-            <p className="text-sm text-muted-foreground">
-              Bạn có thể tải mã hiện tại trước khi thay.
-            </p>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setReset(false)}>
-                Huỷ
-              </Button>
-              <Button
-                onClick={() => {
-                  save(BOILERPLATES[languageID], "");
-                  setResult(null);
-                  setReset(false);
-                }}
-              >
-                Dùng mã mẫu
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AlertDialog open={reset} onOpenChange={setReset}>
+        <AlertDialogContent aria-label="Khôi phục mã mẫu" className="max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-base">Thay mã hiện tại bằng mã mẫu?</AlertDialogTitle>
+            <AlertDialogDescription>Bạn có thể tải mã hiện tại trước khi thay.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Huỷ</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                save(BOILERPLATES[languageID], "");
+                setResult(null);
+              }}
+            >
+              Dùng mã mẫu
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { BackToClassesLink } from "./back-to-classes-link";
 import { loginHref } from "@/lib/login-redirect";
 import type { RoomUnavailableInfo } from "./room-unavailable-reason";
@@ -28,12 +29,9 @@ export function RoomUnavailableNotice({
           </p>
         )}
         {info.showLogin ? (
-          <Link
-            href={loginHref(`/rooms/${encodeURIComponent(roomName)}`)}
-            className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-primary-600 px-6 py-2 text-sm font-medium text-white hover:bg-primary-700 sm:min-h-0"
-          >
-            Đăng nhập
-          </Link>
+          <Button asChild className="mt-6 h-auto min-h-11 px-6 py-2 text-sm sm:min-h-0">
+            <Link href={loginHref(`/rooms/${encodeURIComponent(roomName)}`)}>Đăng nhập</Link>
+          </Button>
         ) : (
           <BackToClassesLink to={info.backTo} />
         )}

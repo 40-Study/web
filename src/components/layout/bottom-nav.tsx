@@ -17,6 +17,7 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
 import { MoreSheet, getOverflowItems, type NavMenuItem } from "@/components/layout/more-sheet";
 import { getTeacherOverflowItems } from "@/components/layout/teacher-more-sheet";
@@ -134,42 +135,47 @@ export function BottomNav({ role = "student", className }: BottomNavProps) {
               pathname.startsWith(tab.href));
 
           return (
-            <Link
+            <Button
               key={tab.href}
-              href={tab.href}
+              asChild
+              variant="ghost"
               className={cn(
                 // flex-1 + min-w-0 (không còn min-w-[56px]): 7 tab × 56px = 392px tràn khung 390px.
                 // Nav inset left-2/right-2 + nhãn 10px ở mobile: 7 tab × 53px, nhãn dài nhất ("Trang chủ") ~48px (F-15).
-                "flex flex-1 min-w-0 flex-col items-center gap-1 px-1 py-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                "h-auto flex-1 min-w-0 flex-col items-center gap-1 px-1 py-2 font-normal",
                 isActive
-                  ? "text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "text-primary-600 dark:text-primary-400 bg-primary-50 hover:bg-primary-50 dark:bg-primary-900/30 dark:hover:bg-primary-900/30"
+                  : "text-muted-foreground hover:bg-transparent hover:text-foreground"
               )}
             >
+            <Link href={tab.href}>
               <span className="relative">
                 {tab.icon}
                 {tab.badge}
               </span>
               <span className="whitespace-nowrap text-[10px] font-medium leading-none sm:text-[11px]">{tab.label}</span>
             </Link>
+            </Button>
           );
         })}
         {overflowItems.length > 0 && (
-          <button
+          // ui-primitives-ignore: MoreSheet là Dialog điều khiển bằng state (không có DialogTrigger) nên nút phải tự khai aria-haspopup="dialog".
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => setMoreOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
             className={cn(
-              "flex flex-1 min-w-0 flex-col items-center gap-1 px-1 py-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+              "h-auto flex flex-1 min-w-0 flex-col items-center gap-1 px-1 py-2 text-[10px] font-medium",
               isMoreActive
                 ? "text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30"
-                : "text-muted-foreground hover:text-foreground"
+                : "text-muted-foreground hover:bg-transparent hover:text-foreground"
             )}
           >
             <MoreHorizontal className="w-5 h-5" />
             <span className="whitespace-nowrap text-[10px] font-medium leading-none sm:text-[11px]">Khác</span>
-          </button>
+          </Button>
         )}
       </div>
     </nav>

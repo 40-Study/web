@@ -1,6 +1,7 @@
 /** QA3-20: menu tài khoản của admin có "Chuyển vai trò" khi người dùng có từ 2 vai trò trở lên. */
 
-import { fireEvent, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const switchMutate = vi.fn();
@@ -41,7 +42,11 @@ function setup(roles: UnifiedRole[]) {
   );
 }
 
-const openProfileMenu = () => fireEvent.click(screen.getByText("Administrator").closest("button")!);
+const openProfileMenu = async () => {
+  const user = userEvent.setup();
+  await user.click(screen.getByText("Administrator").closest("button")!);
+  return user;
+};
 
 describe("(admin)/layout — QA3-20 chuyển vai trò", () => {
   beforeEach(() => {
@@ -52,14 +57,16 @@ describe("(admin)/layout — QA3-20 chuyển vai trò", () => {
   it("admin có thêm vai trò chủ tổ chức: thấy 'Chuyển vai trò', chọn vai trò kia gọi switch-role với đúng tham số", async () => {
     setup([adminRole, ownerRole]);
     await screen.findByText("NOI DUNG ADMIN");
-    openProfileMenu();
+    const user = await openProfileMenu();
 
-    fireEvent.click(screen.getByRole("button", { name: /Chuyển vai trò/ }));
+    await user.click(screen.getByRole("menuitem", { name: /Chuyển vai trò/ }));
     // Vai trò đang dùng bị khoá, vai trò còn lại có tên tổ chức ở dòng phụ.
-    expect((screen.getByRole("button", { name: /Quản trị hệ thống/ }) as HTMLButtonElement).disabled).toBe(true);
-    const ownerButton = screen.getByRole("button", { name: /Chủ tổ chức/ });
-    expect(ownerButton.textContent).toContain("QA3 Org 261104");
-    fireEvent.click(ownerButton);
+    expect(screen.getByRole("menuitem", { name: /Quản trị hệ thống/ }).getAttribute("aria-disabled")).toBe("true");
+    const ownerItem = screen.getByRole("menuitem", { name: /Chủ tổ chức/ });
+    expect(ownerItem.textContent).toContain("QA3 Org 261104");
+    // Chọn mục của menu con bằng bàn phím (Enter trên mục đang focus).
+    ownerItem.focus();
+    await user.keyboard("{Enter}");
 
     expect(switchMutate).toHaveBeenCalledWith({ role_id: "org-owner", role_type: "organization", organization_id: "org-1" });
   });
@@ -67,9 +74,9 @@ describe("(admin)/layout — QA3-20 chuyển vai trò", () => {
   it("chỉ có một vai trò: không hiện 'Chuyển vai trò', vẫn có Đăng xuất", async () => {
     setup([adminRole]);
     await screen.findByText("NOI DUNG ADMIN");
-    openProfileMenu();
+    await openProfileMenu();
 
-    expect(screen.queryByRole("button", { name: /Chuyển vai trò/ })).toBeNull();
-    expect(screen.getByRole("button", { name: /Đăng xuất/ })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: /Chuyển vai trò/ })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: /Đăng xuất/ })).toBeTruthy();
   });
 });

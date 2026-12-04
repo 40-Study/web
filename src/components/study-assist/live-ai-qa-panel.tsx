@@ -10,6 +10,7 @@ import {
   SquarePen,
   X,
 } from "lucide-react";
+import { Badge, Button, Textarea } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/lib/error-messages";
 import { isAiUnavailable } from "@/services/ai.service";
@@ -272,32 +273,37 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
         </div>
 
         <div className="flex items-center gap-1">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={reset}
             disabled={chat.messages.length === 0}
             title="Cuộc trò chuyện mới"
             aria-label="Cuộc trò chuyện mới"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-8 w-8 text-muted-foreground hover:text-foreground"
           >
             <SquarePen className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Button>
           {onClose && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={onClose}
               title="Đóng"
               aria-label="Đóng bảng Hỏi AI"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="h-8 w-8 text-muted-foreground hover:text-foreground"
             >
               <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </Button>
           )}
         </div>
       </header>
 
       {/* Pill trạng thái gọn nhẹ thay cho thanh ngăn cách */}
       <div className="shrink-0 px-4 pb-2">
+        {/* ui-primitives-ignore: dòng trạng thái ngữ cảnh có nút bên phải, không phải chip */}
         <div
           className={cn(
             "flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[11px]",
@@ -315,9 +321,12 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
                   : "Đã có học liệu / tóm tắt bài giảng"}
               </span>
               {contextInfo?.has_materials && (
-                <span className="shrink-0 rounded-md bg-card/90 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200">
+                <Badge
+                  variant="outline"
+                  className="shrink-0 rounded-md border-0 bg-card/90 px-1.5 text-[10px] text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200"
+                >
                   + Học liệu
-                </span>
+                </Badge>
               )}
             </div>
           ) : (
@@ -326,16 +335,18 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
               <span className="truncate">Chờ giáo viên bật chép lời hoặc cập nhật nội dung giảng…</span>
             </div>
           )}
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => void refreshContext()}
             disabled={refreshingCtx}
             title="Cập nhật lời giảng mới nhất"
             aria-label="Cập nhật lời giảng mới nhất"
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-current opacity-65 transition-opacity hover:opacity-100"
+            className="h-6 w-6 shrink-0 rounded-md text-current opacity-65 hover:bg-transparent hover:opacity-100"
           >
             <RefreshCw className={cn("h-3 w-3", refreshingCtx && "animate-spin")} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -366,14 +377,15 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
 
             <div className="flex flex-col gap-2">
               {LIVE_SUGGESTIONS.map((s) => (
-                <button
+                <Button
                   key={s}
                   type="button"
+                  variant="ghost"
                   onClick={() => send(s)}
-                  className="rounded-xl bg-muted px-3.5 py-2.5 text-left text-xs text-foreground transition-colors hover:bg-blue-50/70 hover:text-blue-700 dark:hover:bg-accent"
+                  className="h-auto justify-start whitespace-normal rounded-xl bg-muted px-3.5 py-2.5 text-left text-xs font-normal hover:bg-blue-50/70 hover:text-blue-700 dark:hover:bg-accent"
                 >
                   {s}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -406,7 +418,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
                 : "ring-border focus-within:bg-card focus-within:ring-blue-500/40 focus-within:shadow-sm"
             )}
           >
-            <textarea
+            <Textarea
               ref={textareaRef}
               aria-label="Câu hỏi về bài giảng live"
               rows={2}
@@ -419,33 +431,33 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
                   send();
                 }
               }}
-              className="max-h-28 w-full resize-none border-0 bg-transparent px-0.5 py-0.5 text-sm leading-relaxed text-foreground !shadow-none outline-none placeholder:text-muted-foreground focus:!shadow-none focus:outline-none focus-visible:!shadow-none focus-visible:outline-none"
+              className="max-h-28 min-h-0 border-0 bg-transparent px-0.5 py-0.5 text-sm leading-relaxed text-foreground !shadow-none hover:border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
             />
             <div className="mt-1.5 flex items-center justify-between gap-2">
               <span className="text-[11px] text-muted-foreground">Enter để gửi</span>
               {isSending ? (
-                <button
+                <Button
                   type="button"
+                  size="icon"
                   onClick={stop}
                   aria-label="Dừng"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-foreground text-background hover:opacity-90"
+                  className="h-8 w-8 rounded-full bg-foreground text-background hover:bg-foreground hover:opacity-90 dark:hover:bg-foreground"
                 >
                   <Square className="h-3 w-3 fill-current" aria-hidden="true" />
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button
                   type="submit"
+                  size="icon"
                   disabled={!canSend}
                   aria-label="Gửi câu hỏi live"
                   className={cn(
-                    "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
-                    canSend
-                      ? "bg-blue-600 text-white hover:bg-blue-700"
-                      : "cursor-not-allowed bg-muted-foreground/20 text-muted-foreground"
+                    "h-8 w-8 rounded-full",
+                    !canSend && "bg-muted-foreground/20 text-muted-foreground opacity-100"
                   )}
                 >
                   <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                </button>
+                </Button>
               )}
             </div>
           </div>

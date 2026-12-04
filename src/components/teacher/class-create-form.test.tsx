@@ -48,6 +48,12 @@ describe("organizationsFromRoles", () => {
   });
 });
 
+/** Ô "Tổ chức" là Select (Radix): mở ô rồi chọn mục theo tên. */
+async function pickOrganization(name: string) {
+  fireEvent.click(screen.getByRole("combobox", { name: "Tổ chức" }));
+  fireEvent.click(await screen.findByRole("option", { name }));
+}
+
 describe("ClassCreateForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -58,7 +64,7 @@ describe("ClassCreateForm", () => {
     const create = vi.spyOn(classService, "create").mockResolvedValue({ id: "c1" } as never);
     const { onCreated } = renderForm();
 
-    fireEvent.change(screen.getByLabelText("Tổ chức"), { target: { value: "org-a" } });
+    await pickOrganization("Trung tâm A");
     await fillAndSubmit();
 
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
@@ -79,21 +85,21 @@ describe("ClassCreateForm", () => {
     myRoles.data = [SYSTEM_TEACHER];
     const create = vi.spyOn(classService, "create").mockResolvedValue({ id: "c1" } as never);
     renderForm();
-    expect(screen.queryByLabelText("Tổ chức")).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Tổ chức" })).toBeNull();
 
     await fillAndSubmit();
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
     expect(create.mock.calls[0][1].organization_id).toBeUndefined();
   });
 
-  it("Q3-15: nói rõ lớp sẽ được tạo là Cá nhân hay thuộc tổ chức nào, đổi theo ô chọn", () => {
+  it("Q3-15: nói rõ lớp sẽ được tạo là Cá nhân hay thuộc tổ chức nào, đổi theo ô chọn", async () => {
     renderForm();
     expect(screen.getByText("Cá nhân")).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("Tổ chức"), { target: { value: "org-a" } });
-    expect(screen.queryByText("Cá nhân")).toBeNull();
-    // Trong ô chọn cũng có <option> cùng tên, nên chỉ tính phần tử không phải <option>.
-    expect(screen.getAllByText("Trung tâm A").some((el) => el.tagName !== "OPTION")).toBe(true);
+    await pickOrganization("Trung tâm A");
+    await waitFor(() => expect(screen.queryByText("Cá nhân")).toBeNull());
+    // Ô chọn cũng hiện tên tổ chức, nên chỉ tính phần tử nằm ngoài ô chọn.
+    expect(screen.getAllByText("Trung tâm A").some((el) => !el.closest('[role="combobox"]'))).toBe(true);
   });
 
   it("Q4-T20: huy hiệu nguồn lớp không nằm trong <p> (div trong p làm React báo lỗi hydration)", () => {

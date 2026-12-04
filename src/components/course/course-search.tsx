@@ -4,7 +4,9 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search, X, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { CourseSearchResult } from "@/types/course";
 
 interface CourseSearchProps {
@@ -74,21 +76,6 @@ export function CourseSearch({
     }
   }, [query, suggestions, suggestionsQuery, suggestionsArmed]);
 
-  // Close suggestions when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setShowSuggestions(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
   // Báo từ khoá cho trang cha sau 300ms. Khoá theo `query` (onSearch lấy qua ref) để một lần
   // render lại của cha không kích hoạt lại và không reset "Tải thêm". Từ khoá < 2 ký tự coi như
   // rỗng: nếu không, xoá ô/xoá từ khoá sẽ để lại kết quả đã lọc cũ.
@@ -128,6 +115,11 @@ export function CourseSearch({
   };
 
   return (
+    <Popover
+      open={showSuggestions && (isLoading || filteredSuggestions.length > 0)}
+      onOpenChange={(next) => !next && setShowSuggestions(false)}
+    >
+    <PopoverAnchor asChild>
     <div ref={containerRef} className={cn("relative w-full", className)}>
       <form onSubmit={handleSubmit}>
         <div className="relative">
@@ -153,54 +145,73 @@ export function CourseSearch({
             }}
           />
           {query && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={clearSearch}
               aria-label="Xoá từ khoá tìm kiếm"
-              className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="absolute right-0 top-1/2 h-11 w-11 -translate-y-1/2 text-muted-foreground hover:bg-transparent hover:text-foreground"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           )}
         </div>
       </form>
 
-      {/* Autocomplete dropdown */}
-      {showSuggestions && isLoading && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-border rounded-2xl shadow-raised z-50 p-4 flex items-center justify-center">
-          <Loader2 className="h-5 w-5 animate-spin text-primary" />
-          <span className="ml-2 text-sm text-muted-foreground">Đang tìm kiếm...</span>
-        </div>
-      )}
-      {showSuggestions && !isLoading && filteredSuggestions.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-border rounded-2xl shadow-raised z-50 overflow-hidden">
-          {filteredSuggestions.map((course) => (
-            <button
-              key={course.id}
-              onClick={() => handleSelect(course)}
-              className="w-full px-4 py-3 flex items-center gap-3 hover:bg-muted/50 text-left transition-colors"
-            >
-              <img
-                src={course.thumbnail}
-                alt={course.title}
-                width={48}
-                height={48}
-                className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
-              />
-              <div className="min-w-0">
-                <p className="font-medium text-foreground line-clamp-1">{course.title}</p>
-                <p className="text-xs text-muted-foreground">{course.instructor}</p>
-              </div>
-            </button>
-          ))}
-          <button
-            onClick={handleSubmit}
-            className="w-full px-4 py-3 text-sm font-medium text-primary-600 hover:bg-primary-50 dark:text-primary-400 dark:hover:bg-slate-800 text-left border-t border-border transition-colors"
-          >
-            Xem tất cả kết quả cho &quot;{query}&quot;
-          </button>
-        </div>
-      )}
     </div>
+    </PopoverAnchor>
+
+      {/* Autocomplete dropdown: tiêu điểm ở lại ô nhập; click vào chính khung tìm kiếm không đóng */}
+      <PopoverContent
+        align="start"
+        sideOffset={8}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        onInteractOutside={(e) => {
+          if (containerRef.current?.contains(e.target as Node)) e.preventDefault();
+        }}
+        className="w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-2xl bg-card p-0"
+      >
+        {isLoading ? (
+          <div className="flex items-center justify-center p-4">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <span className="ml-2 text-sm text-muted-foreground">Đang tìm kiếm...</span>
+          </div>
+        ) : (
+          <>
+            {filteredSuggestions.map((course) => (
+              <Button
+                key={course.id}
+                type="button"
+                variant="ghost"
+                onClick={() => handleSelect(course)}
+                className="h-auto w-full justify-start gap-3 whitespace-normal rounded-none px-4 py-3 text-left font-normal hover:bg-muted/50 active:scale-100"
+              >
+                <img
+                  src={course.thumbnail}
+                  alt={course.title}
+                  width={48}
+                  height={48}
+                  className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground line-clamp-1">{course.title}</p>
+                  <p className="text-xs text-muted-foreground">{course.instructor}</p>
+                </div>
+              </Button>
+            ))}
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={handleSubmit}
+              className="h-auto w-full justify-start whitespace-normal rounded-none border-t border-border px-4 py-3 text-left text-sm text-primary-600 hover:bg-primary-50 hover:text-primary-600 active:scale-100 dark:text-primary-400 dark:hover:bg-slate-800"
+            >
+              Xem tất cả kết quả cho &quot;{query}&quot;
+            </Button>
+          </>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

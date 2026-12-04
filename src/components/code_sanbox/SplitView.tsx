@@ -1,6 +1,7 @@
 "use client";
 import { memo, useRef, useState, useCallback, type ReactNode } from "react";
 import type { SplitDirection, Theme } from "./types";
+import { SandboxIconButton } from "./sandbox-controls";
 
 interface Props {
   direction: SplitDirection;
@@ -134,25 +135,23 @@ const SplitView = memo(({
       >
         {/* Close split button */}
         {onClose && (
-          <button
+          <SandboxIconButton
             onClick={onClose}
             title="Đóng chia đôi"
+            aria-label="Đóng chia đôi"
             style={{
               position: "absolute",
               top: 4,
               right: 6,
               zIndex: 20,
-              background: "none",
-              border: "none",
               color: T.textMuted,
-              cursor: "pointer",
               fontSize: 14,
               padding: "0 4px",
               lineHeight: 1,
             }}
           >
             ✕
-          </button>
+          </SandboxIconButton>
         )}
         {second}
       </div>

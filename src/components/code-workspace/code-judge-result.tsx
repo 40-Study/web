@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CheckCircle2, XCircle, LockKeyhole, Clock3, Terminal } from "lucide-react";
+import { Toggle } from "@/components/ui/toggle";
 import type { ContestCodeResult } from "@/types/contest";
 import "./workbench.css";
 
@@ -83,12 +84,13 @@ export function CodeJudgeResult({
       )}
       <div className="judge-test-grid" aria-label="Các test đã chấm">
         {result.tests.map((item, index) => (
-          <button
+          <Toggle
             key={item.number}
-            type="button"
-            aria-pressed={Math.min(selected, result.tests.length - 1) === index}
-            onClick={() => setSelected(index)}
-            className="inline-flex items-center gap-1.5"
+            variant="outline"
+            size="sm"
+            pressed={Math.min(selected, result.tests.length - 1) === index}
+            onPressedChange={() => setSelected(index)}
+            className="h-auto gap-1.5 px-2.5 py-1.5 text-[10px] font-normal text-muted-foreground data-[state=on]:border-[#129e6b] data-[state=on]:bg-[#effaf4] data-[state=on]:text-[#087a50] dark:data-[state=on]:border-[#34d399] dark:data-[state=on]:bg-[#12392b] dark:data-[state=on]:text-[#6ee7b7]"
           >
             {ranClean ? (
               <Terminal className="h-3 w-3" />
@@ -99,7 +101,7 @@ export function CodeJudgeResult({
             )}
             Test {item.number}
             {item.hidden && <LockKeyhole className="h-2.5 w-2.5" />}
-          </button>
+          </Toggle>
         ))}
       </div>
       {test && (

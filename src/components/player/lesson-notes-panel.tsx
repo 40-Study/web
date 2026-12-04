@@ -15,6 +15,10 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Loader2, StickyNote } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { formatCueTime } from "@/lib/vtt-parser";
 import { NoteItem } from "./note-item";
@@ -139,18 +143,18 @@ export function LessonNotesPanel({
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-border p-4">
-        <button
+        <Button
           type="button"
           onClick={openComposer}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700"
+          className="h-auto w-full gap-2 rounded-xl px-3 py-2 text-sm"
         >
           <StickyNote className="h-4 w-4" aria-hidden="true" />
           Thêm ghi chú tại {formatCueTime(draftTimestamp ?? currentTime)}
-        </button>
+        </Button>
 
         {isAdding && (
           <div className="mt-3">
-            <textarea
+            <Textarea
               ref={draftRef}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -160,11 +164,10 @@ export function LessonNotesPanel({
               // `maxLength` chỉ chặn gõ thêm bằng phím — vẫn kiểm tra `isDraftTooLong`
               // riêng vì dán (paste) một đoạn dài bỏ qua `maxLength` của DOM.
               maxLength={MAX_NOTE_CONTENT_LENGTH + 200}
+              aria-label="Nội dung ghi chú"
               className={cn(
-                "w-full rounded-lg border px-2.5 py-2 text-sm text-foreground focus:outline-none",
-                isDraftTooLong
-                  ? "border-red-300 focus:border-red-400 dark:border-red-500/30"
-                  : "border-border focus:border-primary-400"
+                "min-h-0 px-2.5 text-sm text-foreground",
+                isDraftTooLong && "border-red-300 dark:border-red-500/30"
               )}
             />
             <div className="mt-1 flex items-center justify-between">
@@ -174,48 +177,55 @@ export function LessonNotesPanel({
               </p>
             </div>
             <div className="mt-2 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => {
                   setDraft("");
                   setDraftTimestamp(null);
                   setIsAdding(false);
                 }}
-                className="rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted"
+                className="h-auto px-2.5 py-1.5 text-xs font-normal text-muted-foreground"
               >
                 Huỷ
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={handleCreate}
                 disabled={createNote.isPending || !draft.trim() || isDraftTooLong}
-                className="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                className="h-auto px-3 py-1.5 text-xs"
               >
                 {createNote.isPending ? "Đang lưu..." : "Lưu ghi chú"}
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
         <div className="mt-3 flex items-center justify-between gap-2">
-          <div className="flex rounded-lg bg-muted p-0.5">
-            <ScopeButton active={scope === "section"} onClick={() => setScope("section")}>
-              Trong chương hiện tại
-            </ScopeButton>
-            <ScopeButton active={scope === "all"} onClick={() => setScope("all")}>
-              Tất cả
-            </ScopeButton>
-          </div>
-
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as NoteSort)}
-            className="rounded-lg border border-border px-2 py-1 text-xs text-muted-foreground focus:outline-none"
-            aria-label="Sắp xếp ghi chú"
+          {/* Luôn có đúng một lựa chọn: bỏ chọn (value rỗng) bị bỏ qua. */}
+          <ToggleGroup
+            type="single"
+            value={scope}
+            onValueChange={(v) => v && setScope(v as NoteScope)}
+            aria-label="Phạm vi ghi chú"
+            className="gap-0 rounded-lg bg-muted p-0.5"
           >
-            <option value="newest">Mới nhất</option>
-            <option value="oldest">Cũ nhất</option>
-          </select>
+            <ScopeItem value="section">Trong chương hiện tại</ScopeItem>
+            <ScopeItem value="all">Tất cả</ScopeItem>
+          </ToggleGroup>
+
+          <Select value={sort} onValueChange={(v) => setSort(v as NoteSort)}>
+            <SelectTrigger
+              aria-label="Sắp xếp ghi chú"
+              className="h-auto w-auto gap-1 px-2 py-1 text-xs text-muted-foreground"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="newest">Mới nhất</SelectItem>
+              <SelectItem value="oldest">Cũ nhất</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -252,25 +262,13 @@ export function LessonNotesPanel({
   );
 }
 
-function ScopeButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
+function ScopeItem({ value, children }: { value: NoteScope; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-        active ? "bg-card text-primary-600 shadow-sm dark:text-primary-400" : "text-muted-foreground hover:text-foreground"
-      )}
+    <ToggleGroupItem
+      value={value}
+      className="h-auto min-w-0 rounded-md px-2.5 py-1 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-primary-600 data-[state=on]:shadow-sm dark:data-[state=on]:text-primary-400"
     >
       {children}
-    </button>
+    </ToggleGroupItem>
   );
 }

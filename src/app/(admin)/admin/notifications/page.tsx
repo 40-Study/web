@@ -15,6 +15,10 @@ import {
   useSendBroadcast,
 } from "@/hooks/queries/use-admin-broadcast";
 import type { BroadcastAudience, BroadcastNotificationType } from "@/services/notification.service";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Label } from "@/components/ui/label";
 
 // Khớp BroadcastRequestDTO ở backend (dto/broadcast_dto.go).
 const TITLE_MAX = 255;
@@ -23,8 +27,10 @@ const CONTENT_MAX = 2000;
 // Chủ tổ chức nằm ở vai trò tổ chức, không phải vai trò hệ thống, nên phát thông báo theo vai trò không chạm tới họ (QA4-A01).
 const NON_BROADCAST_ROLES = new Set(["ORG_OWNER"]);
 
-const selectClass =
-  "h-10 w-full rounded-lg border border-border px-3 text-sm dark:bg-gray-900";
+const TYPE_OPTIONS = [
+  { value: "system", label: "Hệ thống" },
+  { value: "promotion", label: "Khuyến mãi" },
+];
 
 export default function AdminBroadcastNotificationsPage() {
   const [title, setTitle] = useState("");
@@ -104,48 +110,58 @@ export default function AdminBroadcastNotificationsPage() {
 
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-foreground">Đối tượng nhận</legend>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="radio" name="audience" checked={audience === "all"} onChange={() => setAudience("all")} />
-            Tất cả người dùng
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="radio" name="audience" checked={audience === "roles"} onChange={() => setAudience("roles")} />
-            Theo vai trò
-          </label>
+          <RadioGroup
+            name="audience"
+            aria-label="Đối tượng nhận"
+            value={audience}
+            onValueChange={(next) => setAudience(next as BroadcastAudience)}
+            className="gap-2"
+          >
+            <Label className="flex items-center gap-2 text-sm leading-normal font-normal">
+              <RadioGroupItem value="all" />
+              Tất cả người dùng
+            </Label>
+            <Label className="flex items-center gap-2 text-sm leading-normal font-normal">
+              <RadioGroupItem value="roles" />
+              Theo vai trò
+            </Label>
+          </RadioGroup>
           {audience === "roles" && (
             <div className="ml-6 space-y-1" role="group" aria-label="Vai trò nhận thông báo">
               {rolesQuery.isLoading && <p className="text-sm text-muted-foreground">Đang tải vai trò...</p>}
               {rolesQuery.isError && (
                 <p className="text-sm text-red-600 dark:text-red-400">
                   Không tải được danh sách vai trò.{" "}
-                  <button type="button" className="underline" onClick={() => rolesQuery.refetch()}>
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto p-0 text-sm text-red-600 underline dark:text-red-400"
+                    onClick={() => rolesQuery.refetch()}
+                  >
                     Thử lại
-                  </button>
+                  </Button>
                 </p>
               )}
               {rolesQuery.data?.filter((role) => !NON_BROADCAST_ROLES.has(role.name)).map((role) => (
-                <label key={role.id} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={roles.includes(role.name)} onChange={() => toggleRole(role.name)} />
+                <Label key={role.id} className="flex items-center gap-2 text-sm leading-normal font-normal">
+                  <Checkbox checked={roles.includes(role.name)} onCheckedChange={() => toggleRole(role.name)} />
                   {getSystemRoleLabel(role.name)}
-                </label>
+                </Label>
               ))}
             </div>
           )}
         </fieldset>
 
         <div className="max-w-xs">
-          <label htmlFor="broadcast-type" className="mb-2 block text-sm font-medium">
+          <Label htmlFor="broadcast-type" className="mb-2 block text-sm font-medium leading-normal">
             Loại thông báo
-          </label>
-          <select
+          </Label>
+          <OptionSelect
             id="broadcast-type"
-            className={selectClass}
             value={type}
-            onChange={(e) => setType(e.target.value as BroadcastNotificationType)}
-          >
-            <option value="system">Hệ thống</option>
-            <option value="promotion">Khuyến mãi</option>
-          </select>
+            onValueChange={(next) => setType(next as BroadcastNotificationType)}
+            options={TYPE_OPTIONS}
+          />
           {type === "promotion" && (
             <p className="mt-1.5 text-xs text-muted-foreground">
               Người dùng đã tắt nhận thông báo khuyến mãi sẽ không nằm trong số người nhận.

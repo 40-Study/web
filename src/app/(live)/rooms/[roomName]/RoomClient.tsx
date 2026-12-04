@@ -11,6 +11,7 @@ import AssignmentWorkOverlay from './tabs/AssignmentWorkOverlay';
 import { TimerModal, MinimizedTimer, RandomPickerModal, HandRaisedNotification, LeaveRequestNotification, ShareRequestNotification, ResponseNotification } from './tabs/HostTools';
 import SharedBoardPanel, { StudentMiniBoard, BoardData } from './tabs/SharedBoardPanel';
 import { api, MeetApiError } from '@/lib/meet/api';
+import { Button } from '@/components/ui/button';
 import { resolveTimerRestartDuration } from './room-timer';
 import { applyWhiteboardLock } from './whiteboard-lock';
 import { parseSessionSettings } from './session-settings';
@@ -833,9 +834,14 @@ export default function RoomClient({
           {hostId
             ? 'Không tải được thông tin buổi học (tiêu đề, trạng thái bảng vẽ).'
             : 'Không thể xác định giáo viên của buổi học. Một số chức năng (duyệt chia sẻ màn hình, bảng vẽ) có thể không hoạt động.'}{' '}
-          <button type="button" className="rl-notice-action" onClick={() => setDetailReloadKey((k) => k + 1)}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="rl-notice-action h-auto rounded px-2 py-0.5 text-[length:inherit] font-semibold hover:bg-transparent hover:text-current"
+            onClick={() => setDetailReloadKey((k) => k + 1)}
+          >
             Thử lại
-          </button>
+          </Button>
         </div>
       )}
 
@@ -1043,22 +1049,19 @@ export default function RoomClient({
               đã rời khỏi phòng
             </div>
           </div>
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Đóng thông báo"
             onClick={() => setParticipantLeftName(null)}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'rgba(255,255,255,0.4)',
-              cursor: 'pointer',
-              padding: '4px',
-              marginLeft: '8px',
-            }}
+            className="ml-2 h-6 w-6 rounded text-white/40 hover:bg-transparent hover:text-white/70"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="18" y1="6" x2="6" y2="18"/>
               <line x1="6" y1="6" x2="18" y2="18"/>
             </svg>
-          </button>
+          </Button>
         </div>
       )}
 

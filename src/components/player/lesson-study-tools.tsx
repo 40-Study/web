@@ -10,6 +10,7 @@
  */
 
 import { MessageCircleQuestion, StickyNote, Subtitles } from "lucide-react";
+import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import { hasSubtitleSource } from "@/lib/vtt-parser";
 import { LessonNotesPanel } from "./lesson-notes-panel";
@@ -67,21 +68,20 @@ export function LessonStudyTools({
     <div className="rounded-2xl bg-card shadow-sm">
       <div className="flex items-center gap-1 border-b border-border px-3 pt-2">
         {tabs.map(({ key, label, icon: Icon }) => (
-          <button
+          <Toggle
             key={key}
-            type="button"
-            onClick={() => onToolChange(effectiveTool === key ? null : key)}
-            aria-pressed={effectiveTool === key}
+            pressed={effectiveTool === key}
+            onPressedChange={() => onToolChange(effectiveTool === key ? null : key)}
             className={cn(
-              "flex items-center gap-1.5 rounded-t-lg px-3 py-2 text-sm font-medium transition-colors",
+              "h-auto gap-1.5 rounded-b-none rounded-t-lg bg-transparent px-3 py-2 hover:bg-transparent data-[state=on]:bg-transparent",
               effectiveTool === key
-                ? "border-b-2 border-primary-600 text-primary-600 dark:text-primary-400"
+                ? "border-b-2 border-primary-600 text-primary-600 data-[state=on]:text-primary-600 dark:text-primary-400 dark:data-[state=on]:text-primary-400"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
             {label}
-          </button>
+          </Toggle>
         ))}
       </div>
 

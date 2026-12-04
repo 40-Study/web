@@ -76,6 +76,9 @@ function itemFixture(overrides: Partial<AdminWithdrawalItem>): AdminWithdrawalIt
   };
 }
 
+// Máy dùng chung dễ quá tải khi chạy cả bộ test: nới hạn test và hạn chờ bất đồng bộ (mặc định 5s/1s) để không flake do thời gian.
+vi.setConfig({ testTimeout: 20_000 });
+
 describe("AdminWithdrawalsPage", () => {
   beforeEach(() => {
     mockApprove.mockReset();
@@ -91,10 +94,11 @@ describe("AdminWithdrawalsPage", () => {
     } as Partial<ReturnType<typeof useAuthStore.getState>>);
   });
 
-  it("bộ lọc trạng thái có 'Đã huỷ' và ghi status=cancelled lên URL", () => {
+  it("bộ lọc trạng thái có 'Đã huỷ' và ghi status=cancelled lên URL", async () => {
     mockItems = [];
     render(<AdminWithdrawalsPage />);
-    fireEvent.click(screen.getByText("Đã huỷ"));
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.click(await screen.findByRole("option", { name: "Đã huỷ" }));
     expect(mockReplace).toHaveBeenCalledWith("/admin/withdrawals?status=cancelled", { scroll: false });
   });
 

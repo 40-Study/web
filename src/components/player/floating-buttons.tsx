@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Code2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FloatingSandbox } from "./floating-sandbox";
 
@@ -51,14 +52,15 @@ export function FloatingButtons({
       {isMenuOpen && (
         <div className={cn("fixed bottom-20 right-6 z-30 flex flex-col gap-2", className)}>
           {/* Sandbox button - blue background */}
-          <button
+          <Button
+            type="button"
             onClick={() => {
               // Trang cha có handler riêng thì nhường; không thì mở sandbox nội bộ
               if (onSandboxOpen) onSandboxOpen();
               else setSandboxOpen(true);
               setMenuOpen(false);
             }}
-            className="flex items-center gap-3 rounded-2xl bg-primary-600 py-3 pl-4 pr-5 text-white shadow-lg transition-all hover:bg-primary-700 hover:shadow-xl hover:scale-[1.02]"
+            className="h-auto justify-start gap-3 rounded-2xl py-3 pl-4 pr-5 font-normal shadow-lg hover:shadow-xl hover:scale-[1.02]"
             aria-label="Mở Sandbox"
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/20">
@@ -68,23 +70,26 @@ export function FloatingButtons({
               <p className="text-sm font-semibold leading-tight">Sandbox</p>
               <p className="text-xs leading-tight text-white/70">Thực hành code</p>
             </div>
-          </button>
+          </Button>
         </div>
       )}
 
       {/* Grid menu toggle button - 6 dots */}
-      <button
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
         onClick={() => setMenuOpen((prev) => !prev)}
         className={cn(
-          "fixed bottom-6 right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-all hover:scale-105",
+          "fixed bottom-6 right-6 z-30 h-14 w-14 rounded-full shadow-lg hover:scale-105",
           isMenuOpen
-            ? "bg-gray-800 text-white rotate-90"
-            : "bg-card text-primary-600 border border-border dark:text-primary-400"
+            ? "border-transparent bg-gray-800 text-white rotate-90 hover:bg-gray-800"
+            : "bg-card text-primary-600 dark:text-primary-400"
         )}
         aria-label="Menu công cụ"
       >
         {isMenuOpen ? <X className="h-5 w-5" /> : <GridDotsIcon className="h-6 w-6" />}
-      </button>
+      </Button>
     </>
   );
 }

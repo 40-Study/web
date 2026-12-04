@@ -4,7 +4,7 @@ import { useId } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
-import { SELECT_CLASS_NAME } from "@/components/classes/class-schedule-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WEEKDAY_OPTIONS } from "@/lib/class-schedule-validation";
 import type { WeeklySlot } from "@/services/schedule-plan.service";
 
@@ -34,12 +34,16 @@ export function ClassScheduleSlotsField({
         return (
           <div key={i} role="group" aria-label={`Khung giờ ${i + 1}`} className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              {/* SELECT_CLASS_NAME và Input đều rộng hết dòng: bọc trong khung rộng cố định để cả khung giờ nằm trên một dòng. */}
+              {/* Ô chọn và Input đều rộng hết dòng: bọc trong khung rộng cố định để cả khung giờ nằm trên một dòng. */}
               <div className="w-32 shrink-0">
-                <select aria-label={`Thứ của khung ${i + 1}`} value={slot.day_of_week} className={SELECT_CLASS_NAME}
-                  onChange={(e) => update(i, { day_of_week: Number(e.target.value) })}>
-                  {WEEKDAY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
+                <Select value={String(slot.day_of_week)} onValueChange={(v) => update(i, { day_of_week: Number(v) })}>
+                  <SelectTrigger aria-label={`Thứ của khung ${i + 1}`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {WEEKDAY_OPTIONS.map((o) => <SelectItem key={o.value} value={String(o.value)}>{o.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="w-28 shrink-0">
                 <TimeInput24h aria-label={`Giờ bắt đầu khung ${i + 1}`} value={slot.start_time} aria-invalid={Boolean(errors[i])}

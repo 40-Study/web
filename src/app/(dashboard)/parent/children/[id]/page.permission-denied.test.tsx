@@ -4,6 +4,7 @@
  * cache từ trước lúc con tắt quyền. Lỗi 403 khác vẫn là lỗi tải thường.
  */
 import { fireEvent, render, screen } from "@testing-library/react";
+import { clickTab } from "@/test/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/errors";
 
@@ -65,7 +66,7 @@ const cases: Array<[string, string]> = [
 describe("ChildDetailPage — con tắt quyền xem (403 ERR_CHILD_PERMISSION_DENIED)", () => {
   it.each(cases)("tab %s: nói rõ con chưa cấp quyền, không có lỗi tải hay Thử lại", (tab, text) => {
     render(<ChildDetailPage />);
-    fireEvent.click(screen.getByRole("tab", { name: new RegExp(`^${tab}`) }));
+    clickTab(screen.getByRole("tab", { name: new RegExp(`^${tab}`) }));
 
     expect(screen.getByRole("status").textContent).toContain(text);
     expect(screen.queryByRole("alert")).toBeNull();
@@ -79,7 +80,7 @@ describe("ChildDetailPage — con tắt quyền xem (403 ERR_CHILD_PERMISSION_DE
       average_score: 9,
     };
     render(<ChildDetailPage />);
-    fireEvent.click(screen.getByRole("tab", { name: /^Điểm số/ }));
+    clickTab(screen.getByRole("tab", { name: /^Điểm số/ }));
 
     expect(screen.getByRole("status").textContent).toContain("Con chưa cấp quyền xem điểm số");
     expect(screen.queryByText("Kiểm tra 15 phút")).toBeNull();
@@ -88,7 +89,7 @@ describe("ChildDetailPage — con tắt quyền xem (403 ERR_CHILD_PERMISSION_DE
   it("403 khác (vd. chưa liên kết) vẫn là lỗi tải có Thử lại", () => {
     state.code = "ERR_CHILD_NOT_LINKED";
     render(<ChildDetailPage />);
-    fireEvent.click(screen.getByRole("tab", { name: /^Điểm số/ }));
+    clickTab(screen.getByRole("tab", { name: /^Điểm số/ }));
 
     expect(screen.getByRole("alert").textContent).toMatch(/Không tải được điểm số/);
     expect(screen.queryByText(/Con chưa cấp quyền/)).toBeNull();

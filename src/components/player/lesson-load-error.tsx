@@ -12,6 +12,7 @@
  */
 
 import { AlertCircle, RotateCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { LESSON_LOAD_ERROR_MESSAGE } from "@/lib/lesson-lock";
 
 interface LessonLoadErrorProps {
@@ -34,14 +35,15 @@ export function LessonLoadError({ onRetry, className }: LessonLoadErrorProps) {
         <p className="text-sm font-medium">{LESSON_LOAD_ERROR_MESSAGE}</p>
       </div>
       {onRetry && (
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={onRetry}
-          className="flex items-center gap-1.5 rounded-lg border border-amber-300 bg-card px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:text-amber-300 dark:hover:bg-amber-500/15"
+          className="h-auto gap-1.5 border-amber-300 px-3 py-1.5 text-xs text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:text-amber-300 dark:hover:bg-amber-500/15"
         >
           <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
           Thử lại
-        </button>
+        </Button>
       )}
     </div>
   );

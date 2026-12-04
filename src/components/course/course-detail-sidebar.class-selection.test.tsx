@@ -123,7 +123,7 @@ describe("chưa chọn lớp mà khoá có lớp còn chỗ", () => {
     const section = document.createElement("section");
     section.id = "class-picker";
     section.tabIndex = -1;
-    section.innerHTML = '<input type="radio" id="r-full" disabled><input type="radio" id="r-ok" name="x">';
+    section.innerHTML = '<button type="button" role="radio" id="r-full" disabled></button><button type="button" role="radio" id="r-ok"></button>';
     section.scrollIntoView = vi.fn();
     document.body.appendChild(section);
     try {

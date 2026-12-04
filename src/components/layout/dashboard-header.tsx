@@ -5,6 +5,7 @@ import { ForteXLogoIcon } from "@/components/landing/fortex-logo-icon";
 import { Bell, Search, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/stores/auth.store";
 import { siteConfig } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -27,10 +28,11 @@ export function DashboardHeader() {
         <div className="hidden md:flex flex-1 max-w-md mx-8">
           <div className="relative w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <Input
               type="text"
               placeholder="Tìm khoá học, bài học..."
-              className="w-full h-10 pl-10 pr-4 rounded-lg border border-input bg-card focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              aria-label="Tìm khoá học, bài học"
+              className="pl-10"
             />
           </div>
         </div>
@@ -77,10 +79,11 @@ export function DashboardHeader() {
       >
         <div className="relative w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input
+          <Input
             type="text"
             placeholder="Tìm khoá học, bài học..."
-            className="w-full h-10 pl-10 pr-4 rounded-lg border border-input bg-card focus:outline-none focus:ring-2 focus:ring-primary-500"
+            aria-label="Tìm khoá học, bài học"
+            className="pl-10"
           />
         </div>
       </div>

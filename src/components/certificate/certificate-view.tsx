@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { formatVnDate } from "@/lib/vn-datetime";
+import { Button } from "@/components/ui/button";
 
 /**
  * Bản render chứng chỉ để xem + in/lưu PDF.
@@ -92,12 +93,8 @@ export function CertificateView({
  */
 export function CertificatePrintButton({ label = "Tải / In chứng chỉ" }: { label?: string }) {
   return (
-    <button
-      type="button"
-      onClick={() => window.print()}
-      className="no-print rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
-    >
+    <Button type="button" onClick={() => window.print()} className="no-print">
       {label}
-    </button>
+    </Button>
   );
 }

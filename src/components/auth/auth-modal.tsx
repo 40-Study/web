@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { createPortal } from "react-dom";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { X, ArrowLeft, Mail, UserCheck, FileText, ShieldCheck } from "lucide-react";
@@ -10,10 +9,11 @@ import { cn } from "@/lib/utils";
 import { STORAGE_KEYS } from "@/lib/constants";
 import { normalizeEmail, validateEmail } from "@/lib/email-validation";
 import { mapRegisterServerError, validateRegisterForm, type RegisterFieldErrors } from "@/lib/register-validation";
-import { useModalA11y } from "@/hooks/use-modal-a11y";
 import { showComingSoon } from "@/lib/toast-helpers";
 import { startOAuthFlow } from "@/services/auth.service";
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { SocialLoginButton } from "@/components/auth/social-login-button";
@@ -39,6 +39,7 @@ import type { UnifiedRole, SystemRoleOption } from "@/services/auth.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { AUTH_ROUTES, getRoleHomeRoute, normalizeRole } from "@/lib/routes";
 import { ApiError } from "@/lib/errors";
+import { Label } from "@/components/ui/label";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -124,14 +125,10 @@ function StepProgress({ currentStep }: { currentStep: number }) {
 
 export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalProps) {
     const [view, setView] = useState<ModalView>(initialMode);
-    const [mounted, setMounted] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
-    const rootRef = useRef<HTMLDivElement>(null);
 
     // Register state
     const [registerEmail, setRegisterEmail] = useState("");
-
-    useEffect(() => { setMounted(true); }, []);
 
     useEffect(() => {
         if (isOpen) {
@@ -139,15 +136,6 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
             setShowConfirm(false);
         }
     }, [isOpen, initialMode]);
-
-    useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = "hidden";
-        }
-        return () => {
-            document.body.style.overflow = "";
-        };
-    }, [isOpen]);
 
     // Can close instantly on login/register start screens, otherwise confirm
     const isStartScreen = view === "login" || view === "register" || view === "register-success";
@@ -169,16 +157,6 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
         onClose();
     }, [onClose]);
 
-    // G-02: Esc đóng modal (hoặc đóng hộp xác nhận nếu đang mở), Tab xoay vòng trong modal, trả focus khi đóng.
-    useModalA11y(
-        mounted && isOpen,
-        rootRef,
-        () => (showConfirm ? setShowConfirm(false) : handleRequestClose()),
-        showConfirm,
-    );
-
-    if (!mounted || !isOpen) return null;
-
     // Back button logic
     const backMap: Partial<Record<ModalView, ModalView>> = {
         "login-role": "login",
@@ -196,156 +174,150 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
     };
     const isRegisterFlow = view in registerStepMap;
 
-    const modalContent = (
-        <div
-            ref={rootRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label={isRegisterFlow || view === "register-success" ? "Đăng ký tài khoản" : "Đăng nhập"}
-            tabIndex={-1}
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 outline-none"
-        >
-            {/* Backdrop - no close on click */}
-            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+    const dialogLabel = isRegisterFlow || view === "register-success" ? "Đăng ký tài khoản" : "Đăng nhập";
 
-            {/* Confirm dialog */}
-            {showConfirm && (
-                <div role="alertdialog" aria-modal="true" aria-label="Thoát đăng ký?" className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-black/30" />
-                    <div className="relative bg-card rounded-2xl border border-border shadow-overlay p-6 max-w-sm w-full text-center">
-                        <h3 className="text-lg font-semibold text-foreground mb-2">Thoát đăng ký?</h3>
-                        <p className="text-sm text-muted-foreground mb-6">Các lựa chọn của bạn sẽ không được lưu.</p>
-                        <div className="flex gap-3">
+    return (
+        <>
+            <Dialog open={isOpen}>
+                <DialogContent
+                    showCloseButton={false}
+                    // Modal chỉ đóng bằng nút X / Esc (có hộp xác nhận giữa luồng đăng ký), không đóng khi bấm nền.
+                    onEscapeKeyDown={(event) => {
+                        event.preventDefault();
+                        handleRequestClose();
+                    }}
+                    onInteractOutside={(event) => event.preventDefault()}
+                    className="max-h-[90vh] max-w-[546px] overflow-y-auto border border-border scrollbar-hide"
+                    style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+                >
+                    <DialogTitle className="sr-only">{dialogLabel}</DialogTitle>
+                    {/* Header buttons */}
+                    <div className="sticky top-0 z-10 -mx-6 -mt-6 flex items-center justify-between rounded-t-3xl bg-card px-8 pt-6">
+                        {canGoBack ? (
                             <Button
-                                variant="outline"
-                                className="flex-1 h-11"
-                                onClick={() => setShowConfirm(false)}
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setView(backMap[view]!)}
+                                className="-ml-2 h-9 w-9 rounded-full"
+                                aria-label="Quay lại"
                             >
-                                Ở lại
+                                <ArrowLeft className="h-5 w-5 text-muted-foreground" />
                             </Button>
-                            <Button
-                                variant="destructive"
-                                className="flex-1 h-11"
-                                onClick={handleConfirmClose}
-                            >
-                                Thoát
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Modal */}
-            <div className="relative w-full max-w-[546px] bg-card rounded-3xl border border-border shadow-overlay max-h-[90vh] overflow-y-auto scrollbar-hide" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-                {/* Header buttons */}
-                <div className="sticky top-0 z-10 flex items-center justify-between px-8 pt-6 bg-card rounded-t-3xl">
-                    {canGoBack ? (
-                        <button
-                            onClick={() => setView(backMap[view]!)}
-                            className="p-2 -ml-2 rounded-full hover:bg-muted transition-colors"
-                            aria-label="Quay lại"
+                        ) : (
+                            <div />
+                        )}
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={handleRequestClose}
+                            className="-mr-2 h-9 w-9 rounded-full"
+                            aria-label="Đóng"
                         >
-                            <ArrowLeft className="w-5 h-5 text-muted-foreground" />
-                        </button>
-                    ) : (
-                        <div />
-                    )}
-                    <button
-                        onClick={handleRequestClose}
-                        className="p-2 -mr-2 rounded-full hover:bg-muted transition-colors"
-                        aria-label="Đóng"
-                    >
-                        <X className="w-5 h-5 text-muted-foreground" />
-                    </button>
-                </div>
-
-                {/* Content */}
-                <div className="px-10 pb-8 pt-2">
-                    {/* Logo */}
-                    <div className={cn("text-center", isRegisterFlow ? "mb-4" : "mb-6")}>
-                        <p className="text-3xl font-bold text-primary">ForteX</p>
-                        <p className="text-xs tracking-[0.2em] text-muted-foreground dark:text-slate-400 mt-1 uppercase">
-                            Learn · Leap · Lead
-                        </p>
+                            <X className="h-5 w-5 text-muted-foreground" />
+                        </Button>
                     </div>
 
-                    {/* Register progress - between logo and form */}
-                    {isRegisterFlow && (
-                        <StepProgress currentStep={registerStepMap[view]!} />
-                    )}
+                    {/* Content */}
+                    <div className="-mx-6 -mb-6 px-10 pb-8 pt-2">
+                        {/* Logo */}
+                        <div className={cn("text-center", isRegisterFlow ? "mb-4" : "mb-6")}>
+                            <p className="text-3xl font-bold text-primary">ForteX</p>
+                            <p className="text-xs tracking-[0.2em] text-muted-foreground dark:text-slate-400 mt-1 uppercase">
+                                Learn · Leap · Lead
+                            </p>
+                        </div>
 
-                    {/* Views */}
-                    {view === "login" && (
-                        <LoginView
-                            onClose={handleActualClose}
-                            onSwitchToRegister={() => setView("register")}
-                            onLoginSuccess={(nextStep) => {
-                                if (nextStep === "needs-role") {
-                                    setView("login-role");
-                                } else if (nextStep === "direct") {
-                                    handleActualClose();
-                                    // Use setTimeout to ensure state is updated before navigation
-                                    setTimeout(() => {
-                                        const currentRole = useAuthStore.getState().activeRole;
-                                        const normalizedRole = normalizeRole(currentRole);
-                                        if (normalizedRole) {
-                                            window.location.href = getRoleHomeRoute(normalizedRole);
-                                        } else {
-                                            // No role set, go to role selection
-                                            window.location.href = AUTH_ROUTES.LOGIN_ROLE;
-                                        }
-                                    }, 100);
-                                } else if (nextStep === "select-org") {
-                                    setView("login-org");
-                                } else {
-                                    setView("login-role");
-                                }
-                            }}
-                        />
-                    )}
-                    {view === "login-role" && (
-                        <LoginRoleView
-                            onNext={() => setView("login-org")}
-                            onComplete={handleActualClose}
-                        />
-                    )}
-                    {view === "login-org" && (
-                        <LoginOrgView onClose={handleActualClose} />
-                    )}
-                    {view === "register" && (
-                        <RegisterMethodView
-                            onSwitchToLogin={() => setView("login")}
-                            onEmailSelected={() => setView("register-form")}
-                        />
-                    )}
-                    {view === "register-form" && (
-                        <RegisterFormView
-                            onSwitchToLogin={() => setView("login")}
-                            onNext={(email) => {
-                                setRegisterEmail(email);
-                                setView("register-otp");
-                            }}
-                        />
-                    )}
-                    {view === "register-otp" && (
-                        <RegisterOtpView
-                            email={registerEmail}
-                            onSuccess={() => setView("register-success")}
-                            onExpired={() => setView("register-form")}
-                        />
-                    )}
-                    {view === "register-success" && (
-                        <RegisterSuccessView
-                            onLogin={() => setView("login")}
-                            onClose={handleActualClose}
-                        />
-                    )}
-                </div>
-            </div>
-        </div>
+                        {/* Register progress - between logo and form */}
+                        {isRegisterFlow && (
+                            <StepProgress currentStep={registerStepMap[view]!} />
+                        )}
+
+                        {/* Views */}
+                        {view === "login" && (
+                            <LoginView
+                                onClose={handleActualClose}
+                                onSwitchToRegister={() => setView("register")}
+                                onLoginSuccess={(nextStep) => {
+                                    if (nextStep === "needs-role") {
+                                        setView("login-role");
+                                    } else if (nextStep === "direct") {
+                                        handleActualClose();
+                                        // Use setTimeout to ensure state is updated before navigation
+                                        setTimeout(() => {
+                                            const currentRole = useAuthStore.getState().activeRole;
+                                            const normalizedRole = normalizeRole(currentRole);
+                                            if (normalizedRole) {
+                                                window.location.href = getRoleHomeRoute(normalizedRole);
+                                            } else {
+                                                // No role set, go to role selection
+                                                window.location.href = AUTH_ROUTES.LOGIN_ROLE;
+                                            }
+                                        }, 100);
+                                    } else if (nextStep === "select-org") {
+                                        setView("login-org");
+                                    } else {
+                                        setView("login-role");
+                                    }
+                                }}
+                            />
+                        )}
+                        {view === "login-role" && (
+                            <LoginRoleView
+                                onNext={() => setView("login-org")}
+                                onComplete={handleActualClose}
+                            />
+                        )}
+                        {view === "login-org" && (
+                            <LoginOrgView onClose={handleActualClose} />
+                        )}
+                        {view === "register" && (
+                            <RegisterMethodView
+                                onSwitchToLogin={() => setView("login")}
+                                onEmailSelected={() => setView("register-form")}
+                            />
+                        )}
+                        {view === "register-form" && (
+                            <RegisterFormView
+                                onSwitchToLogin={() => setView("login")}
+                                onNext={(email) => {
+                                    setRegisterEmail(email);
+                                    setView("register-otp");
+                                }}
+                            />
+                        )}
+                        {view === "register-otp" && (
+                            <RegisterOtpView
+                                email={registerEmail}
+                                onSuccess={() => setView("register-success")}
+                                onExpired={() => setView("register-form")}
+                            />
+                        )}
+                        {view === "register-success" && (
+                            <RegisterSuccessView
+                                onLogin={() => setView("login")}
+                                onClose={handleActualClose}
+                            />
+                        )}
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            <AlertDialog open={showConfirm} onOpenChange={(open) => !open && setShowConfirm(false)}>
+                <AlertDialogContent className="max-w-sm rounded-2xl text-center">
+                    <AlertDialogHeader className="text-center sm:text-center">
+                        <AlertDialogTitle>Thoát đăng ký?</AlertDialogTitle>
+                        <AlertDialogDescription>Các lựa chọn của bạn sẽ không được lưu.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="gap-3 sm:space-x-0">
+                        <AlertDialogCancel className="mt-0 h-11 flex-1">Ở lại</AlertDialogCancel>
+                        <Button variant="destructive" className="h-11 flex-1" onClick={handleConfirmClose}>
+                            Thoát
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>
     );
-
-    return createPortal(modalContent, document.body);
 }
 
 // ─── LOGIN VIEW ─────────────────────────────────────────────────────────────
@@ -445,8 +417,8 @@ function LoginView({
                 />
                 <div className="flex items-center justify-between">
                     <div className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground">
-                        <Checkbox id="auth-modal-remember-me" checked={rememberMe} onCheckedChange={setRememberMe} />
-                        <label htmlFor="auth-modal-remember-me" className="cursor-pointer">Nhớ mật khẩu</label>
+                        <Checkbox id="auth-modal-remember-me" checked={rememberMe} onCheckedChange={(checked) => setRememberMe(checked === true)} />
+                        <Label htmlFor="auth-modal-remember-me" className="cursor-pointer font-normal leading-normal">Nhớ mật khẩu</Label>
                     </div>
                     <Link
                         href={AUTH_ROUTES.FORGOT_PASSWORD}
@@ -477,9 +449,9 @@ function LoginView({
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
                 Chưa có tài khoản?{" "}
-                <button type="button" onClick={onSwitchToRegister} className="font-medium text-primary hover:underline">
+                <Button type="button" variant="link" onClick={onSwitchToRegister} className="h-auto p-0 text-sm font-medium">
                     Đăng ký
-                </button>
+                </Button>
             </p>
         </>
     );
@@ -668,9 +640,9 @@ function RegisterMethodView({
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
                 Bạn đã có tài khoản?{" "}
-                <button type="button" onClick={onSwitchToLogin} className="font-medium text-primary hover:underline">
+                <Button type="button" variant="link" onClick={onSwitchToLogin} className="h-auto p-0 text-sm font-medium">
                     Đăng nhập
-                </button>
+                </Button>
             </p>
         </>
     );
@@ -835,9 +807,9 @@ function RegisterFormView({
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
                 Bạn đã có tài khoản?{" "}
-                <button type="button" onClick={onSwitchToLogin} className="font-medium text-primary hover:underline">
+                <Button type="button" variant="link" onClick={onSwitchToLogin} className="h-auto p-0 text-sm font-medium">
                     Đăng nhập
-                </button>
+                </Button>
             </p>
         </>
     );

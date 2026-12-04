@@ -3,6 +3,7 @@
  * Học sinh tự xin phép: xem trước cảnh báo nghỉ nhiều, có cảnh báo thì phải xác nhận; đơn con tự gửi có nhãn "Con tự gửi".
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ request: vi.fn(), get: vi.fn(), post: vi.fn() }));
@@ -51,7 +52,8 @@ beforeEach(() => {
 async function fillAndSubmit() {
   renderWithProviders(<ChildAbsenceTab childId="c1" />);
   const form = within(await screen.findByRole("form", { name: "Gửi đơn xin phép vắng" }));
-  fireEvent.change(form.getByLabelText("Buổi học"), { target: { value: "s2" } });
+  await userEvent.click(form.getByLabelText("Buổi học"));
+  await userEvent.click(screen.getByRole("option", { name: /Toán 9A/ }));
   fireEvent.change(form.getByLabelText("Lý do"), { target: { value: "  Con bị sốt  " } });
   fireEvent.click(form.getByRole("button", { name: "Gửi đơn" }));
 }
@@ -113,8 +115,11 @@ describe("ChildAbsenceTab", () => {
     );
     renderWithProviders(<ChildAbsenceTab childId="c1" />);
     const form = within(await screen.findByRole("form", { name: "Gửi đơn xin phép vắng" }));
-    const values = Array.from((form.getByLabelText("Buổi học") as HTMLSelectElement).options).map((o) => o.value);
-    expect(values).toEqual(["", "s2"]);
+    await userEvent.click(form.getByLabelText("Buổi học"));
+    // Chỉ còn buổi s2 (Toán 9A, 02/12/2099); buổi đã qua không có trong danh sách.
+    const options = await screen.findAllByRole("option");
+    expect(options).toHaveLength(1);
+    expect(options[0].textContent).toMatch(/Toán 9A/);
   });
 
   it("đơn con tự gửi có nhãn Con tự gửi", async () => {
@@ -130,7 +135,8 @@ describe("ChildAbsenceTab", () => {
   it("lý do trống thì không gửi được", async () => {
     renderWithProviders(<ChildAbsenceTab childId="c1" />);
     const form = within(await screen.findByRole("form", { name: "Gửi đơn xin phép vắng" }));
-    fireEvent.change(form.getByLabelText("Buổi học"), { target: { value: "s2" } });
+    await userEvent.click(form.getByLabelText("Buổi học"));
+    await userEvent.click(screen.getByRole("option", { name: /Toán 9A/ }));
     fireEvent.change(form.getByLabelText("Lý do"), { target: { value: "   " } });
     expect((form.getByRole("button", { name: "Gửi đơn" }) as HTMLButtonElement).disabled).toBe(true);
   });

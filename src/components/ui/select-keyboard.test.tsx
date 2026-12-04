@@ -1,10 +1,11 @@
 /**
- * UX-C-01 (P1): Select cũ chỉ có onClick, mục là <div> không role, Esc/Tab không đóng, nên người dùng bàn phím
- * không thêm được thành viên vào tổ chức và không dùng được bộ lọc admin. Test đi đúng luồng bàn phím của QA.
+ * UX-C-01 (P1): Select phải dùng được hoàn toàn bằng bàn phím và báo đúng ARIA (combobox/listbox/option).
+ * Select dựng trên Radix: mục đang chọn nhận focus thật (roving focus) thay vì aria-activedescendant,
+ * và Tab bị giữ trong danh sách khi đang mở (thoát bằng Esc hoặc chọn mục).
  */
 
 import { useState } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
@@ -36,26 +37,26 @@ function RoleFilter({ onChange = () => {} }: { onChange?: (value: string) => voi
   );
 }
 
-const trigger = () => screen.getByRole("button", { name: /vai trò|Học viên|Giảng viên|Quản trị/ });
-const activeOptionText = () => {
-  const listbox = screen.getByRole("listbox", { hidden: true });
-  const id = listbox.getAttribute("aria-activedescendant");
-  return id ? document.getElementById(id)?.textContent : null;
-};
+// hidden: true vì khi danh sách mở Radix đặt aria-hidden lên phần còn lại của trang, kể cả trigger.
+const trigger = () => screen.getByRole("combobox", { hidden: true });
+/** Mục đang được tô: Radix đưa focus thật vào mục đó. */
+const focusedOptionText = () => (document.activeElement?.getAttribute("role") === "option" ? document.activeElement.textContent : null);
+const waitForClosed = () => waitFor(() => expect(trigger().getAttribute("aria-expanded")).toBe("false"));
 
 describe("Select — bàn phím và ARIA (UX-C-01)", () => {
-  it("trigger báo aria-haspopup/aria-expanded; mục có role option và aria-selected", async () => {
+  it("trigger là combobox báo aria-expanded; mục có role option và aria-selected; focus vào mục đang chọn", async () => {
     const user = userEvent.setup();
     render(<RoleFilter />);
-    expect(trigger().getAttribute("aria-haspopup")).toBe("listbox");
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
 
     await user.click(trigger());
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("listbox")).toBeTruthy();
     const options = screen.getAllByRole("option");
     expect(options).toHaveLength(4);
     expect(options[0].getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(screen.getByRole("listbox"));
+    expect(options[1].getAttribute("aria-selected")).toBe("false");
+    expect(document.activeElement).toBe(options[0]);
   });
 
   it("Enter mở, ↓ đi xuống, Enter chọn và đóng, focus về trigger", async () => {
@@ -64,13 +65,13 @@ describe("Select — bàn phím và ARIA (UX-C-01)", () => {
     render(<RoleFilter onChange={onChange} />);
     trigger().focus();
     await user.keyboard("{Enter}");
-    expect(activeOptionText()).toBe("Tất cả vai trò");
+    expect(focusedOptionText()).toBe("Tất cả vai trò");
     await user.keyboard("{ArrowDown}");
-    expect(activeOptionText()).toBe("Học viên");
+    expect(focusedOptionText()).toBe("Học viên");
     await user.keyboard("{Enter}");
     expect(onChange).toHaveBeenCalledWith("STUDENT");
-    expect(trigger().getAttribute("aria-expanded")).toBe("false");
-    expect(document.activeElement).toBe(trigger());
+    await waitForClosed();
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
     expect(trigger().textContent).toContain("Học viên");
   });
 
@@ -80,11 +81,11 @@ describe("Select — bàn phím và ARIA (UX-C-01)", () => {
     trigger().focus();
     await user.keyboard("{ArrowDown}");
     await user.keyboard("{End}");
-    expect(activeOptionText()).toBe("Quản trị viên");
+    expect(focusedOptionText()).toBe("Quản trị viên");
     await user.keyboard("{Home}");
-    expect(activeOptionText()).toBe("Tất cả vai trò");
+    expect(focusedOptionText()).toBe("Tất cả vai trò");
     await user.keyboard("{ArrowUp}");
-    expect(activeOptionText()).toBe("Tất cả vai trò");
+    expect(focusedOptionText()).toBe("Tất cả vai trò");
   });
 
   it("Esc đóng mà không đổi giá trị, focus về trigger", async () => {
@@ -93,18 +94,19 @@ describe("Select — bàn phím và ARIA (UX-C-01)", () => {
     render(<RoleFilter onChange={onChange} />);
     trigger().focus();
     await user.keyboard("{Enter}{ArrowDown}{Escape}");
-    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+    await waitForClosed();
     expect(onChange).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(trigger());
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
   });
 
-  it("Tab đóng danh sách thay vì để nó mở khi focus đã đi chỗ khác", async () => {
+  it("Tab khi danh sách đang mở không để focus thoát ra ngoài (không rơi sang nút kế tiếp)", async () => {
     const user = userEvent.setup();
     render(<RoleFilter />);
     trigger().focus();
     await user.keyboard("{Enter}");
     await user.tab();
-    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).not.toBe(screen.getByRole("button", { name: "Ô kế tiếp", hidden: true }));
+    expect(screen.getByRole("listbox").contains(document.activeElement)).toBe(true);
   });
 
   it("gõ chữ không dấu nhảy tới mục khớp ('g' tới Giảng viên, 'q' tới Quản trị viên)", async () => {
@@ -113,20 +115,31 @@ describe("Select — bàn phím và ARIA (UX-C-01)", () => {
     trigger().focus();
     await user.keyboard("{Enter}");
     await user.keyboard("g");
-    expect(activeOptionText()).toBe("Giảng viên");
+    expect(focusedOptionText()).toBe("Giảng viên");
     await user.keyboard("{Enter}");
+    await waitForClosed();
     expect(trigger().textContent).toContain("Giảng viên");
   });
 
-  it("bấm chuột ra ngoài thì đóng; bấm lại trigger khi đang mở thì đóng (không mở lại)", async () => {
+  it("gõ chuỗi không dấu khớp nhãn có dấu ('tat' tới 'Tất cả vai trò')", async () => {
+    const user = userEvent.setup();
+    render(<RoleFilter />);
+    trigger().focus();
+    await user.keyboard("{Enter}{ArrowDown}");
+    expect(focusedOptionText()).toBe("Học viên");
+    await user.keyboard("tat");
+    expect(focusedOptionText()).toBe("Tất cả vai trò");
+  });
+
+  it("bấm chuột ra ngoài thì đóng; bấm lại trigger khi đang mở thì đóng", async () => {
     const user = userEvent.setup();
     render(<RoleFilter />);
     await user.click(trigger());
-    await user.click(trigger());
-    expect(trigger().getAttribute("aria-expanded")).toBe("false");
-    await user.click(trigger());
-    fireEvent.mouseDown(document.body);
-    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+    expect(trigger().getAttribute("aria-expanded")).toBe("true");
+    fireEvent.pointerDown(document.body);
+    fireEvent.pointerUp(document.body);
+    fireEvent.click(document.body);
+    await waitForClosed();
   });
 
   it("Esc trong Select nằm trong Dialog chỉ đóng danh sách, không đóng Dialog", async () => {
@@ -142,11 +155,12 @@ describe("Select — bàn phím và ARIA (UX-C-01)", () => {
     );
     trigger().focus();
     await user.keyboard("{Enter}{Escape}");
-    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+    await waitForClosed();
     expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
-  it("Tab khi listbox đang mở và trigger là ô cuối của Dialog: focus vòng lại trong Dialog, không thoát ra ngoài", async () => {
+  it("Tab khi danh sách đang mở và trigger là ô cuối của Dialog: focus không thoát ra ngoài Dialog", async () => {
     const user = userEvent.setup();
     render(
       <>
@@ -170,10 +184,11 @@ describe("Select — bàn phím và ARIA (UX-C-01)", () => {
     );
     trigger().focus();
     await user.keyboard("{Enter}");
-    expect(document.activeElement).toBe(screen.getByRole("listbox"));
+    expect(screen.getByRole("listbox").contains(document.activeElement)).toBe(true);
     await user.tab();
-    expect(trigger().getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
-    expect(document.activeElement).not.toBe(screen.getByRole("button", { name: "Sau dialog" }));
+    expect(document.activeElement).not.toBe(screen.getByRole("button", { name: "Sau dialog", hidden: true }));
+    // Esc đóng danh sách rồi focus về trigger, vẫn nằm trong Dialog.
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true));
   });
 });

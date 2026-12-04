@@ -79,8 +79,9 @@ export default function NotificationsPage() {
         <ul className="divide-y divide-border rounded-2xl border border-border overflow-hidden">
           {notifications.map((item) => (
             <li key={item.id}>
-              <button
-                className={`w-full text-left px-5 py-4 hover:bg-muted/50 transition-colors ${
+              <Button
+                variant="ghost"
+                className={`h-auto w-full justify-start whitespace-normal rounded-none px-5 py-4 text-left font-normal hover:bg-muted/50 ${
                   !item.is_read ? "bg-primary-50/50 dark:bg-primary-900/10" : ""
                 }`}
                 onClick={() => {
@@ -113,7 +114,7 @@ export default function NotificationsPage() {
                     <p className="text-xs text-muted-foreground mt-1.5">{timeAgo(item.created_at)}</p>
                   </div>
                 </div>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

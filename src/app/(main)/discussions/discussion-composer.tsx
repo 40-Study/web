@@ -7,8 +7,10 @@
 import { useState } from "react";
 import { Send } from "lucide-react";
 import { TiptapEditor } from "@/components/editor/tiptap-editor";
-import { cn } from "@/lib/utils";
 import { DISCUSSION_CATEGORIES } from "./discussion-categories";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Toggle } from "@/components/ui/toggle";
 
 interface DiscussionComposerProps {
   onSubmit: (data: { title: string; content: string; category: string }) => void;
@@ -32,14 +34,14 @@ export function DiscussionComposer({ onSubmit, isSubmitting }: DiscussionCompose
 
   return (
     <div className="bg-card rounded-2xl border border-border shadow-sm p-5 mb-6">
-      <input
+      <Input
         type="text"
         placeholder="Bắt đầu một cuộc thảo luận..."
         aria-label="Tiêu đề thảo luận"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onFocus={() => setExpanded(true)}
-        className="w-full text-sm font-medium placeholder:text-slate-500 outline-none text-foreground mb-0"
+        className="h-auto border-0 bg-transparent px-0 py-0 text-sm font-medium text-foreground shadow-none placeholder:text-slate-500 focus-visible:ring-0 focus-visible:ring-offset-0"
       />
 
       {expanded && (
@@ -54,39 +56,29 @@ export function DiscussionComposer({ onSubmit, isSubmitting }: DiscussionCompose
           {/* Category selector */}
           <div className="flex flex-wrap gap-2">
             {DISCUSSION_CATEGORIES.map((cat) => (
-              <button
+              <Toggle
                 key={cat.value}
-                onClick={() => setCategory(cat.value)}
-                className={cn(
-                  "text-xs font-medium px-3 py-1.5 rounded-full border transition-colors",
-                  category === cat.value
-                    ? "bg-primary-500 text-white border-primary-500"
-                    : "border-border text-muted-foreground hover:border-primary-300 dark:hover:border-primary-500/30"
-                )}
+                pressed={category === cat.value}
+                onPressedChange={() => setCategory(cat.value)}
+                className="h-auto min-w-0 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground hover:border-primary-300 hover:bg-transparent hover:text-muted-foreground data-[state=on]:border-primary-500 data-[state=on]:bg-primary-500 data-[state=on]:text-white dark:hover:border-primary-500/30"
               >
                 {cat.label}
-              </button>
+              </Toggle>
             ))}
           </div>
 
           <div className="flex justify-end gap-2">
-            <button
-              onClick={() => setExpanded(false)}
-              className="text-sm text-muted-foreground hover:text-slate-600 px-4 py-2"
-            >
+            <Button variant="ghost" onClick={() => setExpanded(false)} className="font-normal text-muted-foreground">
               Huỷ
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={handleSubmit}
               disabled={!title.trim() || !content.trim() || isSubmitting}
-              className={cn(
-                "flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-xl transition-colors",
-                "bg-primary-500 text-white hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed"
-              )}
+              className="gap-2"
             >
               <Send className="w-4 h-4" />
               {isSubmitting ? "Đang đăng..." : "Đăng bài"}
-            </button>
+            </Button>
           </div>
         </div>
       )}

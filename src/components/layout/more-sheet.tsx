@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { RoleSwitchList } from "@/components/layout/role-switch-list";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 /** Một mục menu điều hướng (sidebar, bottom-nav, hộp "Khác"). */
 export interface NavMenuItem {
@@ -42,18 +43,20 @@ export function MoreSheet({ open, onOpenChange, items, navLabel }: MoreSheetProp
         <DialogTitle className="mb-3">Khác</DialogTitle>
         <nav aria-label={navLabel} className="grid grid-cols-2 gap-2">
           {items.map((item) => (
-            <Link
+            <Button
               key={item.href}
-              href={item.href}
-              onClick={close}
-              className="flex min-h-[44px] items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              asChild
+              variant="outline"
+              className="h-auto min-h-[44px] justify-start gap-2 whitespace-normal rounded-xl px-3 py-2 text-sm text-foreground"
             >
-              <span className="relative shrink-0">
-                <item.icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-                {item.badge}
-              </span>
-              <span className="min-w-0 break-words">{item.label}</span>
-            </Link>
+              <Link href={item.href} onClick={close}>
+                <span className="relative shrink-0">
+                  <item.icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                  {item.badge}
+                </span>
+                <span className="min-w-0 break-words">{item.label}</span>
+              </Link>
+            </Button>
           ))}
         </nav>
         <RoleSwitchList onSwitch={close} className="mt-4 border-t border-border pt-3" />

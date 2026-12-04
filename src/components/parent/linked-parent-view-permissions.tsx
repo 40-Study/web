@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Switch } from "@/components/ui/switch";
 import { useUpdateParentPermissions } from "@/hooks/queries/use-parent-link";
 import type { LinkedParent, ParentViewPermissions } from "@/services/parent-link.service";
+import { Label } from "@/components/ui/label";
 
 /** Ba quyền xem học sinh tự quyết cho từng phụ huynh; thứ tự hiển thị cố định. */
 export const PARENT_VIEW_PERMISSIONS: { key: keyof ParentViewPermissions; label: string; description: string }[] = [
@@ -47,16 +48,15 @@ export function LinkedParentViewPermissions({ parent }: { parent: LinkedParent }
           return (
             <li key={key} className="flex items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
-                <label htmlFor={switchId} className="block cursor-pointer text-sm font-medium text-foreground">
+                <Label htmlFor={switchId} className="block leading-normal cursor-pointer text-sm font-medium text-foreground">
                   {label}
-                </label>
+                </Label>
                 <p id={descriptionId} className="text-xs text-muted-foreground">
                   {description}
                 </p>
               </div>
               <Switch
                 id={switchId}
-                role="switch"
                 className={isSaving ? "cursor-wait opacity-60" : undefined}
                 checked={parent[key]}
                 aria-busy={isSaving}

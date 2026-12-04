@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { OptionSelect } from "@/components/common/option-select";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { formatVnDateOnly, formatVnDateTime } from "@/lib/vn-datetime";
 import {
@@ -39,20 +42,18 @@ export function ChildAbsenceTab({ childId }: { childId: string }) {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold text-foreground dark:text-gray-100">Đơn đã gửi</h2>
-        <label className="flex items-center gap-2 text-sm text-foreground/85 dark:text-gray-300">
-          Trạng thái
-          <select
+        <div className="flex items-center gap-2">
+          <Label htmlFor="child-absence-status-filter" className="text-sm font-normal text-foreground/85 dark:text-gray-300">
+            Trạng thái
+          </Label>
+          <OptionSelect
+            id="child-absence-status-filter"
             value={status}
-            onChange={(e) => setStatus(e.target.value as AbsenceRequestStatus | "")}
-            className="rounded-md border bg-card px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-          >
-            {FILTERS.map((f) => (
-              <option key={f.value} value={f.value}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            onValueChange={(v) => setStatus(v as AbsenceRequestStatus | "")}
+            options={FILTERS}
+            className="h-9 w-40"
+          />
+        </div>
       </div>
 
       {isError && data && <StaleDataNotice resourceLabel="đơn xin phép" onRetry={() => refetch()} />}
@@ -79,9 +80,9 @@ export function ChildAbsenceTab({ childId }: { childId: string }) {
                     {formatVnDateTime(r.created_at)}
                   </p>
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ABSENCE_STATUS_BADGE[r.status] ?? ""}`}>
+                <Badge className={`rounded-full px-2 py-0.5 text-xs font-medium ${ABSENCE_STATUS_BADGE[r.status] ?? ""}`}>
                   {ABSENCE_STATUS_LABEL[r.status] ?? r.status}
-                </span>
+                </Badge>
               </div>
               <p className="mt-2 whitespace-pre-line text-foreground dark:text-gray-200">Lý do: {r.reason}</p>
               {r.review_note && (

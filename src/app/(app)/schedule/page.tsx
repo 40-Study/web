@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 import { isValidTime24h } from "@/lib/time-of-day-24h";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { RetryButton } from "@/components/common/retry-button";
@@ -151,6 +151,8 @@ function FullEventDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-0 gap-0 overflow-hidden [&>button]:hidden">
+        {/* Tiêu đề thật là ô nhập bên dưới; DialogTitle ẩn để hộp thoại có tên truy cập. */}
+        <DialogTitle className="sr-only">{title.trim() || "Thêm lịch học"}</DialogTitle>
         {/* Header */}
         <div className={cn("px-5 pt-5 pb-4", EVENT_COLORS[colorIdx].bg)}>
           <div className="flex items-start justify-between gap-3">
@@ -164,12 +166,16 @@ function FullEventDialog({
               />
               <p className="text-sm text-muted-foreground mt-1">{dateLabel}</p>
             </div>
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Đóng"
               onClick={() => onOpenChange(false)}
-              className="p-1.5 rounded-full hover:bg-black/10 transition-colors"
+              className="h-8 w-8 rounded-full hover:bg-black/10"
             >
               <X className="h-5 w-5 text-muted-foreground" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -179,12 +185,14 @@ function FullEventDialog({
           <div className="flex items-center gap-3">
             <Clock className="h-5 w-5 text-muted-foreground shrink-0" />
             <div className="flex items-center gap-2 flex-1">
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={e => setSelectedDate(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+              <div className="min-w-0 flex-1">
+                <Input
+                  type="date"
+                  value={selectedDate}
+                  onChange={e => setSelectedDate(e.target.value)}
+                  className="h-9 px-3"
+                />
+              </div>
               <div className="w-24 shrink-0">
                 <TimeInput24h
                   aria-label="Giờ bắt đầu"
@@ -258,18 +266,19 @@ function FullEventDialog({
             <BookOpen className="h-5 w-5 text-muted-foreground shrink-0" />
             <div className="flex flex-wrap gap-2">
               {EVENT_COLORS.map((c, i) => (
-                <button
+                <Button
                   key={i}
                   type="button"
+                  variant="outline"
                   onClick={() => setColorIdx(i)}
                   className={cn(
-                    "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all",
+                    "h-auto gap-1.5 rounded-full px-2.5 py-1 text-xs shadow-none",
                     c.bg, c.text, c.border, "border",
                     colorIdx === i && "ring-2 ring-offset-1 ring-muted-foreground/60"
                   )}
                 >
                   {c.name}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

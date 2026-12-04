@@ -32,14 +32,15 @@ export function DiscussionDeleteButton({ target, onConfirm, isPending = false, c
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="ghost"
         onClick={() => setOpen(true)}
-        className={cn("flex items-center gap-1 text-xs text-muted-foreground hover:text-rose-500 transition-colors", className)}
+        className={cn("h-auto gap-1 p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-rose-500", className)}
       >
         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
         Xoá {target}
-      </button>
+      </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>

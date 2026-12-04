@@ -3,6 +3,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Pause, Play } from "lucide-react";
+import { Toggle } from "@/components/ui/toggle";
 import { FloatingDecorativeShapes } from "@/components/landing/floating-decorative-shapes";
 
 // Canvas chỉ chạy ở client và không chặn paint của chữ hero.
@@ -34,15 +35,15 @@ export function HeroEffects() {
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <FloatingDecorativeShapes paused={paused} />
       </div>
-      <button
+      <Toggle
         type="button"
-        onClick={() => setPaused((p) => !p)}
-        aria-pressed={paused}
+        pressed={paused}
+        onPressedChange={setPaused}
         aria-label={paused ? "Bật lại hiệu ứng nền" : "Tạm dừng hiệu ứng nền"}
-        className="absolute bottom-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-pill border border-slate-200 bg-white/80 text-slate-600 backdrop-blur transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:text-slate-50"
+        className="absolute bottom-3 right-3 z-10 h-11 w-11 rounded-pill border border-slate-200 bg-white/80 text-slate-600 backdrop-blur hover:bg-white/80 hover:text-slate-900 data-[state=on]:bg-white/80 data-[state=on]:text-slate-600 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:bg-slate-900/80 dark:hover:text-slate-50 dark:data-[state=on]:bg-slate-900/80"
       >
         {paused ? <Play className="h-4 w-4" aria-hidden /> : <Pause className="h-4 w-4" aria-hidden />}
-      </button>
+      </Toggle>
     </>
   );
 }

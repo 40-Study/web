@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useCreateOrganization, useUpdateOrganization } from "@/hooks/queries/use-admin";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 export type OrgFormState = { id?: string; name: string; description: string };
 
@@ -49,7 +51,7 @@ export function OrganizationForm({ form, onChange }: OrganizationFormProps) {
     <form onSubmit={onSubmit} className="rounded-xl border border-border bg-card p-4 shadow-sm">
       <h2 className="text-base font-semibold text-foreground">{form.id ? "Cập nhật tổ chức" : "Tạo tổ chức mới"}</h2>
       <div className="mt-3 space-y-2">
-        <input
+        <Input
           placeholder="Tên tổ chức"
           aria-label="Tên tổ chức"
           aria-invalid={nameError ? true : undefined}
@@ -59,21 +61,19 @@ export function OrganizationForm({ form, onChange }: OrganizationFormProps) {
             onChange({ ...form, name: e.target.value });
             if (nameError) setNameError(null);
           }}
-          className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
         />
         {nameError && (
           <p role="alert" className="text-xs text-red-600 dark:text-red-400">
             {nameError}
           </p>
         )}
-        <textarea
+        <Textarea
           placeholder="Mô tả ngắn (không bắt buộc)"
           aria-label="Mô tả tổ chức"
           value={form.description}
           maxLength={ORG_DESCRIPTION_MAX_LENGTH}
           rows={3}
           onChange={(e) => onChange({ ...form, description: e.target.value })}
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
         />
         <p className="text-right text-xs text-muted-foreground">
           {form.description.length}/{ORG_DESCRIPTION_MAX_LENGTH}

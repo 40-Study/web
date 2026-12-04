@@ -3,6 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Loader2, ShoppingCart } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { OptionSelect } from "@/components/common/option-select";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { formatCurrency } from "@/lib/utils";
 import { formatVnDateTime } from "@/lib/vn-datetime";
@@ -16,6 +19,7 @@ import { useChildOrders } from "@/hooks/queries/use-parent-tuition";
 import { ChildSectionError } from "./child-section-error";
 import { ChildOrderDetail } from "./child-order-detail";
 import { ORDER_STATUS_FILTERS, paymentStateBadge, paymentStateLabel } from "./child-tuition-labels";
+import { Badge } from "@/components/ui/badge";
 
 const PAGE_SIZE = 10;
 
@@ -51,31 +55,28 @@ export function ChildTuitionTab({ childId, childName }: { childId: string; child
           Đơn khoá học của con: con tự tạo hoặc bạn mua cho con. Bạn có thể thanh toán hộ đơn đang chờ và tải biên lai khi
           đơn đã hoàn tất.
         </p>
-        <Link
-          href="/courses"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700"
-        >
-          <ShoppingCart className="h-4 w-4" aria-hidden />
-          Mua khoá học cho con
-        </Link>
+        <Button asChild className="shrink-0 gap-1.5 rounded-md px-3 py-2 text-sm">
+          <Link href="/courses">
+            <ShoppingCart className="h-4 w-4" aria-hidden />
+            Mua khoá học cho con
+          </Link>
+        </Button>
       </div>
-      <label className="flex items-center gap-2 text-sm text-foreground/85 dark:text-gray-300">
-        Trạng thái
-        <select
+      <div className="flex items-center gap-2">
+        <Label htmlFor="child-order-status-filter" className="text-sm font-normal text-foreground/85 dark:text-gray-300">
+          Trạng thái
+        </Label>
+        <OptionSelect
+          id="child-order-status-filter"
           value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
+          onValueChange={(v) => {
+            setStatus(v);
             setPage(1);
           }}
-          className="rounded-md border bg-card px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-        >
-          {ORDER_STATUS_FILTERS.map((f) => (
-            <option key={f.value} value={f.value}>
-              {f.label}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={ORDER_STATUS_FILTERS}
+          className="h-9 w-48"
+        />
+      </div>
 
       {isError && data && <StaleDataNotice resourceLabel="danh sách đơn" onRetry={() => refetch()} />}
 
@@ -93,10 +94,11 @@ export function ChildTuitionTab({ childId, childName }: { childId: string; child
         <ul className="space-y-2" data-testid="child-order-list">
           {orders.map((o) => (
             <li key={o.id}>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => setSelected(o)}
-                className="flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900"
+                className="h-auto w-full justify-between gap-3 whitespace-normal rounded-lg border p-3 text-left text-base font-normal hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900"
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium text-foreground dark:text-gray-100">
@@ -114,13 +116,13 @@ export function ChildTuitionTab({ childId, childName }: { childId: string; child
                 <div className="flex shrink-0 items-center gap-2">
                   <div className="text-right">
                     <p className="font-semibold text-foreground dark:text-gray-100">{formatCurrency(o.total_amount)}</p>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${paymentStateBadge(o.payment_state)}`}>
+                    <Badge className={`rounded-full px-2 py-0.5 text-xs font-medium ${paymentStateBadge(o.payment_state)}`}>
                       {paymentStateLabel(o.payment_state)}
-                    </span>
+                    </Badge>
                   </div>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
                 </div>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -128,15 +130,15 @@ export function ChildTuitionTab({ childId, childName }: { childId: string; child
 
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-3 text-sm">
-          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded border px-3 py-1 disabled:opacity-50 dark:border-gray-700">
+          <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
             Trước
-          </button>
+          </Button>
           <span className="text-foreground/85 dark:text-gray-300">
             Trang {page}/{totalPages}
           </span>
-          <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded border px-3 py-1 disabled:opacity-50 dark:border-gray-700">
+          <Button type="button" variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
             Sau
-          </button>
+          </Button>
         </div>
       )}
     </div>

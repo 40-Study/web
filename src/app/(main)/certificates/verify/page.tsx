@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { cleanCertificateNumber } from "@/lib/certificate-number";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 /**
  * Form tra cứu chứng chỉ — công khai, không cần đăng nhập.
@@ -30,21 +32,17 @@ export default function VerifyCertificateFormPage() {
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 flex gap-2">
-        <input
+        <Input
           type="text"
           value={number}
           onChange={(e) => setNumber(e.target.value)}
           placeholder="Ví dụ: CERT-2026-0001"
           aria-label="Mã chứng chỉ"
-          className="flex-1 rounded-md border border-border px-3 py-2 text-sm outline-none focus:border-primary-500"
+          className="flex-1"
         />
-        <button
-          type="submit"
-          disabled={!cleanCertificateNumber(number)}
-          className="rounded-md bg-primary-600 px-5 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
-        >
+        <Button type="submit" disabled={!cleanCertificateNumber(number)}>
           Tra cứu
-        </button>
+        </Button>
       </form>
     </div>
   );

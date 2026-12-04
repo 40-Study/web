@@ -11,6 +11,9 @@ import { Can } from "@/components/guards";
 import { PERMISSIONS } from "@/lib/permissions";
 import { QueryState } from "@/components/common/query-state";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { OptionSelect } from "@/components/admin/option-select";
 import { ApproveConfirmDialog, RejectReasonDialog } from "@/components/admin/review-dialogs";
 import { TeacherApplicationDetailDialog } from "@/components/admin/teacher-application-detail-dialog";
 import { formatDate } from "@/lib/utils";
@@ -22,6 +25,7 @@ import {
 } from "@/types/approval";
 
 import { useUrlEnumParam } from "../_lib/use-url-enum-param";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const LIMIT = 20;
 
@@ -31,7 +35,9 @@ const STATUS_VARIANT: Record<TeacherApprovalStatus, "success" | "warning" | "des
   rejected: "destructive",
 };
 
-const ACTION_BTN = "rounded px-2 py-1 text-xs font-medium disabled:opacity-50";
+const ACTION_BTN = "h-7 px-2 text-xs";
+
+const STATUS_OPTIONS = TEACHER_APPROVAL_STATUSES.map((s) => ({ value: s, label: TEACHER_APPROVAL_STATUS_LABEL[s] }));
 
 function isApprovalStatus(value: string): value is TeacherApprovalStatus {
   return (TEACHER_APPROVAL_STATUSES as readonly string[]).includes(value);
@@ -83,7 +89,7 @@ export default function AdminTeacherApplicationsPage() {
 
       <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
         <div className="grid gap-3 sm:grid-cols-2">
-          <input
+          <Input
             value={keyword}
             onChange={(e) => {
               setKeyword(e.target.value);
@@ -91,24 +97,17 @@ export default function AdminTeacherApplicationsPage() {
             }}
             placeholder="Tìm theo họ tên hoặc email..."
             aria-label="Tìm hồ sơ"
-            className="h-10 rounded-lg border border-border px-3 text-sm dark:bg-gray-900"
           />
-          <select
+          <OptionSelect
             value={status}
             aria-label="Lọc theo trạng thái"
             data-testid="application-status-filter"
-            onChange={(e) => {
-              if (isApprovalStatus(e.target.value)) setStatus(e.target.value);
+            onValueChange={(next) => {
+              if (isApprovalStatus(next)) setStatus(next);
               setPage(1);
             }}
-            className="h-10 rounded-lg border border-border px-3 text-sm dark:bg-gray-900"
-          >
-            {TEACHER_APPROVAL_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {TEACHER_APPROVAL_STATUS_LABEL[s]}
-              </option>
-            ))}
-          </select>
+            options={STATUS_OPTIONS}
+          />
         </div>
       </section>
 
@@ -126,69 +125,69 @@ export default function AdminTeacherApplicationsPage() {
       >
         <section className="overflow-hidden rounded-xl border bg-card shadow-sm dark:border-gray-800">
           <div className="overflow-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="px-4 py-3 text-left">Họ tên</th>
-                  <th className="px-4 py-3 text-left">Chuyên môn</th>
-                  <th className="px-4 py-3 text-left">Kinh nghiệm</th>
-                  <th className="px-4 py-3 text-left">Nộp lại</th>
-                  <th className="px-4 py-3 text-left">Ngày cập nhật</th>
-                  <th className="px-4 py-3 text-left">Trạng thái</th>
-                  <th className="px-4 py-3 text-left" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="min-w-full text-sm">
+              <TableHeader className="bg-muted/50">
+                <TableRow className="border-0">
+                  <TableHead className="px-4 py-3 text-left">Họ tên</TableHead>
+                  <TableHead className="px-4 py-3 text-left">Chuyên môn</TableHead>
+                  <TableHead className="px-4 py-3 text-left">Kinh nghiệm</TableHead>
+                  <TableHead className="px-4 py-3 text-left">Nộp lại</TableHead>
+                  <TableHead className="px-4 py-3 text-left">Ngày cập nhật</TableHead>
+                  <TableHead className="px-4 py-3 text-left">Trạng thái</TableHead>
+                  <TableHead className="px-4 py-3 text-left" />
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {items.map((app) => (
-                  <tr key={app.profile_id} data-testid={`application-row-${app.user_id}`}>
-                    <td className="px-4 py-3">
+                  <TableRow key={app.profile_id} data-testid={`application-row-${app.user_id}`} className="border-0">
+                    <TableCell className="px-4 py-3">
                       <p className="font-medium">{app.full_name || "—"}</p>
                       <p className="text-xs text-muted-foreground">{app.email}</p>
-                    </td>
-                    <td className="px-4 py-3">{app.specialization || "—"}</td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">{app.specialization || "—"}</TableCell>
+                    <TableCell className="px-4 py-3">
                       {app.experience_years != null ? `${app.experience_years} năm` : "—"}
-                    </td>
-                    <td className="px-4 py-3">{app.resubmission_count}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{formatDate(app.updated_at)}</td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">{app.resubmission_count}</TableCell>
+                    <TableCell className="px-4 py-3 text-muted-foreground">{formatDate(app.updated_at)}</TableCell>
+                    <TableCell className="px-4 py-3">
                       <Badge variant={STATUS_VARIANT[app.approval_status]}>
                         {TEACHER_APPROVAL_STATUS_LABEL[app.approval_status]}
                       </Badge>
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       <div className="flex flex-wrap gap-2">
-                        <button
-                          onClick={() => setDetail(app)}
-                          className={`${ACTION_BTN} bg-muted hover:bg-muted-foreground/20`}
-                        >
+                        <Button type="button" variant="secondary" className={ACTION_BTN} onClick={() => setDetail(app)}>
                           Xem chi tiết
-                        </button>
+                        </Button>
                         {/* Chỉ hồ sơ pending mới duyệt/từ chối được (backend 400 APPLICATION_NOT_PENDING). */}
                         {app.approval_status === "pending" && (
                           <Can permission={PERMISSIONS.MANAGE_ROLES}>
-                            <button
+                            <Button
+                              type="button"
                               onClick={() => setApproveTarget(app)}
                               data-testid="application-approve"
-                              className={`${ACTION_BTN} bg-green-700 text-white hover:bg-green-800`}
+                              className={`${ACTION_BTN} bg-green-700 hover:bg-green-800 dark:hover:bg-green-800`}
                             >
                               Duyệt
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="destructive"
                               onClick={() => setRejectTarget(app)}
                               data-testid="application-reject"
-                              className={`${ACTION_BTN} bg-red-600 text-white hover:bg-red-700`}
+                              className={ACTION_BTN}
                             >
                               Từ chối
-                            </button>
+                            </Button>
                           </Can>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </section>
 
@@ -198,20 +197,12 @@ export default function AdminTeacherApplicationsPage() {
               Trang {data.page}/{data.total_pages} — {data.total_count} hồ sơ
             </span>
             <div className="flex gap-2">
-              <button
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
-              >
+              <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
                 Trước
-              </button>
-              <button
-                disabled={page >= data.total_pages}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
-              >
+              </Button>
+              <Button type="button" variant="outline" size="sm" disabled={page >= data.total_pages} onClick={() => setPage((p) => p + 1)}>
                 Sau
-              </button>
+              </Button>
             </div>
           </div>
         )}

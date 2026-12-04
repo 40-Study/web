@@ -3,6 +3,8 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/errors";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { RetryButton } from "@/components/common/retry-button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { liveGameErrorMessage } from "@/lib/live-game-errors";
@@ -136,18 +138,19 @@ export function RecordingList({
                 {!titleByDuration && <p className="text-xs text-muted-foreground dark:text-gray-400">{durationText}</p>}
               </div>
               <div className="flex items-center gap-2">
-                <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", chip.className)}>{chip.label}</span>
+                <Badge variant={chip.variant}>{chip.label}</Badge>
                 {canPlay && (
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
                     onClick={() => setPlaying(isPlaying ? null : { id: rec.id, src: rec.playback_url as string })}
                     aria-label={`${isPlaying ? "Ẩn video" : "Xem lại"} ${partLabel}`}
                     aria-expanded={isPlaying}
                     aria-controls={videoId}
-                    className="rounded-md bg-primary-600 px-3 py-1 text-xs font-medium text-white hover:bg-primary-700"
+                    className="h-auto rounded-md px-3 py-1 text-xs"
                   >
                     {isPlaying ? "Ẩn video" : "Xem lại"}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>

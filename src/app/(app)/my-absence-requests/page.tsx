@@ -3,6 +3,9 @@
 import { useMemo, useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { OptionSelect } from "@/components/common/option-select";
 import { PageHeader } from "@/components/common/page-header";
 import { QueryState } from "@/components/common/query-state";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
@@ -99,33 +102,32 @@ export default function MyAbsenceRequestsPage() {
             Bạn chưa có buổi học nào sắp tới trong {LOOKAHEAD_DAYS} ngày để xin nghỉ.
           </p>
         ) : (
-          <label className="block text-sm text-foreground/85">
-            Buổi học
-            <select
+          <div className="space-y-1">
+            <Label htmlFor="my-absence-session" className="text-sm font-normal text-foreground/85">
+              Buổi học
+            </Label>
+            <OptionSelect
+              id="my-absence-session"
               value={sessionId}
-              onChange={(e) => setSessionId(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-input bg-card px-2 py-2 text-sm"
-            >
-              <option value="">Chọn buổi học</option>
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {absenceSessionLabel(o)}
-                </option>
-              ))}
-            </select>
-          </label>
+              onValueChange={setSessionId}
+              placeholder="Chọn buổi học"
+              options={options.map((o) => ({ value: o.id, label: absenceSessionLabel(o) }))}
+            />
+          </div>
         )}
-        <label className="block text-sm text-foreground/85">
-          Lý do
-          <textarea
+        <div className="space-y-1">
+          <Label htmlFor="my-absence-reason" className="text-sm font-normal text-foreground/85">
+            Lý do
+          </Label>
+          <Textarea
+            id="my-absence-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             maxLength={ABSENCE_REASON_MAX}
             placeholder="Ví dụ: Em bị sốt, xin nghỉ buổi này."
-            className="mt-1 block w-full rounded-md border border-input bg-card px-2 py-2 text-sm"
           />
-        </label>
+        </div>
         <p className="text-right text-xs text-muted-foreground">
           {reason.length}/{ABSENCE_REASON_MAX}
         </p>

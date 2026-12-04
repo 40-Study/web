@@ -1,15 +1,17 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/safe-image";
 import { ShoppingCart, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useCart, useRemoveFromCart } from "@/hooks/queries/use-cart";
 import { useCartStore } from "@/stores/cart.store";
 import { CartItemPrice } from "@/components/cart/cart-item-price";
 import { CourseThumbnailPlaceholder } from "@/components/course/course-thumbnail-placeholder";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 function formatPrice(price: number): string {
   return new Intl.NumberFormat("vi-VN", {
@@ -20,7 +22,6 @@ function formatPrice(price: number): string {
 
 export function CartDropdown() {
   const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const { data: cartData, isLoading } = useCart();
   const removeFromCart = useRemoveFromCart();
@@ -37,36 +38,29 @@ export function CartDropdown() {
   const total = cartData?.total ?? 0;
   const itemCount = cartData?.total_item ?? 0;
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
   return (
-    <div className="relative" ref={dropdownRef}>
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
       {/* Cart button */}
-      <button
-        className="relative p-2 text-muted-foreground hover:bg-muted rounded-full transition-colors"
-        onClick={() => setIsOpen((v) => !v)}
-        aria-label="Giỏ hàng"
-      >
-        <ShoppingCart className="w-5 h-5" />
-        {itemCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-primary-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none">
-            {itemCount > 99 ? "99+" : itemCount}
-          </span>
-        )}
-      </button>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="relative h-9 w-9 rounded-full text-muted-foreground hover:bg-muted"
+          aria-label="Giỏ hàng"
+        >
+          <ShoppingCart className="w-5 h-5" />
+          {itemCount > 0 && (
+            <Badge className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center bg-primary-500 px-1 py-0 text-[10px] font-bold leading-none text-white">
+              {itemCount > 99 ? "99+" : itemCount}
+            </Badge>
+          )}
+        </Button>
+      </PopoverTrigger>
 
       {/* Dropdown */}
-      {isOpen && (
-        <div className="absolute right-0 top-12 w-80 bg-popover rounded-2xl shadow-raised border border-border z-50 overflow-hidden">
+      <PopoverContent align="end" sideOffset={8} className="w-80 overflow-hidden rounded-2xl p-0">
+        <div>
           {/* Header */}
           <div className="px-4 py-3 border-b border-border">
             <div className="flex items-center justify-between">
@@ -95,11 +89,11 @@ export function CartDropdown() {
               <div className="py-8 text-center">
                 <ShoppingCart className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
                 <p className="text-sm text-muted-foreground">Giỏ hàng trống</p>
-                <Link href="/courses" onClick={() => setIsOpen(false)}>
-                  <Button variant="link" className="mt-2 text-primary-600 dark:text-primary-400">
+                <Button asChild variant="link" className="mt-2 text-primary-600 dark:text-primary-400">
+                  <Link href="/courses" onClick={() => setIsOpen(false)}>
                     Khám phá khoá học
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               </div>
             ) : (
               <div className="divide-y divide-border">
@@ -138,16 +132,19 @@ export function CartDropdown() {
                     </div>
 
                     {/* Remove button */}
-                    <button
+                    <Button
+                      type="button"
+                      variant="destructiveGhost"
+                      size="icon"
                       className={cn(
-                        "p-1.5 text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors dark:hover:text-red-400",
+                        "h-8 w-8 text-muted-foreground",
                         removeFromCart.isPending && "opacity-50 pointer-events-none"
                       )}
                       onClick={() => removeFromCart.mutate(item.course_id)}
                       aria-label="Xoá khỏi giỏ hàng"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                    </Button>
                   </div>
                 ))}
 
@@ -171,15 +168,15 @@ export function CartDropdown() {
                   {formatPrice(total)}
                 </span>
               </div>
-              <Link href="/checkout" onClick={() => setIsOpen(false)}>
-                <Button className="w-full bg-primary-600 hover:bg-primary-700">
+              <Button asChild className="w-full bg-primary-600 hover:bg-primary-700">
+                <Link href="/checkout" onClick={() => setIsOpen(false)}>
                   Thanh toán
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           )}
         </div>
-      )}
-    </div>
+      </PopoverContent>
+    </Popover>
   );
 }

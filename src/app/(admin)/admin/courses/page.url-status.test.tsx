@@ -36,20 +36,21 @@ describe("/admin/courses — QA8-A11 bộ lọc trạng thái trên URL", () => 
   it("mở ?status=published: ô lọc và truy vấn dùng 'published'", () => {
     search = "status=published";
     render(<AdminCoursesPage />);
-    expect((screen.getByTestId("course-status-filter") as HTMLSelectElement).value).toBe("published");
+    expect(screen.getByTestId("course-status-filter").textContent).toContain("Đã xuất bản");
     expect(mockUseAdminCourses.mock.calls.at(-1)?.[0]).toMatchObject({ status: "published" });
   });
 
   it("?status= lạ rơi về 'Chờ duyệt'", () => {
     search = "status=hack";
     render(<AdminCoursesPage />);
-    expect((screen.getByTestId("course-status-filter") as HTMLSelectElement).value).toBe("pending_review");
+    expect(screen.getByTestId("course-status-filter").textContent).toContain("Chờ duyệt");
   });
 
   it("đổi bộ lọc ghi status lên URL bằng replace", () => {
     search = "";
     render(<AdminCoursesPage />);
-    fireEvent.change(screen.getByTestId("course-status-filter"), { target: { value: "published" } });
+    fireEvent.click(screen.getByTestId("course-status-filter"));
+    fireEvent.click(screen.getByRole("option", { name: "Đã xuất bản" }));
     expect(replace).toHaveBeenCalledWith("/admin/courses?status=published", { scroll: false });
   });
 });

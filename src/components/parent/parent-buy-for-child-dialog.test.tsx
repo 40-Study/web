@@ -4,6 +4,7 @@
  * tạo đơn xong mở ngay phiên chuyển khoản; đơn 0đ ghi danh con luôn.
  */
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ request: vi.fn(), get: vi.fn(), post: vi.fn() }));
@@ -71,7 +72,8 @@ describe("ParentBuyForChildDialog", () => {
   it("trang khoá học: chọn con + chọn lớp, gửi đúng body và key, rồi mở thông tin chuyển khoản", async () => {
     renderWithProviders(<ParentBuyForChildDialog open onOpenChange={vi.fn()} course={cohort} />);
     const button = screen.getByRole("button", { name: "Tạo đơn và thanh toán" });
-    fireEvent.change(await screen.findByLabelText("Mua cho"), { target: { value: "c2" } });
+    await userEvent.click(await screen.findByLabelText("Mua cho"));
+    await userEvent.click(screen.getByRole("option", { name: "Nguyễn Bình" }));
     expect(button).toHaveProperty("disabled", true); // chưa chọn lớp
     expect(screen.queryByText("Lớp đầy")).toBeNull(); // lớp hết chỗ không chọn được
     fireEvent.click(await screen.findByRole("radio", { name: /Lớp tối thứ 3/ }));
@@ -124,7 +126,7 @@ describe("ParentBuyForChildDialog", () => {
     fireEvent.click(await screen.findByRole("radio", { name: /Lớp tối thứ 3/ }));
     submit();
     expect(await screen.findByText(/trùng giờ với lớp Lớp A/)).toBeTruthy();
-    expect(screen.getByRole("radio", { name: /Lớp tối thứ 3/ })).toHaveProperty("checked", false);
+    expect(screen.getByRole("radio", { name: /Lớp tối thứ 3/ }).getAttribute("aria-checked")).toBe("false");
     expect(screen.getByRole("button", { name: "Tạo đơn và thanh toán" })).toHaveProperty("disabled", true);
   });
 

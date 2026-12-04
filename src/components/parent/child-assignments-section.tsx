@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Label } from "@/components/ui/label";
+import { OptionSelect } from "@/components/common/option-select";
 import { useChildAssignments } from "@/hooks/queries/use-parent-dashboard";
 import type { ChildAssignmentStatusFilter } from "@/services/parent-dashboard.service";
 import { ChildAssignmentsTab } from "./child-assignments-tab";
@@ -37,21 +39,16 @@ export function ChildAssignmentsSection({ childId, canViewGrades }: { childId: s
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="child-assignment-filter" className="text-sm text-muted-foreground dark:text-gray-300">
+        <Label htmlFor="child-assignment-filter" className="text-sm font-normal text-muted-foreground dark:text-gray-300">
           Lọc theo trạng thái
-        </label>
-        <select
+        </Label>
+        <OptionSelect
           id="child-assignment-filter"
           value={status}
-          onChange={(e) => setStatus(e.target.value as ChildAssignmentStatusFilter)}
-          className="rounded-md border border-gray-300 bg-card px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-        >
-          {FILTERS.map((f) => (
-            <option key={f.value || "all"} value={f.value}>
-              {f.label}
-            </option>
-          ))}
-        </select>
+          onValueChange={(v) => setStatus(v as ChildAssignmentStatusFilter)}
+          options={FILTERS}
+          className="h-9 w-44"
+        />
       </div>
       <ChildAssignmentsTab
         data={data}

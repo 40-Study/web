@@ -68,9 +68,9 @@ export function PersonPicker({
       {isError ? (
         <p className="text-sm text-destructive" role="alert">
           Không tải được danh sách.{" "}
-          <button type="button" className="underline" onClick={() => refetch()}>
+          <Button type="button" variant="link" className="h-auto p-0 text-inherit underline" onClick={() => refetch()}>
             Thử lại
-          </button>
+          </Button>
         </p>
       ) : isFetching && candidates.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
