@@ -2,10 +2,11 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, CircleHelp, ClipboardCheck, X } from "lucide-react";
-import { Button, Textarea } from "@/components/ui";
+import { ArrowUpRight, Check, CircleHelp, ClipboardCheck, Loader2, X } from "lucide-react";
 import { ApiError } from "@/lib/errors";
 import { useReviewAbsenceRequest } from "@/hooks/queries/use-absence-requests";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import type { AiChatAction } from "@/services/ai.service";
 import type { ChatActionStatus } from "../chat-storage";
 
@@ -108,7 +109,7 @@ export function AbsenceDecisionCard({ action, status, onStatus }: Props) {
         value={note}
         disabled={sending}
         onChange={(e) => setNote(e.target.value)}
-        className="mt-2 min-h-0 resize-y rounded-xl px-3 py-2 text-sm"
+        className="mt-2 min-h-0 resize-y rounded-xl"
         placeholder="Ghi chú cho phụ huynh (không bắt buộc)…"
       />
       <div className="mt-2 flex flex-wrap justify-end gap-2">
@@ -120,17 +121,16 @@ export function AbsenceDecisionCard({ action, status, onStatus }: Props) {
           size="sm"
           variant={approve ? "default" : "destructive"}
           disabled={sending}
-          isLoading={sending}
-          loadingText="Đang xử lý…"
           onClick={() => void confirm()}
-          className="gap-1.5"
         >
-          {approve ? (
-            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          {sending ? (
+            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : approve ? (
+            <Check className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
           ) : (
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <X className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
           )}
-          {approve ? "Xác nhận duyệt" : "Xác nhận từ chối"}
+          {sending ? "Đang xử lý…" : approve ? "Xác nhận duyệt" : "Xác nhận từ chối"}
         </Button>
       </div>
     </li>

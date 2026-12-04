@@ -81,7 +81,21 @@ export type AiChatActionKind =
   | "reject_absence_request"
   | "open_class"
   | "open_grading"
-  | "open_absence_requests";
+  | "open_absence_requests"
+  // Giảng viên: nhắn phụ huynh của học sinh trong lớp mình; tạo / đổi giờ / huỷ buổi học; gia hạn bài tập; xin nghỉ.
+  | "message_parent"
+  | "create_class_session"
+  | "reschedule_class_session"
+  | "cancel_class_session"
+  | "extend_assignment_deadline"
+  | "create_leave_request"
+  // Mọi vai: việc riêng trên lịch cá nhân. Phụ huynh: ghi chú vào đánh giá buổi học của con, mở trang học phí.
+  | "create_personal_event"
+  | "add_evaluation_note"
+  | "open_tuition";
+
+/** Trường `payload` của thẻ: chỉ giữ chuỗi, số, boolean và mảng chuỗi (dữ liệu do mô hình đề xuất, backend đã kiểm). */
+export type AiActionPayload = Record<string, string | number | boolean | string[]>;
 
 /**
  * Thẻ hành động AI đề xuất (backend đã kiểm đích hợp lệ). AI không tự ghi gì: `message_*` chỉ gửi sau khi người dùng
@@ -95,6 +109,8 @@ export interface AiChatAction {
   text?: string;
   /** Thẻ `message_*`: tài khoản nhận tin (backend điền sau khi kiểm đích). Vắng thì dùng `target_id`. */
   recipient_user_id?: string;
+  /** Tham số của các thẻ ghi dữ liệu (giờ học, lớp, hạn nộp...). Tên trường theo từng `kind`, xem ai-action-executors. */
+  payload?: AiActionPayload;
 }
 
 export interface AiChatRequest {
@@ -124,6 +140,15 @@ const ACTION_KINDS: readonly AiChatActionKind[] = [
   "open_class",
   "open_grading",
   "open_absence_requests",
+  "message_parent",
+  "create_class_session",
+  "reschedule_class_session",
+  "cancel_class_session",
+  "extend_assignment_deadline",
+  "create_leave_request",
+  "create_personal_event",
+  "add_evaluation_note",
+  "open_tuition",
 ];
 
 /** Thẻ chỉ điều hướng: luôn cần đường dẫn nội bộ hợp lệ. */
@@ -133,6 +158,18 @@ export const isOpenActionKind = (kind: AiChatActionKind) => kind.startsWith("ope
  * Chỉ nhận đường dẫn nội bộ cùng origin. Từ chối mọi khoảng trắng/ký tự điều khiển (trình duyệt lặng lẽ bỏ tab,
  * xuống dòng khi phân giải URL nên "/\t/host" thành "//host"), rồi phân giải thật bằng `URL` và so origin.
  */
+function parsePayload(raw: unknown): AiActionPayload | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: AiActionPayload = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === "string") {
+      if (value.trim()) out[key] = value.trim();
+    } else if (typeof value === "number" || typeof value === "boolean") out[key] = value;
+    else if (Array.isArray(value) && value.every((v) => typeof v === "string")) out[key] = value as string[];
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 function safeInternalHref(value: unknown): string | undefined {
   if (typeof value !== "string" || !value.startsWith("/")) return undefined;
   // eslint-disable-next-line no-control-regex
@@ -160,6 +197,7 @@ export function parseAiChatActions(raw: unknown): AiChatAction[] {
     if (typeof a.target_id !== "string" || !a.target_id.trim()) continue;
     const href = safeInternalHref(a.href);
     if (isOpenActionKind(kind) && !href) continue;
+    const payload = parsePayload(a.payload);
     out.push({
       kind,
       target_id: a.target_id.trim(),
@@ -169,6 +207,7 @@ export function parseAiChatActions(raw: unknown): AiChatAction[] {
       ...(typeof a.recipient_user_id === "string" && a.recipient_user_id.trim()
         ? { recipient_user_id: a.recipient_user_id.trim() }
         : {}),
+      ...(payload ? { payload } : {}),
     });
   }
   return out;
