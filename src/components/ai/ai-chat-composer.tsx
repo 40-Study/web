@@ -39,6 +39,20 @@ export function AiChatComposer({
     el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
   }, [draft]);
 
+  // Khung chat trong ngăn kéo vẫn được dựng khi ngăn kéo đóng (không gắn vào cây DOM hiển thị) nên lần đo trên
+  // chỉ ra scrollHeight 0; đo lại mỗi khi ô nhập hiện ra để ô không bị co còn vài pixel.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      el.style.height = "auto";
+      el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const canSend = Boolean(draft.trim()) && !tooLong;
 
   return (
