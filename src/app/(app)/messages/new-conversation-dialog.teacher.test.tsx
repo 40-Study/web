@@ -203,7 +203,7 @@ describe("NewConversationDialog — giáo viên", () => {
 
   it("có link 'Danh bạ học viên' tới /teacher/students", () => {
     renderDialog();
-    expect(screen.getByRole("link", { name: /Danh bạ học viên/ }).getAttribute("href")).toBe("/teacher/students");
+    expect(screen.getByRole("link", { name: /Danh bạ học viên/ }).getAttribute("href")).toBe("/teacher/students?view=list");
   });
 
   it("refetch nền lỗi mà còn dữ liệu cũ: giữ danh sách và báo dữ liệu cũ", () => {

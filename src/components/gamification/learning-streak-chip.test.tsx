@@ -8,7 +8,7 @@ let streak: LearningStreak | undefined;
 vi.mock("@/hooks/queries/use-student-insights", () => ({ useMyLearningStreak: () => ({ data: streak }) }));
 
 // eslint-disable-next-line import/first
-import { LearningStreakChip, weekdayLabel } from "./learning-streak-chip";
+import { LearningStreakChip, activitiesSentence, weekdayLabel } from "./learning-streak-chip";
 
 const days = ["2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"];
 
@@ -22,7 +22,7 @@ function make(over: Partial<LearningStreak>): LearningStreak {
     at_risk: false,
     reminder_stage: "none",
     last_7_days: days.map((date, i) => ({ date, active: i !== 1 })),
-    activities: [],
+    activities: ["lesson_progress", "submission"],
     ...over,
   };
 }
@@ -36,6 +36,15 @@ describe("weekdayLabel", () => {
     expect(weekdayLabel("2026-12-04")).toBe("T6");
     expect(weekdayLabel("2026-11-29")).toBe("CN");
     expect(weekdayLabel("bad")).toBe("");
+  });
+});
+
+describe("activitiesSentence", () => {
+  it("dịch mã hoạt động của backend, bỏ mã lạ; rỗng thì câu mặc định", () => {
+    expect(activitiesSentence(["lesson_progress", "submission", "live_session_join"])).toBe(
+      "Một ngày được tính khi bạn học bài, nộp bài tập hoặc vào buổi học live."
+    );
+    expect(activitiesSentence(["x"])).toBe("Một ngày được tính khi học bài, nộp bài tập hoặc tham gia buổi học.");
   });
 });
 
@@ -53,7 +62,9 @@ describe("LearningStreakChip", () => {
     expect(button.className).toContain("text-streak");
 
     await userEvent.setup().click(button);
-    expect(screen.getByText("Chuỗi 12 ngày")).toBeTruthy();
+    expect(screen.getByText("Chuỗi học 12 ngày")).toBeTruthy();
+    expect(screen.getByText("Một ngày được tính khi bạn học bài hoặc nộp bài tập.")).toBeTruthy();
+    expect(screen.getByText(/Khác “Chuỗi ngày học” ở trang Xu/)).toBeTruthy();
     expect(screen.getByText(/dài nhất 21/)).toBeTruthy();
     const week = screen.getByRole("list", { name: "7 ngày gần nhất" });
     expect(week.querySelectorAll("li")).toHaveLength(7);
@@ -66,7 +77,7 @@ describe("LearningStreakChip", () => {
     render(<LearningStreakChip />);
     const button = screen.getByRole("button", { name: "Chuỗi học 12 ngày, chưa học hôm nay, xem chi tiết" });
     expect(button.className).toContain("text-muted-foreground");
-    expect(button.getAttribute("title")).toBe("Học 1 bài hôm nay để giữ chuỗi 12 ngày");
+    expect(button.getAttribute("title")).toContain("Học 1 bài hôm nay để giữ chuỗi học 12 ngày");
     await userEvent.setup().click(button);
     expect(screen.getByText("Học 1 bài hôm nay để giữ chuỗi.")).toBeTruthy();
   });
@@ -77,6 +88,6 @@ describe("LearningStreakChip", () => {
     const button = screen.getByRole("button", { name: "Chuỗi học: chưa có, xem chi tiết" });
     expect(button.textContent).toBe("");
     await userEvent.setup().click(button);
-    expect(screen.getByText("Học 1 bài hôm nay để bắt đầu chuỗi")).toBeTruthy();
+    expect(screen.getByText("Học 1 bài hôm nay để bắt đầu chuỗi học")).toBeTruthy();
   });
 });

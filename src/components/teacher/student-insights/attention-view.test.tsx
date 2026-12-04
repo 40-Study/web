@@ -44,13 +44,14 @@ const sonNoParent = makeAlert({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  svc.listAlerts.mockImplementation(async (params: { status?: string }) =>
-    params.status === "dismissed"
-      ? makeAlertList([])
-      : makeAlertList([longAbsent, longMissed, sonNoParent], {
-          by_signal: { absent_streak: 1, missed_assignments: 1, no_parent: 1 },
-        })
-  );
+  svc.listAlerts.mockImplementation(async (params: { status?: string; student_id?: string }) => {
+    if (params.status === "dismissed") return makeAlertList([]);
+    // Lúc gỡ: mọi cảnh báo mở của học viên trong lớp, gồm cả tín hiệu bị bộ lọc ẩn (a9).
+    if (params.student_id) return makeAlertList([longAbsent, longMissed, makeAlert({ id: "a9", signal: "inactive" })]);
+    return makeAlertList([longAbsent, longMissed, sonNoParent], {
+      by_signal: { absent_streak: 1, missed_assignments: 1, no_parent: 1 },
+    });
+  });
   svc.listStudents.mockImplementation(async (params: { alert_level?: string }) => ({
     items: [makeRow()],
     total: params.alert_level === "any" ? 2 : 82,
@@ -82,22 +83,24 @@ describe("AttentionView", () => {
     expect(within(rows[1]).getByRole("button", { name: /mời phụ huynh liên kết/ })).toBeTruthy();
     expect(within(rows[0]).getByRole("link", { name: "Trần Hải Long" }).getAttribute("href")).toBe("/teacher/students/s1");
 
-    expect(await screen.findByText("/ 82 học viên")).toBeTruthy();
+    expect(await screen.findByText("/ 82 lượt học viên")).toBeTruthy();
     expect(screen.getByRole("list", { name: "Số học viên theo tín hiệu" }).textContent).toContain("1 vắng liên tiếp");
-    expect(svc.listAlerts).toHaveBeenCalledWith(expect.objectContaining({ status: "open", page_size: 100 }));
+    expect(svc.listAlerts).toHaveBeenCalledWith(expect.objectContaining({ status: "open", page: 1, page_size: 100 }));
   });
 
-  it("Gỡ cảnh báo: bỏ qua MỌI cảnh báo đang mở của học viên, gửi kèm ghi chú", async () => {
+  it("Gỡ cảnh báo: gỡ MỌI cảnh báo mở của học viên trong lớp (kể cả tín hiệu bị lọc ẩn), gửi kèm ghi chú", async () => {
     const user = userEvent.setup();
     renderWithQuery(<AttentionView />);
-    await user.click(await screen.findByRole("button", { name: "Gỡ cảnh báo cho Trần Hải Long" }));
+    await user.click(await screen.findByRole("button", { name: "Gỡ cảnh báo cho Trần Hải Long, lớp K11-B" }));
     const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("Mọi tín hiệu đang mở của học viên ở lớp K11-B (2 tín hiệu");
     await user.type(within(dialog).getByLabelText("Ghi chú (không bắt buộc)"), "Đã gọi PH");
     await user.click(within(dialog).getByRole("button", { name: "Gỡ cảnh báo" }));
 
-    await waitFor(() => expect(svc.dismissAlert).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(svc.dismissAlert).toHaveBeenCalledTimes(3));
+    expect(svc.listAlerts).toHaveBeenCalledWith({ student_id: "s1", class_id: CLASS_A.id, status: "open", page_size: 100 });
+    expect(svc.dismissAlert.mock.calls.map((c) => c[0])).toEqual(["a1", "a2", "a9"]);
     expect(svc.dismissAlert).toHaveBeenCalledWith("a1", "Đã gọi PH");
-    expect(svc.dismissAlert).toHaveBeenCalledWith("a2", "Đã gọi PH");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
@@ -128,6 +131,23 @@ describe("AttentionView", () => {
     await user.click(await screen.findByRole("option", { name: "K11-B" }));
     await user.click(screen.getByRole("button", { name: /Tính lại/ }));
     expect(await screen.findByText("Lớp này vừa được tính lại. Vui lòng thử lại sau 1 phút.")).toBeTruthy();
+  });
+
+  it("hơn 100 tín hiệu: \"Xem thêm\" tải trang kế, dòng của trang sau được nối vào", async () => {
+    svc.listAlerts.mockImplementation(async (params: { status?: string; page?: number }) => {
+      if (params.status === "dismissed") return makeAlertList([]);
+      return params.page === 2
+        ? makeAlertList([sonNoParent], { total: 101, page: 2 })
+        : makeAlertList(Array.from({ length: 100 }, (_, i) => makeAlert({ id: `x${i}` })), { total: 101 });
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<AttentionView />);
+    expect(await screen.findByText("Đã tải 100/101 tín hiệu")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Đinh Công Sơn" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Xem thêm" }));
+    expect(await screen.findByRole("link", { name: "Đinh Công Sơn" })).toBeTruthy();
+    expect(svc.listAlerts).toHaveBeenCalledWith(expect.objectContaining({ page: 2, page_size: 100, status: "open" }));
+    expect(screen.queryByRole("button", { name: "Xem thêm" })).toBeNull();
   });
 
   it("không có cảnh báo: trạng thái rỗng, không phải lỗi", async () => {

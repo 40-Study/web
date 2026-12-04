@@ -36,7 +36,7 @@ const classData = makeThresholds({
   sources: { absent_consecutive: "class", missed_consecutive: "teacher", inactive_days: "default", absent_enabled: "default" },
 });
 
-const input = (name: RegExp) => screen.getByRole("spinbutton", { name }) as HTMLInputElement;
+const input = (name: RegExp) => screen.getByRole("textbox", { name }) as HTMLInputElement;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -67,6 +67,16 @@ describe("ThresholdForm", () => {
     expect(input(/Số buổi vắng liên tiếp/).getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByText("Nhập số nguyên từ 1 đến 20.")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("ngoài khoảng cho phép");
+  });
+
+  it("ô nhập chữ: gõ ký tự không phải số báo lỗi, không bị coi là để trống (kế thừa)", async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<ThresholdForm data={classData} target={classTarget} targetName="Lớp K11-B" />);
+    expect(input(/Số ngày không học/).getAttribute("inputmode")).toBe("numeric");
+    await user.type(input(/Số ngày không học/), "7a");
+    await user.click(screen.getByRole("button", { name: "Lưu" }));
+    expect(svc.putThresholds).not.toHaveBeenCalled();
+    expect(screen.getByText("Nhập số nguyên từ 2 đến 60.")).toBeTruthy();
   });
 
   it("400 INVALID_ALERT_THRESHOLD: hiện lỗi đúng ô theo field/min/max của backend", async () => {
@@ -148,6 +158,33 @@ describe("ThresholdSettings", () => {
       expect(svc.getThresholds).toHaveBeenCalledWith({ scope: "student", classId: CLASS_A.id, studentId: "s1" })
     );
     expect(await screen.findByRole("button", { name: "Xoá ghi đè của học viên này" })).toBeTruthy();
+  });
+
+  it("đổi cấp khi còn thay đổi chưa lưu: hỏi trước, huỷ thì ở lại", async () => {
+    svc.getThresholds.mockResolvedValue(makeThresholds({ scope: "teacher", class_id: undefined }));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const user = userEvent.setup();
+    renderWithQuery(<ThresholdSettings />);
+    await user.type(await screen.findByRole("textbox", { name: /Số ngày không học/ }), "9");
+    await user.click(screen.getByRole("radio", { name: "Lớp" }));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/Đang sửa:/).textContent).toContain("Toàn bộ lớp của bạn");
+
+    confirm.mockReturnValue(true);
+    await user.click(screen.getByRole("radio", { name: "Lớp" }));
+    expect(await screen.findByText("Chọn một lớp để xem và sửa ngưỡng.")).toBeTruthy();
+  });
+
+  it("cấp Học viên: ô tìm gửi q lên server (lớp đông hơn 100)", async () => {
+    svc.listStudents.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 100 });
+    svc.getThresholds.mockResolvedValue(makeThresholds({ scope: "class" }));
+    const user = userEvent.setup();
+    renderWithQuery(<ThresholdSettings initialClassId={CLASS_A.id} />);
+    await user.click(await screen.findByRole("radio", { name: "Học viên" }));
+    await user.type(screen.getByRole("textbox", { name: "Tìm học viên trong lớp" }), "khoi");
+    await waitFor(() =>
+      expect(svc.listStudents).toHaveBeenLastCalledWith(expect.objectContaining({ class_id: CLASS_A.id, q: "khoi", page_size: 100 }))
+    );
   });
 
   it("403 NOT_TEACHER: báo bằng tiếng Việt kèm Thử lại", async () => {

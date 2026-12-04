@@ -15,6 +15,12 @@ const svc = vi.hoisted(() => ({
   getProgress: vi.fn(),
   getEvaluations: vi.fn(),
   dismissAlert: vi.fn(),
+  listAlerts: vi.fn(),
+}));
+const getMyStudents = vi.hoisted(() => vi.fn());
+vi.mock("@/services/teacher.service", () => ({ teacherService: { getMyStudents } }));
+vi.mock("@/components/chat/message-user-button", () => ({
+  MessageUserButton: ({ name }: { name: string }) => <span>Nhắn tin cho {name}</span>,
 }));
 
 vi.mock("@/services/student-insight.service", async (importOriginal) => {
@@ -55,6 +61,10 @@ const overview: StudentProfileOverview = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  getMyStudents.mockResolvedValue([
+    { id: "s1", name: "Trần Hải Long", student_id: "HS-1042", parent_name: "Trần Văn Hùng", parent_phone: "0901234567", class_id: CLASS_A.id, class_name: "K11-B", course_name: "C++", status: "active", enrolled_at: "" },
+    { id: "s9", name: "Lê Khoá Riêng", student_id: "HS-9", parent_name: "Lê Văn A", parent_phone: "0911", course_name: "Python", status: "active", enrolled_at: "" },
+  ]);
   svc.getProfile.mockResolvedValue(overview);
   svc.getAssignments.mockResolvedValue({
     items: [
@@ -110,7 +120,7 @@ describe("StudentProfileView", () => {
   it("đầu hồ sơ: tên, phụ huynh đã liên kết, cảnh báo đang mở, liên kết ngưỡng riêng; tab Tổng quan mặc định", async () => {
     renderWithQuery(<StudentProfileView studentId="s1" />);
     expect(await screen.findByRole("heading", { level: 1, name: "Trần Hải Long" })).toBeTruthy();
-    expect(screen.getByText("Phụ huynh: Trần Văn Hùng (đã liên kết)")).toBeTruthy();
+    expect(screen.getByText(/Phụ huynh: Trần Văn Hùng \(đã liên kết\)/)).toBeTruthy();
     expect(screen.getByText(/Cảnh báo mức Cao/)).toBeTruthy();
     expect(screen.getByText(/7 ngày chưa vào học/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ngưỡng riêng cho học viên này" }).getAttribute("href")).toBe(
@@ -150,15 +160,36 @@ describe("StudentProfileView", () => {
     expect(requests.textContent).toContain("phụ huynh gửi 20/11/2026 21:05");
   });
 
-  it("gỡ cảnh báo từ hồ sơ: bỏ qua mọi cảnh báo mở của lớp", async () => {
+  it("gỡ cảnh báo từ hồ sơ: tải lại và gỡ mọi cảnh báo mở của học viên trong lớp", async () => {
+    svc.listAlerts.mockResolvedValue({ items: [makeAlert({ id: "a1" }), makeAlert({ id: "a2" })], total: 2, page: 1, page_size: 100 });
     svc.dismissAlert.mockResolvedValue(makeAlert({ status: "dismissed" }));
     const user = userEvent.setup();
     renderWithQuery(<StudentProfileView studentId="s1" />);
-    await user.click(await screen.findByRole("button", { name: "Gỡ cảnh báo" }));
+    await user.click(await screen.findByRole("button", { name: `Gỡ cảnh báo lớp ${CLASS_A.name}` }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Gỡ cảnh báo" }));
     await waitFor(() => expect(svc.dismissAlert).toHaveBeenCalledTimes(2));
+    expect(svc.listAlerts).toHaveBeenCalledWith({ student_id: "s1", class_id: CLASS_A.id, status: "open", page_size: 100 });
     expect(svc.dismissAlert).toHaveBeenCalledWith("a1", "");
+  });
+
+  it("đầu hồ sơ: mã HS, trạng thái ghi danh, SĐT phụ huynh là liên kết tel:", async () => {
+    renderWithQuery(<StudentProfileView studentId="s1" />);
+    expect(await screen.findByText("Mã HS: HS-1042")).toBeTruthy();
+    expect(screen.getByText("Đang học")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "0901234567" }).getAttribute("href")).toBe("tel:0901234567");
+  });
+
+  it("404 nhưng học viên chỉ ghi danh khoá (chưa xếp lớp): hồ sơ cơ bản thay vì Không tìm thấy", async () => {
+    svc.getProfile.mockRejectedValue(new BusinessApiError(404, "ERR_NOT_FOUND", "Không tìm thấy học viên."));
+    renderWithQuery(<StudentProfileView studentId="s9" />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Lê Khoá Riêng" })).toBeTruthy();
+    expect(screen.getByText("Mã HS: HS-9")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "0911" }).getAttribute("href")).toBe("tel:0911");
+    expect(screen.getByText("Chưa xếp lớp")).toBeTruthy();
+    expect(screen.getByText("Python")).toBeTruthy();
+    expect(screen.getByText("Nhắn tin cho Lê Khoá Riêng")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Không tìm thấy học viên" })).toBeNull();
   });
 
   it("404 (ngoài phạm vi): trang Không tìm thấy trong khung giảng viên", async () => {
