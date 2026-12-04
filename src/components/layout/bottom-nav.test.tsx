@@ -19,6 +19,11 @@ import { TEACHER_MENU_ITEMS } from "./teacher-menu";
 import { buildStudentMenuItems } from "./student-menu";
 
 // Hộp "Khác" của giảng viên dựng RoleSwitchList (đọc vai trò + đổi vai) — test này không dựng QueryClientProvider.
+// Badge "Quản lý bài tập" (backend #251) gọi react-query; test menu không dựng QueryClient.
+vi.mock("@/hooks/queries/use-assignment-manage", () => ({
+  useIsTeacherRole: () => false,
+  useTeacherTodoCount: () => ({ data: undefined }),
+}));
 vi.mock("@/hooks/queries/use-auth", () => ({
   useMyRoles: () => ({ data: undefined }),
   useSwitchRole: () => ({ mutate: vi.fn(), isPending: false }),

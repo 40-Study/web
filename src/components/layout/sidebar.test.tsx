@@ -21,6 +21,11 @@ import { DEFAULT_CLOSED_GROUPS, useSidebarStore } from "@/stores/sidebar.store";
 const summary = vi.hoisted(() => ({ incoming: 0, enabledCalls: [] as unknown[] }));
 // Badge "Bài tập" và chấm live đọc API qua React Query; test này không dựng QueryClientProvider.
 const navBadges = vi.hoisted(() => ({ due: 0, live: false, enabledCalls: [] as boolean[] }));
+// Badge "Quản lý bài tập" (backend #251) gọi react-query; test menu không dựng QueryClient.
+vi.mock("@/hooks/queries/use-assignment-manage", () => ({
+  useIsTeacherRole: () => false,
+  useTeacherTodoCount: () => ({ data: undefined }),
+}));
 vi.mock("@/hooks/queries/use-student-nav-badges", () => ({
   useDueAssignmentCount: (enabled: boolean) => (navBadges.enabledCalls.push(enabled), enabled ? navBadges.due : 0),
   useHasLiveSessionNow: (enabled: boolean) => enabled && navBadges.live,

@@ -29,17 +29,36 @@ export function useAssignmentTargetSelection(ordered: OrderedCourses) {
   const [sessionChoice, setSessionChoice] = useState("");
   // Lớp yêu cầu qua URL chỉ dùng một lần, khi danh sách lớp của khoá đã tải.
   const requestedClassRef = useRef(searchParams.get("classId"));
+  // Khoá yêu cầu qua URL cũng chỉ đọc MỘT lần: trang cha ghi lại URL (đổi tab / cách xem / phạm vi) không được đặt lại khoá
+  // giảng viên đang chọn.
+  const requestedCourseRef = useRef(searchParams.get("courseId"));
+  const courseInitializedRef = useRef(false);
+  const classesQuery = useMyClasses();
 
-  // Set initial course from URL params once courses load
+  // Chọn khoá ban đầu khi danh sách khoá đã tải; khoá đang chọn còn hợp lệ thì giữ nguyên.
   useEffect(() => {
     if (courses.length === 0) return;
-    const requestedCourseId = searchParams.get("courseId");
-    const validCourse = requestedCourseId && courses.some((c) => c.id === requestedCourseId);
-    setCourseId(validCourse ? requestedCourseId! : ordered.defaultId);
-    if (validCourse && ordered.others.some((c) => c.id === requestedCourseId)) setShowUnpublished(true);
-  }, [courses, ordered, searchParams]);
+    // Link chỉ có lớp (`?classId=`, ví dụ từ trang chi tiết bài): suy ra khoá từ lớp khi danh sách lớp đã tải.
+    if (!courseInitializedRef.current && requestedCourseRef.current === null && requestedClassRef.current) {
+      if (!classesQuery.data) return;
+      requestedCourseRef.current = classesQuery.data.find((c) => c.id === requestedClassRef.current)?.course_id ?? "";
+    }
+    const requestedCourseId = requestedCourseRef.current;
+    if (!courseInitializedRef.current) {
+      courseInitializedRef.current = true;
+      requestedCourseRef.current = null;
+      if (requestedCourseId === null) {
+        setCourseId(ordered.defaultId);
+        return;
+      }
+      const validCourse = courses.some((c) => c.id === requestedCourseId);
+      setCourseId(validCourse ? requestedCourseId : ordered.defaultId);
+      if (validCourse && ordered.others.some((c) => c.id === requestedCourseId)) setShowUnpublished(true);
+      return;
+    }
+    setCourseId((current) => (current && courses.some((c) => c.id === current) ? current : ordered.defaultId));
+  }, [courses, ordered, classesQuery.data]);
 
-  const classesQuery = useMyClasses();
   const classes = useMemo(
     () => manageableClassesForCourse(classesQuery.data ?? [], courseId),
     [classesQuery.data, courseId]

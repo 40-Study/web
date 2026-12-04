@@ -14,10 +14,15 @@ import {
   Receipt,
 } from "lucide-react";
 
+/** Badge cắm vào mục menu; component thật nằm ở `teacher-nav-badges.tsx` (file này không chứa JSX). */
+export type TeacherMenuBadge = "assignment-todo";
+
 export interface TeacherMenuItem {
   label: string;
   href: string;
   icon: LucideIcon;
+  /** Khoá badge (không đặt tên `badge`: `NavMenuItem.badge` của hộp "Khác" là ReactNode). */
+  badgeKey?: TeacherMenuBadge;
 }
 
 /**
@@ -35,7 +40,8 @@ export const TEACHER_MENU_ITEMS: TeacherMenuItem[] = [
   { label: "Đơn xin vắng", href: "/teacher/absence-requests", icon: CalendarX },
   // QA-B-16: menu ghi "học sinh" trong khi tiêu đề trang và các nơi khác ghi "học viên".
   { label: "Quản lý học viên", href: "/teacher/students", icon: Users },
-  { label: "Quản lý bài tập", href: "/teacher/assignments", icon: ClipboardList },
+  // Badge = số việc bài tập cần xử lý (backend #251, GET /teacher/assignments/todo/count).
+  { label: "Quản lý bài tập", href: "/teacher/assignments", icon: ClipboardList, badgeKey: "assignment-todo" },
   { label: "Cuộc thi", href: "/teacher/contests", icon: Trophy },
   { label: "Tin nhắn", href: "/messages", icon: MessageSquare },
   { label: "Thống kê", href: "/teacher/analytics", icon: BarChart3 },
