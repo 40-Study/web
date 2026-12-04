@@ -169,8 +169,13 @@ const config: Config = {
         "bounce-in": "bounce-in 0.5s ease-out",
         shake: "shake 0.5s ease-in-out",
         float: "float 6s ease-in-out infinite",
+        shimmer: "shimmer 2.2s linear infinite",
       },
       keyframes: {
+        shimmer: {
+          "0%": { backgroundPosition: "200% 0" },
+          "100%": { backgroundPosition: "-200% 0" },
+        },
         float: {
           "0%, 100%": { transform: "translateY(0px)" },
           "50%": { transform: "translateY(-20px)" },

@@ -7,7 +7,6 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAuthStore } from "@/stores/auth.store";
@@ -53,6 +52,7 @@ import { LessonContextChips } from "./lesson-context-chips";
 import { StudioConversation } from "./studio-conversation";
 import { StudioHistoryDrawer } from "./studio-history-drawer";
 import { StudioHome } from "./studio-home";
+import { StudioResultPanel } from "./studio-result-panel";
 import { StudioToolbar } from "./studio-toolbar";
 import { SaveToLessonConfirmDialog, type SaveDestination } from "./save-to-lesson-confirm-dialog";
 
@@ -109,7 +109,8 @@ export function OpenDesignWorkspace() {
   const [selectedSkillID, setSelectedSkillID] = useState<string | null>(null);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [mobileView, setMobileView] = useState<"chat" | "result">("chat");
+  // Panel kết quả: tự mở khi AI tạo xong bản nháp, đóng được bằng X, mở lại từ thẻ trong hội thoại.
+  const [panelOpen, setPanelOpen] = useState(false);
   const [liveSteps, setLiveSteps] = useState<ThinkingStep[]>([]);
   const liveStepsRef = useRef<ThinkingStep[]>([]);
   const [runStartedAt, setRunStartedAt] = useState<number | undefined>();
@@ -280,7 +281,7 @@ export function OpenDesignWorkspace() {
     setCount(next.kind === "quiz" ? 5 : 8);
     setSelectedSkillID(next.skillID ?? null);
     setSidebarOpen(false);
-    setMobileView("chat");
+    setPanelOpen(false);
     liveStepsRef.current = [];
     setLiveSteps([]);
   }
@@ -510,7 +511,6 @@ export function OpenDesignWorkspace() {
           : p
       )
     );
-    setMobileView("chat");
     try {
       const result = await openDesignService.generate(
         {
@@ -581,7 +581,7 @@ export function OpenDesignWorkspace() {
         durationMs: result.durationMs,
         saveTarget: result.saveTarget,
       });
-      setMobileView("result");
+      setPanelOpen(true);
       setPrompt("");
       setSlideIndex(0);
       setTab("preview");
@@ -812,7 +812,7 @@ export function OpenDesignWorkspace() {
     <div
       className={cn(
         "teaching-tools relative flex min-h-[32rem] flex-col gap-4",
-        hasChat && "lg:h-[calc(100dvh-7.5rem)] lg:min-h-[36rem]"
+        hasChat && "h-[calc(100dvh-13rem)] min-h-[28rem] lg:h-[calc(100dvh-7.5rem)] lg:min-h-[36rem]"
       )}
     >
       <StudioToolbar
@@ -824,9 +824,11 @@ export function OpenDesignWorkspace() {
         configured={!!status.data?.configured}
         locked={locked}
         canCreate={!!project}
-        showViewSwitch={hasChat}
-        mobileView={mobileView}
-        onMobileView={setMobileView}
+        showResult={!!draft && !panelOpen}
+        onShowResult={() => {
+          setPanelOpen(true);
+          setTab("preview");
+        }}
         historyOpen={sidebarOpen}
         onHistory={() => setSidebarOpen(!sidebarOpen)}
         onNew={newConversation}
@@ -882,18 +884,11 @@ export function OpenDesignWorkspace() {
           }}
         />
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
-          <div
-            className={cn(
-              "h-[calc(100dvh-17rem)] min-h-[26rem] lg:h-auto lg:min-h-0",
-              mobileView === "chat" ? "block" : "hidden",
-              "lg:block"
-            )}
-          >
+        <div className="flex min-h-0 flex-1">
+          <div className="min-w-0 flex-1">
             <StudioConversation
               messages={project?.messages ?? []}
               draft={draft}
-              skillName={selectedSkill?.name}
               busy={busy}
               liveSteps={liveSteps}
               runStartedAt={runStartedAt}
@@ -901,8 +896,9 @@ export function OpenDesignWorkspace() {
               lessonCount={selectedLessons.length}
               notice={notice}
               composer={composer}
+              panelOpen={panelOpen && !!draft}
               onOpenResult={() => {
-                setMobileView("result");
+                setPanelOpen(true);
                 setTab("preview");
               }}
               save={{
@@ -919,8 +915,8 @@ export function OpenDesignWorkspace() {
               }}
             />
           </div>
-          <div className={cn("min-h-0", mobileView === "result" ? "block" : "hidden", "lg:block")}>
-            {draft && project ? (
+          <StudioResultPanel open={panelOpen && !!draft && !!project} onClose={() => setPanelOpen(false)} userID={userID}>
+            {draft && project && (
               <ArtifactPane
                 project={project}
                 draft={draft}
@@ -932,6 +928,7 @@ export function OpenDesignWorkspace() {
                 onSlideIndex={setSlideIndex}
                 tab={tab}
                 onTab={setTab}
+                onClose={() => setPanelOpen(false)}
                 onChange={(artifact) => {
                   setDraft(artifact);
                   setDirty(true);
@@ -957,20 +954,8 @@ export function OpenDesignWorkspace() {
                 }
                 quizKey={quizKey}
               />
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-3 rounded-card border border-dashed bg-card/50 p-6 text-center">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-primary/10 text-primary">
-                  <Wand2 className="h-6 w-6" />
-                </span>
-                <p className="max-w-xs text-base font-medium">
-                  {busy
-                    ? "Đang chuẩn bị bản nháp…"
-                    : "Dàn ý, bài đọc, slide, trắc nghiệm và bài tập sẽ xuất hiện ở đây"}
-                </p>
-                <p className="text-sm text-muted-foreground">Preview · Chỉnh sửa · Xuất tài liệu</p>
-              </div>
             )}
-          </div>
+          </StudioResultPanel>
         </div>
       )}
       <StudioHistoryDrawer

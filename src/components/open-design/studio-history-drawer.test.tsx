@@ -17,9 +17,8 @@ function Harness({ onSelect = () => {}, onDelete = () => {} }) {
         configured
         locked={false}
         canCreate
-        showViewSwitch={false}
-        mobileView="chat"
-        onMobileView={() => {}}
+        showResult={false}
+        onShowResult={() => {}}
         historyOpen={open}
         onHistory={() => setOpen(!open)}
         onNew={() => {}}
@@ -75,27 +74,29 @@ describe("AI Studio: ngăn lịch sử hội thoại", () => {
   });
 });
 
-describe("AI Studio: chuyển Hội thoại / Kết quả trên màn hình hẹp", () => {
-  it("hiện hai nút, đánh dấu màn hình hiện tại và gọi onMobileView", () => {
-    const onMobileView = vi.fn();
-    render(
-      <StudioToolbar
-        subtitle="x"
-        configured
-        locked={false}
-        canCreate
-        showViewSwitch
-        mobileView="chat"
-        onMobileView={onMobileView}
-        historyOpen={false}
-        onHistory={() => {}}
-        onNew={() => {}}
-        onSkills={() => {}}
-      />
-    );
-    expect(screen.getByRole("radio", { name: "Hội thoại" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "Kết quả" }).getAttribute("aria-checked")).toBe("false");
-    fireEvent.click(screen.getByRole("radio", { name: "Kết quả" }));
-    expect(onMobileView).toHaveBeenCalledWith("result");
+describe("AI Studio: mở lại panel kết quả từ đầu trang", () => {
+  const toolbar = (showResult: boolean, onShowResult = () => {}) => (
+    <StudioToolbar
+      subtitle="x"
+      configured
+      locked={false}
+      canCreate
+      showResult={showResult}
+      onShowResult={onShowResult}
+      historyOpen={false}
+      onHistory={() => {}}
+      onNew={() => {}}
+      onSkills={() => {}}
+    />
+  );
+
+  it("chỉ hiện nút Xem kết quả khi panel đang đóng và gọi onShowResult", () => {
+    const onShowResult = vi.fn();
+    const { unmount } = render(toolbar(false));
+    expect(screen.queryByRole("button", { name: "Xem kết quả" })).toBeNull();
+    unmount();
+    render(toolbar(true, onShowResult));
+    fireEvent.click(screen.getByRole("button", { name: "Xem kết quả" }));
+    expect(onShowResult).toHaveBeenCalledTimes(1);
   });
 });

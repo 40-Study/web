@@ -60,9 +60,9 @@ describe("chat-thinking helpers", () => {
 
 describe("AiThinkingProcess", () => {
   const sampleSteps: ChatThinkingStep[] = [
-    { id: "think-1", kind: "thinking", phase: "context", status: "completed", title: "Chuẩn bị ngữ cảnh", latencyMs: 45 },
+    { id: "think-1", kind: "thinking", phase: "context", status: "completed", title: "Chuẩn bị ngữ cảnh", latencyMs: 2000 },
     { id: "tool:c1", kind: "tool", phase: "tool", status: "completed", title: "Giao cho Trợ giảng lập trình", tool: "tutor_agent", callId: "c1", latencyMs: 650 },
-    { id: "think-2", kind: "thinking", phase: "drafting", status: "completed", title: "Phân tích ví dụ Python", agent: "tutor", latencyMs: 520 },
+    { id: "tool:c2", kind: "tool", phase: "tool", status: "completed", title: "Tìm khoá học", tool: "search_courses", callId: "c2", latencyMs: 300 },
     {
       id: "todo:",
       kind: "todo",
@@ -73,56 +73,72 @@ describe("AiThinkingProcess", () => {
     },
   ];
 
-  it("tự mở khi đang chạy và hiển thị bước đang xử lý", () => {
+  it("khi đang chạy chỉ pha hiện tại mở, pha trước tự thu gọn", () => {
     render(
       <AiThinkingProcess
         steps={[
           sampleSteps[0],
-          { id: "think-live", kind: "thinking", phase: "drafting", status: "running", title: "Phân tích và soạn câu trả lời" },
+          sampleSteps[1],
+          { id: "tool:c3", kind: "tool", phase: "tool", status: "running", title: "Tra cứu lịch", tool: "get_my_schedule", callId: "c3" },
         ]}
         running
         status="streaming"
         startedAt={Date.now() - 1500}
       />
     );
-    const toggle = screen.getByRole("button");
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getAllByText("Phân tích và soạn câu trả lời").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("Đang chạy…")).toBeTruthy();
+    const reasoning = screen.getByRole("button", { name: /Đã suy luận trong 2,0 giây/ });
+    const sources = screen.getByRole("button", { name: /Đang kiểm tra nguồn dữ liệu/ });
+    expect(reasoning.getAttribute("aria-expanded")).toBe("false");
+    expect(sources.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Tra cứu lịch của bạn")).toBeTruthy();
+    expect(screen.queryByText("Chuẩn bị ngữ cảnh")).toBeNull();
   });
 
-  it("tự thu gọn khi đã có câu trả lời và mở xem đầy đủ timeline khi bấm", () => {
-    render(
-      <AiThinkingProcess
-        steps={sampleSteps}
-        running={false}
-        status="done"
-        durationMs={3400}
-        hasAnswer
-      />
-    );
-    const toggle = screen.getByRole("button");
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(toggle.textContent).toContain("Đã suy nghĩ trong 3,4 giây");
-    expect(toggle.textContent).toContain("4 bước · 1 công cụ");
+  it("khi trả lời xong mọi pha thu gọn; bấm từng pha để xem lại các bước", () => {
+    render(<AiThinkingProcess steps={sampleSteps} running={false} status="done" durationMs={3400} hasAnswer />);
+    const sources = screen.getByRole("button", { name: "Đã kiểm tra 2 nguồn dữ liệu" });
+    const plan = screen.getByRole("button", { name: /Kế hoạch thực hiện · 1\/1 việc/ });
+    expect(sources.getAttribute("aria-expanded")).toBe("false");
+    expect(plan.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Giao cho Trợ giảng lập trình")).toBeNull();
 
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(sources);
+    expect(sources.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("Giao cho Trợ giảng lập trình")).toBeTruthy();
     // Tên kỹ thuật của công cụ không được hiện ra giao diện.
     expect(screen.queryByText("tutor_agent")).toBeNull();
-    expect(screen.getByText("Trợ giảng")).toBeTruthy();
+    expect(plan.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(sources);
+    expect(sources.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(plan);
     expect(screen.getByText("Nêu cú pháp vòng lặp for")).toBeTruthy();
   });
 
-  it("một bước công cụ lỗi nhưng câu trả lời vẫn xong: tóm tắt là 'Đã suy nghĩ', không báo 'Dừng lại'", () => {
-    const steps = [
+  it("đang chờ mô hình mà không có bước nào chạy: vẫn có dòng Đang suy luận…", () => {
+    render(<AiThinkingProcess steps={[sampleSteps[0], sampleSteps[1]]} running status="streaming" startedAt={Date.now()} />);
+    expect(screen.getByText("Đang suy luận…")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Đã kiểm tra 1 nguồn dữ liệu/ })).toBeTruthy();
+  });
+
+  it("chưa có bước nào từ backend: chỉ hiện đang suy luận rồi đã suy luận theo giờ client", () => {
+    const { rerender } = render(<AiThinkingProcess steps={[]} running status="streaming" startedAt={Date.now()} />);
+    expect(screen.getByText("Đang suy luận…")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(<AiThinkingProcess steps={[]} running={false} status="done" durationMs={4200} hasAnswer />);
+    expect(screen.getByText("Đã suy luận trong 4,2 giây")).toBeTruthy();
+    rerender(<AiThinkingProcess steps={[]} running={false} status="done" hasAnswer />);
+    expect(screen.queryByTestId("ai-thinking-process")).toBeNull();
+  });
+
+  it("một bước công cụ lỗi nhưng câu trả lời vẫn xong: không báo 'Dừng lại'", () => {
+    const steps: ChatThinkingStep[] = [
       { id: "tool:c1", kind: "tool", status: "failed", title: "Tìm khoá học phù hợp", tool: "search_courses", callId: "c1" },
-      { id: "think-2", kind: "thinking", status: "completed", title: "Soạn câu trả lời" },
+      { id: "think-2", kind: "thinking", status: "completed", title: "Soạn câu trả lời", latencyMs: 2400 },
     ];
     const { unmount } = render(<AiThinkingProcess steps={steps} running={false} status="done" durationMs={2400} hasAnswer />);
     expect(screen.queryByText("Dừng lại khi đang xử lý")).toBeNull();
-    expect(screen.getByText(/Đã suy nghĩ trong/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Đã suy luận trong/ })).toBeTruthy();
     unmount();
 
     render(<AiThinkingProcess steps={steps} running={false} status="error" durationMs={2400} />);

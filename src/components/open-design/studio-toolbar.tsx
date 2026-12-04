@@ -1,8 +1,7 @@
 "use client";
-import { History, Plus, Sparkles } from "lucide-react";
+import { History, PanelRight, Plus, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { HISTORY_DRAWER_ID } from "./studio-history-drawer";
 
@@ -12,9 +11,8 @@ export function StudioToolbar({
   configured,
   locked,
   canCreate,
-  showViewSwitch,
-  mobileView,
-  onMobileView,
+  showResult,
+  onShowResult,
   onHistory,
   historyOpen,
   onNew,
@@ -24,10 +22,9 @@ export function StudioToolbar({
   configured: boolean;
   locked: boolean;
   canCreate: boolean;
-  /** Chỉ hiện khi đang trong hội thoại: trên màn hình hẹp, đổi giữa hội thoại và kết quả. */
-  showViewSwitch: boolean;
-  mobileView: "chat" | "result";
-  onMobileView: (view: "chat" | "result") => void;
+  /** Có bản nháp nhưng panel kết quả đang đóng: hiện nút mở lại. */
+  showResult: boolean;
+  onShowResult: () => void;
   onHistory: () => void;
   historyOpen: boolean;
   onNew: () => void;
@@ -45,7 +42,7 @@ export function StudioToolbar({
       >
         <History className="h-5 w-5" />
       </Button>
-      <div className="min-w-0 flex-1 basis-40">
+      <div className="min-w-0 flex-1 basis-28 sm:basis-40">
         <h1 className="text-xl font-bold leading-tight sm:text-2xl">AI Studio</h1>
         <p className="truncate text-sm text-muted-foreground" title={subtitle}>
           {subtitle}
@@ -77,29 +74,11 @@ export function StudioToolbar({
         <Sparkles className="h-4 w-4 sm:mr-1.5" />
         <span className="max-sm:sr-only">Skills</span>
       </Button>
-      {showViewSwitch && (
-        <ToggleGroup
-          type="single"
-          value={mobileView}
-          onValueChange={(value) => value && onMobileView(value as "chat" | "result")}
-          className="inline-flex basis-full justify-start gap-0 rounded-full bg-muted p-1 sm:basis-auto lg:hidden"
-          aria-label="Màn hình"
-        >
-          {(
-            [
-              ["chat", "Hội thoại"],
-              ["result", "Kết quả"],
-            ] as const
-          ).map(([value, label]) => (
-            <ToggleGroupItem
-              key={value}
-              value={value}
-              className="h-auto flex-1 rounded-full px-4 py-1.5 text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs sm:flex-none"
-            >
-              {label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+      {showResult && (
+        <Button variant="outline" size="sm" aria-label="Xem kết quả" className="max-sm:w-9 max-sm:px-0" onClick={onShowResult}>
+          <PanelRight className="h-4 w-4 sm:mr-1.5" />
+          <span className="max-sm:sr-only">Kết quả</span>
+        </Button>
       )}
     </header>
   );
