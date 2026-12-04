@@ -86,6 +86,8 @@ const PROTECTED_ROUTE_PREFIXES = [
   "/notifications",
   // Khu quản lý tổ chức (chủ, quản trị, giáo vụ, kế toán); quyền tổ chức do (org)/layout kiểm.
   "/org",
+  // Người nhận xác nhận chuyển quyền sở hữu tổ chức, route group (account) (GD0 W0d).
+  "/ownership-transfer",
   // "Đơn hàng của tôi" (lane B vòng 2, B3).
   "/orders",
   "/parent",

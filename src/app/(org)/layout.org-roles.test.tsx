@@ -106,7 +106,7 @@ describe("(org)/layout — vào khu theo quyền tổ chức", () => {
     mockPermissions(LEGACY_OWNER);
     renderLayout();
     await screen.findByText("NOI DUNG TO CHUC");
-    expect(menuLabels()).toEqual(["Tổng quan", "Lớp học", "Thành viên", "Phí sàn", "Nhật ký hoạt động", "Vai trò"]);
+    expect(menuLabels()).toEqual(["Tổng quan", "Lớp học", "Thành viên", "Phí sàn", "Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]);
   });
 
   it("giáo vụ: menu theo quyền (không Thành viên, không Phí sàn), có tiêu đề nhóm", async () => {

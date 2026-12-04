@@ -52,6 +52,8 @@ export interface UserResponseDto {
   is_active: boolean;
   created_at: string;
   password_changed_at?: string;
+  /** false: tài khoản chỉ đăng nhập Google/Facebook, chưa đặt mật khẩu. */
+  has_password?: boolean | null;
 }
 
 // Backend DeviceSessionDto

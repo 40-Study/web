@@ -25,7 +25,7 @@ const APP_ROOT = path.resolve(import.meta.dirname, "app");
 
 // Các route group THẬT SỰ cần đăng nhập theo chỉ đạo review — không phải
 // MỌI route group (ví dụ (main),(auth) là public theo thiết kế).
-const AUTH_REQUIRED_GROUPS = ["(app)", "(teacher)", "(admin)", "(dashboard)", "(lesson)", "(live)"];
+const AUTH_REQUIRED_GROUPS = ["(app)", "(teacher)", "(admin)", "(dashboard)", "(lesson)", "(live)", "(account)"];
 
 /** Liệt kê đệ quy mọi `page.tsx` dưới một thư mục. */
 function findPageFiles(dir: string): string[] {
