@@ -218,8 +218,4 @@ export const assignmentService = {
   /** DELETE /assignments/:id/testcases/:testcaseId */
   deleteTestCase: (id: string, testcaseId: string) =>
     api.delete<R<null>>(`/assignments/${id}/testcases/${testcaseId}`).then((r) => r.data),
-
-  /** POST /assignments/bulk-extend — gia hạn hạn nộp cho cả lớp hoặc một số học sinh (student_ids rỗng = cả lớp). */
-  bulkExtendDeadline: (data: { assignment_id: string; new_due_at: string; student_ids?: string[] }) =>
-    api.post<R<unknown>>("/assignments/bulk-extend", data).then((r) => r.data.data),
 };

@@ -19,7 +19,7 @@ export function wallClock(iso: unknown): WallClock | null {
 
 const WEEKDAYS = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
 
-function dateLabel(date: string): string {
+export function dateLabel(date: string): string {
   const [y, mo, d] = date.split("-").map(Number);
   const weekday = WEEKDAYS[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
   return `${weekday}, ${String(d).padStart(2, "0")}/${String(mo).padStart(2, "0")}/${y}`;
@@ -51,4 +51,14 @@ export function toRfc3339(iso: string): string | null {
   const w = wallClock(iso);
   if (!w) return null;
   return `${w.date}T${w.time}:00${w.offset || "+07:00"}`;
+}
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const HHMM = /^\d{2}:\d{2}$/;
+
+/** Buổi học theo trường Go trả về (date + start_time/end_time dạng HH:MM): "Thứ ba, 15/12/2026 · 19:00–21:00". */
+export function describeSlot(date: unknown, start: unknown, end?: unknown): string {
+  if (typeof date !== "string" || !DATE_ONLY.test(date)) return "";
+  const times = typeof start === "string" && HHMM.test(start) ? (typeof end === "string" && HHMM.test(end) ? `${start}–${end}` : start) : "";
+  return times ? `${dateLabel(date)} · ${times}` : dateLabel(date);
 }

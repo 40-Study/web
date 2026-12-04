@@ -5,7 +5,7 @@ const createSession = vi.hoisted(() => vi.fn());
 const updateSession = vi.hoisted(() => vi.fn());
 const cancelSession = vi.hoisted(() => vi.fn());
 const createEvent = vi.hoisted(() => vi.fn());
-const bulkExtend = vi.hoisted(() => vi.fn());
+const updateAssignment = vi.hoisted(() => vi.fn());
 const createLeave = vi.hoisted(() => vi.fn());
 const saveNote = vi.hoisted(() => vi.fn());
 const createDirect = vi.hoisted(() => vi.fn());
@@ -14,7 +14,7 @@ const toastSuccess = vi.hoisted(() => vi.fn());
 
 vi.mock("@/services/session.service", () => ({ sessionService: { createSession, updateSession, cancelSession } }));
 vi.mock("@/services/personal-event.service", () => ({ personalEventService: { create: createEvent } }));
-vi.mock("@/services/assignment.service", () => ({ assignmentService: { bulkExtendDeadline: bulkExtend } }));
+vi.mock("@/services/assignment.service", () => ({ assignmentService: { update: updateAssignment } }));
 vi.mock("@/services/teacher-leave-request.service", () => ({ teacherLeaveRequestService: { create: createLeave } }));
 vi.mock("@/services/session-evaluation-note.service", () => ({ sessionEvaluationNoteService: { saveParentNote: saveNote } }));
 vi.mock("@/services/conversation.service", () => ({ conversationService: { createDirect, sendMessage } }));
@@ -29,19 +29,19 @@ const create: AiChatAction = {
   kind: "create_class_session",
   target_id: "class-1",
   label: "Thêm buổi học tối thứ hai",
-  payload: { class_id: "class-1", class_name: "React K12", start_at: "2026-12-14T18:00:00+07:00", end_at: "2026-12-14T20:00:00+07:00", title: "Ôn tập hooks" },
+  payload: { class_id: "class-1", class_name: "React K12", date: "2026-12-14", start_time: "18:00", end_time: "20:00", topic: "Ôn tập hooks" },
 };
 const reschedule: AiChatAction = {
   kind: "reschedule_class_session",
   target_id: "sess-1",
   label: "Dời buổi học",
-  payload: { class_id: "class-1", start_at: "2026-12-15T19:00:00+07:00", end_at: "2026-12-15T21:00:00+07:00", previous_start_at: "2026-12-14T18:00:00+07:00", previous_end_at: "2026-12-14T20:00:00+07:00" },
+  payload: { class_id: "class-1", date: "2026-12-15", start_time: "19:00", end_time: "21:00" },
 };
 const cancel: AiChatAction = {
   kind: "cancel_class_session",
   target_id: "sess-2",
   label: "Huỷ buổi học ngày 16",
-  payload: { class_id: "class-1", class_name: "React K12", start_at: "2026-12-16T18:00:00+07:00", end_at: "2026-12-16T20:00:00+07:00", reason: "Giáo viên bận" },
+  payload: { class_id: "class-1", class_name: "React K12", session_date: "2026-12-16", session_time: "18:00", cancel_reason: "Giáo viên bận" },
 };
 
 function Harness({ actions, onStatus = vi.fn() }: { actions: AiChatAction[]; onStatus?: (i: number, s: ChatActionStatus) => boolean | void }) {
@@ -49,12 +49,12 @@ function Harness({ actions, onStatus = vi.fn() }: { actions: AiChatAction[]; onS
 }
 
 beforeEach(() => {
-  for (const f of [createSession, updateSession, cancelSession, createEvent, bulkExtend, createLeave, saveNote, createDirect, sendMessage, toastSuccess]) f.mockReset();
+  for (const f of [createSession, updateSession, cancelSession, createEvent, updateAssignment, createLeave, saveNote, createDirect, sendMessage, toastSuccess]) f.mockReset();
   createSession.mockResolvedValue({ id: "s" });
   updateSession.mockResolvedValue({ id: "s" });
   cancelSession.mockResolvedValue({});
   createEvent.mockResolvedValue({ id: "e" });
-  bulkExtend.mockResolvedValue({});
+  updateAssignment.mockResolvedValue({});
   createLeave.mockResolvedValue({ id: "l" });
   saveNote.mockResolvedValue({});
   createDirect.mockImplementation((id: string) => Promise.resolve({ id: `conv-${id}` }));
@@ -75,9 +75,8 @@ describe("thẻ ghi dữ liệu: chỉ thực hiện sau khi xác nhận", () =>
     expect(toastSuccess).toHaveBeenCalledWith("Đã thêm buổi học", expect.anything());
   });
 
-  it("đổi giờ: hiện giờ cũ và mới, gọi updateSession với ngày và giờ mới", async () => {
+  it("đổi giờ: hiện giờ mới, gọi updateSession với ngày và giờ mới", async () => {
     render(<Harness actions={[reschedule]} />);
-    expect(screen.getByText(/Giờ cũ: Thứ hai, 14\/12\/2026 · 18:00–20:00/)).toBeTruthy();
     expect(screen.getByText(/Giờ mới: Thứ ba, 15\/12\/2026 · 19:00–21:00/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận đổi giờ" }));
     await waitFor(() => expect(updateSession).toHaveBeenCalledTimes(1));
@@ -86,11 +85,11 @@ describe("thẻ ghi dữ liệu: chỉ thực hiện sau khi xác nhận", () =>
 
   it("huỷ buổi học: kiểu nguy hiểm, bấm một lần chưa gọi API, hộp xác nhận nêu giờ buổi học", async () => {
     render(<Harness actions={[cancel]} />);
-    expect(screen.getByText(/Buổi học: Thứ tư, 16\/12\/2026 · 18:00–20:00/)).toBeTruthy();
+    expect(screen.getByText(/Buổi học: Thứ tư, 16\/12\/2026 · 18:00/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Huỷ buổi học" }));
     expect(cancelSession).not.toHaveBeenCalled();
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/Thứ tư, 16\/12\/2026 · 18:00–20:00/)).toBeTruthy();
+    expect(within(dialog).getByText(/Thứ tư, 16\/12\/2026 · 18:00/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Giữ buổi học" }));
     expect(cancelSession).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Huỷ buổi học" }));
@@ -98,26 +97,22 @@ describe("thẻ ghi dữ liệu: chỉ thực hiện sau khi xác nhận", () =>
     await waitFor(() => expect(cancelSession).toHaveBeenCalledWith("class-1", "sess-2", "Giáo viên bận"));
   });
 
-  it("gia hạn bài tập: gọi bulk-extend với hạn mới và danh sách học sinh", async () => {
-    render(
-      <Harness
-        actions={[{ kind: "extend_assignment_deadline", target_id: "as-1", label: "Gia hạn", payload: { due_at: "2026-12-20T23:59:00+07:00", student_ids: ["st-1", "st-2"] } }]}
-      />
-    );
-    expect(screen.getByText("Áp dụng cho 2 học sinh")).toBeTruthy();
+  it("gia hạn bài tập: cả lớp, gọi cập nhật bài tập với hạn mới (không có bulk-extend)", async () => {
+    render(<Harness actions={[{ kind: "extend_assignment_deadline", target_id: "as-1", label: "Gia hạn", payload: { end_time: "2026-12-20T23:59:00+07:00" } }]} />);
+    expect(screen.getByText("Áp dụng cho cả lớp")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận gia hạn" }));
-    await waitFor(() => expect(bulkExtend).toHaveBeenCalledWith({ assignment_id: "as-1", new_due_at: "2026-12-20T23:59:00+07:00", student_ids: ["st-1", "st-2"] }));
+    await waitFor(() => expect(updateAssignment).toHaveBeenCalledWith("as-1", { end_time: "2026-12-20T23:59:00+07:00" }));
   });
 
   it("việc riêng: thiếu giờ kết thúc thì mặc định một giờ, đúng múi giờ", async () => {
-    render(<Harness actions={[{ kind: "create_personal_event", target_id: "x", label: "Họp phụ huynh", payload: { title: "Họp phụ huynh", start_at: "2026-12-18T23:30:00+07:00" } }]} />);
+    render(<Harness actions={[{ kind: "create_personal_event", target_id: "x", label: "Họp phụ huynh", payload: { title: "Họp phụ huynh", start_time: "2026-12-18T23:30:00+07:00" } }]} />);
     fireEvent.click(screen.getByRole("button", { name: "Thêm vào lịch" }));
     await waitFor(() => expect(createEvent).toHaveBeenCalledTimes(1));
     expect(createEvent).toHaveBeenCalledWith({ title: "Họp phụ huynh", start_time: "2026-12-18T23:30:00+07:00", end_time: "2026-12-19T00:30:00+07:00", is_all_day: false });
   });
 
   it("xin nghỉ: lý do sửa được và bắt buộc, gửi kèm buổi học", async () => {
-    render(<Harness actions={[{ kind: "create_leave_request", target_id: "sess-9", label: "Xin nghỉ", payload: { session_id: "sess-9", reason: "Ốm" } }]} />);
+    render(<Harness actions={[{ kind: "create_leave_request", target_id: "sess-9", label: "Xin nghỉ", payload: { reason: "Ốm" } }]} />);
     const box = screen.getByLabelText("Lý do xin nghỉ: Xin nghỉ") as HTMLTextAreaElement;
     expect(box.value).toBe("Ốm");
     fireEvent.change(box, { target: { value: "" } });

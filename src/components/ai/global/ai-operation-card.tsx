@@ -29,9 +29,11 @@ export function OperationActionCard({ action, status, onStatus }: ActionCardProp
   const kind = action.kind as OperationKind;
   const editable = EDITABLE[kind];
   const isTeacher = useAuthStore((s) => normalizeRole(s.activeRole) === "TEACHER");
-  const [text, setText] = useState(() =>
-    (action.text ?? (typeof action.payload?.reason === "string" ? action.payload.reason : "") ?? "").slice(0, TEXT_MAX_LENGTH)
-  );
+  const [text, setText] = useState(() => {
+    const p = action.payload ?? {};
+    const seed = [action.text, p.reason, p.text, p.note].find((v) => typeof v === "string" && v.trim());
+    return String(seed ?? "").slice(0, TEXT_MAX_LENGTH);
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(false);
