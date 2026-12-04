@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import VideoTab from './tabs/VideoTab';
 import WhiteboardTab from './tabs/WhiteboardTab';
@@ -36,6 +36,7 @@ import type { RoomHeaderInfo } from './room-header';
 import './room-layout.css';
 import { AssignmentNotificationToast } from './assignment-notification-toast';
 import { StudentAssignmentListModal, type StudentAssignmentItem } from './student-assignment-list-modal';
+import { LiveModerationProvider, type LiveModeration } from './live-moderation-context';
 
 type AssignmentNotification = StudentAssignmentItem;
 
@@ -297,6 +298,19 @@ export default function RoomClient({
     queryClient.invalidateQueries({ queryKey: liveSessionKeys.all });
     queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });
   }, [sessionId]);
+
+  // Giáo viên tắt mic từng học sinh (danh sách người tham gia). Học sinh không có provider nên không thấy nút.
+  const liveModeration = useMemo<LiveModeration | null>(
+    () =>
+      isHost
+        ? {
+            muteParticipant: async (identity: string) => {
+              await livestreamService.mute(sessionId, { user_id: identity, action: 'mute' });
+            },
+          }
+        : null,
+    [isHost, sessionId],
+  );
 
   // Shared board handlers
   const handleSharedBoardPublishChange = useCallback((published: boolean) => {
@@ -781,6 +795,7 @@ export default function RoomClient({
   ) : null;
 
   return (
+    <LiveModerationProvider value={liveModeration}>
     <div className="dark rl-root">
       {/* I3 (review vòng 2 web PR #18): fetch host_id lỗi trước đây chỉ
           console.error rồi âm thầm chặn hết thao tác gate/duyệt — giờ báo rõ
@@ -1151,5 +1166,6 @@ export default function RoomClient({
         }
       `}</style>
     </div>
+    </LiveModerationProvider>
   );
 }

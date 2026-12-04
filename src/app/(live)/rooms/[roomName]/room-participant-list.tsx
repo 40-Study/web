@@ -1,9 +1,11 @@
 "use client";
 
 import { useLocalParticipant, useParticipants } from "@livekit/components-react";
-import { Mic, MicOff, X } from "lucide-react";
+import { Loader2, Mic, MicOff, X } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getInitials } from "@/lib/initials";
+import { useLiveModeration } from "./live-moderation-context";
 import { avatarColorClass } from "./room-layout-rules";
 
 interface Row {
@@ -17,6 +19,23 @@ interface Row {
 export function RoomParticipantList({ onClose, hostId }: { onClose: () => void; hostId?: string }) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
+  // Chỉ giáo viên có provider kiểm duyệt (RoomClient): tắt mic người khác đang bật mic, trừ chính mình và host.
+  const moderation = useLiveModeration();
+  const [muting, setMuting] = useState<string | null>(null);
+  const [muteError, setMuteError] = useState<string | null>(null);
+
+  const handleMute = async (row: Row) => {
+    if (!moderation) return;
+    setMuting(row.identity);
+    setMuteError(null);
+    try {
+      await moderation.muteParticipant(row.identity);
+    } catch {
+      setMuteError(`Không tắt được mic của ${row.name}. Thử lại sau.`);
+    } finally {
+      setMuting(null);
+    }
+  };
 
   const rows: Row[] = [
     {
@@ -46,6 +65,11 @@ export function RoomParticipantList({ onClose, hostId }: { onClose: () => void; 
           <X size={18} aria-hidden="true" />
         </Button>
       </div>
+      {muteError && (
+        <div className="rl-notice" role="alert">
+          {muteError}
+        </div>
+      )}
       <ul style={{ flex: 1, overflowY: "auto", margin: 0, padding: "0.25rem 0", listStyle: "none" }}>
         {rows.map((p) => (
           <li key={p.identity} className="rl-plist__row">
@@ -65,6 +89,24 @@ export function RoomParticipantList({ onClose, hostId }: { onClose: () => void; 
             >
               {p.isMicEnabled ? <Mic size={14} /> : <MicOff size={14} />}
             </span>
+            {moderation && !p.isLocal && p.identity !== hostId && p.isMicEnabled && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="rl-icon-btn"
+                onClick={() => void handleMute(p)}
+                disabled={muting === p.identity}
+                aria-label={`Tắt mic của ${p.name}`}
+                title={`Tắt mic của ${p.name}`}
+              >
+                {muting === p.identity ? (
+                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <MicOff size={16} aria-hidden="true" />
+                )}
+              </Button>
+            )}
           </li>
         ))}
       </ul>
