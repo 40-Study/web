@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import { Copy } from "lucide-react";
 import { QueryState } from "@/components/common/query-state";
 import { Button } from "@/components/ui/button";
 import {
@@ -94,33 +95,64 @@ function PendingTransfer({ orgId, transfer }: { orgId: string; transfer: Ownersh
         {KEEP_AS_LABELS[transfer.keep_as].toLowerCase()}.
       </p>
       <p className="text-sm text-muted-foreground">
-        Người nhận đăng nhập tài khoản của họ rồi mở đường dẫn{" "}
-        <code className="break-all rounded bg-muted px-1 py-0.5 text-foreground">
-          {acceptOwnershipPath(orgId)}
-        </code>{" "}
-        để nhập mã trong email. Muốn chọn người khác thì huỷ yêu cầu này trước.
+        Người nhận mở liên kết trong email rồi nhập mã xác nhận. Nếu họ không thấy email, bạn có thể
+        gửi họ liên kết này. Muốn chọn người khác thì huỷ yêu cầu này trước.
       </p>
       {error && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           {error}
         </p>
       )}
+      <div className="flex flex-wrap items-center gap-3">
+        <CopyAcceptLinkButton orgId={orgId} />
+        <Button
+          variant="outline"
+          isLoading={cancel.isPending}
+          disabled={cancel.isPending}
+          onClick={async () => {
+            setError(null);
+            try {
+              await cancel.mutateAsync();
+            } catch (e) {
+              setError(describeOwnershipTransferError(e, "owner"));
+            }
+          }}
+        >
+          Huỷ yêu cầu
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Sao chép liên kết đầy đủ tới trang người nhận nhập mã (cùng liên kết có trong email). */
+function CopyAcceptLinkButton({ orgId }: { orgId: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  return (
+    <>
       <Button
         variant="outline"
-        isLoading={cancel.isPending}
-        disabled={cancel.isPending}
         onClick={async () => {
-          setError(null);
+          const url = `${window.location.origin}${acceptOwnershipPath(orgId)}`;
           try {
-            await cancel.mutateAsync();
-          } catch (e) {
-            setError(describeOwnershipTransferError(e, "owner"));
+            await navigator.clipboard.writeText(url);
+            setState("copied");
+          } catch {
+            setState("failed");
           }
         }}
       >
-        Huỷ yêu cầu
+        <Copy className="h-4 w-4" aria-hidden="true" />
+        Sao chép liên kết cho người nhận
       </Button>
-    </div>
+      <span role="status" className="text-sm text-muted-foreground">
+        {state === "copied"
+          ? "Đã sao chép liên kết."
+          : state === "failed"
+            ? "Không sao chép được. Hãy nhờ người nhận mở liên kết trong email."
+            : ""}
+      </span>
+    </>
   );
 }
 
@@ -285,6 +317,7 @@ function ConfirmTransferDialog({
     setPassword("");
     setPasswordError(null);
     setError(null);
+    request.reset();
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -303,8 +336,11 @@ function ConfirmTransferDialog({
       });
       onOpenChange(false);
       setPassword("");
+      request.reset();
       onDone();
     } catch (err) {
+      // Không để mật khẩu nằm lại trong biến của mutation.
+      request.reset();
       const message = describeOwnershipTransferError(err, "owner");
       const code = (err as { code?: string })?.code ?? "";
       if (PASSWORD_ERROR_CODES.has(code)) {
@@ -331,12 +367,17 @@ function ConfirmTransferDialog({
                 {KEEP_AS_DESCRIPTIONS[keepAs]}
               </p>
               <p>Mã xác nhận được gửi tới email của {target.name} và hết hạn sau 15 phút.</p>
+              <p>
+                Mỗi tổ chức chỉ gửi được 3 yêu cầu chuyển quyền trong 15 phút, tính cả lần bị lỗi
+                (vd sai mật khẩu).
+              </p>
             </div>
           </DialogDescription>
           {needsPassword && (
             <Input
               type="password"
               label="Mật khẩu của bạn"
+              name="password"
               autoComplete="current-password"
               maxLength={128}
               value={password}

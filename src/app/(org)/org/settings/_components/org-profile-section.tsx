@@ -133,8 +133,8 @@ function ProfileForm({
     : [{ value: initial.timezone, label: initial.timezone }, ...COMMON_TIMEZONES];
 
   const changes: UpdateOrgDTO = {};
-  if (form.name.trim() !== initial.name) changes.name = form.name.trim();
-  if (form.description.trim() !== initial.description)
+  if (form.name.trim() !== initial.name.trim()) changes.name = form.name.trim();
+  if (form.description.trim() !== initial.description.trim())
     changes.description = form.description.trim();
   if (form.timezone !== initial.timezone) changes.timezone = form.timezone;
   const dirty = Object.keys(changes).length > 0;

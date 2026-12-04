@@ -1,7 +1,13 @@
 /**
  * Cài đặt tổ chức (GD0 W0d): hồ sơ tổ chức (§3b) và chuyển quyền sở hữu (§3c).
  */
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { bootstrapAuthSession } from "@/components/providers/auth-session";
 import { refreshSession, suppressRoleChangedEvent } from "@/lib/api-client";
 import { authService } from "@/services/auth.service";
@@ -13,6 +19,7 @@ import {
 import { isNoPendingTransfer } from "@/lib/org-ownership-transfer";
 import { normalizeRole } from "@/lib/routes";
 import { useAuthStore } from "@/stores/auth.store";
+import { authKeys } from "./use-auth";
 import { orgAreaKeys } from "./use-org-area";
 
 export const orgSettingsKeys = {
@@ -83,6 +90,8 @@ export function useUpdateOrgProfile(orgId: string) {
       qc.invalidateQueries({ queryKey: orgSettingsKeys.profile(orgId) });
       qc.invalidateQueries({ queryKey: orgAreaKeys.detail(orgId) });
     },
+    // Form tự hiện lỗi tại chỗ: tắt toast mặc định của app (mutations.onError) để không báo hai lần.
+    onError: () => {},
   });
 }
 
@@ -140,6 +149,10 @@ export function useRequestOwnershipTransfer(orgId: string) {
   return useMutation({
     mutationFn: (data: RequestOwnershipTransferDTO) =>
       orgOwnershipTransferService.request(orgId, data),
+    // Biến của mutation chứa mật khẩu: không giữ trong MutationCache sau khi xong (nơi gọi còn reset()).
+    gcTime: 0,
+    // Hộp xác nhận tự hiện lỗi: tắt toast mặc định để không báo hai lần.
+    onError: () => {},
     onSettled: invalidate,
   });
 }
@@ -149,6 +162,7 @@ export function useCancelOwnershipTransfer(orgId: string) {
   const invalidate = useInvalidateTransfer(orgId);
   return useMutation({
     mutationFn: () => orgOwnershipTransferService.cancel(orgId),
+    onError: () => {},
     onSettled: invalidate,
   });
 }
@@ -160,7 +174,7 @@ export type AcceptOwnershipOutcome = "switched" | "needs-role-selection" | "need
  * Sau khi nhận quyền: access token cũ bị 401 ROLE_CHANGED. Làm mới phiên (refresh vẫn được chấp nhận), tìm vai Chủ
  * tổ chức vừa có ở đúng tổ chức và chuyển sang vai đó (token mới mang active_org_id mà mọi API /org cần).
  */
-async function enterOrgAsOwner(orgId: string): Promise<AcceptOwnershipOutcome> {
+async function enterOrgAsOwner(orgId: string, qc: QueryClient): Promise<AcceptOwnershipOutcome> {
   try {
     await refreshSession();
   } catch {
@@ -180,13 +194,24 @@ async function enterOrgAsOwner(orgId: string): Promise<AcceptOwnershipOutcome> {
       role_type: owner.type,
       organization_id: owner.organization_id,
     });
+    // Như useSwitchRole: chỉ coi là đã đổi vai khi server cấp token mới.
+    if (!res.data?.access_token || !res.data.active_role) {
+      await bootstrapAuthSession(true);
+      return "needs-role-selection";
+    }
     const store = useAuthStore.getState();
-    store.setActiveRole("ORG_OWNER");
+    store.setActiveRole(normalizeRole(res.data.active_role.role_name));
     store.setActiveUnifiedRole(res.data.active_role);
     await bootstrapAuthSession(true);
     return "switched";
   } catch {
     return "needs-role-selection";
+  } finally {
+    qc.invalidateQueries({ queryKey: authKeys.all });
+    qc.invalidateQueries({
+      queryKey: [...orgSettingsKeys.all, "transfer"],
+      predicate: (q) => q.queryKey[3] === orgId,
+    });
   }
 }
 
@@ -196,17 +221,27 @@ async function enterOrgAsOwner(orgId: string): Promise<AcceptOwnershipOutcome> {
  * sau khi đã nhận quyền không ném, chỉ báo kết quả.
  */
 export function useAcceptOwnershipTransfer(orgId: string) {
+  const qc = useQueryClient();
   const invalidate = useInvalidateTransfer(orgId);
   return useMutation({
     mutationFn: async (otp: string): Promise<AcceptOwnershipOutcome> => {
       const release = suppressRoleChangedEvent();
+      let outcome: AcceptOwnershipOutcome | null = null;
       try {
         await orgOwnershipTransferService.accept(orgId, otp);
-        return await enterOrgAsOwner(orgId);
+        outcome = await enterOrgAsOwner(orgId, qc);
+        return outcome;
       } finally {
-        release();
+        // Đã nạp lại phiên (switched / needs-role-selection): bỏ sự kiện đã nuốt. Còn lại (mã sai, refresh hỏng) thì
+        // phát bù để handler chung xử lý nếu vai thật sự đã đổi.
+        release({ handled: outcome === "switched" || outcome === "needs-role-selection" });
       }
     },
-    onError: invalidate,
+    // OTP nằm trong biến của mutation: không giữ trong MutationCache (nơi gọi còn reset()).
+    gcTime: 0,
+    // Trang tự hiện lỗi tại ô mã: tắt toast mặc định, chỉ tải lại yêu cầu.
+    onError: () => {
+      invalidate();
+    },
   });
 }

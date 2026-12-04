@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Building2, CheckCircle2, Inbox, ShieldAlert } from "lucide-react";
@@ -25,6 +25,7 @@ import {
   type AcceptOwnershipOutcome,
 } from "@/hooks/queries/use-org-settings";
 import { ApiError } from "@/lib/errors";
+import { isUuid } from "@/lib/uuid";
 import {
   KEEP_AS_LABELS,
   OWNERSHIP_TRANSFER_OTP_LENGTH,
@@ -44,6 +45,9 @@ const TERMINAL_CODES = new Set([
   "ORG_NOT_ACTIVE",
   "ORG_NOT_FOUND",
 ]);
+
+/** Lỗi thuộc chính mã vừa nhập: hiện tại ô mã. Lỗi khác (phí sàn, hệ thống gián đoạn...) hiện ở mức form. */
+const OTP_FIELD_CODES = new Set(["ERR_INVALID_OTP", "ERR_VALIDATION"]);
 
 function isTerminalError(error: unknown): boolean {
   return error instanceof ApiError && (TERMINAL_CODES.has(error.code) || error.status === 404);
@@ -75,7 +79,22 @@ function AcceptOwnershipTransfer() {
           quyền.
         </p>
       </div>
-      {orgId ? <AcceptForOrg key={orgId} orgId={orgId} /> : <IncomingTransfers />}
+      {!orgId ? (
+        <IncomingTransfers />
+      ) : isUuid(orgId) ? (
+        <AcceptForOrg key={orgId} orgId={orgId} />
+      ) : (
+        <EmptyState
+          icon={ShieldAlert}
+          title="Liên kết không hợp lệ"
+          description="Liên kết nhận quyền sở hữu bị thiếu hoặc sai. Hãy mở lại liên kết trong email, hoặc xem các yêu cầu đang chờ bạn."
+          action={
+            <Button asChild variant="outline">
+              <Link href="/ownership-transfer/accept">Xem yêu cầu đang chờ</Link>
+            </Button>
+          }
+        />
+      )}
     </div>
   );
 }
@@ -165,7 +184,8 @@ function AcceptForOrg({ orgId }: { orgId: string }) {
 
   return (
     <QueryState
-      isLoading={transfer.isLoading}
+      // Chưa biết mình là ai thì chưa so được người nhận: tiếp tục chờ thay vì báo nhầm "dành cho người khác".
+      isLoading={transfer.isLoading || (!!transfer.data && !selfId)}
       isError={transfer.isError}
       error={
         transfer.isError ? describeOwnershipTransferError(transfer.error, "target") : undefined
@@ -180,13 +200,13 @@ function AcceptForOrg({ orgId }: { orgId: string }) {
           title="Không có yêu cầu nào đang chờ"
           description="Yêu cầu có thể đã hết hạn, bị huỷ hoặc được thay bằng yêu cầu mới. Hãy nhờ Chủ tổ chức gửi lại."
         />
-      ) : transfer.data && transfer.data.to.id !== selfId ? (
+      ) : transfer.data && selfId && transfer.data.to.id !== selfId ? (
         <EmptyState
           icon={ShieldAlert}
           title="Yêu cầu này dành cho người khác"
           description={`Yêu cầu đang chờ ${transferUserName(transfer.data.to)} xác nhận. Người nhận cần đăng nhập tài khoản của họ để nhập mã.`}
         />
-      ) : transfer.data ? (
+      ) : transfer.data && selfId ? (
         <AcceptForm orgId={orgId} orgName={orgName} transfer={transfer.data} onResult={setResult} />
       ) : null}
     </QueryState>
@@ -208,6 +228,8 @@ function AcceptForm({
   const decline = useCancelOwnershipTransfer(orgId);
   const [otp, setOtp] = useState("");
   const [otpError, setOtpError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const otpRef = useRef<HTMLInputElement>(null);
   const [declineOpen, setDeclineOpen] = useState(false);
   const [declineError, setDeclineError] = useState<string | null>(null);
   const expiry = formatTransferExpiry(transfer.expires_at);
@@ -216,18 +238,29 @@ function AcceptForm({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = otp.trim();
+    if (busy) return;
     if (!new RegExp(`^\\d{${OWNERSHIP_TRANSFER_OTP_LENGTH}}$`).test(code)) {
       setOtpError(`Mã xác nhận gồm đúng ${OWNERSHIP_TRANSFER_OTP_LENGTH} chữ số.`);
+      otpRef.current?.focus();
       return;
     }
     setOtpError(null);
+    setFormError(null);
     try {
       const outcome = await accept.mutateAsync(code);
+      // Không để mã nằm lại trong biến của mutation.
+      accept.reset();
       onResult({ kind: "accepted", outcome });
     } catch (error) {
+      accept.reset();
       const message = describeOwnershipTransferError(error, "target");
-      if (isTerminalError(error)) onResult({ kind: "terminal", message });
-      else setOtpError(message);
+      if (isTerminalError(error)) {
+        onResult({ kind: "terminal", message });
+        return;
+      }
+      if (error instanceof ApiError && OTP_FIELD_CODES.has(error.code)) setOtpError(message);
+      else setFormError(message);
+      otpRef.current?.focus();
     }
   };
 
@@ -261,18 +294,22 @@ function AcceptForm({
       </div>
 
       <form
+        method="post"
         onSubmit={submit}
         noValidate
         className="max-w-sm space-y-4"
         aria-label="Xác nhận nhận quyền sở hữu"
+        aria-busy={accept.isPending || undefined}
       >
         <Input
+          ref={otpRef}
           label="Mã xác nhận"
           name="otp"
           value={otp}
           onChange={(e) => {
             setOtp(e.target.value.replace(/\D/g, "").slice(0, OWNERSHIP_TRANSFER_OTP_LENGTH));
             setOtpError(null);
+            setFormError(null);
           }}
           inputMode="numeric"
           autoComplete="one-time-code"
@@ -281,8 +318,14 @@ function AcceptForm({
           helperText={`Mã gồm ${OWNERSHIP_TRANSFER_OTP_LENGTH} chữ số, gửi tới email của bạn. Nhập sai 5 lần thì yêu cầu bị huỷ.`}
           error={otpError ?? undefined}
           className="font-mono tracking-[0.4em]"
-          disabled={busy}
+          // readOnly thay vì disabled: ô giữ focus trong lúc gửi, người dùng bàn phím/trình đọc màn hình không bị mất chỗ.
+          readOnly={busy}
         />
+        {formError && (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {formError}
+          </p>
+        )}
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={busy} isLoading={accept.isPending}>
             Nhận quyền sở hữu

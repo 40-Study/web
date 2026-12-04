@@ -22,7 +22,17 @@ vi.mock("@/lib/api-client", () => ({
   suppressRoleChangedEvent: () => () => {},
 }));
 
+const toast = vi.hoisted(() => ({
+  error: vi.fn(),
+  success: vi.fn(),
+  info: vi.fn(),
+  warning: vi.fn(),
+}));
+vi.mock("sonner", () => ({ toast }));
+
+import type { QueryClient } from "@tanstack/react-query";
 import OrgSettingsPage from "./page";
+import { createAppQueryClient } from "@/lib/query-client";
 import { useAuthStore } from "@/stores/auth.store";
 import { renderWithProviders } from "@/test/utils";
 
@@ -129,10 +139,15 @@ function signIn(
   });
 }
 
-const renderPage = () => renderWithProviders(<OrgSettingsPage />);
+/** Đặt client của app (createAppQueryClient) cho test cần mặc định thật (toast lỗi mutation). */
+let appClient: QueryClient | undefined;
+const renderPage = () =>
+  renderWithProviders(<OrgSettingsPage />, appClient ? { queryClient: appClient } : undefined);
 
 beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset());
+  Object.values(toast).forEach((fn) => fn.mockReset());
+  appClient = undefined;
   permissions = ["ORG_PROFILE_MANAGE", "ORG_MEMBERS_MANAGE"];
   hasPassword = true;
   setup();
@@ -374,6 +389,77 @@ describe("/org/settings — chuyển quyền sở hữu", () => {
     expect(within(dialog).getByText("Hãy nhập mật khẩu của bạn để xác nhận.")).toBeTruthy();
   });
 
+  it("lỗi gửi yêu cầu với client của app: chỉ báo trong hộp thoại (không toast trùng), mật khẩu không nằm lại trong MutationCache, có ghi chú giới hạn", async () => {
+    appClient = createAppQueryClient();
+    setup({
+      "POST /organizations/org-1/ownership-transfer": () => fail(400, "ERR_INVALID_PASSWORD"),
+    });
+    const dialog = await openConfirm();
+    expect(
+      within(dialog).getByText(/chỉ gửi được 3 yêu cầu chuyển quyền trong 15 phút/)
+    ).toBeTruthy();
+    const field = within(dialog).getByLabelText("Mật khẩu của bạn");
+    expect(field.getAttribute("name")).toBe("password");
+    expect(field.getAttribute("autocomplete")).toBe("current-password");
+    fireEvent.change(field, { target: { value: "sai-mat-khau" } });
+    const submit = within(dialog).getByRole("button", { name: "Gửi yêu cầu chuyển quyền" });
+    await waitFor(() => expect(submit).toHaveProperty("disabled", false));
+    fireEvent.click(submit);
+    expect(await within(dialog).findByText("Mật khẩu không đúng.")).toBeTruthy();
+    expect(toast.error).not.toHaveBeenCalled();
+    const leaked = appClient
+      .getMutationCache()
+      .getAll()
+      .some((m) => JSON.stringify(m.state.variables ?? null).includes("sai-mat-khau"));
+    expect(leaked).toBe(false);
+  });
+
+  it("lưu hồ sơ lỗi với client của app: không toast trùng", async () => {
+    appClient = createAppQueryClient();
+    setup({ "PUT /organizations/org-1": () => fail(400, "ERR_VALIDATION") });
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Tên tổ chức"), { target: { value: "Tên mới" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Thông tin chưa hợp lệ");
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("yêu cầu đang chờ: nút sao chép liên kết đầy đủ cho người nhận", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    setup({ "GET /organizations/org-1/ownership-transfer": () => ok(PENDING) });
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sao chép liên kết cho người nhận" })
+    );
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(
+        `${window.location.origin}/ownership-transfer/accept?org=org-1`
+      )
+    );
+    expect(await screen.findByText("Đã sao chép liên kết.")).toBeTruthy();
+    expect(screen.getByText(/mở liên kết trong email/)).toBeTruthy();
+  });
+
+  it("huỷ lỗi với client của app: không toast trùng", async () => {
+    appClient = createAppQueryClient();
+    setup({
+      "GET /organizations/org-1/ownership-transfer": () => ok(PENDING),
+      "DELETE /organizations/org-1/ownership-transfer": () => fail(403, "ORG_OWNER_ONLY"),
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Huỷ yêu cầu" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("tên có khoảng trắng thừa sẵn trên máy chủ: chưa sửa gì thì không coi là đã đổi", async () => {
+    setup({ "GET /organizations/org-1/profile": () => ok({ ...PROFILE, name: "Trung tâm A " }) });
+    renderPage();
+    await screen.findByLabelText("Tên tổ chức");
+    expect(screen.getByRole("button", { name: "Lưu thay đổi" })).toHaveProperty("disabled", true);
+  });
+
   it("đang có yêu cầu: hiện người nhận, huỷ gọi DELETE rồi quay về form", async () => {
     let pending: unknown = PENDING;
     const del = vi.fn<Handler>(() => {
@@ -387,7 +473,7 @@ describe("/org/settings — chuyển quyền sở hữu", () => {
     });
     renderPage();
     expect(await screen.findByText(/Đang chờ/)).toBeTruthy();
-    expect(screen.getByText(/ownership-transfer\/accept\?org=org-1/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sao chép liên kết cho người nhận" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Huỷ yêu cầu" }));
     await waitFor(() => expect(del).toHaveBeenCalled());
     expect(await screen.findByRole("combobox", { name: "Người nhận" })).toBeTruthy();

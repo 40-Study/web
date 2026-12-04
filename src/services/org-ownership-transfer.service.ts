@@ -30,7 +30,7 @@ export interface RequestOwnershipTransferDTO {
   password?: string;
 }
 
-const base = (orgId: string) => `/organizations/${orgId}/ownership-transfer`;
+const base = (orgId: string) => `/organizations/${encodeURIComponent(orgId)}/ownership-transfer`;
 
 export const orgOwnershipTransferService = {
   /** GET — chủ tổ chức hoặc chính người nhận; không có yêu cầu: 404 TRANSFER_NOT_FOUND. */

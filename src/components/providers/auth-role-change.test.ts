@@ -100,6 +100,24 @@ describe("applyServerRoleChange — chủ cũ sau khi chuyển quyền sở hữ
     expect(hrefSetter).toHaveBeenCalledWith("/home");
   });
 
+  it("keep_as = none, vai vào cửa là Giảng viên: báo chuyển quyền sở hữu, KHÔNG báo 'hồ sơ giáo viên đã được duyệt'", async () => {
+    const teacher: UnifiedRole = {
+      id: "s-t",
+      type: "system",
+      role_name: "TEACHER",
+      display_name: "GV",
+    };
+    bootstrapResolves([teacher, ADMIN_B], teacher);
+    await applyServerRoleChange("TEACHER");
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+    expect(mocks.toastInfo).toHaveBeenCalledWith(
+      "Quyền sở hữu tổ chức đã được chuyển",
+      expect.objectContaining({ description: "Bạn không còn vai quản trị trong tổ chức này." })
+    );
+    vi.runAllTimers();
+    expect(hrefSetter).toHaveBeenCalledWith("/teacher/schedule");
+  });
+
   it("đổi vai khác (duyệt giáo viên) giữ hành vi cũ", async () => {
     useAuthStore.setState({ activeRole: "STUDENT", activeUnifiedRole: STUDENT });
     const teacher: UnifiedRole = {

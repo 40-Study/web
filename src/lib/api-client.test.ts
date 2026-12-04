@@ -182,7 +182,7 @@ describe("API refresh — role_changed (Phase 3)", () => {
     expect(event.detail).toEqual({ activeRole: "TEACHER" });
   });
 
-  it("GD0 W0d: đang suppressRoleChangedEvent thì refresh role_changed KHÔNG phát event; nhả xong phát lại bình thường", async () => {
+  it("GD0 W0d: đang suppressRoleChangedEvent thì refresh role_changed KHÔNG phát event; nhả (đã xử lý) xong phát lại bình thường", async () => {
     vi.spyOn(axios, "post").mockResolvedValue({
       data: { message: "ok", data: { access_token: "a", refresh_token: "r", role_changed: true, active_role: "TEACHER" } },
     });
@@ -192,10 +192,36 @@ describe("API refresh — role_changed (Phase 3)", () => {
     const release = suppressRoleChangedEvent();
     await refreshSession();
     expect(onRoleChanged).not.toHaveBeenCalled();
-    release();
-    release(); // gọi lại vô hại, không làm lệch bộ đếm
+    release({ handled: true });
+    release(); // gọi lại vô hại, không làm lệch bộ đếm và không phát bù
     await refreshSession();
 
+    window.removeEventListener("fortex:auth-role-changed", onRoleChanged);
+    expect(onRoleChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("GD0 W0d: role_changed bị nuốt lúc chặn được phát bù khi release() (luồng cục bộ không tự xử lý); release({handled}) thì bỏ", async () => {
+    vi.spyOn(axios, "post").mockResolvedValue({
+      data: { message: "ok", data: { access_token: "a", refresh_token: "r", role_changed: true, active_role: "ORG_ADMIN" } },
+    });
+    const onRoleChanged = vi.fn();
+    window.addEventListener("fortex:auth-role-changed", onRoleChanged);
+
+    const releaseUnhandled = suppressRoleChangedEvent();
+    await refreshSession();
+    expect(onRoleChanged).not.toHaveBeenCalled();
+    releaseUnhandled();
+    expect(onRoleChanged).toHaveBeenCalledTimes(1);
+    expect((onRoleChanged.mock.calls[0][0] as CustomEvent).detail).toEqual({ activeRole: "ORG_ADMIN" });
+
+    const releaseHandled = suppressRoleChangedEvent();
+    await refreshSession();
+    releaseHandled({ handled: true });
+    expect(onRoleChanged).toHaveBeenCalledTimes(1);
+
+    // Bỏ rồi thì không phát bù ở lần nhả sau.
+    const releaseEmpty = suppressRoleChangedEvent();
+    releaseEmpty();
     window.removeEventListener("fortex:auth-role-changed", onRoleChanged);
     expect(onRoleChanged).toHaveBeenCalledTimes(1);
   });

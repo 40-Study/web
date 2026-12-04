@@ -11,9 +11,12 @@ const ROLE_CHANGE_REDIRECT_DELAY_MS = 1500;
  * AUTH_ROLE_CHANGED_EVENT từ api-client). Cập nhật store sang vai trò mới rồi đưa người dùng
  * về trang chủ của vai trò đó, KHÔNG bắt đăng xuất/đăng nhập lại.
  */
-/** Vai quản trị tổ chức không phải chủ: khu làm việc vẫn là /org (ROLE_HOME_ROUTES chưa có mục này). */
 const ORG_ADMIN_ROLE = "ORG_ADMIN";
 
+/**
+ * TẠM THỜI (GD0 W0d): ROLE_HOME_ROUTES chưa có ORG_ADMIN nên đặt đích /org ở đây. Khi nhánh W0a (layout (org) theo quyền
+ * + ROLE_HOME_ROUTES.ORG_ADMIN = "/org") vào main: xoá hàm này và gọi thẳng getRoleHomeRoute(role).
+ */
 function homeAfterRoleChange(role: string | null): string {
   return role === ORG_ADMIN_ROLE ? "/org" : getRoleHomeRoute(role);
 }
@@ -21,7 +24,10 @@ function homeAfterRoleChange(role: string | null): string {
 export async function applyServerRoleChange(newRole: string | null): Promise<void> {
   const store = useAuthStore.getState();
   const previousRole = normalizeRole(store.activeUnifiedRole?.role_name ?? store.activeRole);
-  const previousOrgId = store.activeUnifiedRole?.type === "organization" ? store.activeUnifiedRole.organization_id : undefined;
+  const previousOrgId =
+    store.activeUnifiedRole?.type === "organization"
+      ? store.activeUnifiedRole.organization_id
+      : undefined;
   const normalizedNewRole = normalizeRole(newRole);
   if (normalizedNewRole) {
     // activeUnifiedRole cũ trỏ tới vai đã bị gỡ phía server (TEACHER_APPLICANT, hoặc ORG_OWNER sau khi chuyển quyền sở
@@ -47,11 +53,9 @@ export async function applyServerRoleChange(newRole: string | null): Promise<voi
   }
 
   const finalRole = useAuthStore.getState().activeRole ?? normalizedNewRole;
-  if (finalRole === "TEACHER") {
-    toast.success("Hồ sơ giáo viên của bạn đã được duyệt", {
-      description: "Đang chuyển sang khu vực giảng viên…",
-    });
-  } else if (previousRole === "ORG_OWNER" && finalRole !== "ORG_OWNER") {
+  // Kiểm chuyển quyền sở hữu TRƯỚC: chủ cũ (keep_as = none) có vai vào cửa là Giảng viên không được nhận toast "hồ sơ
+  // giáo viên đã được duyệt".
+  if (previousRole === "ORG_OWNER" && finalRole !== "ORG_OWNER") {
     // Chủ tổ chức vừa chuyển quyền sở hữu và người nhận đã xác nhận (GD0 B0d): refresh trả vai Quản trị tổ chức cùng
     // tổ chức (keep_as = ORG_ADMIN) hoặc vai vào cửa mặc định (keep_as = none).
     toast.info("Quyền sở hữu tổ chức đã được chuyển", {
@@ -59,6 +63,10 @@ export async function applyServerRoleChange(newRole: string | null): Promise<voi
         finalRole === ORG_ADMIN_ROLE
           ? "Bạn tiếp tục quản lý tổ chức với vai Quản trị tổ chức."
           : "Bạn không còn vai quản trị trong tổ chức này.",
+    });
+  } else if (finalRole === "TEACHER") {
+    toast.success("Hồ sơ giáo viên của bạn đã được duyệt", {
+      description: "Đang chuyển sang khu vực giảng viên…",
     });
   } else {
     toast.info("Vai trò của bạn vừa được cập nhật");

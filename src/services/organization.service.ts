@@ -168,11 +168,15 @@ export const organizationService = {
    * trang nói đúng lý do.
    */
   getProfile: (orgId: string) =>
-    businessRequest<OrgProfile>({ method: "GET", url: `/organizations/${orgId}/profile` }),
+    businessRequest<OrgProfile>({ method: "GET", url: `/organizations/${encodeURIComponent(orgId)}/profile` }),
 
   /** PUT /organizations/:orgId — chỉ name/description/timezone; giữ `code` của 400 ERR_VALIDATION/403/404. */
   updateProfile: (orgId: string, data: UpdateOrgDTO) =>
-    businessRequest<Organization>({ method: "PUT", url: `/organizations/${orgId}`, data }),
+    businessRequest<Organization>({
+      method: "PUT",
+      url: `/organizations/${encodeURIComponent(orgId)}`,
+      data,
+    }),
 
   /** DELETE /organizations/:orgId */
   delete: (orgId: string) =>

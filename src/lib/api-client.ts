@@ -60,19 +60,37 @@ let refreshPromise: Promise<void> | null = null;
 let isRefreshing = false;
 /** Số luồng đang tự xử lý đổi vai (xem suppressRoleChangedEvent); > 0 thì refresh không phát AUTH_ROLE_CHANGED_EVENT. */
 let localRoleChangeHandlers = 0;
+/** role_changed gần nhất bị nuốt trong lúc chặn; phát bù khi nhả nếu luồng cục bộ không tự xử lý. */
+let suppressedRoleChange: AuthRoleChangedDetail | null = null;
+
+function dispatchRoleChanged(detail: AuthRoleChangedDetail) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<AuthRoleChangedDetail>(AUTH_ROLE_CHANGED_EVENT, { detail }));
+}
 
 /**
  * Trang tự xử lý việc vai đổi phía server (vd. nhận quyền sở hữu tổ chức: tự chuyển sang vai Chủ tổ chức rồi vào /org).
  * Trong lúc giữ, refresh trả `role_changed` KHÔNG phát AUTH_ROLE_CHANGED_EVENT, để handler chung (applyServerRoleChange)
- * không tải lại trang về trang chủ của vai cũ chen ngang. Trả hàm nhả (gọi nhiều lần vô hại).
+ * không tải lại trang về trang chủ của vai cũ chen ngang. Trả hàm nhả (gọi nhiều lần vô hại):
+ * `release({ handled: true })` khi luồng cục bộ đã tự nạp lại phiên; `release()` thì phát bù sự kiện đã bị nuốt (nếu có)
+ * để handler chung vẫn đưa người dùng về đúng vai.
  */
-export function suppressRoleChangedEvent(): () => void {
+export function suppressRoleChangedEvent(): (options?: { handled?: boolean }) => void {
   localRoleChangeHandlers++;
   let released = false;
-  return () => {
+  return (options) => {
     if (released) return;
     released = true;
     localRoleChangeHandlers--;
+    if (options?.handled) {
+      suppressedRoleChange = null;
+      return;
+    }
+    if (localRoleChangeHandlers === 0 && suppressedRoleChange) {
+      const detail = suppressedRoleChange;
+      suppressedRoleChange = null;
+      dispatchRoleChanged(detail);
+    }
   };
 }
 
@@ -93,12 +111,10 @@ async function doRefresh(): Promise<void> {
   // NGAY TẠI ĐÂY (không phải sau `await refreshPromise`) để nhiều request 401 đồng thời dùng
   // chung 1 lần refresh chỉ phát đúng 1 event.
   const payload = res?.data?.data;
-  if (payload?.role_changed === true && localRoleChangeHandlers === 0 && typeof window !== "undefined") {
-    window.dispatchEvent(
-      new CustomEvent<AuthRoleChangedDetail>(AUTH_ROLE_CHANGED_EVENT, {
-        detail: { activeRole: payload.active_role ?? null },
-      })
-    );
+  if (payload?.role_changed === true) {
+    const detail = { activeRole: payload.active_role ?? null };
+    if (localRoleChangeHandlers > 0) suppressedRoleChange = detail;
+    else dispatchRoleChanged(detail);
   }
 }
 
