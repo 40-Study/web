@@ -2,15 +2,29 @@
 
 import { useEffect, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { TiptapEditor } from "@/components/editor";
-import type { AssignmentType, DifficultyLevel } from "@/services/assignment.service";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import type { AssignmentEditPayload } from "@/services/assignment-manage.service";
+import type { AssignmentResponseDTO, AssignmentType, DifficultyLevel } from "@/services/assignment.service";
 import { DUE_DATE_IN_PAST_MESSAGE, isDueDateInPast } from "./assignment-due-date";
 import { ASSIGNMENT_TYPE_OPTIONS, CLASS_WIDE_TYPE_OPTIONS, DIFFICULTY_OPTIONS, TYPE_LABEL } from "./assignment-type-options";
+import {
+  buildEditPayload,
+  draftFromAssignment,
+  touchesJudging,
+  validateEditDraft,
+  type AssignmentEditDraft,
+  type EditField,
+  type EditFieldErrors,
+} from "./assignment-edit-values";
 
 export interface AssignmentFormValues {
   type: AssignmentType;
@@ -21,7 +35,8 @@ export interface AssignmentFormValues {
   end_time?: string;
 }
 
-interface Props {
+interface CreateProps {
+  mode?: "create";
   /** Đã chọn đủ Khoá / Lớp / Buổi (hoặc cả lớp). */
   enabled: boolean;
   /** Giao cho cả lớp, không gắn buổi: chỉ bài về nhà / dự án. */
@@ -32,7 +47,103 @@ interface Props {
   onCreate: (values: AssignmentFormValues, reset: () => void) => void;
 }
 
-export function AssignmentCreateFormCard({ enabled, classWide, targetLabel, pending, onCreate }: Props) {
+/** Kết quả lưu của chế độ sửa: lỗi theo ô (từ backend) hoặc một câu chung; null = đã lưu. */
+export type AssignmentEditSaveResult = { fieldErrors: EditFieldErrors; message?: string } | null;
+
+interface EditProps {
+  mode: "edit";
+  assignment: AssignmentResponseDTO;
+  /** Bài code (có máy chấm): hiện code mẫu, giới hạn thời gian / bộ nhớ, ngôn ngữ bắt buộc. */
+  isCode: boolean;
+  /** Số học viên đã nộp: > 0 thì hỏi lại trước khi đổi phần ảnh hưởng tới chấm bài. */
+  submissionCount: number;
+  pending: boolean;
+  cancelHref: string;
+  onSave: (payload: AssignmentEditPayload) => Promise<AssignmentEditSaveResult>;
+}
+
+type Props = CreateProps | EditProps;
+
+/**
+ * Form giao bài (luồng Khoá → Lớp → Buổi) và form "Sửa đề" (`mode="edit"`, trang /teacher/assignments/[id]/edit) dùng chung ô
+ * và luật kiểm. Chế độ sửa thêm giờ mở bài, code mẫu, giới hạn chấm, luật nộp muộn; không đổi được loại bài / lớp / buổi.
+ */
+export function AssignmentCreateFormCard(props: Props) {
+  return props.mode === "edit" ? <EditForm {...props} /> : <CreateForm {...props} />;
+}
+
+function TypeSelect({
+  value,
+  options,
+  onChange,
+  disabled,
+}: {
+  value: AssignmentType;
+  options: typeof ASSIGNMENT_TYPE_OPTIONS;
+  onChange: (v: AssignmentType) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as AssignmentType)}>
+      <SelectTrigger disabled={disabled}>
+        {/* SelectValue dùng chung chỉ biết nhãn sau khi mở danh sách lần đầu -> tự in nhãn (QA T #4). */}
+        <span>{TYPE_LABEL[value]}</span>
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((opt) => (
+          <SelectItem key={opt.value} value={opt.value}>
+            <span className="inline-flex items-center gap-2">
+              {opt.icon}
+              {opt.label}
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function DifficultySelect({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: DifficultyLevel;
+  onChange: (v: DifficultyLevel) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as DifficultyLevel)}>
+      <SelectTrigger disabled={disabled}>
+        <span>{DIFFICULTY_OPTIONS.find((o) => o.value === value)?.label ?? value}</span>
+      </SelectTrigger>
+      <SelectContent>
+        {DIFFICULTY_OPTIONS.map((opt) => (
+          <SelectItem key={opt.value} value={opt.value}>
+            {opt.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function languageLabel(required: boolean) {
+  return required ? "Ngôn ngữ (phân cách bởi dấu phẩy) *" : "Ngôn ngữ (không bắt buộc, phân cách bởi dấu phẩy)";
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="text-xs text-red-600">
+      {message}
+    </p>
+  );
+}
+
+// ─── Tạo bài ───────────────────────────────────────────────────────────────
+
+function CreateForm({ enabled, classWide, targetLabel, pending, onCreate }: CreateProps) {
   const [title, setTitle] = useState("");
   const [type, setType] = useState<AssignmentType>("live_coding");
   const [difficulty, setDifficulty] = useState<DifficultyLevel>("medium");
@@ -94,44 +205,16 @@ export function AssignmentCreateFormCard({ enabled, classWide, targetLabel, pend
 
         <div className="space-y-2">
           <Label>Loại bài tập</Label>
-          <Select value={type} onValueChange={(v) => setType(v as AssignmentType)}>
-            <SelectTrigger disabled={!enabled}>
-              {/* SelectValue dùng chung chỉ biết nhãn sau khi mở danh sách lần đầu -> tự in nhãn (QA T #4). */}
-              <span>{TYPE_LABEL[type]}</span>
-            </SelectTrigger>
-            <SelectContent>
-              {typeOptions.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  <span className="inline-flex items-center gap-2">
-                    {opt.icon}
-                    {opt.label}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <TypeSelect value={type} options={typeOptions} onChange={setType} disabled={!enabled} />
         </div>
 
         <div className="space-y-2">
           <Label>Độ khó</Label>
-          <Select value={difficulty} onValueChange={(v) => setDifficulty(v as DifficultyLevel)}>
-            <SelectTrigger disabled={!enabled}>
-              <span>{DIFFICULTY_OPTIONS.find((o) => o.value === difficulty)?.label ?? difficulty}</span>
-            </SelectTrigger>
-            <SelectContent>
-              {DIFFICULTY_OPTIONS.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <DifficultySelect value={difficulty} onChange={setDifficulty} disabled={!enabled} />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="assignment-language">
-            {languageRequired ? "Ngôn ngữ (phân cách bởi dấu phẩy) *" : "Ngôn ngữ (không bắt buộc, phân cách bởi dấu phẩy)"}
-          </Label>
+          <Label htmlFor="assignment-language">{languageLabel(languageRequired)}</Label>
           <Input
             id="assignment-language"
             value={language}
@@ -152,11 +235,7 @@ export function AssignmentCreateFormCard({ enabled, classWide, targetLabel, pend
             aria-invalid={dueInPast || undefined}
             aria-describedby={dueInPast ? "assignment-due-error" : undefined}
           />
-          {dueInPast && (
-            <p id="assignment-due-error" role="alert" className="text-xs text-red-600">
-              {DUE_DATE_IN_PAST_MESSAGE}
-            </p>
-          )}
+          <FieldError id="assignment-due-error" message={dueInPast ? DUE_DATE_IN_PAST_MESSAGE : undefined} />
         </div>
 
         <div className="space-y-2 md:col-span-2">
@@ -190,6 +269,247 @@ export function AssignmentCreateFormCard({ enabled, classWide, targetLabel, pend
             {classWide ? "Tạo bài tập cho cả lớp" : "Tạo bài tập cho buổi học này"}
           </Button>
         </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Sửa đề ────────────────────────────────────────────────────────────────
+
+function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, onSave }: EditProps) {
+  const [baseline, setBaseline] = useState<AssignmentEditDraft>(() => draftFromAssignment(assignment));
+  const [draft, setDraft] = useState<AssignmentEditDraft>(baseline);
+  const [errors, setErrors] = useState<EditFieldErrors>({});
+  const [status, setStatus] = useState<string | null>(null);
+  const [confirmPayload, setConfirmPayload] = useState<AssignmentEditPayload | null>(null);
+  const dirty = Object.keys(buildEditPayload(baseline, draft)).length > 0;
+
+  const set = <K extends EditField>(field: K, value: AssignmentEditDraft[K]) => {
+    setDraft((d) => ({ ...d, [field]: value }));
+    setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
+    setStatus(null);
+  };
+
+  const save = async (payload: AssignmentEditPayload) => {
+    const result = await onSave(payload);
+    if (result === null) {
+      setBaseline(draft);
+      setStatus("Đã lưu thay đổi.");
+      return;
+    }
+    setErrors(result.fieldErrors);
+    setStatus(result.message ?? (Object.keys(result.fieldErrors).length > 0 ? "Chưa lưu được: hãy sửa các ô được đánh dấu." : null));
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const found = validateEditDraft(draft, baseline, { languageRequired: isCode });
+    setErrors(found);
+    if (Object.values(found).some(Boolean)) {
+      setStatus("Chưa lưu được: hãy sửa các ô được đánh dấu.");
+      return;
+    }
+    const payload = buildEditPayload(baseline, draft);
+    if (Object.keys(payload).length === 0) {
+      setStatus("Chưa có thay đổi nào.");
+      return;
+    }
+    if (submissionCount > 0 && touchesJudging(payload)) {
+      setConfirmPayload(payload);
+      return;
+    }
+    void save(payload);
+  };
+
+  const err = (field: EditField) => errors[field];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Đề bài</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={submit} noValidate className="grid gap-3 md:grid-cols-2" aria-label="Sửa đề bài">
+          <div className="space-y-2 md:col-span-2">
+            <Input
+              id="assignment-title"
+              label="Tên bài tập *"
+              value={draft.title}
+              onChange={(e) => set("title", e.target.value)}
+              error={err("title")}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Loại bài tập</Label>
+            <p className="text-sm">
+              {TYPE_LABEL[assignment.type] ?? assignment.type}
+              <span className="block text-xs text-muted-foreground">Không đổi được loại bài, lớp hay buổi sau khi tạo.</span>
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Độ khó</Label>
+            <DifficultySelect value={draft.difficulty} onChange={(v) => set("difficulty", v)} />
+          </div>
+
+          <div className="space-y-2 md:col-span-2">
+            <Input
+              id="assignment-language"
+              label={languageLabel(isCode)}
+              value={draft.language}
+              onChange={(e) => set("language", e.target.value)}
+              placeholder="VD: python,cpp"
+              error={err("language")}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Input
+              id="assignment-start"
+              type="datetime-local"
+              label="Giờ mở bài"
+              value={draft.startAt}
+              onChange={(e) => set("startAt", e.target.value)}
+              error={err("startAt")}
+              helperText="Giờ Việt Nam. Để trống nếu chưa đặt."
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Input
+              id="assignment-due"
+              type="datetime-local"
+              label="Hạn nộp"
+              value={draft.dueAt}
+              onChange={(e) => set("dueAt", e.target.value)}
+              error={err("dueAt")}
+              helperText="Giờ Việt Nam. Muốn dời hạn cho cả lớp sau khi giao, dùng “Gia hạn chung”."
+            />
+          </div>
+
+          <div className="space-y-2 md:col-span-2">
+            <Label id="assignment-instructions-label" htmlFor="assignment-instructions">
+              Yêu cầu chi tiết *
+            </Label>
+            <TiptapEditor
+              id="assignment-instructions"
+              ariaLabelledBy="assignment-instructions-label"
+              value={draft.description}
+              onChange={(v) => set("description", v)}
+              placeholder="Mô tả tiêu chí chấm, yêu cầu đầu ra, deadline..."
+              minHeight={150}
+            />
+            <FieldError id="assignment-instructions-error" message={err("description")} />
+          </div>
+
+          {isCode && (
+            <>
+              <div className="space-y-2 md:col-span-2">
+                <Textarea
+                  id="assignment-starter-code"
+                  label="Code mẫu"
+                  value={draft.starterCode}
+                  onChange={(e) => set("starterCode", e.target.value)}
+                  rows={6}
+                  className="font-mono text-sm"
+                  spellCheck={false}
+                  error={err("starterCode")}
+                />
+              </div>
+              <div className="space-y-2">
+                <Input
+                  id="assignment-time-limit"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  label="Giới hạn thời gian (giây mỗi test)"
+                  value={draft.timeLimit}
+                  onChange={(e) => set("timeLimit", e.target.value)}
+                  error={err("timeLimit")}
+                />
+              </div>
+              <div className="space-y-2">
+                <Input
+                  id="assignment-memory-limit"
+                  type="number"
+                  inputMode="numeric"
+                  label="Giới hạn bộ nhớ (MB)"
+                  value={draft.memoryLimit}
+                  onChange={(e) => set("memoryLimit", e.target.value)}
+                  error={err("memoryLimit")}
+                />
+              </div>
+            </>
+          )}
+
+          <fieldset className="space-y-3 md:col-span-2">
+            <legend className="text-sm font-medium">Nộp muộn</legend>
+            <Label className="flex items-center gap-2 font-normal">
+              <Checkbox checked={draft.allowLate} onCheckedChange={(v) => set("allowLate", v === true)} />
+              Cho nộp muộn (trừ điểm theo phần trăm)
+            </Label>
+            <div className="grid gap-3 md:grid-cols-3">
+              <Input
+                id="assignment-late-penalty"
+                type="number"
+                inputMode="numeric"
+                label="Trừ điểm nộp muộn (%)"
+                value={draft.latePenalty}
+                onChange={(e) => set("latePenalty", e.target.value)}
+                disabled={!draft.allowLate}
+                error={err("latePenalty")}
+              />
+              <Input
+                id="assignment-max-late-days"
+                type="number"
+                inputMode="numeric"
+                label="Nộp muộn tối đa (ngày)"
+                value={draft.maxLateDays}
+                onChange={(e) => set("maxLateDays", e.target.value)}
+                disabled={!draft.allowLate}
+                error={err("maxLateDays")}
+                helperText="0 = không giới hạn."
+              />
+              <Input
+                id="assignment-grace"
+                type="number"
+                inputMode="numeric"
+                label="Ân hạn (phút)"
+                value={draft.graceMinutes}
+                onChange={(e) => set("graceMinutes", e.target.value)}
+                error={err("graceMinutes")}
+                helperText="Nộp trong khoảng này sau hạn vẫn tính đúng hạn."
+              />
+            </div>
+          </fieldset>
+
+          <div className="flex flex-wrap items-center gap-2 md:col-span-2">
+            <Button type="submit" isLoading={pending} disabled={pending || !dirty}>
+              Lưu thay đổi
+            </Button>
+            <Button type="button" variant="ghost" asChild>
+              <Link href={cancelHref}>Quay lại bài tập</Link>
+            </Button>
+            <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+              {status}
+            </p>
+          </div>
+        </form>
+
+        <ConfirmDialog
+          open={confirmPayload !== null}
+          onOpenChange={(open) => !open && !pending && setConfirmPayload(null)}
+          title="Đã có bài nộp, vẫn lưu đề?"
+          description={`Đã có ${submissionCount} học viên nộp bài. Bài nộp cũ giữ kết quả chấm theo đề cũ, không tự chấm lại; muốn chấm lại theo giới hạn mới, dùng “Chấm lại” ở tab Cài đặt.`}
+          confirmLabel="Vẫn lưu"
+          pending={pending}
+          onConfirm={() => {
+            const payload = confirmPayload;
+            setConfirmPayload(null);
+            if (payload) void save(payload);
+          }}
+        />
       </CardContent>
     </Card>
   );

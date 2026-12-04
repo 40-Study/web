@@ -27,7 +27,7 @@ import {
   KIND_LABEL,
   STATUS_LABEL,
   TYPE_LABEL,
-  draftEditHref,
+  assignmentEditHref,
   formatShortDateTime,
   quickGradeHref,
 } from "@/components/teacher-assignments/assignment-manage-format";
@@ -106,9 +106,8 @@ export default function TeacherAssignmentDetailPage() {
           <p className="mt-1 text-sm text-muted-foreground">{meta.join(" · ")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {/* Chưa có màn sửa đề riêng: mở luồng Khoá → Lớp → Buổi với lớp của bài chọn sẵn (công bố / xoá ở đó). */}
           <Button variant="outline" asChild>
-            <Link href={draftEditHref(a.class_id)}>Mở ở Khoá → Lớp → Buổi</Link>
+            <Link href={assignmentEditHref(a.id)}>Sửa đề</Link>
           </Button>
           {(queueCount ?? 0) > 0 && (
             <Button asChild>

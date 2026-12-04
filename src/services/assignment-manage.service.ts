@@ -7,7 +7,13 @@
  * ASSIGNMENT_NOT_OVERDUE, GRADES_FINALIZED...). Interceptor chung đổi 403/404 thành lỗi có code cứng nên sẽ làm mất các mã này.
  */
 import { businessRequest } from "./business-request";
-import type { AssignmentResponseDTO, AssignmentType } from "./assignment.service";
+import type {
+  AssignmentResponseDTO,
+  AssignmentType,
+  CreateTestCaseDTO,
+  DifficultyLevel,
+  TestCaseResponseDTO,
+} from "./assignment.service";
 
 // ─── Kiểu chung ────────────────────────────────────────────────────────────
 
@@ -42,6 +48,17 @@ export interface TeacherAssignmentItem extends TeacherAssignmentRef {
   stuck_pending_count: number;
   judge_error_count: number;
   pending_extension_count: number;
+  /**
+   * Luật nộp muộn + cờ quyết định nút (backend #253). Backend cũ chưa trả: mọi trường vắng, web giữ hành vi cũ.
+   * `max_late_days`: null = không giới hạn ngày.
+   */
+  allow_late_submission?: boolean;
+  max_late_days?: number | null;
+  grace_period_minutes?: number;
+  /** Cho 0 điểm sẽ không bị chặn bởi luật thời gian (không xét quyền: xem `can_write`). */
+  zero_grade_allowed?: boolean;
+  /** Người gọi qua được luật ghi trên bài (scope=org mà không phải chủ tổ chức → false). */
+  can_write?: boolean;
 }
 
 export interface TodoBucket<T> {
@@ -289,6 +306,31 @@ export interface ExtensionRequest {
   created_at: string;
 }
 
+// ─── Sửa đề (backend #253) ─────────────────────────────────────────────────
+
+/**
+ * Body của PUT /assignments/:id: chỉ gửi trường đã đổi (bỏ trống = giữ nguyên). `start_time`/`end_time` RFC3339; backend không
+ * xoá được mốc qua PUT. Không đổi được: loại bài, lớp/buổi, công bố, đóng sớm.
+ */
+export interface AssignmentEditPayload {
+  title?: string;
+  description?: string;
+  difficulty?: DifficultyLevel;
+  language?: string[];
+  starter_code?: string;
+  time_limit?: number;
+  memory_limit?: number;
+  start_time?: string;
+  end_time?: string;
+  allow_late_submission?: boolean;
+  late_penalty_percent?: number;
+  /** 0 = không giới hạn ngày. */
+  max_late_days?: number;
+  grace_period_minutes?: number;
+}
+
+export type TestCaseUpdatePayload = Partial<Pick<TestCaseResponseDTO, "input" | "expected_output" | "is_hidden" | "display_order">>;
+
 /** csv cho các tham số nhiều giá trị (`status`, `type`, `kind`); mảng rỗng thì bỏ hẳn tham số. */
 function csv(values?: readonly string[]): string | undefined {
   return values && values.length > 0 ? values.join(",") : undefined;
@@ -384,6 +426,27 @@ export const assignmentManageService = {
   publish: (id: string) => businessRequest<AssignmentResponseDTO>({ method: "POST", url: `/assignments/${id}/publish`, data: {} }),
 
   regrade: (id: string) => businessRequest<RegradeResult>({ method: "POST", url: `/assignments/${id}/regrade`, data: {} }),
+
+  // ── Sửa đề / test case / xoá bài: qua businessRequest để giữ code 400/403/404/409 (ERR_VALIDATION kèm `errors`,
+  // ERR_INVALID_TIME kèm `field`, ERR_ASSIGNMENT_HAS_SUBMISSIONS, ASSIGNMENT_NO_TEST_CASES).
+
+  update: (id: string, body: AssignmentEditPayload) =>
+    businessRequest<AssignmentResponseDTO>({ method: "PUT", url: `/assignments/${id}`, data: body }),
+
+  remove: (id: string) => businessRequest<null>({ method: "DELETE", url: `/assignments/${id}` }),
+
+  /** Người sửa được bài (kể cả chủ tổ chức) thấy cả test ẩn với `include_hidden=true`. */
+  getTestCases: (id: string) =>
+    businessRequest<TestCaseResponseDTO[]>({ method: "GET", url: `/assignments/${id}/testcases`, params: { include_hidden: true } }),
+
+  createTestCase: (id: string, body: CreateTestCaseDTO) =>
+    businessRequest<TestCaseResponseDTO>({ method: "POST", url: `/assignments/${id}/testcases`, data: body }),
+
+  updateTestCase: (id: string, testCaseId: string, body: TestCaseUpdatePayload) =>
+    businessRequest<TestCaseResponseDTO>({ method: "PUT", url: `/assignments/${id}/testcases/${testCaseId}`, data: body }),
+
+  deleteTestCase: (id: string, testCaseId: string) =>
+    businessRequest<null>({ method: "DELETE", url: `/assignments/${id}/testcases/${testCaseId}` }),
 
   listExtensionRequests: (id: string, status?: ExtensionStatus) =>
     businessRequest<ExtensionRequest[]>({

@@ -1,0 +1,117 @@
+"use client";
+
+/**
+ * "Sửa đề" — /teacher/assignments/[id]/edit. Đề bài dùng lại form giao bài ở chế độ sửa (PUT /assignments/:id, chỉ gửi trường
+ * đã đổi); bài code có thêm bộ test (thêm / sửa / xoá từng test). Đọc GET /assignments/:id (giá trị hiện tại) và
+ * GET /assignments/:id/stats (loại bài, lớp, số bài nộp để hỏi lại trước khi đổi phần ảnh hưởng tới chấm bài).
+ */
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { toast } from "sonner";
+import {
+  ResourceLoadError,
+  ResourceUnavailable,
+  isInvalidResourceIdError,
+  isResourceUnavailableError,
+  unavailableStatus,
+} from "@/components/common/resource-unavailable";
+import { useAssignmentStats, useUpdateAssignmentContent } from "@/hooks/queries/use-assignment-manage";
+import { useAssignment } from "@/hooks/queries/use-assignments";
+import { AssignmentTestCases } from "@/components/teacher-assignments/edit/assignment-test-cases";
+import { STATUS_LABEL, assignmentHref } from "@/components/teacher-assignments/assignment-manage-format";
+import type { AssignmentEditPayload } from "@/services/assignment-manage.service";
+import { AssignmentCreateFormCard, type AssignmentEditSaveResult } from "../../assignment-create-form-card";
+import { mapEditError } from "../../assignment-edit-values";
+
+export default function TeacherAssignmentEditPage() {
+  const { id } = useParams<{ id: string }>();
+  const statsQuery = useAssignmentStats(id);
+  const detailQuery = useAssignment(id);
+  const save = useUpdateAssignmentContent();
+
+  if (statsQuery.isLoading || detailQuery.isLoading) {
+    return (
+      <p className="py-16 text-center text-sm text-muted-foreground" aria-busy="true">
+        Đang tải bài tập…
+      </p>
+    );
+  }
+
+  const stats = statsQuery.data;
+  const detail = detailQuery.data;
+  if (!stats || !detail) {
+    const error = statsQuery.error ?? detailQuery.error;
+    if (error && !isResourceUnavailableError(error) && !isInvalidResourceIdError(error)) {
+      return (
+        <ResourceLoadError
+          resourceLabel="bài tập"
+          onRetry={() => {
+            void statsQuery.refetch();
+            void detailQuery.refetch();
+          }}
+        />
+      );
+    }
+    return (
+      <ResourceUnavailable
+        status={unavailableStatus(error)}
+        resourceLabel="bài tập"
+        backHref="/teacher/assignments"
+        backLabel="Về danh sách bài tập"
+      />
+    );
+  }
+
+  const a = stats.assignment;
+  const isCode = a.kind === "code";
+
+  const onSave = async (payload: AssignmentEditPayload): Promise<AssignmentEditSaveResult> => {
+    try {
+      await save.mutateAsync({ assignmentId: id, payload });
+      toast.success("Đã lưu đề bài.");
+      return null;
+    } catch (error) {
+      const mapped = mapEditError(error, payload);
+      if (mapped.message) toast.error(mapped.message);
+      return mapped;
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <nav aria-label="Đường dẫn" className="text-sm text-muted-foreground">
+        <Link href="/teacher/assignments" className="hover:underline">
+          Bài tập
+        </Link>
+        <span aria-hidden="true"> / </span>
+        <Link href={assignmentHref(a.id)} className="hover:underline">
+          {a.title}
+        </Link>
+        <span aria-hidden="true"> / </span>
+        <span aria-current="page">Sửa đề</span>
+      </nav>
+
+      <header>
+        <h1 className="text-2xl font-bold">Sửa đề</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {[a.class_name, STATUS_LABEL[a.status] ?? a.status, stats.submitted_count > 0 ? `${stats.submitted_count} học viên đã nộp` : "Chưa có bài nộp"]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </header>
+
+      <AssignmentCreateFormCard
+        mode="edit"
+        assignment={detail}
+        isCode={isCode}
+        submissionCount={stats.submitted_count}
+        pending={save.isPending}
+        cancelHref={assignmentHref(a.id)}
+        onSave={onSave}
+      />
+
+      {isCode && <AssignmentTestCases assignmentId={a.id} submissionCount={stats.submitted_count} />}
+    </div>
+  );
+}

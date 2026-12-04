@@ -148,6 +148,28 @@ export function formatMachineScore(score100: number | null | undefined): string 
   return `${formatScoreVi(machineScoreToTen(score100))}/10`;
 }
 
+/** Màn "Sửa đề" của một bài. */
+export function assignmentEditHref(id: string) {
+  return `/teacher/assignments/${id}/edit`;
+}
+
+/**
+ * Người gọi có được ghi trên bài không (`can_write`, backend #253). Vắng (backend cũ) = được, giữ hành vi trước đây; chỉ `false`
+ * (scope=org mà không phải chủ tổ chức) mới ẩn thao tác ghi.
+ */
+export function canWriteAssignment(a: { can_write?: boolean }): boolean {
+  return a.can_write !== false;
+}
+
+/**
+ * Hiện nút "Cho 0 điểm" trên dòng việc cần làm / danh sách: `zero_grade_allowed && can_write`. Backend cũ chưa trả
+ * `zero_grade_allowed` thì dùng `fallback` (hành vi hiện có của nơi gọi).
+ */
+export function zeroGradeVisible(a: { zero_grade_allowed?: boolean; can_write?: boolean }, fallback: boolean): boolean {
+  if (!canWriteAssignment(a)) return false;
+  return a.zero_grade_allowed === undefined ? fallback : a.zero_grade_allowed;
+}
+
 export function draftEditHref(classId?: string | null) {
   return classId ? `/teacher/assignments?tab=all&view=tree&classId=${classId}` : "/teacher/assignments?tab=all&view=tree";
 }

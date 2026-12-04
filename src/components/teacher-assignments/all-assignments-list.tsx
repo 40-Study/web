@@ -27,11 +27,14 @@ import {
   KIND_LABEL,
   STATUS_LABEL,
   assignmentHref,
+  canWriteAssignment,
   formatShortDateTime,
   quickGradeHref,
   timeLeftLabel,
   vnTodayRange,
+  zeroGradeVisible,
 } from "./assignment-manage-format";
+import { ZeroGradesAction } from "./assignment-actions";
 
 export const LIST_PAGE_SIZE = 20;
 
@@ -220,7 +223,8 @@ export function AllAssignmentsList({ scope }: { scope: ManageScope }) {
                     <TableCell className="text-right tabular-nums">{published ? awaiting : "—"}</TableCell>
                     <TableCell>{STATUS_LABEL[a.status] ?? a.status}</TableCell>
                     <TableCell className="text-right">
-                      {awaiting > 0 ? (
+                      <div className="flex flex-wrap justify-end gap-2">
+                      {awaiting > 0 && canWriteAssignment(a) ? (
                         <Button size="sm" variant="outline" asChild>
                           <Link href={quickGradeHref(a.id)} aria-label={`Chấm nhanh ${a.title}`}>
                             Chấm nhanh
@@ -233,6 +237,16 @@ export function AllAssignmentsList({ scope }: { scope: ManageScope }) {
                           </Link>
                         </Button>
                       )}
+                      {/* Backend cũ chưa trả `zero_grade_allowed`: không hiện (danh sách trước đây không có nút này). */}
+                      {zeroGradeVisible(a, false) && a.unresolved_missing_count > 0 && (
+                        <ZeroGradesAction
+                          assignmentId={a.id}
+                          assignmentTitle={a.title}
+                          count={a.unresolved_missing_count}
+                          ariaLabel={`Cho 0 điểm học viên chưa nộp ${a.title}`}
+                        />
+                      )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
