@@ -30,7 +30,7 @@ vi.mock("@/hooks/queries/use-absence-requests", async (orig) => ({
   ...(await orig<typeof import("@/hooks/queries/use-absence-requests")>()),
   useTeacherAbsenceRequests: () => ({ data: { items: [], total: 0, page: 1, page_size: 1 } }),
 }));
-const personalState = vi.hoisted(() => ({ failed: false, refetch: vi.fn() }));
+const personalState = vi.hoisted(() => ({ failed: false, staleError: false, refetch: vi.fn() }));
 vi.mock("@/hooks/queries/use-personal-schedule-events", async () => {
   const { personalEventToScheduleEvents, personalEventIdOf } = await import("@/lib/personal-event-schedule");
   return {
@@ -38,7 +38,7 @@ vi.mock("@/hooks/queries/use-personal-schedule-events", async () => {
       events: personalEventToScheduleEvents(mine),
       find: (e: { id: string }) => (personalEventIdOf(e.id) === mine.id ? mine : undefined),
       data: personalState.failed ? undefined : [mine],
-      isError: personalState.failed,
+      isError: personalState.failed || personalState.staleError,
       refetch: personalState.refetch,
     }),
   };
@@ -65,6 +65,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   useAuthStore.setState({ user: { id: "t-1", name: "Nguyễn Văn A" } as never });
   personalState.failed = false;
+  personalState.staleError = false;
   personalState.refetch.mockReset();
 });
 
@@ -105,5 +106,17 @@ describe("/teacher/schedule — việc riêng", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("làm mới việc riêng lỗi mà còn cache: giữ lịch + một thông báo dữ liệu cũ, không hộp lỗi", async () => {
+    personalState.staleError = true;
+    renderWithProviders(<TeacherSchedulePage />);
+    await screen.findByTestId("grid");
+    expect(screen.queryByText(/Chưa tải được đầy đủ lịch/)).toBeNull();
+    const notice = screen.getByRole("status");
+    expect(notice.textContent).toContain("việc riêng");
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(personalState.refetch).toHaveBeenCalledTimes(1);
+    expect(state.grid.events?.some((e) => e.id === "pe1")).toBe(true);
   });
 });

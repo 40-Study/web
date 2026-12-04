@@ -19,6 +19,8 @@ import ScheduleEventTooltip from "@/components/schedule/schedule-event-tooltip";
 import ScheduleEventFormDialog from "@/components/schedule/schedule-event-form-dialog";
 import type { ScheduleEvent, ScheduleStat } from "@/components/schedule/week-calendar-grid";
 import type { EventFormData } from "@/components/schedule/schedule-event-form-dialog";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { staleQueries } from "@/components/common/stale-queries";
 import { PersonalEventDialog } from "@/components/schedule/personal-event-dialog";
 import { usePersonalScheduleEvents } from "@/hooks/queries/use-personal-schedule-events";
 import { isPersonalScheduleEvent, nextPersonalEventSlot } from "@/lib/personal-event-schedule";
@@ -98,6 +100,7 @@ export default function TeacherSchedulePage() {
   const { events: personalEvents, find: findPersonal, isError: personalError, data: personalData, refetch: refetchPersonal } = usePersonalScheduleEvents(range);
   // Như trang học viên: chỉ báo khi chưa có dữ liệu nào; lỗi làm mới nền mà còn cache thì giữ lịch đang xem.
   const personalFailed = personalError && personalData === undefined;
+  const personalStale = staleQueries([{ isError: personalError, data: personalData, refetch: refetchPersonal }]);
   // `event` null = thêm việc riêng mới (nút "Thêm việc riêng"); có giá trị = xem/sửa/xoá việc vừa bấm trên lịch.
   const [personalDialog, setPersonalDialog] = useState<{ open: boolean; event: PersonalEvent | null; date: Date; hour: number }>({ open: false, event: null, date: new Date(), hour: 9 });
   const calendarEvents = useMemo(() => [...events, ...personalEvents], [events, personalEvents]);
@@ -214,6 +217,7 @@ export default function TeacherSchedulePage() {
         }
       />
       <TeacherScheduleOverview today={today} stats={stats} pendingAbsences={pendingAbsences?.total} onOpenLive={handleEventClick} calendarAnchor="#lich-giang-day" />
+      {personalStale.isStale && <StaleDataNotice resourceLabel="việc riêng" onRetry={personalStale.retry} />}
       {isLoading && <p className="mb-3 text-sm text-muted-foreground">Đang tải lịch dạy...</p>}
       {(isError || timetableError || personalFailed) && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">Chưa tải được đầy đủ lịch. <Button variant="link" className="h-auto p-0 text-inherit underline" onClick={() => { if (isError) void refetch(); if (timetableError) void refetchTimetable(); if (personalFailed) void refetchPersonal(); }}>Thử lại</Button></p>}
       {/* Neo cho "+ N buổi nữa" ở khối Hôm nay; scroll-mt chừa chỗ cho thanh trên cùng. */}
