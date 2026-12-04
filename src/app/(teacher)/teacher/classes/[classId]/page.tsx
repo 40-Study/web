@@ -7,6 +7,8 @@ import { ClassManagePanel, parseClassPanelTab, type ClassPanelTab } from "@/comp
 import { ClassAssignmentsList } from "@/components/classes/class-assignments-list";
 import { ClassLiveRecordings } from "@/components/meet/class-live-recordings";
 import { useClassById } from "@/hooks/queries/use-class-manage";
+import { StartClassNowButton } from "@/components/teacher/start-class-now-button";
+import { isClassArchived } from "@/lib/class-status";
 
 /**
  * Quản lý một lớp của giảng viên: kích hoạt, gán/gỡ giảng viên, ghi danh/gỡ học viên, lịch học, bài tập, bản ghi.
@@ -36,12 +38,18 @@ export default function TeacherClassManagePage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <Link
-        href={backHref}
-        className="mb-3 inline-flex min-h-[44px] items-center gap-1 text-sm text-muted-foreground hover:text-foreground sm:min-h-0"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {backLabel}
-      </Link>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <Link
+          href={backHref}
+          className="inline-flex min-h-[44px] items-center gap-1 text-sm text-muted-foreground hover:text-foreground sm:min-h-0"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {backLabel}
+        </Link>
+        {/* Lớp lưu trữ chỉ đọc: backend từ chối mọi thao tác ghi nên không mời bấm. */}
+        {cls && !isClassArchived(cls.status) && (
+          <StartClassNowButton classId={classId} classLabel={cls.name} className="min-h-[44px] sm:min-h-0" />
+        )}
+      </div>
       <ClassManagePanel
         classId={classId}
         tab={tab}

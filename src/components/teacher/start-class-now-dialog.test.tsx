@@ -1,0 +1,140 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/errors";
+
+const mocks = vi.hoisted(() => ({
+  start: vi.fn(),
+  push: vi.fn(),
+  pathname: "/teacher/schedule",
+  classes: [] as Array<Record<string, unknown>>,
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mocks.push }),
+  usePathname: () => mocks.pathname,
+}));
+vi.mock("@/services/start-class-now.service", () => ({ startClassNowService: { start: mocks.start } }));
+vi.mock("@/hooks/queries/use-classes", () => ({
+  useMyClasses: () => ({ data: mocks.classes, isLoading: false }),
+}));
+vi.mock("@/hooks/queries/use-courses", () => ({
+  useMyCourses: () => ({ data: [{ id: "course-1", title: "React" }], isLoading: false }),
+}));
+
+import { StartClassNowDialog } from "./start-class-now-dialog";
+
+const cls = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  course_id: "course-1",
+  name: `Lớp ${id}`,
+  status: "active",
+  ...extra,
+});
+
+function renderDialog(props: Partial<React.ComponentProps<typeof StartClassNowDialog>> = {}) {
+  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <StartClassNowDialog open onOpenChange={() => {}} {...props} />
+    </QueryClientProvider>
+  );
+}
+
+const submitButton = () => screen.getByRole("button", { name: /Bắt đầu và vào phòng/ });
+
+describe("StartClassNowDialog", () => {
+  beforeEach(() => {
+    mocks.start.mockReset();
+    mocks.push.mockReset();
+    mocks.pathname = "/teacher/schedule";
+    mocks.classes = [];
+    window.localStorage.clear();
+  });
+
+  it("on a class page skips the class pick, sends duration and topic, then enters the room", async () => {
+    mocks.start.mockResolvedValue({ session_id: "s1", livestream_id: "live-9", room_name: "r", join_url: "/rooms/live-9" });
+    renderDialog({ fixedClassId: "c1", fixedClassName: "Lớp React K5" });
+    expect(screen.getByText("Lớp React K5")).toBeTruthy();
+    expect(screen.queryByText("Chọn lớp")).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Chủ đề/), { target: { value: "  Ôn tập chương 3 " } });
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/rooms/live-9"));
+    expect(mocks.start).toHaveBeenCalledWith("c1", { duration_minutes: 60, topic: "Ôn tập chương 3" });
+  });
+
+  it("omits an empty topic", async () => {
+    mocks.start.mockResolvedValue({ session_id: "s1", livestream_id: "live-1" });
+    renderDialog({ fixedClassId: "c1" });
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    expect(mocks.start).toHaveBeenCalledWith("c1", { duration_minutes: 60 });
+  });
+
+  it("auto-selects the only class", async () => {
+    mocks.classes = [cls("only")];
+    mocks.start.mockResolvedValue({ session_id: "s1", livestream_id: "live-2" });
+    renderDialog();
+    await waitFor(() => expect((submitButton() as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/rooms/live-2"));
+    expect(mocks.start.mock.calls[0][0]).toBe("only");
+  });
+
+  it("prefills the class from the current class page URL", async () => {
+    mocks.classes = [cls("a"), cls("b")];
+    mocks.pathname = "/teacher/classes/b/attendance";
+    mocks.start.mockResolvedValue({ session_id: "s1", livestream_id: "live-3" });
+    renderDialog();
+    await waitFor(() => expect((submitButton() as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(mocks.start.mock.calls[0][0]).toBe("b"));
+  });
+
+  it("falls back to the class taught last time, then leaves the pick empty", async () => {
+    mocks.classes = [cls("a"), cls("b")];
+    window.localStorage.setItem("start-class-now:last-class", "a");
+    mocks.start.mockResolvedValue({ session_id: "s1", livestream_id: "live-4" });
+    const { unmount } = renderDialog();
+    await waitFor(() => expect((submitButton() as HTMLButtonElement).disabled).toBe(false));
+    unmount();
+
+    window.localStorage.clear();
+    renderDialog();
+    expect((submitButton() as HTMLButtonElement).disabled).toBe(true);
+    expect(mocks.start).not.toHaveBeenCalled();
+  });
+
+  it("ignores substitute-only and archived classes", async () => {
+    mocks.classes = [cls("sub", { teacher_role: "substitute" }), cls("old", { status: "archived" }), cls("mine")];
+    renderDialog();
+    // Chỉ còn một lớp hợp lệ nên được tự chọn.
+    await waitFor(() => expect((submitButton() as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it("keeps the dialog open with the LiveKit reason when the room cannot start, and allows a retry", async () => {
+    mocks.start.mockRejectedValueOnce(
+      new ApiError(503, "ERR_LIVE_UNAVAILABLE", "fail", undefined, { reason: "LIVEKIT_UNREACHABLE" })
+    );
+    renderDialog({ fixedClassId: "c1" });
+    fireEvent.click(submitButton());
+    expect((await screen.findByRole("alert")).textContent).toContain("LiveKit");
+    expect(mocks.push).not.toHaveBeenCalled();
+    mocks.start.mockResolvedValueOnce({ session_id: "s1", livestream_id: "live-5" });
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/rooms/live-5"));
+    expect(mocks.start).toHaveBeenCalledTimes(2);
+  });
+
+  it("a double submit creates one session", async () => {
+    let resolve!: (value: unknown) => void;
+    mocks.start.mockImplementation(() => new Promise((r) => { resolve = r; }));
+    renderDialog({ fixedClassId: "c1" });
+    const form = submitButton().closest("form")!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledTimes(1));
+    resolve({ session_id: "s1", livestream_id: "live-6" });
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
+  });
+});

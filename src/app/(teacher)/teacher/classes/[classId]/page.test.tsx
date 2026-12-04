@@ -4,9 +4,10 @@
  * tab Lịch), đổi tab ghi lại vào URL. Bài tập và Bản ghi nằm trong tab của panel, không render dưới trang.
  */
 import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ search: "", courseId: undefined as string | undefined, panelTab: "", noClass: false, replace: vi.fn() }));
+const state = vi.hoisted(() => ({ search: "", courseId: undefined as string | undefined, panelTab: "", noClass: false, status: "active", replace: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ classId: "class-1" }),
@@ -15,7 +16,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: state.replace }),
 }));
 vi.mock("@/hooks/queries/use-class-manage", () => ({
-  useClassById: () => ({ data: state.noClass ? undefined : { id: "class-1", course_id: state.courseId } }),
+  useClassById: () => ({ data: state.noClass ? undefined : { id: "class-1", name: "Lớp React K5", course_id: state.courseId, status: state.status } }),
 }));
 // Panel có test riêng; ở đây chỉ kiểm cách trang nối prop: tab từ URL, link điểm danh, nội dung hai tab Bài tập/Bản ghi.
 vi.mock("@/components/classes/class-manage-panel", async (importOriginal) => {
@@ -56,6 +57,7 @@ beforeEach(() => {
   state.search = "";
   state.courseId = "course-9";
   state.noClass = false;
+  state.status = "active";
   state.replace.mockClear();
 });
 
@@ -137,5 +139,27 @@ describe("TeacherClassManagePage: lớp chưa tải được (Q6-T07)", () => {
   it("truyền link Điểm danh trỏ tới đúng lớp cho panel", () => {
     render(<TeacherClassManagePage />);
     expect(screen.getByTestId("panel").getAttribute("data-attendance")).toBe("/teacher/classes/class-1/attendance");
+  });
+});
+
+const renderWithQuery = () =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TeacherClassManagePage />
+    </QueryClientProvider>
+  );
+
+describe("nút Dạy ngay trên trang lớp", () => {
+  it("hiện với lớp đang hoạt động và mở hộp thoại không cần chọn lớp", () => {
+    renderWithQuery();
+    fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByText("Lớp React K5")).toBeTruthy();
+  });
+
+  it("ẩn với lớp lưu trữ (chỉ đọc)", () => {
+    state.status = "archived";
+    renderWithQuery();
+    expect(screen.queryByRole("button", { name: "Dạy ngay" })).toBeNull();
   });
 });
