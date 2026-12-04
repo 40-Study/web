@@ -6,6 +6,18 @@
 import type { ApiCourse, UpdateCourseDTO } from "@/services/course.service";
 import { DEFAULT_DELIVERY_MODE, normalizeDeliveryMode, type DeliveryMode } from "@/lib/course-delivery-mode";
 
+/** Mặc định của backend (`courses.min_video_pct`). */
+export const DEFAULT_MIN_VIDEO_PCT = 90;
+
+/** Câu báo lỗi ô "% xem video tối thiểu" — backend validate min=1,max=100. */
+export const MIN_VIDEO_PCT_ERROR = "% xem video tối thiểu phải là số nguyên từ 1 đến 100.";
+
+/** `text` (đã trim) là số nguyên 1..100. Trả câu lỗi hoặc null. Chỉ nhận chữ số: loại "1e1", "-5", "90.5". */
+export function validateMinVideoPct(text: string): string | null {
+  const t = text.trim();
+  return /^\d+$/.test(t) && Number(t) >= 1 && Number(t) <= 100 ? null : MIN_VIDEO_PCT_ERROR;
+}
+
 export const LEVELS = [
   { value: "all", label: "Tất cả trình độ" },
   { value: "beginner", label: "Người mới bắt đầu" },
@@ -39,6 +51,11 @@ export interface CourseFormData {
   // Khác
   language: string;
   tag_ids: string[];
+  // Cài đặt học tập (chỉ form sửa; backend CreateCourseDTO không nhận)
+  /** Học tuần tự: bài sau chỉ mở khi hoàn thành bài trước. */
+  sequential: boolean;
+  /** % thời lượng video tối thiểu để tính hoàn thành bài (1..100), giữ dạng chuỗi như các ô số khác. */
+  min_video_pct: string;
 }
 
 export const initialCourseFormData: CourseFormData = {
@@ -63,6 +80,8 @@ export const initialCourseFormData: CourseFormData = {
   discount_expires_at: "",
   language: "vi",
   tag_ids: [],
+  sequential: false,
+  min_video_pct: String(DEFAULT_MIN_VIDEO_PCT),
 };
 
 export type UpdateCourseFormField = <K extends keyof CourseFormData>(
@@ -167,6 +186,8 @@ export function courseToFormData(course: ApiCourse): CourseFormData {
     discount_expires_at: toDateTimeLocal(course.discount_expires_at),
     language: course.language || "vi",
     tag_ids: (course.tags ?? []).map((t) => t.id),
+    sequential: !!course.sequential,
+    min_video_pct: String(course.min_video_pct || DEFAULT_MIN_VIDEO_PCT),
   };
 }
 
@@ -196,6 +217,8 @@ export function buildCourseUpdatePayload(form: CourseFormData, original: ApiCour
   const clearDiscount = hadDiscount && discountText === "";
   const discountError = validateDiscountPrice(form);
   if (discountError) return { error: discountError };
+  const minVideoPctError = validateMinVideoPct(form.min_video_pct);
+  if (minVideoPctError) return { error: minVideoPctError };
   const discountPrice = discountText !== "" ? Number(discountText) : undefined;
 
   const payload: UpdateCourseDTO = {
@@ -214,6 +237,8 @@ export function buildCourseUpdatePayload(form: CourseFormData, original: ApiCour
     target_audience: form.target_audience.map((s) => s.trim()).filter(Boolean),
     // Luôn gửi (kể cả []): backend thay toàn bộ tag khi trường có mặt, nên bỏ chọn hết thì phải gỡ hết tag.
     tag_ids: form.tag_ids,
+    sequential: form.sequential,
+    min_video_pct: Number(form.min_video_pct.trim()),
   };
   if (form.category_id) payload.category_id = form.category_id;
   if (clearDiscount) payload.discount_price = null;

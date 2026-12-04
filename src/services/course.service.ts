@@ -60,6 +60,10 @@ export interface ApiCourse {
   tag_ids?: string[];
   /** Tag đang gắn với khoá (GET /courses/:id preload; vắng mặt khi khoá chưa có tag). */
   tags?: { id: string; name: string }[];
+  /** Học tuần tự: bài sau chỉ mở khi xong bài trước (backend luôn trả, mặc định false). */
+  sequential?: boolean;
+  /** % video tối thiểu để tính xong bài, 1..100 (mặc định 90). */
+  min_video_pct?: number;
   is_featured?: boolean;
   is_free?: boolean;
   status?: string;
@@ -134,6 +138,9 @@ export interface UpdateCourseDTO {
   status?: string;
   tag_ids?: string[];
   category_id?: string | null;
+  sequential?: boolean;
+  /** 1..100 (backend validate). */
+  min_video_pct?: number;
 }
 
 // ─── Service ────────────────────────────────────────────────────────────────
