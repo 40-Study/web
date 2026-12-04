@@ -381,11 +381,11 @@ export function LessonCodeWorkspace({
               </Button>
             </div>
           </div>
-          {/* `contents`: thanh tab và thân bảng vẫn là con trực tiếp của lưới .code-editor-panel (bố cục Code | Kết quả). */}
+          {/* `code-panel-root`: một ô của lưới .code-editor-panel (bố cục Code | Kết quả), chứa thanh tab và thân bảng. */}
           <Tabs
             value={consoleTab}
             onValueChange={(v) => setConsoleTab(v as "input" | "result")}
-            className="contents"
+            className="code-panel-root"
           >
             <TabsList
               aria-label="Bảng điều khiển bài tập"
