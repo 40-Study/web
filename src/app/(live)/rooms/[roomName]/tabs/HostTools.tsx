@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { RANDOM_SPIN_MS, RANDOM_SPIN_TURNS, stopRotation, type RandomPickMode } from '../random-picker';
 
 // Unified color palette (same as ExercisePanel and SharedBoardPanel)
 const COLORS = {
@@ -758,6 +759,11 @@ export function RandomPickerModal({
   isSpinning,
   zIndex = 200,
   onFocus,
+  spin = null,
+  canPick,
+  mode = 'room',
+  onModeChange,
+  emptyMessage = 'Chưa có học sinh',
 }: {
   isHost: boolean;
   participants: { identity: string; name: string }[];
@@ -769,6 +775,14 @@ export function RandomPickerModal({
   isSpinning?: boolean;
   zIndex?: number;
   onFocus?: () => void;
+  /** Lượt quay hiện tại: ô trúng đã chọn trước, bánh xe dừng đúng ô này. */
+  spin?: { index: number; jitter: number; nonce: number } | null;
+  /** Có ứng viên để quay không (mặc định: bánh xe có người). */
+  canPick?: boolean;
+  mode?: RandomPickMode;
+  /** Có thì hiện nút chọn "Trong phòng" / "Cả lớp" (chỉ host, buổi gắn lớp). */
+  onModeChange?: (mode: RandomPickMode) => void;
+  emptyMessage?: string;
 }) {
   const [rotation, setRotation] = useState(0);
   const wheelSize = 280;
@@ -783,15 +797,18 @@ export function RandomPickerModal({
   // Calculate segment angle
   const segmentAngle = participants.length > 0 ? 360 / participants.length : 360;
 
-  // Spin the wheel when picking starts
+  const pickable = canPick ?? participants.length > 0;
+
+  // Quay tới đúng ô đã chọn trước (spin.index) để kim chỉ đúng tên trúng. Mỗi lượt có nonce mới.
+  const spinNonce = spin?.nonce;
+  const spinIndex = spin?.index;
+  const spinJitter = spin?.jitter;
+  const total = participants.length;
   useEffect(() => {
-    if (isSpinning && participants.length > 0) {
-      // More rotations (8-12 full spins) for smoother feel + random stop position
-      const extraSpins = (8 + Math.random() * 4) * 360;
-      const randomOffset = Math.random() * 360;
-      setRotation(prev => prev + extraSpins + randomOffset);
-    }
-  }, [isSpinning, participants.length]);
+    if (spinNonce === undefined || spinIndex === undefined || total === 0) return;
+    setRotation((prev) => stopRotation(prev, spinIndex, total, RANDOM_SPIN_TURNS, spinJitter ?? 0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ quay khi có lượt mới
+  }, [spinNonce]);
 
   // Draw wheel segment path
   const getSegmentPath = (index: number, total: number) => {
@@ -831,6 +848,31 @@ export function RandomPickerModal({
     >
 
       <div style={{ textAlign: 'center', padding: '8px' }}>
+        {onModeChange && (
+          <div role="group" aria-label="Quay trong" style={{ display: 'flex', gap: 4, marginBottom: 12, padding: 3, borderRadius: 10, background: COLORS.surfaceHigh }}>
+            {([['room', 'Trong phòng'], ['class', 'Cả lớp']] as const).map(([value, label]) => (
+              <Button
+                key={value}
+                type="button"
+                variant="ghost"
+                aria-pressed={mode === value}
+                disabled={isSpinning}
+                onClick={() => onModeChange(value)}
+                className="h-auto flex-1 text-[length:inherit]"
+                style={{
+                  borderRadius: 8,
+                  padding: '6px 8px',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  background: mode === value ? COLORS.primary : 'transparent',
+                  color: mode === value ? COLORS.bg : COLORS.textMuted,
+                }}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        )}
         {/* Wheel container */}
         <div style={{
           position: 'relative',
@@ -859,7 +901,7 @@ export function RandomPickerModal({
             height={wheelSize}
             style={{
               transform: `rotate(${rotation}deg)`,
-              transition: isSpinning ? 'transform 6s cubic-bezier(0.15, 0.85, 0.25, 1)' : 'none',
+              transition: isSpinning ? `transform ${RANDOM_SPIN_MS}ms cubic-bezier(0.15, 0.85, 0.25, 1)` : 'none',
             }}
           >
             {/* Outer ring */}
@@ -928,6 +970,24 @@ export function RandomPickerModal({
             />
           </svg>
 
+          {participants.length === 0 && (
+            <div
+              role="status"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '0 70px',
+                pointerEvents: 'none',
+              }}
+            >
+              <span style={{ marginTop: 70, fontSize: '0.85rem', fontWeight: 600, color: COLORS.textMuted, textAlign: 'center' }}>
+                {emptyMessage}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Result display */}
@@ -951,7 +1011,7 @@ export function RandomPickerModal({
         {isHost && (
           <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
             onClick={onPick}
-            disabled={isSpinning || participants.length === 0}
+            disabled={isSpinning || !pickable}
             style={{
               width: '100%',
               background: isSpinning
@@ -963,7 +1023,7 @@ export function RandomPickerModal({
               color: isSpinning ? COLORS.textMuted : COLORS.bg,
               fontSize: '0.9rem',
               fontWeight: 600,
-              cursor: isSpinning || participants.length === 0 ? 'not-allowed' : 'pointer',
+              cursor: isSpinning || !pickable ? 'not-allowed' : 'pointer',
               transition: 'all 0.2s',
             }}
           >
@@ -972,13 +1032,15 @@ export function RandomPickerModal({
         )}
 
         {/* Participant count */}
-        <div style={{
-          fontSize: '0.75rem',
-          color: COLORS.textDim,
-          marginTop: '8px',
-        }}>
-          {participants.length} học sinh
-        </div>
+        {participants.length > 0 && (
+          <div style={{
+            fontSize: '0.75rem',
+            color: COLORS.textDim,
+            marginTop: '8px',
+          }}>
+            {participants.length} học sinh
+          </div>
+        )}
       </div>
     </DraggableModal>
   );
