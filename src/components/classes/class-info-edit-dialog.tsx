@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { OrgRoomSelect } from "@/components/org/org-room-select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { classKeys } from "@/hooks/queries/use-classes";
 import { classManageKeys } from "@/hooks/queries/use-class-manage";
@@ -25,7 +26,8 @@ import {
 import { classService, type Class } from "@/services/class.service";
 
 interface ClassInfoEditDialogProps {
-  cls: Pick<Class, "id" | "name" | "description" | "max_students" | "start_date" | "end_date" | "student_count">;
+  cls: Pick<Class, "id" | "name" | "description" | "max_students" | "start_date" | "end_date" | "student_count"> &
+    Partial<Pick<Class, "organization_id" | "room_id">>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -42,6 +44,7 @@ export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDi
   clsRef.current = cls;
   const [initial, setInitial] = useState<ClassInfoValues>(() => classInfoInitialValues(cls));
   const [values, setValues] = useState<ClassInfoValues>(initial);
+  const [roomId, setRoomId] = useState(cls.room_id ?? "");
   const [errors, setErrors] = useState<ClassInfoErrors>({});
   const [serverError, setServerError] = useState("");
   const studentCount = cls.student_count ?? 0;
@@ -52,12 +55,17 @@ export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDi
     const snapshot = classInfoInitialValues(clsRef.current);
     setInitial(snapshot);
     setValues(snapshot);
+    setRoomId(clsRef.current.room_id ?? "");
     setErrors({});
     setServerError("");
   }, [open]);
 
+  // Phòng chỉ gửi khi đổi so với lúc mở hộp ("" = bỏ phòng); chỉ lớp thuộc tổ chức mới có ô chọn phòng.
+  const roomChanged = !!cls.organization_id && roomId !== (clsRef.current.room_id ?? "");
+  const buildUpdate = () => ({ ...buildClassInfoUpdate(initial, values), ...(roomChanged ? { room_id: roomId } : {}) });
+
   const save = useMutation({
-    mutationFn: () => classService.updateByClassId(cls.id, buildClassInfoUpdate(initial, values)),
+    mutationFn: () => classService.updateByClassId(cls.id, buildUpdate()),
     onSuccess: () => {
       // Chi tiết lớp (trang quản lý) + mọi danh sách lớp (thẻ lớp, trang khoá) hiện tên/sĩ số/ngày.
       qc.invalidateQueries({ queryKey: classManageKeys.all });
@@ -86,7 +94,7 @@ export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDi
     const found = validateClassInfo(values, studentCount, initial);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    if (Object.keys(buildClassInfoUpdate(initial, values)).length === 0) {
+    if (Object.keys(buildUpdate()).length === 0) {
       onOpenChange(false);
       return;
     }
@@ -164,6 +172,7 @@ export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDi
               {fieldError("endDate")}
             </div>
           </div>
+          <OrgRoomSelect id="class-info-room" orgId={cls.organization_id} value={roomId} onChange={setRoomId} label="Phòng học mặc định" hint="Buổi học không chọn phòng riêng sẽ dùng phòng này." />
           {serverError && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
               {serverError}

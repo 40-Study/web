@@ -12,6 +12,8 @@ export interface Class {
   course_id: string;
   /** Tổ chức mà lớp thuộc về; vắng = lớp cá nhân của giảng viên. */
   organization_id?: string;
+  /** Phòng học mặc định của lớp (lớp tổ chức); vắng = chưa xếp phòng. */
+  room_id?: string;
   name: string;
   description?: string;
   max_students?: number;
@@ -88,6 +90,8 @@ export interface UpdateClassDTO {
   /** YYYY-MM-DD; vắng = không đổi. */
   start_date?: string;
   end_date?: string;
+  /** Lớp tổ chức: vắng = không đổi; "" = bỏ phòng; id = đổi phòng mặc định của lớp. */
+  room_id?: string;
 }
 
 export interface ClassTeacher {

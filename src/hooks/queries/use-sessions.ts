@@ -8,6 +8,7 @@ import { scheduleOverlapSummary, scheduleWarningsFrom } from "@/lib/schedule-ove
 import { classScheduleKeys } from "@/hooks/queries/use-class-schedule";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { describeCancelResult } from "@/lib/session-cancel-result";
+import { notifySessionSaved } from "@/lib/session-conflict-warnings";
 import { allSkippedSummary, generateSessionsSummary, skippedFromErrorPayload } from "@/lib/generate-sessions-summary";
 import {
   sessionService,
@@ -136,9 +137,9 @@ export function useCreateSession(classId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: CreateClassSessionDTO) => sessionService.createSession(classId, data),
-    onSuccess: () => {
+    onSuccess: (session) => {
       queryClient.invalidateQueries({ queryKey: sessionKeys.sessions(classId) });
-      toast.success("Đã tạo buổi học");
+      notifySessionSaved("Đã tạo buổi học", session);
     },
     onError: (err) => toast.error("Không thể tạo buổi học", { description: describeScheduleError(err, "session") }),
   });
@@ -188,9 +189,9 @@ export function useUpdateSession(classId: string) {
   return useMutation({
     mutationFn: ({ sessionId, data }: { sessionId: string; data: UpdateClassSessionDTO }) =>
       sessionService.updateSession(classId, sessionId, data),
-    onSuccess: () => {
+    onSuccess: (session) => {
       queryClient.invalidateQueries({ queryKey: sessionKeys.sessions(classId) });
-      toast.success("Đã cập nhật buổi học");
+      notifySessionSaved("Đã cập nhật buổi học", session);
     },
     onError: (err) => toast.error("Không thể cập nhật buổi học", { description: describeScheduleError(err, "session") }),
   });

@@ -86,6 +86,10 @@ export interface ClassSession {
   section_id?: string;
   /** Buổi bù cho buổi đã huỷ có id này. */
   makeup_for_session_id?: string;
+  /** Phòng riêng của buổi (lớp thuộc tổ chức); vắng = dùng phòng mặc định của lớp. */
+  room_id?: string;
+  /** Chỉ ở phản hồi tạo/sửa buổi của lớp tổ chức: trùng giờ cùng giảng viên / phòng (xem lib/session-conflict-warnings.ts). */
+  warnings?: Array<{ type: "teacher" | "room"; resource_name: string; message: string }>;
 }
 
 /** Kết quả huỷ buổi (DELETE): số buổi sau đã dồn bài và buổi bù thêm ở cuối lịch. Backend cũ không trả. */
@@ -116,6 +120,8 @@ export interface CreateClassSessionDTO {
   end_time: string;
   topic?: string;
   notes?: string;
+  /** Phòng riêng của buổi (lớp thuộc tổ chức); bỏ trống = dùng phòng mặc định của lớp. */
+  room_id?: string;
 }
 
 export interface UpdateClassSessionDTO {
@@ -126,6 +132,8 @@ export interface UpdateClassSessionDTO {
   topic?: string;
   notes?: string;
   status?: SessionStatus;
+  /** Vắng = không đổi; "" = bỏ phòng riêng (dùng phòng của lớp); id = đổi sang phòng đó. */
+  room_id?: string;
 }
 
 export interface GenerateSessionsDTO {

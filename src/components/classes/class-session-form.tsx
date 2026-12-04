@@ -14,14 +14,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 import { ScheduleField } from "@/components/classes/class-schedule-field";
+import { OrgRoomSelect } from "@/components/org/org-room-select";
 import { useCreateSession } from "@/hooks/queries/use-sessions";
 import { validateSessionForm, type SessionFormValues } from "@/lib/class-schedule-validation";
 
 const EMPTY: SessionFormValues = { date: "", startTime: "", endTime: "", topic: "" };
 
-/** Tạo một buổi học lẻ (không thuộc lịch lặp), vd. buổi học bù. Chỉ mount khi đang mở. */
-export function ClassSessionForm({ classId, onClose }: { classId: string; onClose: () => void }) {
+/**
+ * Tạo một buổi học lẻ (không thuộc lịch lặp), vd. buổi học bù. Chỉ mount khi đang mở. Lớp thuộc tổ chức (`organizationId`) có
+ * thêm ô chọn phòng riêng của buổi; không chọn thì buổi dùng phòng mặc định của lớp.
+ */
+export function ClassSessionForm({ classId, organizationId, onClose }: { classId: string; organizationId?: string | null; onClose: () => void }) {
   const [values, setValues] = useState(EMPTY);
+  const [roomId, setRoomId] = useState("");
   // Sau lần bấm lưu đầu tiên, lỗi được tính lại theo giá trị hiện tại ở mỗi lần render nên tự biến mất khi đã hợp lệ.
   const [submitted, setSubmitted] = useState(false);
   const errors: ReturnType<typeof validateSessionForm> = submitted ? validateSessionForm(values) : {};
@@ -34,7 +39,7 @@ export function ClassSessionForm({ classId, onClose }: { classId: string; onClos
     setSubmitted(true);
     if (Object.keys(validateSessionForm(values)).length > 0) return;
     create.mutate(
-      { date: values.date, start_time: values.startTime, end_time: values.endTime, topic: values.topic.trim() || undefined },
+      { date: values.date, start_time: values.startTime, end_time: values.endTime, topic: values.topic.trim() || undefined, room_id: roomId || undefined },
       { onSuccess: onClose }
     );
   };
@@ -58,6 +63,7 @@ export function ClassSessionForm({ classId, onClose }: { classId: string; onClos
               <TimeInput24h id="session-end" aria-invalid={Boolean(errors.endTime)} aria-describedby={errors.endTime ? "session-end-error" : undefined} value={values.endTime} onValueChange={(v) => setField("endTime", v)} />
             </ScheduleField>
           </div>
+          <OrgRoomSelect id="session-room" orgId={organizationId} value={roomId} onChange={setRoomId} emptyLabel="Dùng phòng của lớp" hint="Bỏ trống thì buổi học dùng phòng mặc định của lớp." />
           <ScheduleField id="session-topic" label="Chủ đề (không bắt buộc)">
             <Input id="session-topic" value={values.topic} onChange={set("topic")} placeholder="VD: Ôn tập chương 2" />
           </ScheduleField>
