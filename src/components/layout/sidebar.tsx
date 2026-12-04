@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
 import { useSidebarStore } from "@/stores/sidebar.store";
-import { TEACHER_MENU_ITEMS } from "./teacher-menu";
+import { TEACHER_MENU_ITEMS, type TeacherMenuBadge } from "./teacher-menu";
+import { TeacherMenuBadgeView } from "./teacher-nav-badges";
 import { groupStudentMenuItems, type StudentMenuBadge } from "./student-menu";
 import { StudentMenuBadgeView } from "./student-nav-badges";
 import { SidebarGroupHeading } from "./sidebar-group-heading";
@@ -20,6 +21,7 @@ interface SidebarNavItem {
   href: string;
   icon: LucideIcon;
   badge?: StudentMenuBadge;
+  teacherBadge?: TeacherMenuBadge;
 }
 
 interface SidebarSection {
@@ -43,7 +45,7 @@ export function Sidebar() {
   // Học viên thấy menu chia nhóm (Học tập / Giao lưu / Khác); khách và phụ huynh ít mục nên giữ danh sách phẳng như cũ.
   const sections: SidebarSection[] =
     normalizedRole === "TEACHER"
-      ? [{ key: "teacher", items: TEACHER_MENU_ITEMS }]
+      ? [{ key: "teacher", items: TEACHER_MENU_ITEMS.map(({ badgeKey, ...item }) => ({ ...item, teacherBadge: badgeKey })) }]
       : navRole === "STUDENT"
         ? groupStudentMenuItems(studentItems)
         : [{ key: "flat", items: studentItems }];
@@ -104,6 +106,7 @@ export function Sidebar() {
                     <span className="relative shrink-0">
                       <Icon className="w-5 h-5" aria-hidden="true" />
                       <StudentMenuBadgeView badge={item.badge} />
+                      <TeacherMenuBadgeView badge={item.teacherBadge} collapsed />
                     </span>
                     {isExpanded && <span className="text-sm font-medium truncate">{item.label}</span>}
                   </Link>

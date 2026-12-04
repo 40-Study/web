@@ -25,6 +25,7 @@ import {
   isUserFacingServerErrorCode,
 } from "./contract-error-codes";
 import { QA8_TEACHER_CODE_MESSAGES, QA8_TEACHER_MESSAGE_FIRST_CODES } from "./qa8-teacher-error-codes";
+import { ASSIGNMENT_MANAGE_CODE_MESSAGES, ASSIGNMENT_MANAGE_MESSAGE_FIRST_CODES } from "./assignment-manage-error-codes";
 import {
   ALREADY_ENROLLED_CODE,
   ALREADY_ENROLLED_MESSAGE,
@@ -159,6 +160,8 @@ const CODE_MESSAGES: Record<string, string> = {
   ERR_ROLE_NOT_ASSIGNABLE:
     "Vai trò này được gán theo từng tổ chức nên không thể gán như vai hệ thống. Hãy thêm người dùng vào tổ chức ở mục Quản lý tổ chức.",
   ...QA8_TEACHER_CODE_MESSAGES,
+  // Quản lý bài tập của giảng viên (backend #251).
+  ...ASSIGNMENT_MANAGE_CODE_MESSAGES,
   // ── QA8 khách/phụ huynh (contract C19): đăng ký và PUT /auth/me với tên đăng nhập đã dùng hoặc dành riêng (409). ──
   ERR_USERNAME_EXISTS: USERNAME_TAKEN_MESSAGE,
   // ── QA9 khách/phụ huynh (PG-05): đăng nhập tài khoản đã tự vô hiệu hoá (401), khác ACCOUNT_LOCKED của admin. ──
@@ -189,6 +192,7 @@ const GENERIC_CODES = new Set([
   "ORG_ROLE_ALREADY_ASSIGNED",
   "ROLE_NAME_TAKEN",
   ...QA8_TEACHER_MESSAGE_FIRST_CODES,
+  ...ASSIGNMENT_MANAGE_MESSAGE_FIRST_CODES,
 ]);
 
 // Khoá là message backend viết thường (so khớp không phân biệt hoa thường).
