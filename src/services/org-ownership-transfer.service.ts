@@ -3,7 +3,7 @@
  * 400/403/404/409/429 (TRANSFER_NOT_FOUND, ORG_OWNER_ONLY, ERR_INVALID_OTP, ...): interceptor chung đổi 404 thành
  * NotFoundError và làm rơi mất code.
  */
-import { businessRequest } from "@/services/business-request";
+import { businessRequest, businessRequestRaw } from "@/services/business-request";
 
 /** Sau khi chuyển, người chuyển giữ vai Quản trị tổ chức hay rời hẳn vai quản trị. */
 export type OwnershipTransferKeepAs = "ORG_ADMIN" | "none";
@@ -26,7 +26,7 @@ export interface OwnershipTransfer {
 export interface RequestOwnershipTransferDTO {
   target_user_id: string;
   keep_as: OwnershipTransferKeepAs;
-  /** Mật khẩu của người chuyển; chỉ gửi khi tài khoản có mật khẩu (has_password ở /auth/me). */
+  /** Mật khẩu của người chuyển (tối đa 128 ký tự); bắt buộc khi tài khoản có mật khẩu (has_password ở /auth/me). */
   password?: string;
 }
 
@@ -40,8 +40,15 @@ export const orgOwnershipTransferService = {
   request: (orgId: string, data: RequestOwnershipTransferDTO) =>
     businessRequest<OwnershipTransfer>({ method: "POST", url: base(orgId), data }),
 
-  /** DELETE — chủ tổ chức huỷ, hoặc người nhận từ chối. */
-  cancel: (orgId: string) => businessRequest<null>({ method: "DELETE", url: base(orgId) }),
+  /**
+   * DELETE — chủ tổ chức huỷ (`declined: false`) hoặc người nhận từ chối (`declined: true`). Body không có envelope
+   * `data`: `{message, declined}`. Không phải hai bên: 403 ORG_OWNER_ONLY; không có yêu cầu: 404 TRANSFER_NOT_FOUND.
+   */
+  cancel: (orgId: string) =>
+    businessRequestRaw<{ message: string; declined: boolean }>({
+      method: "DELETE",
+      url: base(orgId),
+    }),
 
   /** POST /accept — người nhận xác nhận bằng mã 6 chữ số. */
   accept: (orgId: string, otp: string) =>

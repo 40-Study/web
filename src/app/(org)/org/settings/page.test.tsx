@@ -67,6 +67,7 @@ const PENDING = {
 
 let routes: Record<string, Handler>;
 let permissions: string[] | Error;
+let hasPassword: boolean;
 
 function setup(overrides: Record<string, Handler> = {}) {
   routes = {
@@ -89,7 +90,7 @@ function installApi() {
       return { data: { message: "ok", data: { permissions } } };
     }
     if (url === "/auth/me")
-      return { data: { message: "ok", data: { id: "u-1", has_password: true } } };
+      return { data: { message: "ok", data: { id: "u-1", has_password: hasPassword } } };
     if (url === "/organizations/org-1")
       return { data: { message: "ok", data: { ...PROFILE, timezone: "Asia/Tokyo" } } };
     if (url === "/organizations/org-1/members")
@@ -133,6 +134,7 @@ const renderPage = () => renderWithProviders(<OrgSettingsPage />);
 beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset());
   permissions = ["ORG_PROFILE_MANAGE", "ORG_MEMBERS_MANAGE"];
+  hasPassword = true;
   setup();
   installApi();
   signIn();
@@ -303,8 +305,36 @@ describe("/org/settings — chuyển quyền sở hữu", () => {
     ],
     ["PLATFORM_FEE_EXPIRED", 403, "Tổ chức đã hết hạn phí sàn. Hãy gia hạn phí sàn rồi thử lại."],
     ["ORG_NOT_ACTIVE", 409, "Tổ chức đang không hoạt động nên chưa chuyển quyền sở hữu được."],
-  ])("lỗi %s: câu tiếng Việt trong hộp xác nhận", async (code, status, message) => {
-    setup({ "POST /organizations/org-1/ownership-transfer": () => fail(status, code) });
+    ["ERR_PASSWORD_REQUIRED", 400, "Hãy nhập mật khẩu của bạn để xác nhận."],
+    ["ORG_DEFAULT_ROLE_MISSING", 409, /Tổ chức đang thiếu vai mặc định/],
+    ["ERR_SERVICE_UNAVAILABLE", 503, "Hệ thống đang tạm gián đoạn. Hãy thử lại sau ít phút."],
+    [
+      "ERR_OTP_UNAVAILABLE",
+      503,
+      "Hệ thống mã xác nhận đang tạm gián đoạn. Hãy thử lại sau ít phút.",
+    ],
+  ] as [string, number, string | RegExp][])(
+    "lỗi %s: câu tiếng Việt trong hộp xác nhận",
+    async (code, status, message) => {
+      setup({ "POST /organizations/org-1/ownership-transfer": () => fail(status, code) });
+      const dialog = await openConfirm();
+      fireEvent.change(within(dialog).getByLabelText("Mật khẩu của bạn"), {
+        target: { value: "pw" },
+      });
+      const submit = within(dialog).getByRole("button", { name: "Gửi yêu cầu chuyển quyền" });
+      await waitFor(() => expect(submit).toHaveProperty("disabled", false));
+      fireEvent.click(submit);
+      expect(await within(dialog).findByText(message)).toBeTruthy();
+    }
+  );
+
+  it("429 ERR_RATE_LIMITED: nói rõ thời gian chờ theo retry_after", async () => {
+    setup({
+      "POST /organizations/org-1/ownership-transfer": () => ({
+        status: 429,
+        data: { code: "ERR_RATE_LIMITED", message: "x", retry_after: 600 },
+      }),
+    });
     const dialog = await openConfirm();
     fireEvent.change(within(dialog).getByLabelText("Mật khẩu của bạn"), {
       target: { value: "pw" },
@@ -312,14 +342,43 @@ describe("/org/settings — chuyển quyền sở hữu", () => {
     const submit = within(dialog).getByRole("button", { name: "Gửi yêu cầu chuyển quyền" });
     await waitFor(() => expect(submit).toHaveProperty("disabled", false));
     fireEvent.click(submit);
-    expect(await within(dialog).findByText(message)).toBeTruthy();
+    expect(
+      await within(dialog).findByText("Bạn đã gửi quá nhiều yêu cầu. Hãy thử lại sau 10 phút.")
+    ).toBeTruthy();
+  });
+
+  it("tài khoản không có mật khẩu (OAuth): không hỏi mật khẩu, không gửi trường password", async () => {
+    hasPassword = false;
+    const post = vi.fn<Handler>(() => ok(PENDING, 201));
+    setup({ "POST /organizations/org-1/ownership-transfer": post });
+    const dialog = await openConfirm();
+    expect(within(dialog).queryByLabelText("Mật khẩu của bạn")).toBeNull();
+    const submit = within(dialog).getByRole("button", { name: "Gửi yêu cầu chuyển quyền" });
+    await waitFor(() => expect(submit).toHaveProperty("disabled", false));
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith({ target_user_id: "u-3", keep_as: "ORG_ADMIN" })
+    );
+  });
+
+  it("backend vẫn đòi mật khẩu (ERR_PASSWORD_REQUIRED) dù /auth/me báo không có: hiện ô mật khẩu", async () => {
+    hasPassword = false;
+    const post = vi.fn<Handler>(() => fail(400, "ERR_PASSWORD_REQUIRED"));
+    setup({ "POST /organizations/org-1/ownership-transfer": post });
+    const dialog = await openConfirm();
+    const submit = within(dialog).getByRole("button", { name: "Gửi yêu cầu chuyển quyền" });
+    await waitFor(() => expect(submit).toHaveProperty("disabled", false));
+    fireEvent.click(submit);
+    const field = await within(dialog).findByLabelText("Mật khẩu của bạn");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(within(dialog).getByText("Hãy nhập mật khẩu của bạn để xác nhận.")).toBeTruthy();
   });
 
   it("đang có yêu cầu: hiện người nhận, huỷ gọi DELETE rồi quay về form", async () => {
     let pending: unknown = PENDING;
     const del = vi.fn<Handler>(() => {
       pending = null;
-      return ok(null);
+      return { status: 200, data: { message: "Đã huỷ", declined: false } };
     });
     setup({
       "GET /organizations/org-1/ownership-transfer": () =>

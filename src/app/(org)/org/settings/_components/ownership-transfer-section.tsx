@@ -31,6 +31,7 @@ import {
 import {
   KEEP_AS_DESCRIPTIONS,
   KEEP_AS_LABELS,
+  PASSWORD_ERROR_CODES,
   acceptOwnershipPath,
   describeOwnershipTransferError,
   formatTransferExpiry,
@@ -257,7 +258,7 @@ function ConfirmTransferDialog({
   orgId,
   target,
   keepAs,
-  needsPassword,
+  needsPassword: accountHasPassword,
   meLoading,
   onDone,
 }: {
@@ -274,6 +275,9 @@ function ConfirmTransferDialog({
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Backend đòi mật khẩu (400 ERR_PASSWORD_REQUIRED) dù /auth/me báo không có: hiện ô mật khẩu từ đó.
+  const [passwordDemanded, setPasswordDemanded] = useState(false);
+  const needsPassword = accountHasPassword || passwordDemanded;
 
   const close = () => {
     if (request.isPending) return;
@@ -302,8 +306,11 @@ function ConfirmTransferDialog({
       onDone();
     } catch (err) {
       const message = describeOwnershipTransferError(err, "owner");
-      if ((err as { code?: string })?.code === "ERR_INVALID_PASSWORD") setPasswordError(message);
-      else setError(message);
+      const code = (err as { code?: string })?.code ?? "";
+      if (PASSWORD_ERROR_CODES.has(code)) {
+        if (code === "ERR_PASSWORD_REQUIRED") setPasswordDemanded(true);
+        setPasswordError(message);
+      } else setError(message);
     }
   };
 
@@ -331,6 +338,7 @@ function ConfirmTransferDialog({
               type="password"
               label="Mật khẩu của bạn"
               autoComplete="current-password"
+              maxLength={128}
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);

@@ -92,7 +92,10 @@ beforeEach(() => {
   session.search = new URLSearchParams("org=org-1");
   transferReply = () => ok(PENDING);
   acceptReply = () => ok({ ...PENDING });
-  deleteReply = () => ok(null);
+  deleteReply = () => ({
+    status: 200,
+    data: { message: "Đã từ chối nhận quyền sở hữu tổ chức.", declined: true },
+  });
   rolesNow = ROLES_BEFORE;
 
   api.get.mockImplementation(async (url: string) => {
@@ -239,6 +242,19 @@ describe("/ownership-transfer/accept", () => {
     expect(api.request).toHaveBeenCalledWith(
       expect.objectContaining({ method: "DELETE", url: "/organizations/org-1/ownership-transfer" })
     );
+  });
+
+  it("từ chối bị 403 ORG_OWNER_ONLY (không còn là người nhận): báo trong hộp thoại", async () => {
+    deleteReply = () => fail(403, "ORG_OWNER_ONLY");
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Từ chối" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Từ chối" }));
+    expect(
+      await within(dialog).findByText(
+        "Bạn không có quyền xác nhận yêu cầu chuyển quyền của tổ chức này."
+      )
+    ).toBeTruthy();
   });
 
   it("không có ?org: liệt kê yêu cầu đang chờ mình trên các tổ chức", async () => {

@@ -54,7 +54,14 @@ const MESSAGES: Record<string, string> = {
     "Bạn đã nhập sai mã quá 5 lần nên yêu cầu đã bị huỷ. Hãy nhờ Chủ tổ chức gửi lại yêu cầu mới.",
   ERR_OTP_UNAVAILABLE: "Hệ thống mã xác nhận đang tạm gián đoạn. Hãy thử lại sau ít phút.",
   ERR_INVALID_PASSWORD: "Mật khẩu không đúng.",
+  ERR_PASSWORD_REQUIRED: "Hãy nhập mật khẩu của bạn để xác nhận.",
+  ORG_DEFAULT_ROLE_MISSING:
+    'Tổ chức đang thiếu vai mặc định (Chủ tổ chức hoặc Quản trị tổ chức) nên chưa chuyển quyền được. Hãy liên hệ hỗ trợ, hoặc chọn "Rời vai quản trị" nếu thiếu vai Quản trị tổ chức.',
+  ERR_SERVICE_UNAVAILABLE: "Hệ thống đang tạm gián đoạn. Hãy thử lại sau ít phút.",
 };
+
+/** Lỗi gắn với ô mật khẩu trong hộp xác nhận. */
+export const PASSWORD_ERROR_CODES = new Set(["ERR_INVALID_PASSWORD", "ERR_PASSWORD_REQUIRED"]);
 
 const OWNER_ONLY_MESSAGE =
   "Chỉ Chủ tổ chức mới chuyển hoặc huỷ chuyển quyền sở hữu của tổ chức này.";
