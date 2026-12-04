@@ -44,6 +44,23 @@ describe("joinLivestream (I4)", () => {
     expect(attempt.user).toEqual({ id: "u1", username: "hs1", full_name: "Học Sinh" });
   });
 
+  it("trả kèm host_id/is_host từ API tham gia để phòng biết ngay ai là host", async () => {
+    (serverApi.get as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "t1", username: "gv1" });
+    (serverApi.post as ReturnType<typeof vi.fn>).mockResolvedValue({
+      token: "tok",
+      server_url: "wss://x",
+      room_name: "r1",
+      role: "teacher",
+      host_id: "t1",
+      is_host: true,
+    });
+
+    const attempt = await joinLivestream("session-1");
+
+    expect(attempt.result?.host_id).toBe("t1");
+    expect(attempt.result?.is_host).toBe(true);
+  });
+
   it("map lỗi 403 KICKED sang forbiddenCode='KICKED'", async () => {
     (serverApi.get as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "u1", username: "hs1" });
     (serverApi.post as ReturnType<typeof vi.fn>).mockRejectedValue(
