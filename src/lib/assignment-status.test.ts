@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyAssignment, isPastDue, type AssignmentStatus } from "@/lib/assignment-status";
+import { classifyAssignment, effectiveEndTime, isPastDue, type AssignmentStatus } from "@/lib/assignment-status";
 import type { AssignmentResponseDTO } from "@/services/assignment.service";
 
 // Đúng shape GET /assignments?session_id= (student1, seed demo, đọc 2026-10-01 08:38 +07:00):
@@ -76,5 +76,30 @@ describe("classifyAssignment", () => {
     expect(classifyAssignment({ ...SEED[0], is_published: false }, NOW)).toBe("upcoming");
     expect(classifyAssignment({ ...SEED[0], start_time: "2026-10-03T08:00:00+07:00" }, NOW)).toBe("upcoming");
     expect(classifyAssignment({ ...SEED[3], end_time: undefined }, NOW)).toBe("active");
+  });
+});
+
+describe("gia hạn riêng (effective_end_time)", () => {
+  // Hạn chung đã qua cả thời gian nộp muộn, nhưng học viên được duyệt gia hạn tới 08/10.
+  const extended = {
+    ...seed("Tính tổng giỏ hàng", "2026-09-21T23:59:00+07:00"),
+    effective_end_time: "2026-10-08T23:59:00+07:00",
+    extension_until: "2026-10-08T23:59:00+07:00",
+    has_extension: true,
+  };
+
+  it("hạn của người xem là hạn riêng, vắng thì là hạn chung", () => {
+    expect(effectiveEndTime(extended)).toBe("2026-10-08T23:59:00+07:00");
+    expect(effectiveEndTime(seed("x", "2026-09-21T23:59:00+07:00"))).toBe("2026-09-21T23:59:00+07:00");
+  });
+
+  it("bài hết hạn chung nhưng còn hạn riêng vẫn đang mở, không bị xếp Đã đóng", () => {
+    expect(classifyAssignment(seed("Tính tổng giỏ hàng", "2026-09-21T23:59:00+07:00"), NOW)).toBe("ended");
+    expect(classifyAssignment(extended, NOW)).toBe("active");
+    expect(isPastDue(extended, NOW)).toBe(false);
+  });
+
+  it("quá cả hạn riêng thì vẫn Đã đóng", () => {
+    expect(classifyAssignment(extended, new Date("2026-10-20T08:00:00+07:00"))).toBe("ended");
   });
 });

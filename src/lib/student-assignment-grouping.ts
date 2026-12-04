@@ -4,7 +4,7 @@
  * (một nguồn luật hiển thị), file này chỉ xếp bài vào tab và nhóm.
  */
 
-import { classifyAssignment, isPastDue, type AssignmentStatus } from "@/lib/assignment-status";
+import { classifyAssignment, effectiveEndTime, isPastDue, type AssignmentStatus } from "@/lib/assignment-status";
 import { hasSubmitted } from "@/lib/assignment-submission";
 import { foldSearchText } from "@/lib/text-search";
 import type { AssignmentResponseDTO } from "@/services/assignment.service";
@@ -56,13 +56,13 @@ export function sortForTab(list: ClassifiedAssignment[], tab: AssignmentTab): Cl
   const key = (c: ClassifiedAssignment): number => {
     switch (tab) {
       case "todo":
-        return time(c.item.end_time) ?? FAR;
+        return time(effectiveEndTime(c.item)) ?? FAR;
       case "submitted":
         return -(time(c.item.my_submission?.submitted_at) ?? 0);
       case "upcoming":
-        return time(c.item.start_time) ?? time(c.item.end_time) ?? FAR;
+        return time(c.item.start_time) ?? time(effectiveEndTime(c.item)) ?? FAR;
       case "closed":
-        return -(time(c.item.end_time) ?? 0);
+        return -(time(effectiveEndTime(c.item)) ?? 0);
     }
   };
   return [...list].sort((a, b) => key(a) - key(b) || a.item.title.localeCompare(b.item.title, "vi"));
@@ -93,7 +93,7 @@ const weekdayFromMonday = (day: number) => (((day + 3) % 7) + 7) % 7;
  */
 export function dueGroupOf(c: ClassifiedAssignment, now: Date): DueGroupKey {
   if (c.pastDue) return "overdue";
-  const end = time(c.item.end_time);
+  const end = time(effectiveEndTime(c.item));
   if (end === null) return "later";
   const effectiveEnd = (end + VN_OFFSET_MS) % DAY_MS === 0 ? end - 1 : end;
   const today = dayNumber(vnYmd(now.getTime()));

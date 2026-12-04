@@ -40,6 +40,11 @@ export interface AssignmentResponseDTO {
   published_at?: string;
   start_time?: string;
   end_time?: string;
+  /** Hạn nộp của NGƯỜI GỌI: bằng `extension_until` khi được duyệt gia hạn riêng, không thì bằng `end_time`. Backend cũ vắng. */
+  effective_end_time?: string;
+  /** Hạn riêng đã duyệt (chỉ có khi muộn hơn `end_time`). */
+  extension_until?: string;
+  has_extension?: boolean;
   show_in_recap: boolean;
   allow_late_submission: boolean;
   late_penalty_percent: number;
