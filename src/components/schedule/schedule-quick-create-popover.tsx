@@ -82,7 +82,7 @@ export default function ScheduleQuickCreatePopover({
         alignOffset={-20}
         collisionPadding={16}
         style={{ width: POPOVER_WIDTH }}
-        className="z-[9999] rounded-2xl p-0 shadow-2xl"
+        className="rounded-2xl p-0 shadow-2xl"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           inputRef.current?.focus();

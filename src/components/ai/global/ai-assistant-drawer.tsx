@@ -85,7 +85,7 @@ export function AiAssistantDrawer({ open, onClose, page, pageTitle }: Props) {
           aria-describedby={undefined}
           // z-index cao hơn mọi lớp nổi của phòng học trực tuyến (các bảng trong phòng dùng z-index tới 1000).
           // [&>button]:hidden ẩn nút X dựng sẵn của Sheet: khung chat đã có nút đóng riêng ở thanh tiêu đề.
-          className="z-[1100] flex w-full max-w-none flex-col gap-0 overflow-hidden bg-background p-0 outline-none sm:w-[440px] sm:max-w-[440px] [&>button]:hidden"
+          className="flex w-full max-w-none flex-col gap-0 overflow-hidden bg-background p-0 outline-none sm:w-[440px] sm:max-w-[440px] [&>button]:hidden"
           onOpenAutoFocus={(e) => {
             // Đưa focus vào ô nhập khi mở.
             e.preventDefault();

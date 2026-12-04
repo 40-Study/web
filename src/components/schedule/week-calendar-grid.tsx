@@ -661,7 +661,7 @@ function TooltipWrapper({
           align="start"
           sideOffset={8}
           collisionPadding={8}
-          className="z-[9999] overflow-visible rounded-none bg-transparent p-0 text-foreground"
+          className="overflow-visible rounded-none bg-transparent p-0 text-foreground"
           onMouseEnter={onMouseEnter}
           onMouseLeave={onMouseLeave}
         >
