@@ -126,6 +126,23 @@ describe("StartClassNowDialog", () => {
     expect(mocks.start).toHaveBeenCalledTimes(2);
   });
 
+  it("goes to join_url from the backend, and shows a shorter-duration hint on an upcoming-session overlap", async () => {
+    mocks.start.mockRejectedValueOnce(new ApiError(409, "UNKNOWN", "session time overlaps"));
+    renderDialog({ fixedClassId: "c1" });
+    fireEvent.click(submitButton());
+    expect((await screen.findByRole("alert")).textContent).toContain("thời lượng ngắn hơn");
+    mocks.start.mockResolvedValueOnce({ session_id: "s1", livestream_id: "live-8", join_url: "/rooms/live-8", already_running: true });
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/rooms/live-8"));
+  });
+
+  it("ignores an off-site join_url", async () => {
+    mocks.start.mockResolvedValue({ session_id: "s1", livestream_id: "live-9", join_url: "https://evil.example/x" });
+    renderDialog({ fixedClassId: "c1" });
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/rooms/live-9"));
+  });
+
   it("a double submit creates one session", async () => {
     let resolve!: (value: unknown) => void;
     mocks.start.mockImplementation(() => new Promise((r) => { resolve = r; }));

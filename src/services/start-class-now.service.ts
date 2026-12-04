@@ -14,10 +14,17 @@ export interface StartClassNowDTO {
 
 export interface StartClassNowResult {
   session_id: string;
+  class_id?: string;
   /** Mã phòng: route `/rooms/:roomName` của web nhận mã livestream. */
   livestream_id: string;
   room_name?: string;
+  /** "/rooms/<livestream_id>": đường vào phòng. */
   join_url?: string;
+  date?: string;
+  start_time?: string;
+  end_time?: string;
+  /** true: lớp đang có buổi diễn ra nên backend trả lại buổi đó thay vì tạo mới. */
+  already_running?: boolean;
 }
 
 type R<T> = { message: string; data: T };

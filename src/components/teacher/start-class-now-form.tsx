@@ -11,7 +11,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ClassSelectField } from "@/components/schedule/class-select-field";
 import { useMyClasses } from "@/hooks/queries/use-classes";
 import { useStartClassNow } from "@/hooks/queries/use-start-class-now";
-import { liveStartErrorMessage } from "@/lib/live-start-error-message";
 import {
   START_NOW_DEFAULT_DURATION,
   START_NOW_DURATIONS,
@@ -21,6 +20,7 @@ import {
   readLastStartedClassId,
   rememberStartedClassId,
   startableClasses,
+  startClassNowErrorMessage,
   startedRoomHref,
 } from "@/lib/start-class-now";
 
@@ -78,7 +78,7 @@ export function StartClassNowForm({ fixedClassId, fixedClassName, onCancel, onBu
       router.push(startedRoomHref(result));
     } catch (e) {
       submitting.current = false;
-      setError(liveStartErrorMessage(e).message);
+      setError(startClassNowErrorMessage(e));
     }
   }
 

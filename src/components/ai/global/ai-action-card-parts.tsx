@@ -22,6 +22,7 @@ export const FALLBACK_LABELS: Record<AiChatAction["kind"], string> = {
   cancel_class_session: "Huỷ buổi học",
   extend_assignment_deadline: "Gia hạn bài tập",
   create_leave_request: "Xin nghỉ dạy",
+  start_class_now: "Dạy ngay",
   create_personal_event: "Thêm vào lịch cá nhân",
   add_evaluation_note: "Ghi chú vào đánh giá buổi học",
   open_tuition: "Mở trang học phí",
