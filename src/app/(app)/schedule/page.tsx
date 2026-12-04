@@ -8,7 +8,7 @@ import { useLiveSessions } from "@/hooks/queries/use-live-sessions";
 import WeekCalendarGrid, { type ScheduleEvent } from "@/components/schedule/week-calendar-grid";
 import { PersonalEventDialog } from "@/components/schedule/personal-event-dialog";
 import { usePersonalScheduleEvents } from "@/hooks/queries/use-personal-schedule-events";
-import { isPersonalScheduleEvent } from "@/lib/personal-event-schedule";
+import { isPersonalScheduleEvent, nextPersonalEventSlot } from "@/lib/personal-event-schedule";
 import type { PersonalEvent } from "@/services/personal-event.service";
 import ScheduleEventDetailDialog from "@/components/schedule/schedule-event-detail-dialog";
 import { classRoomIds } from "@/lib/class-session-room";
@@ -73,7 +73,7 @@ export default function SchedulePage() {
     <WeekCalendarGrid events={events} loading={isLoading} heading="Thời khoá biểu" headingLevel="h2" eventMaxStack={2} agendaView selectable selectionHelp="Bấm hoặc kéo trên lịch để thêm ghi chú cá nhân." onRangeChange={handleRange}
       onSelectMore={start => setPersonalDialog({ open: true, date: start, hour: start.getHours(), editing: null })}
       onEventClick={event => { if (isPersonalScheduleEvent(event)) setPersonalDialog({ open: true, date: today, hour: 9, editing: findPersonal(event) ?? null }); else setDetail(event); }}
-      headerActions={<Button size="sm" variant="outline" className="rounded-lg gap-1.5" onClick={() => setPersonalDialog({ open: true, date: today, hour: today.getHours(), editing: null })}><Plus className="h-4 w-4" />Ghi chú</Button>}
+      headerActions={<Button size="sm" variant="outline" className="rounded-lg gap-1.5" onClick={() => setPersonalDialog({ open: true, ...nextPersonalEventSlot(toVnWallClock(new Date())), editing: null })}><Plus className="h-4 w-4" />Ghi chú</Button>}
     />
     <PersonalEventDialog open={personalDialog.open} onOpenChange={open => setPersonalDialog(current => ({ ...current, open }))} event={personalDialog.editing} defaultDate={personalDialog.date} defaultHour={personalDialog.hour} />
     <ScheduleEventDetailDialog event={detail} open={!!detail} onOpenChange={open => { if (!open) setDetail(null); }} />

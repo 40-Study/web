@@ -9,7 +9,7 @@ export function usePersonalScheduleEvents(range: { from: string; to: string } | 
   const { start, end } = range ? personalEventRange(range) : { start: "", end: "" };
   const query = usePersonalEvents(start, end);
   const list = useMemo<PersonalEvent[]>(() => (Array.isArray(query.data) ? query.data : []), [query.data]);
-  const events = useMemo(() => list.flatMap((event) => personalEventToScheduleEvents(event)), [list]);
+  const events = useMemo(() => list.flatMap((event) => personalEventToScheduleEvents(event, new Date(), range)), [list, range]);
   const byId = useMemo(() => new Map<string, PersonalEvent>(list.map((e) => [e.id, e])), [list]);
   /** Bản ghi gốc của một khối trên lịch (kể cả khối ngày thứ hai trở đi của việc nhiều ngày). */
   const find = useCallback((event: ScheduleEvent) => byId.get(personalEventIdOf(event.id)), [byId]);

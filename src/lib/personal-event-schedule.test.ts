@@ -3,6 +3,7 @@ import {
   emptyPersonalEventForm,
   hasLockedTimes,
   isPersonalScheduleEvent,
+  nextPersonalEventSlot,
   personalEventCreateDto,
   personalEventRange,
   personalEventToForm,
@@ -79,9 +80,37 @@ describe("personal events on the schedule", () => {
     expect(midnight).toHaveLength(1);
   });
 
-  it("an absurdly long event is capped instead of producing hundreds of blocks", () => {
-    const long = personalEventToScheduleEvents(event({ end_time: "2027-12-05T10:00:00+07:00" }), new Date("2026-12-01T00:00:00Z"));
-    expect(long.length).toBeLessThanOrEqual(62);
+  it("an absurdly long event is capped; the cap counts from the visible week, so an old event still shows there", () => {
+    const long = event({ start_time: "2025-01-05T20:00:00+07:00", end_time: "2027-12-05T10:00:00+07:00" });
+    expect(personalEventToScheduleEvents(long, new Date("2026-12-01T00:00:00Z")).length).toBeLessThanOrEqual(62);
+    const week = personalEventToScheduleEvents(long, new Date("2026-12-01T00:00:00Z"), { from: "2026-11-30", to: "2026-12-06" });
+    expect(week.map((s) => hm(s.startTime).split(" ")[0])).toEqual(["11/30", "12/1", "12/2", "12/3", "12/4", "12/5", "12/6"]);
+    expect(new Set(week.map((s) => s.id)).size).toBe(7);
+    expect(week.every((s) => personalEventIdOf(s.id) === "e1")).toBe(true);
+  });
+
+  it("a visible range after the event end draws nothing", () => {
+    expect(personalEventToScheduleEvents(event(), new Date("2026-12-01T00:00:00Z"), { from: "2026-12-07", to: "2026-12-13" })).toEqual([]);
+  });
+
+  it("default slot: next full hour today (Vietnam wall clock); from 22:00 it opens tomorrow 08:00 so start < end", () => {
+    const day = (h: number, m = 0) => new Date(2026, 11, 4, h, m);
+    expect(nextPersonalEventSlot(day(10, 20))).toEqual({ date: day(10, 20), hour: 11 });
+    expect(nextPersonalEventSlot(day(21, 59)).hour).toBe(22);
+    for (const late of [day(22, 0), day(22, 30), day(23, 15)]) {
+      const slot = nextPersonalEventSlot(late);
+      expect(slot.hour).toBe(8);
+      expect(slot.date.getDate()).toBe(5);
+      const form = emptyPersonalEventForm(slot.date, slot.hour);
+      expect([form.date, form.start, form.end]).toEqual(["2026-12-05", "08:00", "09:00"]);
+      expect(validatePersonalEventForm({ ...form, title: "x" }, false)).toBeNull();
+    }
+  });
+
+  it("picking the 23:00 grid cell never gives start = end", () => {
+    const form = emptyPersonalEventForm(new Date(2026, 11, 4), 23);
+    expect([form.start, form.end]).toEqual(["23:00", "23:59"]);
+    expect(validatePersonalEventForm({ ...form, title: "x" }, false)).toBeNull();
   });
 
   it("edit form reads Vietnam time back; the update dto sends RFC3339 +07:00 and clears emptied text", () => {

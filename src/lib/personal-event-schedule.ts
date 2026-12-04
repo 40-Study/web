@@ -20,7 +20,7 @@ export function personalEventRange(range: { from: string; to: string }): { start
 }
 
 const SEGMENT_SEPARATOR = "#";
-/** Chặn việc kéo dài bất thường (nhập nhầm năm) không sinh hàng trăm khối. */
+/** Chặn việc kéo dài bất thường (nhập nhầm năm) không sinh hàng trăm khối trong khoảng đang xem. */
 const MAX_SEGMENTS = 62;
 
 /** Mã bản ghi gốc của một khối trên lịch (việc nhiều ngày có một khối mỗi ngày, mã khối ngày sau có hậu tố `#n`). */
@@ -32,7 +32,12 @@ const dayStart = (wall: Date, offsetDays = 0) => new Date(wall.getFullYear(), wa
  * Một việc riêng → các khối trên lịch: một khối mỗi ngày (giờ VN) mà việc phủ qua. Lưới giờ chỉ vẽ trong một ngày nên việc
  * qua nửa đêm hoặc nhiều ngày được cắt thành khối 00:00–24:00 ở ngày giữa; mọi khối cùng tiêu đề và mở cùng một hộp sửa.
  */
-export function personalEventToScheduleEvents(event: PersonalEvent, now: Date = new Date()): ScheduleEvent[] {
+export function personalEventToScheduleEvents(
+  event: PersonalEvent,
+  now: Date = new Date(),
+  /** Khoảng ngày đang xem (YYYY-MM-DD, hai đầu gồm): chỉ vẽ ngày trong khoảng, và trần số khối đếm từ ngày đầu của khoảng. */
+  visible?: { from: string; to: string }
+): ScheduleEvent[] {
   const start = new Date(event.start_time);
   const rawEnd = new Date(event.end_time);
   const end = Number.isNaN(rawEnd.getTime()) || rawEnd <= start ? new Date(start.getTime() + 60 * 60 * 1000) : rawEnd;
@@ -48,9 +53,13 @@ export function personalEventToScheduleEvents(event: PersonalEvent, now: Date = 
     tag: "Việc riêng",
   };
   const segments: ScheduleEvent[] = [];
-  for (let i = 0; i < MAX_SEGMENTS; i++) {
+  for (let i = 0; segments.length < MAX_SEGMENTS; i++) {
     const day = dayStart(startWall, i);
     if (day > endWall || (i > 0 && day.getTime() === endWall.getTime())) break;
+    const dayKey = format(day, "yyyy-MM-dd");
+    // Ngày trước khoảng đang xem không vẽ và không tính vào trần (việc bắt đầu từ lâu vẫn hiện ở tuần này).
+    if (visible && dayKey < visible.from) continue;
+    if (visible && dayKey > visible.to) break;
     const segStart = i === 0 ? startWall : day;
     const nextMidnight = dayStart(startWall, i + 1);
     const segEnd = endWall < nextMidnight ? endWall : nextMidnight;
@@ -77,11 +86,23 @@ export interface PersonalEventFormValues {
   reminder: string;
 }
 
+/**
+ * Ô mặc định khi thêm việc riêng từ nút: giờ tròn kế tiếp của hôm nay THEO GIỜ VIỆT NAM (`nowWall` = `toVnWallClock(now)`,
+ * không phải đồng hồ trình duyệt). Từ 22:00 trở đi giờ kế tiếp là 23:00 không còn chỗ cho một giờ trong ngày nên mở ở
+ * 08:00 sáng mai.
+ */
+export function nextPersonalEventSlot(nowWall: Date): { date: Date; hour: number } {
+  const next = nowWall.getHours() + 1;
+  if (next >= 23) return { date: new Date(nowWall.getFullYear(), nowWall.getMonth(), nowWall.getDate() + 1), hour: 8 };
+  return { date: nowWall, hour: next };
+}
+
 export const emptyPersonalEventForm = (date: Date, hour: number): PersonalEventFormValues => ({
   title: "",
   date: format(date, "yyyy-MM-dd"),
   start: `${String(hour).padStart(2, "0")}:00`,
-  end: `${String(Math.min(hour + 1, 23)).padStart(2, "0")}:00`,
+  // Chọn ô 23:00 trên lưới: không có 24:00 nên kết thúc 23:59, không để bắt đầu = kết thúc.
+  end: hour >= 23 ? "23:59" : `${String(hour + 1).padStart(2, "0")}:00`,
   location: "",
   description: "",
   reminder: "15",

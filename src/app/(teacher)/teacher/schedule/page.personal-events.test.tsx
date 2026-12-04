@@ -93,4 +93,17 @@ describe("/teacher/schedule — việc riêng", () => {
     fireEvent.click(screen.getByRole("button", { name: /Thêm việc riêng/ }));
     expect(screen.getByRole("dialog").textContent).toMatch(/^thêm mới lúc \d+h$/);
   });
+
+  it("sau 22:00 giờ Việt Nam: nút 'Thêm việc riêng' mở lúc 8h sáng mai thay vì 23h (không bắt đầu = kết thúc)", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      // 23:10 giờ VN = 16:10 UTC, bất kể múi giờ của máy chạy test.
+      vi.setSystemTime(new Date("2026-12-04T16:10:00Z"));
+      renderWithProviders(<TeacherSchedulePage />);
+      fireEvent.click(screen.getByRole("button", { name: /Thêm việc riêng/ }));
+      expect(screen.getByRole("dialog").textContent).toBe("thêm mới lúc 8h");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

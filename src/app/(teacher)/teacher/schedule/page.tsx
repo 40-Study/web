@@ -21,7 +21,7 @@ import type { ScheduleEvent, ScheduleStat } from "@/components/schedule/week-cal
 import type { EventFormData } from "@/components/schedule/schedule-event-form-dialog";
 import { PersonalEventDialog } from "@/components/schedule/personal-event-dialog";
 import { usePersonalScheduleEvents } from "@/hooks/queries/use-personal-schedule-events";
-import { isPersonalScheduleEvent } from "@/lib/personal-event-schedule";
+import { isPersonalScheduleEvent, nextPersonalEventSlot } from "@/lib/personal-event-schedule";
 import type { PersonalEvent } from "@/services/personal-event.service";
 import { useAuthStore } from "@/stores/auth.store";
 import {
@@ -38,6 +38,7 @@ import {
   timetableEntriesToEvents,
   visibleDateRange,
   liveScheduleUpdate,
+  toVnWallClock,
   vnWallClockToIso,
 } from "@/lib/teacher-schedule-events";
 import { classRoomIds } from "@/lib/class-session-room";
@@ -177,8 +178,8 @@ export default function TeacherSchedulePage() {
 
   // Việc riêng (nhắc việc, họp, ...) không phải buổi học: hộp thoại riêng, mặc định giờ tròn kế tiếp hôm nay.
   const openNewPersonalEvent = () => {
-    const now = new Date();
-    setPersonalDialog({ open: true, event: null, date: now, hour: Math.min(now.getHours() + 1, 23) });
+    const slot = nextPersonalEventSlot(toVnWallClock(new Date()));
+    setPersonalDialog({ open: true, event: null, ...slot });
   };
 
   const openNewSession = () => {
