@@ -3,9 +3,9 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-export type PendingRemoval = { kind: "teacher" | "student"; id: string; name: string };
+export type PendingRemoval = { kind: "teacher"; id: string; name: string };
 
-/** Hai hộp xác nhận của trang lớp: lưu trữ lớp, gỡ giảng viên/học viên khỏi lớp. */
+/** Hai hộp xác nhận của trang lớp: lưu trữ lớp, gỡ giảng viên khỏi lớp (không gỡ học viên, xem ClassStudentsTab). */
 export function ClassManageConfirmDialogs({
   archiving,
   onArchivingChange,
@@ -52,7 +52,7 @@ export function ClassManageConfirmDialogs({
       <Dialog open={removal !== null} onOpenChange={(open) => !open && onRemovalCancel()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{removal?.kind === "teacher" ? "Gỡ giảng viên khỏi lớp?" : "Gỡ học viên khỏi lớp?"}</DialogTitle>
+            <DialogTitle>Gỡ giảng viên khỏi lớp?</DialogTitle>
             <DialogDescription>{removal?.name} sẽ không còn trong lớp này.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
