@@ -236,10 +236,10 @@ export const classService = {
    * course_router.go:55). Dùng cho màn hình chỉ có classId trong URL, vd.
    * trang điểm danh — tránh phải fetch class chỉ để lấy course_id.
    */
-  getStudentsByClassId: (classId: string) =>
+  getStudentsByClassId: (classId: string, page = 1) =>
     api
       .get<R<ClassStudentListApiResponse>>(`/classes/${classId}/students`, {
-        params: { page: 1, page_size: 100 },
+        params: { page, page_size: 100 },
       })
       .then((r) => mapClassStudents(r.data.data)),
 
