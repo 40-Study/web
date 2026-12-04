@@ -54,7 +54,7 @@ export function PriceRangeSlider({
         minStepsBetweenThumbs={1}
         value={[minVal, maxVal]}
         onValueChange={([nextMin, nextMax]) => onChange([nextMin, nextMax])}
-        aria-label={["Giá tối thiểu", "Giá tối đa"]}
+        thumbLabels={["Giá tối thiểu", "Giá tối đa"]}
       />
 
       {/* Min/max boundary labels */}

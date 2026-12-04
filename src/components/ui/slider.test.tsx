@@ -8,8 +8,8 @@ describe("Slider — tên truy cập của thumb", () => {
     expect(screen.getByRole("slider", { name: "Cỡ chữ" })).toBeTruthy();
   });
 
-  it("mảng aria-label đặt tên riêng cho từng thumb của slider khoảng", () => {
-    render(<Slider aria-label={["Giá tối thiểu", "Giá tối đa"]} value={[10, 90]} onValueChange={() => {}} />);
+  it("thumbLabels đặt tên riêng cho từng thumb của slider khoảng", () => {
+    render(<Slider thumbLabels={["Giá tối thiểu", "Giá tối đa"]} value={[10, 90]} onValueChange={() => {}} />);
     expect(screen.getByRole("slider", { name: "Giá tối thiểu" })).toBeTruthy();
     expect(screen.getByRole("slider", { name: "Giá tối đa" })).toBeTruthy();
   });

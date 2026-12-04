@@ -17,6 +17,7 @@ import { applyWhiteboardLock } from './whiteboard-lock';
 import { parseSessionSettings } from './session-settings';
 import { RecordingControls } from './recording-controls';
 import { canManageLiveRecording } from './recording-state';
+import { retryWithBackoff, RetryAbortedError, SESSION_DETAIL_RETRY_DELAYS_MS } from './retry-with-backoff';
 import { livestreamService } from '@/services/livestream.service';
 import { useAuthStore } from '@/stores/auth.store';
 import { useSuppressAiAssistant } from '@/components/ai/global/ai-assistant-suppression';
@@ -44,12 +45,19 @@ export default function RoomClient({
   serverUrl,
   livekitRoomName,
   initialUser,
+  initialHostId,
 }: {
   sessionId: string;
   token: string;
   serverUrl: string;
   livekitRoomName: string;
   initialUser: { id: string; name: string };
+  /**
+   * `host_id` server trả kèm khi vào phòng (POST /livestream/:id/join). Có thì biết ngay ai là host, không phụ thuộc
+   * GET /livestream/:id (qua ngrok/LiveKit chậm có thể lỗi khiến host bị hiện giao diện học sinh). Chỉ quyết định giao
+   * diện — mọi thao tác host vẫn do backend kiểm quyền.
+   */
+  initialHostId?: string | null;
 }) {
   const router = useRouter();
   const activeRole = useAuthStore((s) => s.activeRole);
@@ -85,12 +93,17 @@ export default function RoomClient({
   const [showAssignmentList, setShowAssignmentList] = useState(false);
   const currentUserId = initialUser.id;
   const currentUserName = initialUser.name;
-  const [hostId, setHostId] = useState<string | null>(null);
+  const [hostId, setHostId] = useState<string | null>(initialHostId || null);
   // I3 (review vòng 2 web PR #18): tách "chưa biết/lỗi" khỏi "hostId=null vì
   // chưa fetch xong" để hiện lỗi rõ ràng thay vì âm thầm chặn hết thao tác
   // gate/duyệt (hostId=null vẫn giữ nguyên tác dụng chặn — có chủ đích, fail
   // closed khi không xác định được host).
-  const [hostIdError, setHostIdError] = useState(false);
+  // Tải chi tiết buổi học (GET /livestream/:id) thất bại sau mọi lượt thử. Chưa biết host thì báo "không xác định được
+  // giáo viên"; đã biết (host_id từ lúc vào phòng) thì chỉ báo thiếu thông tin buổi học (tiêu đề, trạng thái bảng vẽ).
+  const [detailError, setDetailError] = useState(false);
+  const detailSessionRef = useRef(sessionId);
+  // Tăng để chạy lại việc tải chi tiết buổi học (nút "Thử lại" trên thông báo lỗi).
+  const [detailReloadKey, setDetailReloadKey] = useState(0);
   const [remoteWhiteboardEvent, setRemoteWhiteboardEvent] = useState<any>(null);
   const [whiteboardShared, setWhiteboardShared] = useState(false);
   const [whiteboardPublished, setWhiteboardPublished] = useState(false);
@@ -190,22 +203,42 @@ export default function RoomClient({
     // string luôn ra `undefined`, khiến seed trước đây luôn rơi về mặc định
     // `false` bất kể trạng thái thật. `parseSessionSettings` parse an toàn cả
     // hai dạng và fail-closed (locked=true) nếu parse lỗi.
-    api.get<{ data: { host_id: string; settings?: unknown } }>(`/livestream/${sessionId}`)
+    //
+    // Gọi lỗi (mạng chậm, LiveKit treo phía backend) thì thử lại có giãn cách; huỷ khi rời phòng/đổi buổi. Hết lượt thử
+    // thì hiện thông báo kèm nút "Thử lại".
+    const controller = new AbortController();
+    // Chỉ khi đổi sang buổi khác mới bỏ host cũ. Bấm "Thử lại" KHÔNG đụng tới hostId: host không bao giờ bị lật sang
+    // giao diện học sinh trong lúc tải lại.
+    if (detailSessionRef.current !== sessionId) {
+      detailSessionRef.current = sessionId;
+      setHostId(initialHostId || null);
+      setSessionInfo({});
+    }
+    setDetailError(false);
+    retryWithBackoff(
+      () => api.get<{ data: { host_id: string; settings?: unknown } }>(`/livestream/${sessionId}`, { signal: controller.signal }),
+      { delaysMs: SESSION_DETAIL_RETRY_DELAYS_MS, signal: controller.signal },
+    )
       .then((res: any) => {
+        if (controller.signal.aborted) return;
         const hid = res?.data?.host_id || res?.host_id || '';
-        setHostId(hid);
+        if (hid) setHostId(hid);
         const detail = res?.data ?? res;
         setSessionInfo({ title: detail?.title, className: detail?.class_name, startedAt: detail?.started_at });
-        setHostIdError(false);
+        setDetailError(false);
         const { whiteboardLocked: locked } = parseSessionSettings(res?.data?.settings ?? res?.settings);
         setWhiteboardPublished(!locked);
       })
       .catch((err) => {
-        console.error('[RoomClient] Failed to fetch hostId:', err);
-        setHostId(null);
-        setHostIdError(true);
+        if (err instanceof RetryAbortedError || controller.signal.aborted) return;
+        console.error('[RoomClient] Failed to fetch session detail:', err);
+        // Không đổi hostId: chưa biết host thì vẫn null (fail closed), đã biết từ lúc vào phòng thì giữ nguyên.
+        setDetailError(true);
       });
+    return () => controller.abort();
+  }, [sessionId, initialHostId, detailReloadKey]);
 
+  useEffect(() => {
     // Fetch published assignments for this session
     api.get<{ data: Array<{ id: string; title: string; language: string[]; difficulty: string; start_time?: string; end_time?: string }> }>(`/assignments?session_id=${sessionId}`)
       .then(async (res: any) => {
@@ -796,9 +829,19 @@ export default function RoomClient({
           cho người dùng. hostId vẫn giữ null (fail closed: chặn duyệt
           chia sẻ màn hình, vứt nét vẽ non-host) vì không xác định được host
           thì không thể xác thực các thao tác đó an toàn. */}
-      {hostIdError && (
+      {detailError && (
         <div className="rl-notice" role="alert">
-          Không thể xác định giáo viên của buổi học. Một số chức năng (duyệt chia sẻ màn hình, bảng vẽ) có thể không hoạt động — hãy tải lại trang.
+          {hostId
+            ? 'Không tải được thông tin buổi học (tiêu đề, trạng thái bảng vẽ).'
+            : 'Không thể xác định giáo viên của buổi học. Một số chức năng (duyệt chia sẻ màn hình, bảng vẽ) có thể không hoạt động.'}{' '}
+          <Button
+            type="button"
+            variant="ghost"
+            className="rl-notice-action h-auto rounded px-2 py-0.5 text-[length:inherit] font-semibold hover:bg-transparent hover:text-current"
+            onClick={() => setDetailReloadKey((k) => k + 1)}
+          >
+            Thử lại
+          </Button>
         </div>
       )}
 

@@ -4,9 +4,9 @@ import * as React from "react";
 import * as SliderPrimitive from "@radix-ui/react-slider";
 import { cn } from "@/lib/utils";
 
-type SliderProps = Omit<React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>, "aria-label"> & {
-  /** Một tên cho mọi thumb, hoặc mảng tên theo thứ tự thumb (slider khoảng: ["Giá tối thiểu", "Giá tối đa"]). */
-  "aria-label"?: string | string[];
+type SliderProps = React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> & {
+  /** Tên riêng cho từng thumb của slider khoảng, theo thứ tự (["Giá tối thiểu", "Giá tối đa"]); ưu tiên hơn `aria-label`. */
+  thumbLabels?: string[];
 };
 
 /**
@@ -14,7 +14,7 @@ type SliderProps = Omit<React.ComponentPropsWithoutRef<typeof SliderPrimitive.Ro
  * trên phần tử không có role) được chuyển xuống từng Thumb để thanh trượt có tên truy cập.
  */
 const Slider = React.forwardRef<React.ElementRef<typeof SliderPrimitive.Root>, SliderProps>(
-  ({ className, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, ...props }, ref) => {
+  ({ className, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, thumbLabels, ...props }, ref) => {
     const thumbCount = (props.value ?? props.defaultValue ?? [0]).length;
     return (
       <SliderPrimitive.Root
@@ -28,7 +28,7 @@ const Slider = React.forwardRef<React.ElementRef<typeof SliderPrimitive.Root>, S
         {Array.from({ length: thumbCount }, (_, index) => (
           <SliderPrimitive.Thumb
             key={index}
-            aria-label={Array.isArray(ariaLabel) ? ariaLabel[index] : ariaLabel}
+            aria-label={thumbLabels?.[index] ?? ariaLabel}
             aria-labelledby={ariaLabelledby}
             className="block h-5 w-5 rounded-full border border-primary/50 bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
           />

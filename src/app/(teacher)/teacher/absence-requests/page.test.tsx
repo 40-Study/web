@@ -42,6 +42,57 @@ beforeEach(() => {
 });
 
 describe("TeacherAbsenceRequestsPage", () => {
+  it("đơn học sinh tự gửi: nhãn người gửi + thống kê vắng và cảnh báo", async () => {
+    api.request.mockImplementation(async () =>
+      ok({
+        items: [
+          {
+            ...pending, parent_id: null, parent_name: "", requester_role: "STUDENT", requester_name: "An",
+            absence_stats: {
+              month: "2026-12", month_absences: 3, class_sessions: 10, class_absences: 2, class_absence_rate: 0.2, consecutive_absences: 1,
+              warnings: [{ code: "MONTHLY_ABSENCES", message: "Đây sẽ là buổi vắng thứ 3 trong tháng 12/2026." }],
+            },
+          },
+        ],
+        total: 1, page: 1, page_size: 50,
+      })
+    );
+    renderWithProviders(<TeacherAbsenceRequestsPage />);
+    const card = within(await screen.findByTestId("teacher-absence-list"));
+    expect(card.getByText(/Học sinh tự gửi/)).toBeTruthy();
+    expect(card.getByTestId("absence-stats").textContent).toMatch(/Tháng 12\/2026: 3 buổi vắng · Lớp: 2\/10 buổi \(20%\)/);
+    expect(card.getByText(/Cảnh báo: Đây sẽ là buổi vắng thứ 3/)).toBeTruthy();
+    expect(card.getByLabelText(/Ghi chú cho học sinh và phụ huynh/)).toBeTruthy();
+  });
+
+  it("duyệt mà điểm danh giữ nguyên (attendance_updated=false): toast nói rõ", async () => {
+    reviewResponse = ok({ ...pending, status: "approved", attendance_updated: false });
+    renderWithProviders(<TeacherAbsenceRequestsPage />);
+    const card = within(await screen.findByTestId("teacher-absence-list"));
+    fireEvent.click(card.getByRole("button", { name: "Cho phép vắng" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/Điểm danh giữ nguyên/)));
+  });
+
+  it("đơn đã xử lý không hiện thống kê/cảnh báo dù có dữ liệu", async () => {
+    api.request.mockImplementation(async () =>
+      ok({
+        items: [{ ...pending, status: "approved", absence_stats: { month: "2026-12", month_absences: 3, class_sessions: 10, class_absences: 2,
+          class_absence_rate: 0.2, consecutive_absences: 1, warnings: [{ code: "MONTHLY_ABSENCES", message: "m" }] } }],
+        total: 1, page: 1, page_size: 50,
+      })
+    );
+    renderWithProviders(<TeacherAbsenceRequestsPage />);
+    const card = within(await screen.findByTestId("teacher-absence-list"));
+    expect(card.queryByTestId("absence-stats")).toBeNull();
+  });
+
+  it("đơn phụ huynh gửi (backend cũ không có requester_role): Phụ huynh <tên> gửi", async () => {
+    renderWithProviders(<TeacherAbsenceRequestsPage />);
+    const card = within(await screen.findByTestId("teacher-absence-list"));
+    expect(card.getByText(/Phụ huynh Bình gửi/)).toBeTruthy();
+    expect(card.queryByTestId("absence-stats")).toBeNull();
+  });
+
   it("mặc định lọc Chờ duyệt; đổi lớp gửi class_id", async () => {
     renderWithProviders(<TeacherAbsenceRequestsPage />);
     await screen.findByTestId("teacher-absence-list");

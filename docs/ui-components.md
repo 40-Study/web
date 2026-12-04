@@ -56,7 +56,7 @@ Mọi primitive lấy nguồn shadcn new-york (Tabs, Checkbox, Switch, Table ngu
 | `Card` | prop `hoverable` | 2 chỗ gọi |
 | `Badge` | variant gamification/giải đấu, `BadgeRemoveButton` | Thiết kế ForteX |
 | `Skeleton` | prop `variant` | 3 chỗ gọi |
-| `Slider` | `aria-label`/`aria-labelledby` của Root chuyển xuống từng Thumb | Radix đặt `role=slider` trên Thumb |
+| `Slider` | `aria-label`/`aria-labelledby` của Root chuyển xuống từng Thumb; `thumbLabels` đặt tên riêng từng thumb của slider khoảng | Radix đặt `role=slider` trên Thumb |
 | `Avatar` | bản dựng sẵn (chữ viết tắt, trạng thái, SafeImage) cùng `AvatarRoot/AvatarImage/AvatarFallback` gốc | 29 chỗ gọi; test ghim DOM |
 | `ProgressBar` | màu theo ngữ cảnh, dựng trên `Progress` gốc | 12 chỗ gọi |
 | `EmptyState`, `LoadingScreen`, `SafeImage`, `SkipLink`, `VisuallyHidden`, `TimeInput24h` | không có trong shadcn | Thành phần riêng của app |

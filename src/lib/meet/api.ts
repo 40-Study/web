@@ -42,6 +42,17 @@ export class MeetApiError extends Error {
   public forbiddenCode?: string;
 }
 
+/**
+ * Không tới được server (fetch reject: mất mạng, DNS, CORS, proxy/tunnel ngắt kết nối). Tách khỏi TypeError chung để
+ * nơi gọi phân biệt được lỗi mạng (đáng thử lại) với lỗi lập trình. Huỷ qua AbortSignal vẫn ném AbortError gốc.
+ */
+export class MeetNetworkError extends Error {
+  constructor(public cause: unknown) {
+    super(cause instanceof Error ? cause.message : 'Network error');
+    this.name = 'MeetNetworkError';
+  }
+}
+
 function meetApiErrorFrom(status: number, body: { error?: string; message?: string; code?: string; retry_after?: unknown }): MeetApiError {
   return new MeetApiError(
     status,
@@ -58,7 +69,14 @@ function retryAfterOf(body: { retry_after?: unknown }): number | undefined {
 }
 
 async function authenticatedFetch(path: string, options: RequestInit): Promise<Response> {
-  const send = () => fetch(`${API_URL}${path}`, { ...options, credentials: "include" });
+  const send = async () => {
+    try {
+      return await fetch(`${API_URL}${path}`, { ...options, credentials: "include" });
+    } catch (err) {
+      if (options.signal?.aborted || (err instanceof DOMException && err.name === 'AbortError')) throw err;
+      throw new MeetNetworkError(err);
+    }
+  };
   let response = await send();
   if (response.status === 401) {
     try {
@@ -91,7 +109,7 @@ async function request<T>(
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>(path),
+  get: <T>(path: string, options?: { signal?: AbortSignal }) => request<T>(path, { signal: options?.signal }),
   post: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
   put: <T>(path: string, body?: unknown) =>

@@ -25,7 +25,7 @@ export function StudioConversation({
 }: {
   messages: DesignProject["messages"];
   draft: TeachingArtifact | null;
-  skillName: string;
+  skillName?: string;
   busy: boolean;
   liveSteps: ThinkingStep[];
   runStartedAt?: number;
@@ -53,10 +53,12 @@ export function StudioConversation({
       <div className="flex items-center gap-2 border-b px-4 py-3">
         <MessageSquare className="h-4 w-4 text-muted-foreground" />
         <h2 className="text-base font-semibold">Hội thoại</h2>
-        <Badge className="ml-auto min-w-0 gap-1 bg-muted font-normal text-muted-foreground">
-          <Sparkles className="h-3 w-3 shrink-0" />
-          <span className="truncate">{skillName}</span>
-        </Badge>
+        {skillName && (
+          <Badge className="ml-auto min-w-0 gap-1 bg-muted font-normal text-muted-foreground">
+            <Sparkles className="h-3 w-3 shrink-0" />
+            <span className="truncate">{skillName}</span>
+          </Badge>
+        )}
       </div>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-4 py-5">
         {messages.map((message, index) => (

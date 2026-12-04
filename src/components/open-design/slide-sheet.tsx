@@ -4,9 +4,7 @@ import { SlideText } from "./slide-text";
 import { cn } from "@/lib/utils";
 import type { TeachingSlide } from "@/lib/open-design/project";
 import "./slide-sheet.css";
-
-const FORBIDDEN_VISUAL_RE =
-  /(<\s*(script|iframe|object|embed|applet|form|link|meta|base)\b|\bon[a-z]+\s*=|javascript\s*:|vbscript\s*:|https?:\/\/)/i;
+import { FORBIDDEN_VISUAL_RE } from "@/lib/open-design/visual-html";
 
 function buildVisualSrcDoc(html: string): string {
   const safe = FORBIDDEN_VISUAL_RE.test(html) ? "" : html;
@@ -231,6 +229,7 @@ export function SlideSheet({
               ) : slide.layout === "cards" && items.length > 0 ? (
                 <div
                   className="od-slide-cards"
+                  data-count={items.length}
                   data-cols={items.length <= 2 ? "2" : items.length === 3 ? "3" : items.length === 4 ? "2" : "3"}
                 >
                   {items.map((item, i) => (

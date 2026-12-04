@@ -308,6 +308,22 @@ button.rl-icon-btn:hover { background: hsl(var(--muted)); color: hsl(var(--foreg
   background: hsl(var(--destructive) / 0.8);
 }
 
+.rl-notice-action {
+  margin-left: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.rl-notice-action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 /* Trạng thái ghi hình hiện thẳng trong thanh công cụ (không dùng bong bóng nổi vì thanh cuộn sẽ cắt mất). */
 .rl-rail__status {
   display: flex;

@@ -65,6 +65,7 @@ export default async function RoomPage({
       token={join.token}
       serverUrl={join.server_url}
       livekitRoomName={join.room_name ?? ''}
+      initialHostId={join.host_id ?? null}
     />
   );
 }

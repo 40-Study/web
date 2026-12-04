@@ -5,14 +5,25 @@ import { Check, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatVnDateOnly, formatVnDateTime } from "@/lib/vn-datetime";
-import { ABSENCE_STATUS_LABEL, type AbsenceRequest } from "@/services/absence-request.service";
+import { ABSENCE_STATUS_LABEL, isStudentRequested, type AbsenceRequest } from "@/services/absence-request.service";
+import { absenceStatsSummary } from "@/components/absence/absence-warning-dialog";
 import { useReviewAbsenceRequest } from "@/hooks/queries/use-absence-requests";
 import { ABSENCE_STATUS_BADGE } from "@/components/parent/child-absence-labels";
 import { Label } from "@/components/ui/label";
 
 const NOTE_MAX = 1000;
 
-/** Một đơn xin phép vắng phía giảng viên: thông tin buổi + lý do, ghi chú tuỳ chọn, Cho phép / Từ chối khi còn chờ. */
+/** "Học sinh tự gửi" / "Phụ huynh <tên> gửi" (đơn cũ không có requester_role là phụ huynh gửi). */
+export function absenceSenderLabel(r: Pick<AbsenceRequest, "requester_role" | "parent_name" | "requester_name">): string {
+  if (isStudentRequested(r)) return "Học sinh tự gửi";
+  const name = r.parent_name || r.requester_name;
+  return name ? `Phụ huynh ${name} gửi` : "Phụ huynh gửi";
+}
+
+/**
+ * Một đơn xin phép vắng phía giảng viên: thông tin buổi + người gửi (phụ huynh hay học sinh tự gửi) + lý do, thống kê vắng
+ * của học sinh tính cả buổi này (cảnh báo nghỉ nhiều), ghi chú tuỳ chọn, Cho phép / Từ chối khi còn chờ.
+ */
 export function AbsenceRequestReviewCard({ request: r }: { request: AbsenceRequest }) {
   const review = useReviewAbsenceRequest();
   const [note, setNote] = useState("");
@@ -28,7 +39,8 @@ export function AbsenceRequestReviewCard({ request: r }: { request: AbsenceReque
             {r.student_name} · {r.class_name} · Buổi {r.session_number}
           </p>
           <p className="text-muted-foreground dark:text-gray-400">
-            {formatVnDateOnly(r.session_date)} · {r.start_time}–{r.end_time} · Phụ huynh {r.parent_name} gửi lúc{" "}
+            {formatVnDateOnly(r.session_date)} · {r.start_time}–{r.end_time} ·{" "}
+            {absenceSenderLabel(r)} lúc{" "}
             {formatVnDateTime(r.created_at)}
           </p>
         </div>
@@ -37,12 +49,24 @@ export function AbsenceRequestReviewCard({ request: r }: { request: AbsenceReque
         </span>
       </div>
       <p className="mt-2 whitespace-pre-line text-foreground dark:text-gray-200">Lý do: {r.reason}</p>
+      {r.status === "pending" && r.absence_stats && (
+        <div className="mt-2" data-testid="absence-stats">
+          <p className="text-muted-foreground dark:text-gray-400">{absenceStatsSummary(r.absence_stats)}</p>
+          {r.absence_stats.warnings.length > 0 && (
+            <ul className="mt-1 text-amber-800 dark:text-amber-300">
+              {r.absence_stats.warnings.map((w) => (
+                <li key={w.code}>Cảnh báo: {w.message}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {r.review_note && <p className="mt-1 text-foreground/85 dark:text-gray-300">Ghi chú: {r.review_note}</p>}
 
       {r.status === "pending" && (
         <div className="mt-3 space-y-2">
           <Label className="block text-foreground/85 dark:text-gray-300">
-            Ghi chú cho phụ huynh (tuỳ chọn)
+            {isStudentRequested(r) ? "Ghi chú cho học sinh và phụ huynh (tuỳ chọn)" : "Ghi chú cho phụ huynh (tuỳ chọn)"}
             <Textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}

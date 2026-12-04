@@ -1,5 +1,6 @@
 "use client";
 
+import { QuestionText } from "@/components/quiz/question-text";
 import { useState, useEffect, useCallback } from "react";
 import { ChevronLeft, ChevronRight, Flag, Clock, Send, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -114,9 +115,9 @@ export function QuizPlayer({ quiz, onSubmit }: QuizPlayerProps) {
 
         {/* Question card */}
         <div className="bg-card rounded-xl border border-border p-5 flex-1">
-          <p className="text-foreground font-medium mb-5 leading-relaxed">
-            <InlineText text={question.question} />
-          </p>
+          <div className="text-foreground font-medium mb-5 leading-relaxed">
+            <QuestionText text={question.question} renderProse={(prose) => <InlineText text={prose} />} />
+          </div>
 
           {/* Answer options */}
           <div className="space-y-3">

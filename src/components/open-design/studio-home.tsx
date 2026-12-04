@@ -35,7 +35,7 @@ export function StudioHome({
   statusError: boolean;
   isAdmin: boolean;
   locked: boolean;
-  selectedSkillID: string;
+  selectedSkillID: string | null;
   onRecheck: () => void;
   onChooseSkill: (skillID: string) => void;
   onStarter: (starter: "slides" | "quiz") => void;
@@ -76,7 +76,7 @@ export function StudioHome({
       )}
       <ToggleGroup
         type="single"
-        value={selectedSkillID}
+        value={selectedSkillID ?? ""}
         onValueChange={(value) => value && onChooseSkill(value)}
         disabled={locked}
         className="mt-5 flex-wrap gap-2"
