@@ -37,6 +37,7 @@ import CalendarEventCard, { getEventColor } from "./calendar-event-card";
 import ScheduleQuickCreatePopover, {
   type QuickCreateData,
 } from "./schedule-quick-create-popover";
+import { Label } from "@/components/ui/label";
 
 /** Nút mũi tên/điều hướng tròn nhỏ của thanh lịch. */
 const CALENDAR_ICON_BUTTON = "h-[30px] w-[30px] shrink-0 rounded-full";
@@ -500,7 +501,7 @@ export default function WeekCalendarGrid({
           </div>
           <p className="calendar-rail-label">{railLabel}</p>
           {SCHEDULE_KINDS.filter(item => !OPTIONAL_SCHEDULE_KINDS.includes(item.key) || events.some(event => event.kind === item.key)).map(item => (
-            <label className="calendar-filter" key={item.key}><Checkbox className="h-3.5 w-3.5 data-[state=checked]:border-[var(--kind-color)] data-[state=checked]:bg-[var(--kind-color)]" style={{ "--kind-color": item.color } as React.CSSProperties} checked={!hiddenKinds.includes(item.key)} onCheckedChange={() => setHiddenKinds(current => current.includes(item.key) ? current.filter(key => key !== item.key) : [...current, item.key])} />{item.label}</label>
+            <Label className="calendar-filter" key={item.key}><Checkbox className="h-3.5 w-3.5 data-[state=checked]:border-[var(--kind-color)] data-[state=checked]:bg-[var(--kind-color)]" style={{ "--kind-color": item.color } as React.CSSProperties} checked={!hiddenKinds.includes(item.key)} onCheckedChange={() => setHiddenKinds(current => current.includes(item.key) ? current.filter(key => key !== item.key) : [...current, item.key])} />{item.label}</Label>
           ))}
           <div className="calendar-reminder-note"><Bell className="h-4 w-4 shrink-0" /><p>Nhắc trước 15 phút và khi đến giờ.<br /><span>Giáo viên · Học sinh · Phụ huynh</span></p></div>
           {selectable && <p className="calendar-rail-help">{selectionHelp}</p>}
