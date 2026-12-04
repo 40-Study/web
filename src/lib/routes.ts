@@ -1,3 +1,5 @@
+import { isOrgWorkingRole } from "./org-permissions";
+
 export const AUTH_ROUTES = {
   LOGIN: "/login",
   LOGIN_ROLE: "/login/role",
@@ -24,6 +26,10 @@ export const ROLE_HOME_ROUTES: Record<string, string> = {
   // Chủ tổ chức có khu riêng /org (thành viên, lớp của tổ chức). /admin chỉ dành cho SYSTEM_ADMIN: ORG_OWNER chỉ có
   // quyền phạm vi tổ chức nên bị (admin)/layout.tsx đá về /403 (đưa về /admin từng khiến vòng lặp "Về trang chủ").
   ORG_OWNER: "/org",
+  // GD0: vai quản lý mặc định của tổ chức (quản trị, giáo vụ, kế toán) làm việc trong cùng khu /org; menu lọc theo quyền.
+  ORG_ADMIN: "/org",
+  ORG_ACADEMIC: "/org",
+  ORG_ACCOUNTANT: "/org",
   // Phase 3: ứng viên chưa có quyền giảng dạy — trang duy nhất có ý nghĩa là hồ sơ ứng tuyển.
   TEACHER_APPLICANT: "/teacher-application",
 } as const;
@@ -74,13 +80,21 @@ export const ROUTES = {
 export type NavRole = "GUEST" | "STUDENT" | "PARENT" | "ADMIN";
 
 /**
+ * Vai quản trị (khu /admin hoặc /org), không phải vai học/dạy: SYSTEM_ADMIN và các vai làm việc của tổ chức (chủ, quản trị,
+ * giáo vụ, kế toán). Khu học viên đưa các vai này về trang chủ của vai thay vì dựng menu học viên.
+ */
+export function isAdminAreaRole(normalizedRole: string | null | undefined): boolean {
+  return normalizedRole === "SYSTEM_ADMIN" || isOrgWorkingRole(normalizedRole);
+}
+
+/**
  * Vai trò "điều hướng" hiện tại — dùng chung bởi Sidebar/BottomNav/AppLayout
  * thay vì mỗi nơi tự viết lại ternary GUEST/ADMIN/PARENT/STUDENT (nguồn của
  * chính lỗi MAJOR #1: 3 chỗ suy role độc lập, dễ lệch).
  */
 export function resolveNavRole(isAuthenticated: boolean, normalizedRole: string | null): NavRole {
   if (!isAuthenticated) return "GUEST";
-  if (normalizedRole === "SYSTEM_ADMIN" || normalizedRole === "ORG_OWNER") return "ADMIN";
+  if (isAdminAreaRole(normalizedRole)) return "ADMIN";
   if (normalizedRole === "PARENT") return "PARENT";
   return "STUDENT";
 }

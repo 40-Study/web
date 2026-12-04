@@ -26,6 +26,7 @@ import { submissionKeys } from "./use-submissions";
 import { useAuthStore } from "@/stores/auth.store";
 import { mapOrgRoleToSystemRole } from "@/lib/role-resolution";
 import { normalizeRole } from "@/lib/routes";
+import { useOrgPermissions } from "@/hooks/queries/use-org-permissions";
 
 export const assignmentManageKeys = {
   all: ["assignment-manage"] as const,
@@ -51,14 +52,17 @@ export function useIsTeacherRole(): boolean {
 
 /**
  * Có được bật "Toàn tổ chức" (`scope=org`) không. Khu /teacher chỉ cho vai TEACHER nên điều kiện là: vai đang dùng thuộc một
- * tổ chức mà người dùng cũng là chủ (`ORG_OWNER`) — tổ chức đó là `active_org_id` trong token. Đây chỉ là điều kiện hiện nút:
- * backend kiểm lại trong DB và trả 403 nếu sai, lúc đó trang quay về "Của tôi".
+ * tổ chức (`active_org_id` trong token) mà người dùng là chủ (`ORG_OWNER`), hoặc giữ ORG_ASSIGNMENTS_MANAGE / ORG_CLASSES_VIEW ở
+ * tổ chức đó (GD0: quản trị tổ chức, giáo vụ). Đây chỉ là điều kiện hiện nút: backend kiểm lại trong DB và trả 403 nếu sai,
+ * lúc đó trang quay về "Của tôi".
  */
 export function useCanUseOrgScope(): boolean {
   const { activeUnifiedRole, roles } = useAuthStore();
   const orgId = activeUnifiedRole?.organization_id;
+  const { hasAny } = useOrgPermissions({ enabled: !!orgId });
   if (!orgId) return false;
-  return (roles ?? []).some((r) => r.organization_id === orgId && normalizeRole(r.role_name) === "ORG_OWNER");
+  const isOwner = (roles ?? []).some((r) => r.organization_id === orgId && normalizeRole(r.role_name) === "ORG_OWNER");
+  return isOwner || hasAny(["ORG_ASSIGNMENTS_MANAGE", "ORG_CLASSES_VIEW"]);
 }
 
 export function useTeacherTodo(scope: ManageScope) {

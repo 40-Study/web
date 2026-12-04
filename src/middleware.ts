@@ -84,7 +84,7 @@ const PROTECTED_ROUTE_PREFIXES = [
   "/my-grades",
   "/my-vouchers",
   "/notifications",
-  // Khu quản lý tổ chức của chủ tổ chức (ORG_OWNER); vai trò cụ thể do RoleGuard ở (org)/layout kiểm.
+  // Khu quản lý tổ chức (chủ, quản trị, giáo vụ, kế toán); quyền tổ chức do (org)/layout kiểm.
   "/org",
   // "Đơn hàng của tôi" (lane B vòng 2, B3).
   "/orders",

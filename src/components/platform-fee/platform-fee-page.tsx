@@ -11,6 +11,7 @@ import { PlatformFeePaymentDialog } from "@/components/platform-fee/platform-fee
 import {
   useCreatePlatformFeeInvoice,
   useMyPlatformFee,
+  usePlatformFeeScope,
   useMyPlatformFeeInvoices,
 } from "@/hooks/queries/use-platform-fee";
 import { formatCurrency, cn } from "@/lib/utils";
@@ -192,6 +193,7 @@ function InvoiceList({ onOpen }: { onOpen: (inv: PlatformFeeInvoice) => void }) 
  */
 export function PlatformFeePage() {
   const my = useMyPlatformFee();
+  const { canPay } = usePlatformFeeScope();
   const createInvoice = useCreatePlatformFeeInvoice();
   const [invoice, setInvoice] = useState<PlatformFeeInvoice | null>(null);
   const [pendingPeriod, setPendingPeriod] = useState<PlatformFeePeriod | null>(null);
@@ -230,8 +232,14 @@ export function PlatformFeePage() {
         {data?.subscription && (
           <div className="space-y-6">
             <SubscriptionSummary sub={data.subscription} />
-            <PeriodOptions sub={data.subscription} onPay={onPay} pendingPeriod={pendingPeriod} />
-            <InvoiceList onOpen={setInvoice} />
+            {canPay ? (
+              <PeriodOptions sub={data.subscription} onPay={onPay} pendingPeriod={pendingPeriod} />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Bạn chỉ xem được hạn phí sàn. Việc gia hạn do chủ trung tâm hoặc người có quyền quản lý phí sàn thực hiện.
+              </p>
+            )}
+            {canPay && <InvoiceList onOpen={setInvoice} />}
           </div>
         )}
       </QueryState>

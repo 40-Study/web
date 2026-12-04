@@ -9,11 +9,13 @@ import { LoadingScreen } from "@/components/ui/loading-screen";
 import { canUseFriends } from "@/components/friends/friends-access";
 import { useAuthStore } from "@/stores/auth.store";
 import { getSystemRoleLabel } from "@/lib/role-labels";
+import { ORG_WORKING_ROLES } from "@/lib/org-permissions";
 import { useSystemRoleRemap } from "@/hooks/use-system-role-remap";
 import {
   normalizeRole,
   AUTH_ROUTES,
   resolveNavRole,
+  isAdminAreaRole,
   isRouteAllowedForRole,
   getRoleRestrictedRedirect,
   getRoleRestrictedNotice,
@@ -35,7 +37,7 @@ export default function AppLayout({
   // (trang 403 nay có lối về trang chủ thật, chuyển vai trò, đăng xuất).
   const { systemRole, needsRemap: needsRoleRemap } = useSystemRoleRemap();
   const normalizedRole = systemRole ?? normalizeRole(activeRole);
-  const isAdminRole = normalizedRole === "SYSTEM_ADMIN" || normalizedRole === "ORG_OWNER";
+  const isAdminRole = isAdminAreaRole(normalizedRole);
 
   const isContestRoute = pathname === "/contests" || pathname.startsWith("/contests/");
   // Làm bài/kết quả/chứng nhận cần đăng nhập (middleware.ts cũng chặn) — không coi là public để
@@ -197,7 +199,7 @@ export default function AppLayout({
   // Admin trên trang tài khoản cá nhân: qua được RoleGuard bình thường (Sidebar/
   // BottomNav tự rẽ nhánh role ADMIN sang menu rỗng, không lộ menu học sinh).
   const allowedRoles = isAdminRole
-    ? ["STUDENT", "TEACHER", "PARENT", "SYSTEM_ADMIN", "ORG_OWNER"]
+    ? ["STUDENT", "TEACHER", "PARENT", "SYSTEM_ADMIN", ...ORG_WORKING_ROLES]
     : ["STUDENT", "TEACHER", "PARENT"];
 
   return (

@@ -37,6 +37,9 @@ function roleNotAllowedMessage(activeRole: string | null): string {
       return "Giảng viên không dự thi. Bạn chỉ xem được thông tin cuộc thi.";
     case "SYSTEM_ADMIN":
     case "ORG_OWNER":
+    case "ORG_ADMIN":
+    case "ORG_ACADEMIC":
+    case "ORG_ACCOUNTANT":
       return "Quản trị viên chỉ xem, không dự thi.";
     default:
       return "Chỉ học viên được tham gia cuộc thi.";

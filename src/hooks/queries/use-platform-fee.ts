@@ -2,7 +2,9 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-messages";
+import { isOrgWorkingRole } from "@/lib/org-permissions";
 import { normalizeRole } from "@/lib/routes";
+import { useOrgPermissions } from "@/hooks/queries/use-org-permissions";
 import { useAuthStore } from "@/stores/auth.store";
 import {
   platformFeeService,
@@ -28,17 +30,23 @@ export const platformFeeKeys = {
 };
 
 /**
- * Vai đang dùng có chịu phí sàn không (khớp backend ResolvePlatformFeeOwner): TEACHER, hoặc ORG_OWNER đang chọn tổ chức.
+ * Vai đang dùng có chịu phí sàn không: TEACHER, hoặc một vai làm việc của tổ chức (chủ, quản trị, giáo vụ, kế toán) đang
+ * chọn tổ chức. Backend khoá cả 4 vai tổ chức khi trung tâm hết hạn nên cả 4 đều thấy banner.
+ * `canPay`: được tạo hoá đơn / thanh toán. Giảng viên và chủ tổ chức luôn được (đường cũ, backend ResolvePlatformFeeOwner);
+ * vai tổ chức khác chỉ khi giữ ORG_PLATFORM_FEE_MANAGE (backend B0e mở cho quyền này).
  * `scope` gắn vào query key để đổi vai / đổi tổ chức không dùng nhầm dữ liệu của chủ cũ.
  */
-export function usePlatformFeeScope(): { partner: boolean; scope: string } {
+export function usePlatformFeeScope(): { partner: boolean; scope: string; canPay: boolean } {
   const activeRole = useAuthStore((s) => s.activeRole);
   const activeOrg = useAuthStore((s) => s.activeOrg);
   const userId = useAuthStore((s) => s.user?.id);
   const role = normalizeRole(activeRole);
-  if (role === "TEACHER") return { partner: true, scope: `TEACHER:${userId ?? ""}` };
-  if (role === "ORG_OWNER" && activeOrg?.id) return { partner: true, scope: `ORG:${activeOrg.id}` };
-  return { partner: false, scope: "none" };
+  const orgStaff = isOrgWorkingRole(role) && role !== "ORG_OWNER" && !!activeOrg?.id;
+  const { hasAny } = useOrgPermissions({ enabled: orgStaff });
+  if (role === "TEACHER") return { partner: true, scope: `TEACHER:${userId ?? ""}`, canPay: true };
+  if (role === "ORG_OWNER" && activeOrg?.id) return { partner: true, scope: `ORG:${activeOrg.id}`, canPay: true };
+  if (orgStaff) return { partner: true, scope: `ORG:${activeOrg?.id}`, canPay: hasAny(["ORG_PLATFORM_FEE_MANAGE"]) };
+  return { partner: false, scope: "none", canPay: false };
 }
 
 export function useMyPlatformFee() {

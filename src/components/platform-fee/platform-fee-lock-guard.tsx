@@ -24,16 +24,16 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
   const pathname = usePathname();
   const qc = useQueryClient();
   const my = useMyPlatformFee();
-  const { partner, scope } = usePlatformFeeScope();
+  const { partner, scope, canPay } = usePlatformFeeScope();
   const sub = my.data?.subscription ?? null;
   const onFeePage = pathname === feeHref || pathname.startsWith(`${feeHref}/`);
 
   useEffect(() => {
     const onExpired = (event: Event) => {
       const detail = (event as CustomEvent<PlatformFeeExpiredDetail>).detail;
-      // Chủ đăng ký (giảng viên, chủ trung tâm) được đưa về trang đóng phí. Nhân sự của trung tâm hết hạn không tự
-      // đóng được: chỉ báo để họ liên hệ chủ trung tâm.
-      const isOwner = partner && (!detail?.ownerType || scope.startsWith(`${detail.ownerType}:`));
+      // Người đóng được phí (giảng viên, chủ trung tâm, vai có ORG_PLATFORM_FEE_MANAGE) được đưa về trang đóng phí. Nhân
+      // sự khác của trung tâm hết hạn không tự đóng được: chỉ báo để họ liên hệ chủ trung tâm.
+      const isOwner = partner && canPay && (!detail?.ownerType || scope.startsWith(`${detail.ownerType}:`));
       if (!isOwner) {
         toast.error("Trung tâm đã hết hạn phí sàn nên tạm khoá. Vui lòng liên hệ chủ trung tâm để gia hạn.", {
           id: "platform-fee-expired",
@@ -45,11 +45,11 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
     };
     window.addEventListener(PLATFORM_FEE_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(PLATFORM_FEE_EXPIRED_EVENT, onExpired);
-  }, [feeHref, onFeePage, partner, scope, qc, router]);
+  }, [feeHref, onFeePage, partner, scope, canPay, qc, router]);
 
   useEffect(() => {
-    if (sub?.locked && !onFeePage) router.replace(feeHref);
-  }, [sub?.locked, onFeePage, feeHref, router]);
+    if (sub?.locked && canPay && !onFeePage) router.replace(feeHref);
+  }, [sub?.locked, canPay, onFeePage, feeHref, router]);
 
   // Banner nằm trong <main>, trên nội dung trang: báo chiều cao của nó (--app-banner-h) cho khung để các trang lấp đầy
   // màn hình (h-app-main) trừ đi, không tràn xuống dưới khi banner hiện.
@@ -82,10 +82,11 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
       >
         <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="flex-1">
-          Phí sàn đã hết hạn ngày {formatVnDate(sub.paid_until)}. Tài khoản tạm khoá và học viên tạm thời không học
-          được cho tới khi bạn gia hạn.
+          {canPay
+            ? `Phí sàn đã hết hạn ngày ${formatVnDate(sub.paid_until)}. Tài khoản tạm khoá và học viên tạm thời không học được cho tới khi bạn gia hạn.`
+            : `Phí sàn của trung tâm đã hết hạn ngày ${formatVnDate(sub.paid_until)}. Trung tâm tạm khoá và học viên tạm thời không học được. Vui lòng liên hệ chủ trung tâm hoặc kế toán để gia hạn.`}
         </span>
-        {!onFeePage && (
+        {canPay && !onFeePage && (
           <Link href={feeHref} className="font-semibold underline underline-offset-2">
             Thanh toán ngay
           </Link>
@@ -103,9 +104,9 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
       <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="flex-1">
         Phí sàn hết hạn ngày {formatVnDate(sub.paid_until)} (còn {sub.days_left} ngày). Hết hạn mà chưa gia hạn thì tài
-        khoản bị khoá và học viên không học được.
+        khoản bị khoá và học viên không học được.{!canPay && " Chủ trung tâm hoặc kế toán sẽ gia hạn."}
       </span>
-      {!onFeePage && (
+      {canPay && !onFeePage && (
         <Link href={feeHref} className="font-semibold underline underline-offset-2">
           Gia hạn
         </Link>
