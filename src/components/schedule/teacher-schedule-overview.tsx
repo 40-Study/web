@@ -19,6 +19,10 @@ interface TeacherScheduleOverviewProps {
   onOpenLive: (event: ScheduleEvent) => void;
   /** Neo của lịch bên dưới (vd. "#lich-giang-day"): "+ N buổi nữa" cuộn tới đó. */
   calendarAnchor?: string;
+  /** Nút bên phải mỗi buổi lớp. Mặc định "Điểm danh" (trang của giảng viên); khu /org trỏ tới trang quản lý lớp. */
+  classLink?: { href: (classId: string) => string; label: string };
+  /** Câu khi hôm nay không có buổi. Mặc định nói với giảng viên ("Hôm nay bạn không có buổi dạy nào."). */
+  emptyTodayText?: string;
 }
 
 const ACTION = cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-[44px] gap-1 sm:min-h-0");
@@ -62,7 +66,8 @@ function liveAction(event: ScheduleEvent, onOpenLive: (e: ScheduleEvent) => void
  * Màn đầu của lịch giảng dạy: khối "Hôm nay" (buổi lớp có nút Điểm danh, buổi live có nút vào/mở phòng; tối đa 4
  * dòng + "+N") bên trái, cột thẻ số bên phải (giờ dạy, số buổi trong khoảng đang xem, đơn xin vắng chờ duyệt).
  */
-export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenLive, calendarAnchor }: TeacherScheduleOverviewProps) {
+export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenLive, calendarAnchor, classLink, emptyTodayText }: TeacherScheduleOverviewProps) {
+  const link = classLink ?? { href: (classId: string) => `/teacher/classes/${classId}/attendance`, label: "Điểm danh" };
   const items: TodaySessionItem[] = [
     ...today.classToday.map((o) => ({
       id: o.id,
@@ -79,8 +84,8 @@ export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenL
               <Video className="h-4 w-4" aria-hidden="true" /> Vào phòng
             </Link>
           )}
-          <Link href={`/teacher/classes/${o.classId}/attendance`} className={ACTION}>
-            <ClipboardCheck className="h-4 w-4" aria-hidden="true" /> Điểm danh
+          <Link href={link.href(o.classId)} className={ACTION}>
+            <ClipboardCheck className="h-4 w-4" aria-hidden="true" /> {link.label}
           </Link>
         </div>
       ),
@@ -112,7 +117,7 @@ export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenL
           <section className="flex h-full items-start gap-3 rounded-2xl border bg-card p-4 shadow-card">
             <CalendarX className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="text-sm">
-              <p className="font-medium text-foreground">Hôm nay bạn không có buổi dạy nào.</p>
+              <p className="font-medium text-foreground">{emptyTodayText ?? "Hôm nay bạn không có buổi dạy nào."}</p>
               {today.next && (
                 <p className="mt-1 text-muted-foreground">
                   Buổi tới: {relativeDayLabel(today.next.start, today.now)} {format(today.next.start, "HH:mm")} · {today.next.title}

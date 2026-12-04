@@ -4,6 +4,7 @@
  */
 
 import { api } from "@/lib/api-client";
+import type { TimetableEntry } from "@/types/class-schedule";
 
 type R<T> = { message: string; data: T };
 
@@ -39,6 +40,59 @@ export interface OrgRoomInput {
   is_active?: boolean;
 }
 
+/** Một buổi trong lịch tổng: cùng trường với mục buổi của /me/timetable (vẽ bằng cùng bộ dựng lịch) cộng người dạy / phòng. */
+export interface OrgScheduleEntry extends TimetableEntry {
+  session_id: string;
+  date: string;
+  teacher_id?: string;
+  is_substitute: boolean;
+  room_id?: string;
+  branch_id?: string;
+  branch_name?: string;
+  /** Buổi nằm trong ít nhất một xung đột của `conflicts`. */
+  has_conflict: boolean;
+}
+
+export interface OrgScheduleConflictSession {
+  session_id: string;
+  class_id: string;
+  class_name: string;
+  start_time: string;
+  end_time: string;
+}
+
+/** Hai buổi chồng giờ cùng giảng viên (`teacher`) hoặc cùng phòng (`room`). Chỉ là cảnh báo. */
+export interface OrgScheduleConflict {
+  type: "teacher" | "room";
+  date: string;
+  resource_id: string;
+  resource_name: string;
+  sessions: [OrgScheduleConflictSession, OrgScheduleConflictSession];
+}
+
+export interface OrgSchedule {
+  from: string;
+  to: string;
+  entries: OrgScheduleEntry[];
+  conflicts: OrgScheduleConflict[];
+}
+
+export interface OrgScheduleParams {
+  from: string;
+  to: string;
+  teacher_id?: string;
+  room_id?: string;
+  branch_id?: string;
+  class_id?: string;
+}
+
+/** Giảng viên là thành viên active của tổ chức (không có email). */
+export interface OrgTeacher {
+  id: string;
+  user_name: string;
+  full_name?: string;
+}
+
 export const orgFacilityService = {
   /** GET /organizations/:orgId/branches */
   listBranches: (orgId: string) =>
@@ -67,4 +121,16 @@ export const orgFacilityService = {
   /** DELETE /organizations/:orgId/rooms/:roomId — 409 ROOM_IN_USE khi lớp hoặc buổi học đang dùng. */
   deleteRoom: (orgId: string, roomId: string) =>
     api.delete<R<null>>(`/organizations/${orgId}/rooms/${roomId}`).then((r) => r.data),
+
+  /** GET /organizations/:orgId/schedule — buổi chưa huỷ của mọi lớp trong tổ chức (tối đa 120 ngày) kèm xung đột. */
+  getSchedule: (orgId: string, params: OrgScheduleParams) =>
+    api
+      .get<R<OrgSchedule>>(`/organizations/${orgId}/schedule`, { params })
+      .then((r) => ({ ...r.data.data, entries: r.data.data.entries ?? [], conflicts: r.data.data.conflicts ?? [] })),
+
+  /** GET /organizations/:orgId/teachers?keyword= — giảng viên của tổ chức (bộ lọc lịch, ô chọn người dạy thay). */
+  listTeachers: (orgId: string, keyword?: string) =>
+    api
+      .get<R<{ teachers: OrgTeacher[] }>>(`/organizations/${orgId}/teachers`, { params: keyword ? { keyword } : undefined })
+      .then((r) => r.data.data.teachers ?? []),
 };
