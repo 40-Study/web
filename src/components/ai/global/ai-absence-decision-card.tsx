@@ -35,11 +35,17 @@ export function AbsenceDecisionCard({ action, status, onStatus }: Props) {
   const review = useReviewAbsenceRequest();
   const [note, setNote] = useState(() => (action.text ?? "").slice(0, NOTE_MAX_LENGTH));
   const [sending, setSending] = useState(false);
+  const [missingReason, setMissingReason] = useState(false);
   const inFlight = useRef(false);
   const label = action.label || (approve ? "Duyệt đơn xin nghỉ" : "Từ chối đơn xin nghỉ");
 
   const confirm = async () => {
     if (inFlight.current) return;
+    // Từ chối bắt buộc có lý do (backend trả 400 nếu thiếu): chặn trước khi giữ chỗ "đang xử lý".
+    if (!approve && note.trim() === "") {
+      setMissingReason(true);
+      return;
+    }
     inFlight.current = true;
     // Giữ chỗ "đang xử lý" trước khi gọi API: tải lại trang giữa chừng sẽ không xử lý lần hai.
     if (onStatus("sending") === false) {
@@ -108,10 +114,19 @@ export function AbsenceDecisionCard({ action, status, onStatus }: Props) {
         maxLength={NOTE_MAX_LENGTH}
         value={note}
         disabled={sending}
-        onChange={(e) => setNote(e.target.value)}
+        onChange={(e) => {
+          setNote(e.target.value);
+          if (e.target.value.trim() !== "") setMissingReason(false);
+        }}
+        aria-invalid={missingReason || undefined}
         className="mt-2 min-h-0 resize-y rounded-xl"
-        placeholder="Ghi chú cho phụ huynh (không bắt buộc)…"
+        placeholder={approve ? "Ghi chú cho phụ huynh (không bắt buộc)…" : "Lý do từ chối (bắt buộc)…"}
       />
+      {missingReason && (
+        <p role="alert" className="mt-1 text-xs text-destructive">
+          Vui lòng nhập lý do từ chối để học sinh và phụ huynh biết.
+        </p>
+      )}
       <div className="mt-2 flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" size="sm" disabled={sending} onClick={() => onStatus("dismissed")}>
           Huỷ

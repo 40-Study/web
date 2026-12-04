@@ -51,10 +51,19 @@ describe("AbsenceDecisionCard", () => {
     expect(onStatus.mock.calls.map((c) => c[1])).toEqual(["sending", "sent"]);
   });
 
-  it("từ chối dùng quyết định reject", async () => {
-    renderCards([{ ...approve, kind: "reject_absence_request", text: undefined }], vi.fn());
+  it("từ chối dùng quyết định reject (kèm lý do)", async () => {
+    renderCards([{ ...approve, kind: "reject_absence_request", text: "Trùng giờ kiểm tra" }], vi.fn());
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận từ chối" }));
-    await waitFor(() => expect(review).toHaveBeenCalledWith("req-1", "reject", ""));
+    await waitFor(() => expect(review).toHaveBeenCalledWith("req-1", "reject", "Trùng giờ kiểm tra"));
+  });
+
+  it("từ chối thiếu lý do: báo lỗi, không gọi API, không đổi trạng thái thẻ", () => {
+    const onStatus = vi.fn();
+    renderCards([{ ...approve, kind: "reject_absence_request", text: undefined }], onStatus);
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận từ chối" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/nhập lý do từ chối/);
+    expect(review).not.toHaveBeenCalled();
+    expect(onStatus).not.toHaveBeenCalled();
   });
 
   it("Huỷ: không gọi API", () => {

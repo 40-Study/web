@@ -22,14 +22,23 @@ export function absenceSenderLabel(r: Pick<AbsenceRequest, "requester_role" | "p
 
 /**
  * Một đơn xin phép vắng phía giảng viên: thông tin buổi + người gửi (phụ huynh hay học sinh tự gửi) + lý do, thống kê vắng
- * của học sinh tính cả buổi này (cảnh báo nghỉ nhiều), ghi chú tuỳ chọn, Cho phép / Từ chối khi còn chờ.
+ * của học sinh tính cả buổi này (cảnh báo nghỉ nhiều), ghi chú (tuỳ chọn khi cho phép, BẮT BUỘC khi từ chối để học sinh và
+ * phụ huynh biết lý do), Cho phép / Từ chối khi còn chờ.
  */
 export function AbsenceRequestReviewCard({ request: r }: { request: AbsenceRequest }) {
   const review = useReviewAbsenceRequest();
   const [note, setNote] = useState("");
+  const [missingReason, setMissingReason] = useState(false);
   const busy = review.isPending;
-  const decide = (decision: "approve" | "reject") =>
+  const decide = (decision: "approve" | "reject") => {
+    // Backend trả 400 ERR_VALIDATION khi từ chối không có lý do: chặn ngay ở web, không gửi.
+    if (decision === "reject" && note.trim() === "") {
+      setMissingReason(true);
+      return;
+    }
+    setMissingReason(false);
     review.mutate({ requestId: r.id, decision, note, sessionId: r.session_id });
+  };
 
   return (
     <li className="rounded-lg border bg-card p-4 text-sm dark:border-gray-800 dark:bg-gray-950">
@@ -66,15 +75,26 @@ export function AbsenceRequestReviewCard({ request: r }: { request: AbsenceReque
       {r.status === "pending" && (
         <div className="mt-3 space-y-2">
           <Label className="block text-foreground/85 dark:text-gray-300">
-            {isStudentRequested(r) ? "Ghi chú cho học sinh và phụ huynh (tuỳ chọn)" : "Ghi chú cho phụ huynh (tuỳ chọn)"}
+            {isStudentRequested(r)
+              ? "Ghi chú cho học sinh và phụ huynh (tuỳ chọn khi cho phép, bắt buộc khi từ chối)"
+              : "Ghi chú cho phụ huynh (tuỳ chọn khi cho phép, bắt buộc khi từ chối)"}
             <Textarea
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => {
+                setNote(e.target.value);
+                if (e.target.value.trim() !== "") setMissingReason(false);
+              }}
               maxLength={NOTE_MAX}
               rows={2}
+              aria-invalid={missingReason || undefined}
               className="mt-1 min-h-0 px-2 py-1.5 resize-y"
             />
           </Label>
+          {missingReason && (
+            <p role="alert" className="text-sm text-destructive">
+              Vui lòng nhập lý do từ chối để học sinh và phụ huynh biết.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => decide("approve")} disabled={busy}>
               {busy && review.variables?.decision === "approve" ? (
