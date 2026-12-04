@@ -1,7 +1,7 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/stores/auth.store";
-import { api, refreshSession } from "./api-client";
+import { api, refreshSession, suppressRoleChangedEvent } from "./api-client";
 import { ApiError, NetworkError, RateLimitError, ValidationError } from "./errors";
 
 function unauthorized(config: InternalAxiosRequestConfig) {
@@ -180,6 +180,24 @@ describe("API refresh — role_changed (Phase 3)", () => {
     expect(onRoleChanged).toHaveBeenCalledTimes(1);
     const event = onRoleChanged.mock.calls[0][0] as CustomEvent<{ activeRole: string | null }>;
     expect(event.detail).toEqual({ activeRole: "TEACHER" });
+  });
+
+  it("GD0 W0d: đang suppressRoleChangedEvent thì refresh role_changed KHÔNG phát event; nhả xong phát lại bình thường", async () => {
+    vi.spyOn(axios, "post").mockResolvedValue({
+      data: { message: "ok", data: { access_token: "a", refresh_token: "r", role_changed: true, active_role: "TEACHER" } },
+    });
+    const onRoleChanged = vi.fn();
+    window.addEventListener("fortex:auth-role-changed", onRoleChanged);
+
+    const release = suppressRoleChangedEvent();
+    await refreshSession();
+    expect(onRoleChanged).not.toHaveBeenCalled();
+    release();
+    release(); // gọi lại vô hại, không làm lệch bộ đếm
+    await refreshSession();
+
+    window.removeEventListener("fortex:auth-role-changed", onRoleChanged);
+    expect(onRoleChanged).toHaveBeenCalledTimes(1);
   });
 
   it("refresh thường (không có role_changed) -> KHÔNG phát event", async () => {

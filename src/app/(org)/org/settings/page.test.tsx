@@ -1,0 +1,348 @@
+/**
+ * GD0 W0d: /org/settings — cổng trang (ORG_PROFILE_MANAGE qua GET /auth/me/permissions, thất bại đóng), hồ sơ tổ chức
+ * (lưu chỉ trường đã đổi, lỗi kiểm tra ở máy và 400 ERR_VALIDATION), chuyển quyền sở hữu (chỉ vai Chủ tổ chức; gửi yêu
+ * cầu qua hộp xác nhận có mật khẩu, huỷ yêu cầu đang chờ, câu lỗi tiếng Việt theo code).
+ */
+
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const api = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  put: vi.fn(),
+  patch: vi.fn(),
+  delete: vi.fn(),
+  request: vi.fn(),
+}));
+vi.mock("@/lib/api-client", () => ({
+  api,
+  refreshSession: vi.fn(),
+  suppressRoleChangedEvent: () => () => {},
+}));
+
+import OrgSettingsPage from "./page";
+import { useAuthStore } from "@/stores/auth.store";
+import { renderWithProviders } from "@/test/utils";
+
+type Reply = { status: number; data: unknown };
+type Handler = (body: unknown) => Reply | Promise<Reply>;
+
+const ok = (data: unknown, status = 200): Reply => ({ status, data: { message: "ok", data } });
+const fail = (status: number, code: string): Reply => ({
+  status,
+  data: { code, message: "x", error: "x" },
+});
+
+const PROFILE = {
+  id: "org-1",
+  name: "Trung tâm A",
+  description: "Mô tả cũ",
+  status: "active",
+  timezone: "Asia/Ho_Chi_Minh",
+  updated_at: "2026-12-01T00:00:00Z",
+};
+const member = (userId: string, name: string, role: string) => ({
+  id: `uor-${userId}-${role}`,
+  user_id: userId,
+  role_id: `r-${role}`,
+  status: "active",
+  user: { id: userId, user_name: name, full_name: name, email: `${userId}@demo.vn` },
+  role: { id: `r-${role}`, name: role },
+});
+const MEMBERS = [
+  member("u-1", "Chủ hiện tại", "ORG_OWNER"),
+  member("u-2", "Lan", "ORG_ADMIN"),
+  member("u-3", "Minh", "ORG_TEACHER"),
+  member("u-4", "Đồng chủ", "ORG_OWNER"),
+];
+const PENDING = {
+  organization_id: "org-1",
+  from: { id: "u-1", user_name: "owner" },
+  to: { id: "u-2", user_name: "lan", full_name: "Lan" },
+  keep_as: "ORG_ADMIN",
+  expires_at: "2026-12-05T10:15:00Z",
+};
+
+let routes: Record<string, Handler>;
+let permissions: string[] | Error;
+
+function setup(overrides: Record<string, Handler> = {}) {
+  routes = {
+    "GET /organizations/org-1/profile": () => ok(PROFILE),
+    "GET /organizations/org-1/ownership-transfer": () => fail(404, "TRANSFER_NOT_FOUND"),
+    ...overrides,
+  };
+}
+
+async function dispatch(method: string, url: string, body?: unknown): Promise<Reply> {
+  const handler = routes[`${method} ${url}`];
+  if (!handler) throw new Error(`Không mong đợi: ${method} ${url}`);
+  return handler(body);
+}
+
+function installApi() {
+  api.get.mockImplementation(async (url: string) => {
+    if (url === "/auth/me/permissions") {
+      if (permissions instanceof Error) throw permissions;
+      return { data: { message: "ok", data: { permissions } } };
+    }
+    if (url === "/auth/me")
+      return { data: { message: "ok", data: { id: "u-1", has_password: true } } };
+    if (url === "/organizations/org-1")
+      return { data: { message: "ok", data: { ...PROFILE, timezone: "Asia/Tokyo" } } };
+    if (url === "/organizations/org-1/members")
+      return {
+        data: { message: "ok", data: { user_organization_roles: MEMBERS, total: MEMBERS.length } },
+      };
+    const reply = await dispatch("GET", url);
+    return { data: reply.data };
+  });
+  api.request.mockImplementation(
+    async (config: { method: string; url: string; data?: unknown }) => {
+      const reply = await dispatch(config.method, config.url, config.data);
+      return { ...reply, headers: {} };
+    }
+  );
+}
+
+function signIn(
+  opts: { role?: string; orgId?: string | null; status?: "authenticated" | "checking" } = {}
+) {
+  const role = opts.role ?? "ORG_OWNER";
+  useAuthStore.setState({
+    sessionStatus: opts.status ?? "authenticated",
+    isAuthenticated: true,
+    user: { id: "u-1" } as never,
+    activeRole: role,
+    activeUnifiedRole: {
+      id: `r-${role}`,
+      type: "organization",
+      role_name: role,
+      organization_id: "org-1",
+      display_name: role,
+    },
+    activeOrg:
+      opts.orgId === null ? null : ({ id: opts.orgId ?? "org-1", name: "Trung tâm A" } as never),
+  });
+}
+
+const renderPage = () => renderWithProviders(<OrgSettingsPage />);
+
+beforeEach(() => {
+  Object.values(api).forEach((fn) => fn.mockReset());
+  permissions = ["ORG_PROFILE_MANAGE", "ORG_MEMBERS_MANAGE"];
+  setup();
+  installApi();
+  signIn();
+});
+
+describe("/org/settings — cổng trang", () => {
+  it("đang kiểm phiên: chỉ hiện trạng thái tải, chưa gọi quyền", () => {
+    signIn({ status: "checking" });
+    renderPage();
+    expect(screen.getByRole("status").textContent).toContain("Đang kiểm tra quyền");
+    expect(api.get).not.toHaveBeenCalledWith("/auth/me/permissions");
+  });
+
+  it("chưa chọn tổ chức: báo chọn tổ chức", () => {
+    signIn({ orgId: null });
+    renderPage();
+    expect(screen.getByText("Hãy chọn tổ chức để xem cài đặt")).toBeTruthy();
+  });
+
+  it("đọc quyền lỗi: báo lỗi kèm thử lại, không hiện form (thất bại đóng)", async () => {
+    permissions = new Error("mạng");
+    renderPage();
+    expect(await screen.findByRole("button", { name: /Thử lại/ })).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Hồ sơ tổ chức" })).toBeNull();
+  });
+
+  it("không có quyền sửa hồ sơ: chỉ xem (GET /organizations/:id), không có mã quyền thô", async () => {
+    permissions = ["ORG_MEMBERS_MANAGE"];
+    signIn({ role: "ORG_TEACHER" });
+    renderPage();
+    expect(await screen.findByText("Tokyo (GMT+9)")).toBeTruthy();
+    expect(screen.getByText("Trung tâm A")).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Hồ sơ tổ chức" })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/ORG_PROFILE_MANAGE/);
+    // Không phải Chủ tổ chức: không có phần chuyển quyền.
+    expect(screen.queryByRole("heading", { name: "Chuyển quyền sở hữu" })).toBeNull();
+  });
+
+  it("Quản trị tổ chức sửa được hồ sơ nhưng không thấy phần chuyển quyền sở hữu", async () => {
+    signIn({ role: "ORG_ADMIN" });
+    renderPage();
+    expect(await screen.findByRole("form", { name: "Hồ sơ tổ chức" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Chuyển quyền sở hữu" })).toBeNull();
+    expect(api.request).not.toHaveBeenCalledWith(
+      expect.objectContaining({ url: "/organizations/org-1/ownership-transfer" })
+    );
+  });
+});
+
+describe("/org/settings — hồ sơ tổ chức", () => {
+  it("lưu chỉ gửi trường đã đổi rồi báo đã lưu", async () => {
+    const put = vi.fn<Handler>(() => ok({ ...PROFILE, name: "Trung tâm B" }));
+    setup({ "PUT /organizations/org-1": put });
+    renderPage();
+    const name = await screen.findByLabelText("Tên tổ chức");
+    expect(screen.getByRole("button", { name: "Lưu thay đổi" })).toHaveProperty("disabled", true);
+    fireEvent.change(name, { target: { value: "  Trung tâm B " } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith({ name: "Trung tâm B" }));
+    expect(await screen.findByText("Đã lưu hồ sơ tổ chức.")).toBeTruthy();
+  });
+
+  it("đổi múi giờ gửi tên IANA", async () => {
+    const put = vi.fn<Handler>(() => ok(PROFILE));
+    setup({ "PUT /organizations/org-1": put });
+    renderPage();
+    await userEvent.click(await screen.findByRole("combobox", { name: "Múi giờ" }));
+    await userEvent.click(screen.getByRole("option", { name: "Tokyo (GMT+9)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith({ timezone: "Asia/Tokyo" }));
+  });
+
+  it("tên quá ngắn: báo lỗi ở ô, không gọi API", async () => {
+    const put = vi.fn<Handler>(() => ok(PROFILE));
+    setup({ "PUT /organizations/org-1": put });
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Tên tổ chức"), { target: { value: "A" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    expect(await screen.findByText("Tên tổ chức cần từ 2 đến 100 ký tự.")).toBeTruthy();
+    expect(screen.getByLabelText("Tên tổ chức").getAttribute("aria-invalid")).toBe("true");
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it("400 ERR_VALIDATION: câu tiếng Việt, form giữ giá trị", async () => {
+    setup({ "PUT /organizations/org-1": () => fail(400, "ERR_VALIDATION") });
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Mô tả"), { target: { value: "Mô tả mới" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Thông tin chưa hợp lệ");
+    expect((screen.getByLabelText("Mô tả") as HTMLTextAreaElement).value).toBe("Mô tả mới");
+  });
+});
+
+describe("/org/settings — chuyển quyền sở hữu", () => {
+  it("danh sách người nhận bỏ chính mình và người đã là chủ", async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole("combobox", { name: "Người nhận" }));
+    const options = screen.getAllByRole("option").map((o) => o.textContent);
+    expect(options).toEqual(["Lan (u-2@demo.vn)", "Minh (u-3@demo.vn)"]);
+  });
+
+  it("chưa chọn người nhận: báo lỗi, không mở hộp xác nhận", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Chuyển quyền sở hữu" }));
+    expect(await screen.findByText("Hãy chọn người nhận quyền sở hữu.")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  async function openConfirm(keepLabel?: string) {
+    renderPage();
+    await userEvent.click(await screen.findByRole("combobox", { name: "Người nhận" }));
+    await userEvent.click(screen.getByRole("option", { name: /Minh/ }));
+    if (keepLabel) fireEvent.click(screen.getByRole("radio", { name: keepLabel }));
+    fireEvent.click(screen.getByRole("button", { name: "Chuyển quyền sở hữu" }));
+    return screen.findByRole("dialog");
+  }
+
+  it("gửi yêu cầu: cảnh báo không hoàn tác, bắt nhập mật khẩu, gửi đúng body rồi hiện yêu cầu đang chờ", async () => {
+    let pending: unknown = null;
+    const post = vi.fn<Handler>(() => {
+      pending = {
+        ...PENDING,
+        to: { id: "u-3", user_name: "minh", full_name: "Minh" },
+        keep_as: "none",
+      };
+      return ok(pending, 201);
+    });
+    setup({
+      "POST /organizations/org-1/ownership-transfer": post,
+      "GET /organizations/org-1/ownership-transfer": () =>
+        pending ? ok(pending) : fail(404, "TRANSFER_NOT_FOUND"),
+    });
+    const dialog = await openConfirm("Rời vai quản trị");
+    expect(within(dialog).getByText(/không thể hoàn tác/)).toBeTruthy();
+    const submit = within(dialog).getByRole("button", { name: "Gửi yêu cầu chuyển quyền" });
+    await waitFor(() => expect(submit).toHaveProperty("disabled", false));
+    fireEvent.click(submit);
+    expect(await within(dialog).findByText("Hãy nhập mật khẩu của bạn để xác nhận.")).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText("Mật khẩu của bạn"), {
+      target: { value: "bí-mật" },
+    });
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith({
+        target_user_id: "u-3",
+        keep_as: "none",
+        password: "bí-mật",
+      })
+    );
+    expect(await screen.findByText(/Đang chờ/)).toBeTruthy();
+    expect(screen.getByText("Minh")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it.each([
+    ["ERR_INVALID_PASSWORD", 400, "Mật khẩu không đúng."],
+    [
+      "TRANSFER_TARGET_UNVERIFIED",
+      400,
+      "Người nhận chưa xác minh email nên chưa nhận được quyền sở hữu.",
+    ],
+    [
+      "ORG_OWNER_ONLY",
+      403,
+      "Chỉ Chủ tổ chức mới chuyển hoặc huỷ chuyển quyền sở hữu của tổ chức này.",
+    ],
+    ["PLATFORM_FEE_EXPIRED", 403, "Tổ chức đã hết hạn phí sàn. Hãy gia hạn phí sàn rồi thử lại."],
+    ["ORG_NOT_ACTIVE", 409, "Tổ chức đang không hoạt động nên chưa chuyển quyền sở hữu được."],
+  ])("lỗi %s: câu tiếng Việt trong hộp xác nhận", async (code, status, message) => {
+    setup({ "POST /organizations/org-1/ownership-transfer": () => fail(status, code) });
+    const dialog = await openConfirm();
+    fireEvent.change(within(dialog).getByLabelText("Mật khẩu của bạn"), {
+      target: { value: "pw" },
+    });
+    const submit = within(dialog).getByRole("button", { name: "Gửi yêu cầu chuyển quyền" });
+    await waitFor(() => expect(submit).toHaveProperty("disabled", false));
+    fireEvent.click(submit);
+    expect(await within(dialog).findByText(message)).toBeTruthy();
+  });
+
+  it("đang có yêu cầu: hiện người nhận, huỷ gọi DELETE rồi quay về form", async () => {
+    let pending: unknown = PENDING;
+    const del = vi.fn<Handler>(() => {
+      pending = null;
+      return ok(null);
+    });
+    setup({
+      "GET /organizations/org-1/ownership-transfer": () =>
+        pending ? ok(pending) : fail(404, "TRANSFER_NOT_FOUND"),
+      "DELETE /organizations/org-1/ownership-transfer": del,
+    });
+    renderPage();
+    expect(await screen.findByText(/Đang chờ/)).toBeTruthy();
+    expect(screen.getByText(/ownership-transfer\/accept\?org=org-1/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Huỷ yêu cầu" }));
+    await waitFor(() => expect(del).toHaveBeenCalled());
+    expect(await screen.findByRole("combobox", { name: "Người nhận" })).toBeTruthy();
+  });
+
+  it("huỷ lỗi TRANSFER_NOT_FOUND: báo yêu cầu không còn", async () => {
+    setup({
+      "GET /organizations/org-1/ownership-transfer": () => ok(PENDING),
+      "DELETE /organizations/org-1/ownership-transfer": () => fail(404, "TRANSFER_NOT_FOUND"),
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Huỷ yêu cầu" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Không còn yêu cầu chuyển quyền nào đang chờ"
+    );
+  });
+});
