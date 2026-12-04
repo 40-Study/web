@@ -32,11 +32,35 @@ export type EditField = keyof AssignmentEditDraft;
 export type EditFieldErrors = Partial<Record<EditField, string>>;
 
 export const MEMORY_LIMIT_MIN_MB = 64;
+/** Máy chấm chỉ tôn trọng 1..20 giây mỗi test. */
+export const TIME_LIMIT_MAX_SECONDS = 20;
+/** Ngôn ngữ không có máy chấm: bài code không dùng được. */
+export const NON_JUDGE_LANGUAGES = ["json", "text"];
 export const MEMORY_LIMIT_MAX_MB = 1500;
 
 export const TIME_RANGE_MESSAGE = "Giờ mở bài phải trước hạn nộp.";
 export const DUE_IN_PAST_MESSAGE = "Hạn nộp phải ở tương lai. Hãy chọn lại hạn nộp.";
 export const INVALID_TIME_MESSAGE = "Thời điểm không hợp lệ. Hãy chọn lại ngày giờ.";
+export const DESCRIPTION_REQUIRED_MESSAGE = "Yêu cầu chi tiết không được để trống.";
+
+/**
+ * HTML của Tiptap mà không có chữ: "<p></p>", "<p> </p>", "<p><br></p>", "&nbsp;"... Ảnh / bảng / video vẫn tính là có nội dung.
+ * Dùng cho kiểm tra bắt buộc của "Yêu cầu chi tiết" ở cả form tạo và form sửa.
+ */
+export function isBlankHtml(html: string | null | undefined): boolean {
+  if (!html) return true;
+  if (/<(img|video|iframe|table|hr)\b/i.test(html)) return false;
+  const text = html
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;|&#160;|\u00a0/gi, " ")
+    .trim();
+  return text === "";
+}
+
+/** "python, cpp" → ["python", "cpp"]. */
+export function parseLanguages(value: string): string[] {
+  return languages(value);
+}
 
 export function draftFromAssignment(a: AssignmentResponseDTO): AssignmentEditDraft {
   return {
@@ -71,7 +95,11 @@ function intIn(value: string, min: number, max: number): number | null {
 }
 
 const NUMBER_RULES = {
-  timeLimit: { min: 1, max: Number.MAX_SAFE_INTEGER, message: "Giới hạn thời gian là số giây nguyên, ít nhất 1." },
+  timeLimit: {
+    min: 1,
+    max: TIME_LIMIT_MAX_SECONDS,
+    message: `Giới hạn thời gian phải từ 1 đến ${TIME_LIMIT_MAX_SECONDS} giây mỗi test.`,
+  },
   memoryLimit: {
     min: MEMORY_LIMIT_MIN_MB,
     max: MEMORY_LIMIT_MAX_MB,
@@ -83,13 +111,13 @@ const NUMBER_RULES = {
 } as const;
 
 /**
- * Lỗi theo ô. Chỉ xét ô đã đổi (bài cũ đang lệch dữ liệu vẫn sửa được tiêu đề, giống backend). `languageRequired`: bài lập
- * trình (như form tạo).
+ * Lỗi theo ô. Chỉ xét ô đã đổi (bài cũ đang lệch dữ liệu vẫn sửa được tiêu đề, giống backend). `isCode`: bài code (ngôn ngữ
+ * sửa được, bắt buộc, phải là ngôn ngữ có máy chấm); bài khác không sửa ngôn ngữ ở đây.
  */
 export function validateEditDraft(
   draft: AssignmentEditDraft,
   initial: AssignmentEditDraft,
-  opts: { languageRequired: boolean; now?: Date }
+  opts: { isCode: boolean; now?: Date }
 ): EditFieldErrors {
   const now = opts.now ?? new Date();
   const errors: EditFieldErrors = {};
@@ -97,15 +125,24 @@ export function validateEditDraft(
 
   const title = draft.title.trim();
   if (changed("title") && (title.length < 3 || title.length > 255)) errors.title = "Tên bài tập cần từ 3 đến 255 ký tự.";
-  if (changed("description") && !draft.description.trim()) errors.description = "Yêu cầu chi tiết không được để trống.";
-  if (changed("language") && languages(draft.language).length === 0 && (opts.languageRequired || languages(initial.language).length > 0)) {
-    errors.language = "Cần ít nhất một ngôn ngữ.";
+  if (changed("description") && isBlankHtml(draft.description)) errors.description = DESCRIPTION_REQUIRED_MESSAGE;
+  if (opts.isCode && changed("language")) {
+    const lang = languages(draft.language);
+    const nonJudge = lang.filter((l) => NON_JUDGE_LANGUAGES.includes(l.toLowerCase()));
+    if (lang.length === 0) errors.language = "Cần ít nhất một ngôn ngữ.";
+    else if (nonJudge.length > 0) {
+      errors.language = `Bài code cần ngôn ngữ lập trình có máy chấm; “${nonJudge.join(", ")}” không chấm được.`;
+    }
   }
 
-  for (const f of ["timeLimit", "memoryLimit"] as const) {
-    if (changed(f) && intIn(draft[f], NUMBER_RULES[f].min, NUMBER_RULES[f].max) === null) errors[f] = NUMBER_RULES[f].message;
+  if (opts.isCode) {
+    for (const f of ["timeLimit", "memoryLimit"] as const) {
+      if (changed(f) && intIn(draft[f], NUMBER_RULES[f].min, NUMBER_RULES[f].max) === null) errors[f] = NUMBER_RULES[f].message;
+    }
   }
-  for (const f of ["latePenalty", "maxLateDays", "graceMinutes"] as const) {
+  // Trừ điểm / số ngày nộp muộn chỉ có nghĩa khi cho nộp muộn: tắt thì ô bị khoá, không kiểm và không gửi.
+  const lateFields = draft.allowLate ? (["latePenalty", "maxLateDays", "graceMinutes"] as const) : (["graceMinutes"] as const);
+  for (const f of lateFields) {
     if (changed(f) && intIn(draft[f], NUMBER_RULES[f].min, NUMBER_RULES[f].max) === null) errors[f] = NUMBER_RULES[f].message;
   }
 
@@ -129,28 +166,37 @@ export function validateEditDraft(
   return errors;
 }
 
-/** Body PUT chỉ gồm trường đã đổi. Gọi sau khi `validateEditDraft` không còn lỗi. */
-export function buildEditPayload(initial: AssignmentEditDraft, draft: AssignmentEditDraft): AssignmentEditPayload {
+/**
+ * Body PUT chỉ gồm trường đã đổi. Gọi sau khi `validateEditDraft` không còn lỗi. Bài không phải code: không gửi ngôn ngữ, code
+ * mẫu, giới hạn chấm (các ô đó không hiện). Tắt "Cho nộp muộn": không gửi trừ điểm / số ngày nộp muộn.
+ */
+export function buildEditPayload(
+  initial: AssignmentEditDraft,
+  draft: AssignmentEditDraft,
+  opts: { isCode: boolean } = { isCode: true }
+): AssignmentEditPayload {
   const p: AssignmentEditPayload = {};
   if (draft.title.trim() !== initial.title.trim()) p.title = draft.title.trim();
   if (draft.description !== initial.description) p.description = draft.description.trim();
   if (draft.difficulty !== initial.difficulty) p.difficulty = draft.difficulty;
-  const lang = languages(draft.language);
-  if (lang.join(",") !== languages(initial.language).join(",") && lang.length > 0) p.language = lang;
-  if (draft.starterCode !== initial.starterCode) p.starter_code = draft.starterCode;
-  if (draft.timeLimit !== initial.timeLimit) p.time_limit = Number(draft.timeLimit.trim());
-  if (draft.memoryLimit !== initial.memoryLimit) p.memory_limit = Number(draft.memoryLimit.trim());
+  if (opts.isCode) {
+    const lang = languages(draft.language);
+    if (lang.join(",") !== languages(initial.language).join(",") && lang.length > 0) p.language = lang;
+    if (draft.starterCode !== initial.starterCode) p.starter_code = draft.starterCode;
+    if (draft.timeLimit !== initial.timeLimit) p.time_limit = Number(draft.timeLimit.trim());
+    if (draft.memoryLimit !== initial.memoryLimit) p.memory_limit = Number(draft.memoryLimit.trim());
+  }
   if (draft.startAt !== initial.startAt && draft.startAt) p.start_time = fromDateTimeLocalValue(draft.startAt) ?? undefined;
   if (draft.dueAt !== initial.dueAt && draft.dueAt) p.end_time = fromDateTimeLocalValue(draft.dueAt) ?? undefined;
   if (draft.allowLate !== initial.allowLate) p.allow_late_submission = draft.allowLate;
-  if (draft.latePenalty !== initial.latePenalty) p.late_penalty_percent = Number(draft.latePenalty.trim());
-  if (draft.maxLateDays !== initial.maxLateDays) p.max_late_days = Number(draft.maxLateDays.trim());
+  if (draft.allowLate && draft.latePenalty !== initial.latePenalty) p.late_penalty_percent = Number(draft.latePenalty.trim());
+  if (draft.allowLate && draft.maxLateDays !== initial.maxLateDays) p.max_late_days = Number(draft.maxLateDays.trim());
   if (draft.graceMinutes !== initial.graceMinutes) p.grace_period_minutes = Number(draft.graceMinutes.trim());
   return p;
 }
 
 /** Trường ảnh hưởng tới cách chấm: đổi khi đã có bài nộp thì nhắc bài nộp cũ không tự chấm lại. */
-export const JUDGE_AFFECTING_FIELDS: (keyof AssignmentEditPayload)[] = ["description", "language", "time_limit", "memory_limit"];
+export const JUDGE_AFFECTING_FIELDS: (keyof AssignmentEditPayload)[] = ["language", "time_limit", "memory_limit"];
 
 export function touchesJudging(payload: AssignmentEditPayload): boolean {
   return JUDGE_AFFECTING_FIELDS.some((f) => payload[f] !== undefined);
@@ -183,17 +229,18 @@ function responseBody(error: unknown): Record<string, unknown> | undefined {
 export function mapEditError(error: unknown, payload: AssignmentEditPayload): { fieldErrors: EditFieldErrors; message?: string } {
   const code = errorCode(error);
   const body = responseBody(error);
-  switch (code) {
-    case "ERR_VALIDATION": {
-      const fieldErrors: EditFieldErrors = {};
-      const list = Array.isArray(body?.errors) ? (body?.errors as { field?: string; message?: string }[]) : [];
-      for (const e of list) {
-        const field = e.field ? API_FIELD[e.field] : undefined;
-        if (field && !fieldErrors[field]) fieldErrors[field] = e.message || "Giá trị không hợp lệ.";
-      }
-      if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
-      return { fieldErrors, message: getErrorMessage(error, "Dữ liệu chưa hợp lệ. Hãy kiểm tra lại các ô.") };
+  // Thân lỗi nào có `errors: [{field, message}]` (ERR_VALIDATION, lỗi giới hạn bộ nhớ, hoặc mã khác về sau) đều gắn vào ô.
+  if (Array.isArray(body?.errors)) {
+    const fieldErrors: EditFieldErrors = {};
+    for (const e of body.errors as { field?: string; message?: string }[]) {
+      const field = e?.field ? API_FIELD[e.field] : undefined;
+      if (field && !fieldErrors[field]) fieldErrors[field] = e.message || "Giá trị không hợp lệ.";
     }
+    if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
+  }
+  switch (code) {
+    case "ERR_VALIDATION":
+      return { fieldErrors: {}, message: getErrorMessage(error, "Dữ liệu chưa hợp lệ. Hãy kiểm tra lại các ô.") };
     case "ERR_INVALID_TIME": {
       const field = body?.field === "start_time" ? "startAt" : "dueAt";
       return { fieldErrors: { [field]: INVALID_TIME_MESSAGE } };

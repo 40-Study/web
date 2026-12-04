@@ -399,13 +399,16 @@ export function useAssignmentEditTestCases(id: string, enabled = true) {
 }
 
 /**
- * Sau khi sửa đề / test case: làm mới chi tiết bài + bộ test + danh sách theo lớp/buổi (`assignmentKeys.all`), việc cần làm,
- * badge, danh sách, thống kê, roster (`assignmentManageKeys.all`) và bài nộp (đổi test thì chấm lại).
+ * Sau khi sửa đề / test case: làm mới đúng chi tiết + bộ test của bài, danh sách theo lớp / buổi, nhóm `assignment-manage`
+ * (việc cần làm, badge, danh sách, thống kê, roster) và bài nộp của bài (đổi test thì chấm lại). Không làm mới chi tiết bài khác.
  */
 function useInvalidateAssignmentEdit() {
   const qc = useQueryClient();
   return (assignmentId: string) => {
-    qc.invalidateQueries({ queryKey: assignmentKeys.all });
+    qc.invalidateQueries({ queryKey: assignmentKeys.detail(assignmentId) });
+    qc.invalidateQueries({ queryKey: assignmentKeys.testCases(assignmentId) });
+    qc.invalidateQueries({ queryKey: [...assignmentKeys.all, "class"] });
+    qc.invalidateQueries({ queryKey: [...assignmentKeys.all, "session"] });
     qc.invalidateQueries({ queryKey: assignmentManageKeys.all });
     qc.invalidateQueries({ queryKey: submissionKeys.byAssignment(assignmentId) });
   };
@@ -446,8 +449,8 @@ export function useDeleteAssignmentTestCase() {
 }
 
 /**
- * Xoá bài: chỉ làm mới các danh sách. Không đụng khoá chi tiết / thống kê của bài vừa xoá: trang chi tiết còn gắn trong lúc
- * chuyển về danh sách, gọi lại sẽ thành 404 và nháy trang "không xem được".
+ * Xoá bài: làm mới các danh sách và sổ điểm. Không đụng khoá chi tiết / thống kê của bài vừa xoá lúc trang chi tiết còn gắn
+ * (gọi lại sẽ thành 404, nháy trang "không xem được"): nơi gọi bỏ chúng bằng `removeDeletedAssignmentQueries` SAU khi rời trang.
  */
 export function useDeleteManagedAssignment() {
   const qc = useQueryClient();
@@ -459,6 +462,15 @@ export function useDeleteManagedAssignment() {
       qc.invalidateQueries({ queryKey: [...assignmentManageKeys.all, "list"] });
       qc.invalidateQueries({ queryKey: [...assignmentKeys.all, "class"] });
       qc.invalidateQueries({ queryKey: [...assignmentKeys.all, "session"] });
+      qc.invalidateQueries({ queryKey: gradeKeys.all });
     },
   });
+}
+
+/** Bỏ cache của bài đã xoá (chi tiết, thống kê, roster, bộ test): gọi khi trang chi tiết đã gỡ. */
+export function removeDeletedAssignmentQueries(qc: ReturnType<typeof useQueryClient>, assignmentId: string) {
+  qc.removeQueries({ queryKey: assignmentManageKeys.stats(assignmentId) });
+  qc.removeQueries({ queryKey: [...assignmentManageKeys.all, "roster", assignmentId] });
+  qc.removeQueries({ queryKey: assignmentKeys.detail(assignmentId) });
+  qc.removeQueries({ queryKey: assignmentKeys.testCases(assignmentId) });
 }

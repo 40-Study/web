@@ -19,7 +19,7 @@ import {
 import { useAssignmentStats, useUpdateAssignmentContent } from "@/hooks/queries/use-assignment-manage";
 import { useAssignment } from "@/hooks/queries/use-assignments";
 import { AssignmentTestCases } from "@/components/teacher-assignments/edit/assignment-test-cases";
-import { STATUS_LABEL, assignmentHref } from "@/components/teacher-assignments/assignment-manage-format";
+import { STATUS_LABEL, assignmentHref, canWriteAssignment } from "@/components/teacher-assignments/assignment-manage-format";
 import type { AssignmentEditPayload } from "@/services/assignment-manage.service";
 import { AssignmentCreateFormCard, type AssignmentEditSaveResult } from "../../assignment-create-form-card";
 import { mapEditError } from "../../assignment-edit-values";
@@ -65,12 +65,15 @@ export default function TeacherAssignmentEditPage() {
 
   const a = stats.assignment;
   const isCode = a.kind === "code";
+  // Bộ test chỉ có nghĩa với bài code có ngôn ngữ chấm được.
+  const showTestCases = isCode && (detail.language ?? []).length > 0;
+  const canWrite = canWriteAssignment(a);
 
   const onSave = async (payload: AssignmentEditPayload): Promise<AssignmentEditSaveResult> => {
     try {
-      await save.mutateAsync({ assignmentId: id, payload });
+      const saved = await save.mutateAsync({ assignmentId: id, payload });
       toast.success("Đã lưu đề bài.");
-      return null;
+      return { saved };
     } catch (error) {
       const mapped = mapEditError(error, payload);
       if (mapped.message) toast.error(mapped.message);
@@ -101,17 +104,28 @@ export default function TeacherAssignmentEditPage() {
         </p>
       </header>
 
-      <AssignmentCreateFormCard
-        mode="edit"
-        assignment={detail}
-        isCode={isCode}
-        submissionCount={stats.submitted_count}
-        pending={save.isPending}
-        cancelHref={assignmentHref(a.id)}
-        onSave={onSave}
-      />
+      {canWrite ? (
+        <AssignmentCreateFormCard
+          mode="edit"
+          assignment={detail}
+          isCode={isCode}
+          submissionCount={stats.submitted_count}
+          pending={save.isPending}
+          cancelHref={assignmentHref(a.id)}
+          onSave={onSave}
+        />
+      ) : (
+        <div role="note" className="space-y-2 text-sm">
+          <p className="text-muted-foreground">
+            Bạn chỉ xem được bài này, không sửa được đề. Sửa đề dành cho giảng viên quản lý bài hoặc chủ tổ chức.
+          </p>
+          <Link href={assignmentHref(a.id)} className="text-primary-700 hover:underline dark:text-primary-300">
+            Quay lại bài tập
+          </Link>
+        </div>
+      )}
 
-      {isCode && <AssignmentTestCases assignmentId={a.id} submissionCount={stats.submitted_count} />}
+      {showTestCases && <AssignmentTestCases assignmentId={a.id} submissionCount={stats.submitted_count} readOnly={!canWrite} />}
     </div>
   );
 }

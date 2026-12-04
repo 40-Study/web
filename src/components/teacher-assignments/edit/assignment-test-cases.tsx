@@ -3,10 +3,10 @@
 /**
  * Bộ test của màn "Sửa đề" (bài code): xem, thêm (POST), sửa (PUT .../testcases/:tcId), xoá (DELETE) từng test. Mỗi thao tác ghi
  * ngay (không gộp vào nút "Lưu thay đổi" của đề) vì backend chấm lại sau mỗi lần đổi test: khi đã có bài nộp thì hỏi lại trước.
- * Danh sách phẳng có vạch chia, không thẻ cho từng test.
+ * Danh sách phẳng có vạch chia, không thẻ cho từng test. `readOnly` (người chỉ xem): chỉ liệt kê, không thao tác.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -60,7 +60,15 @@ type PendingAction =
   | { kind: "update"; tc: TestCaseResponseDTO; number: number; body: TestCaseUpdatePayload }
   | { kind: "delete"; tc: TestCaseResponseDTO; number: number };
 
-export function AssignmentTestCases({ assignmentId, submissionCount }: { assignmentId: string; submissionCount: number }) {
+export function AssignmentTestCases({
+  assignmentId,
+  submissionCount,
+  readOnly = false,
+}: {
+  assignmentId: string;
+  submissionCount: number;
+  readOnly?: boolean;
+}) {
   const { data, isLoading, error, refetch } = useAssignmentEditTestCases(assignmentId);
   const create = useCreateAssignmentTestCase();
   const update = useUpdateAssignmentTestCase();
@@ -69,10 +77,25 @@ export function AssignmentTestCases({ assignmentId, submissionCount }: { assignm
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<PendingAction | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  /** Form thêm / sửa đang mở có nội dung chưa lưu. */
+  const [formDirty, setFormDirty] = useState(false);
+  /** Việc chờ làm sau khi người dùng đồng ý bỏ nội dung đang nhập dở. */
+  const [discard, setDiscard] = useState<(() => void) | null>(null);
   const pending = create.isPending || update.isPending || remove.isPending;
   const hasSubmissions = submissionCount > 0;
 
   const testCases = [...(data ?? [])].sort((a, b) => a.display_order - b.display_order);
+
+  /** Mở form khác / huỷ khi form đang mở còn nội dung chưa lưu: hỏi lại trước khi bỏ. */
+  const guard = (next: () => void) => {
+    if ((editingId !== null || adding) && formDirty) setDiscard(() => next);
+    else next();
+  };
+  const closeForms = () => {
+    setEditingId(null);
+    setAdding(false);
+    setFormDirty(false);
+  };
 
   const report = (message: string, ok: boolean) => {
     if (ok) toast.success(message);
@@ -92,7 +115,7 @@ export function AssignmentTestCases({ assignmentId, submissionCount }: { assignm
         },
         {
           onSuccess: () => {
-            setAdding(false);
+            closeForms();
             report(`Đã thêm test ${testCases.length + 1}.${regraded}`, true);
           },
           onError: (e) => report(testCaseErrorMessage(e, "Không thêm được test case"), false),
@@ -104,7 +127,7 @@ export function AssignmentTestCases({ assignmentId, submissionCount }: { assignm
         { assignmentId, testCaseId: action.tc.id, body: action.body },
         {
           onSuccess: () => {
-            setEditingId(null);
+            closeForms();
             report(`Đã lưu test ${action.number}.${touchesResult ? regraded : ""}`, true);
           },
           onError: (e) => report(testCaseErrorMessage(e, "Không lưu được test case"), false),
@@ -133,19 +156,23 @@ export function AssignmentTestCases({ assignmentId, submissionCount }: { assignm
         <h2 id="edit-testcases-heading" className="text-base font-semibold">
           Bộ test <span className="ml-1 font-normal text-muted-foreground tabular-nums">{testCases.length}</span>
         </h2>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            setAdding(true);
-            setEditingId(null);
-          }}
-          disabled={adding || pending}
-        >
-          Thêm test case
-        </Button>
+        {!readOnly && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              guard(() => {
+                closeForms();
+                setAdding(true);
+              })
+            }
+            disabled={adding || pending}
+          >
+            Thêm test case
+          </Button>
+        )}
       </div>
-      {hasSubmissions && (
+      {hasSubmissions && !readOnly && (
         <p className="text-sm text-muted-foreground">
           Đã có {submissionCount} học viên nộp bài: thêm, sửa nội dung, đổi ẩn/hiện hoặc xoá test thì bài nộp sẽ được chấm lại.
         </p>
@@ -176,11 +203,12 @@ export function AssignmentTestCases({ assignmentId, submissionCount }: { assignm
                     initial={{ input: tc.input, expected: tc.expected_output, hidden: tc.is_hidden }}
                     pending={update.isPending}
                     submitLabel="Lưu test"
-                    onCancel={() => setEditingId(null)}
+                    onDirtyChange={setFormDirty}
+                    onCancel={() => guard(closeForms)}
                     onSubmit={(draft) => {
                       const body = testCaseChanges(tc, draft);
                       if (Object.keys(body).length === 0) {
-                        setEditingId(null);
+                        closeForms();
                         return;
                       }
                       request({ kind: "update", tc, number, body });
@@ -191,10 +219,13 @@ export function AssignmentTestCases({ assignmentId, submissionCount }: { assignm
                     tc={tc}
                     number={number}
                     disabled={pending}
-                    onEdit={() => {
-                      setEditingId(tc.id);
-                      setAdding(false);
-                    }}
+                    readOnly={readOnly}
+                    onEdit={() =>
+                      guard(() => {
+                        closeForms();
+                        setEditingId(tc.id);
+                      })
+                    }
                     onDelete={() => request({ kind: "delete", tc, number })}
                   />
                 )}
@@ -208,7 +239,8 @@ export function AssignmentTestCases({ assignmentId, submissionCount }: { assignm
                 initial={{ input: "", expected: "", hidden: false }}
                 pending={create.isPending}
                 submitLabel="Thêm test"
-                onCancel={() => setAdding(false)}
+                onDirtyChange={setFormDirty}
+                onCancel={() => guard(closeForms)}
                 onSubmit={(draft) => request({ kind: "create", draft })}
               />
             </li>
@@ -236,6 +268,20 @@ export function AssignmentTestCases({ assignmentId, submissionCount }: { assignm
         destructive={confirm?.kind === "delete"}
         onConfirm={() => confirm && run(confirm)}
       />
+      <ConfirmDialog
+        open={discard !== null}
+        onOpenChange={(open) => !open && setDiscard(null)}
+        title="Bỏ nội dung test đang nhập?"
+        description="Test đang thêm / sửa có nội dung chưa lưu. Tiếp tục thì nội dung này sẽ mất."
+        confirmLabel="Bỏ nội dung"
+        cancelLabel="Tiếp tục sửa"
+        destructive
+        onConfirm={() => {
+          const next = discard;
+          setDiscard(null);
+          next?.();
+        }}
+      />
     </section>
   );
 }
@@ -244,12 +290,14 @@ function TestCaseRow({
   tc,
   number,
   disabled,
+  readOnly,
   onEdit,
   onDelete,
 }: {
   tc: TestCaseResponseDTO;
   number: number;
   disabled: boolean;
+  readOnly: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -260,6 +308,7 @@ function TestCaseRow({
           Test {number}
           <span className="font-normal text-muted-foreground"> · {tc.is_hidden ? "test ẩn" : "công khai"}</span>
         </p>
+        {!readOnly && (
         <div className="flex gap-1">
           <Button size="sm" variant="ghost" onClick={onEdit} disabled={disabled} aria-label={`Sửa test ${number}`}>
             Sửa
@@ -268,6 +317,7 @@ function TestCaseRow({
             Xoá
           </Button>
         </div>
+        )}
       </div>
       <dl className="grid gap-2 text-sm sm:grid-cols-2">
         <div className="min-w-0">
@@ -294,6 +344,7 @@ function TestCaseForm({
   initial,
   pending,
   submitLabel,
+  onDirtyChange,
   onCancel,
   onSubmit,
 }: {
@@ -301,10 +352,13 @@ function TestCaseForm({
   initial: TestCaseDraft;
   pending: boolean;
   submitLabel: string;
+  onDirtyChange: (dirty: boolean) => void;
   onCancel: () => void;
   onSubmit: (draft: TestCaseDraft) => void;
 }) {
   const [draft, setDraft] = useState<TestCaseDraft>(initial);
+  const dirty = draft.input !== initial.input || draft.expected !== initial.expected || draft.hidden !== initial.hidden;
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   const [errors, setErrors] = useState<{ input?: string; expected?: string }>({});
 
   const submit = (e: React.FormEvent) => {

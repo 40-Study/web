@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,11 +14,15 @@ import { TiptapEditor } from "@/components/editor";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import type { AssignmentEditPayload } from "@/services/assignment-manage.service";
 import type { AssignmentResponseDTO, AssignmentType, DifficultyLevel } from "@/services/assignment.service";
+import { fromDateTimeLocalValue } from "@/components/teacher-assignments/assignment-manage-format";
 import { DUE_DATE_IN_PAST_MESSAGE, isDueDateInPast } from "./assignment-due-date";
 import { ASSIGNMENT_TYPE_OPTIONS, CLASS_WIDE_TYPE_OPTIONS, DIFFICULTY_OPTIONS, TYPE_LABEL } from "./assignment-type-options";
 import {
+  TIME_LIMIT_MAX_SECONDS,
   buildEditPayload,
   draftFromAssignment,
+  isBlankHtml,
+  parseLanguages,
   touchesJudging,
   validateEditDraft,
   type AssignmentEditDraft,
@@ -47,8 +51,10 @@ interface CreateProps {
   onCreate: (values: AssignmentFormValues, reset: () => void) => void;
 }
 
-/** Kết quả lưu của chế độ sửa: lỗi theo ô (từ backend) hoặc một câu chung; null = đã lưu. */
-export type AssignmentEditSaveResult = { fieldErrors: EditFieldErrors; message?: string } | null;
+/** Kết quả lưu của chế độ sửa: bài đọc lại sau khi ghi (PUT trả về), hoặc lỗi theo ô (từ backend) / một câu chung. */
+export type AssignmentEditSaveResult =
+  | { saved: AssignmentResponseDTO }
+  | { saved?: undefined; fieldErrors: EditFieldErrors; message?: string };
 
 interface EditProps {
   mode: "edit";
@@ -150,7 +156,9 @@ function CreateForm({ enabled, classWide, targetLabel, pending, onCreate }: Crea
   const [language, setLanguage] = useState("python");
   const [dueAt, setDueAt] = useState("");
   const [instructions, setInstructions] = useState("");
-  const dueInPast = isDueDateInPast(dueAt);
+  // Ô hạn nộp hiểu theo GIỜ VIỆT NAM như form sửa (cùng helper), không theo múi giờ của máy.
+  const dueIso = dueAt ? fromDateTimeLocalValue(dueAt) : null;
+  const dueInPast = isDueDateInPast(dueIso);
   // Q5-T11: ngôn ngữ chỉ bắt buộc với bài lập trình; bài về nhà / dự án không có trình chấm code.
   const languageRequired = type === "live_coding";
   const typeOptions = classWide ? CLASS_WIDE_TYPE_OPTIONS : ASSIGNMENT_TYPE_OPTIONS;
@@ -169,7 +177,13 @@ function CreateForm({ enabled, classWide, targetLabel, pending, onCreate }: Crea
   };
 
   const canSubmit =
-    enabled && !!title.trim() && !!instructions.trim() && !(languageRequired && !language.trim()) && !dueInPast && !pending;
+    enabled &&
+    !!title.trim() &&
+    !isBlankHtml(instructions) &&
+    !(languageRequired && !language.trim()) &&
+    !(dueAt && !dueIso) &&
+    !dueInPast &&
+    !pending;
 
   const submit = () => {
     if (!canSubmit) return;
@@ -180,7 +194,7 @@ function CreateForm({ enabled, classWide, targetLabel, pending, onCreate }: Crea
         description: instructions.trim(),
         difficulty,
         language: language.split(",").map((l) => l.trim()).filter(Boolean),
-        end_time: dueAt ? new Date(dueAt).toISOString() : undefined,
+        end_time: dueIso ?? undefined,
       },
       reset
     );
@@ -276,13 +290,39 @@ function CreateForm({ enabled, classWide, targetLabel, pending, onCreate }: Crea
 
 // ─── Sửa đề ────────────────────────────────────────────────────────────────
 
+const UNSAVED_MESSAGE = "Bạn có thay đổi chưa lưu. Rời trang thì các thay đổi này sẽ mất.";
+
 function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, onSave }: EditProps) {
+  const router = useRouter();
   const [baseline, setBaseline] = useState<AssignmentEditDraft>(() => draftFromAssignment(assignment));
   const [draft, setDraft] = useState<AssignmentEditDraft>(baseline);
   const [errors, setErrors] = useState<EditFieldErrors>({});
   const [status, setStatus] = useState<string | null>(null);
   const [confirmPayload, setConfirmPayload] = useState<AssignmentEditPayload | null>(null);
-  const dirty = Object.keys(buildEditPayload(baseline, draft)).length > 0;
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const dirty = Object.keys(buildEditPayload(baseline, draft, { isCode })).length > 0;
+
+  // Bài đọc lại từ server (sau khi lưu, hoặc tab khác vừa sửa) khi form chưa có thay đổi: lấy làm mốc mới.
+  useEffect(() => {
+    if (dirty) return;
+    const fresh = draftFromAssignment(assignment);
+    setBaseline(fresh);
+    setDraft(fresh);
+    // Chỉ chạy khi bài đổi; `dirty` đọc tại thời điểm đó.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assignment]);
+
+  // Đóng tab / tải lại khi còn thay đổi chưa lưu: trình duyệt hỏi lại.
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = UNSAVED_MESSAGE;
+      return UNSAVED_MESSAGE;
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
 
   const set = <K extends EditField>(field: K, value: AssignmentEditDraft[K]) => {
     setDraft((d) => ({ ...d, [field]: value }));
@@ -292,8 +332,12 @@ function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, on
 
   const save = async (payload: AssignmentEditPayload) => {
     const result = await onSave(payload);
-    if (result === null) {
-      setBaseline(draft);
+    if (result.saved) {
+      // Mốc mới = đúng bài server trả về sau khi ghi (giá trị đã chuẩn hoá), không phải bản nháp trên form.
+      const fresh = draftFromAssignment(result.saved);
+      setBaseline(fresh);
+      setDraft(fresh);
+      setErrors({});
       setStatus("Đã lưu thay đổi.");
       return;
     }
@@ -303,13 +347,13 @@ function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, on
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const found = validateEditDraft(draft, baseline, { languageRequired: isCode });
+    const found = validateEditDraft(draft, baseline, { isCode });
     setErrors(found);
     if (Object.values(found).some(Boolean)) {
       setStatus("Chưa lưu được: hãy sửa các ô được đánh dấu.");
       return;
     }
-    const payload = buildEditPayload(baseline, draft);
+    const payload = buildEditPayload(baseline, draft, { isCode });
     if (Object.keys(payload).length === 0) {
       setStatus("Chưa có thay đổi nào.");
       return;
@@ -321,7 +365,13 @@ function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, on
     void save(payload);
   };
 
+  const leave = () => {
+    if (dirty) setConfirmLeave(true);
+    else router.push(cancelHref);
+  };
+
   const err = (field: EditField) => errors[field];
+  const currentLanguages = parseLanguages(draft.language);
 
   return (
     <Card>
@@ -354,14 +404,25 @@ function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, on
           </div>
 
           <div className="space-y-2 md:col-span-2">
-            <Input
-              id="assignment-language"
-              label={languageLabel(isCode)}
-              value={draft.language}
-              onChange={(e) => set("language", e.target.value)}
-              placeholder="VD: python,cpp"
-              error={err("language")}
-            />
+            {isCode ? (
+              <Input
+                id="assignment-language"
+                label={languageLabel(true)}
+                value={draft.language}
+                onChange={(e) => set("language", e.target.value)}
+                placeholder="VD: python,cpp"
+                error={err("language")}
+                helperText="Ngôn ngữ có máy chấm (không dùng json / text)."
+              />
+            ) : (
+              <>
+                <Label>Ngôn ngữ</Label>
+                <p className="text-sm" data-testid="assignment-language-readonly">
+                  {currentLanguages.length > 0 ? currentLanguages.join(", ") : "Không có"}
+                  <span className="block text-xs text-muted-foreground">Bài không chấm code nên không đổi ngôn ngữ ở đây.</span>
+                </p>
+              </>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -395,6 +456,8 @@ function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, on
             <TiptapEditor
               id="assignment-instructions"
               ariaLabelledBy="assignment-instructions-label"
+              ariaInvalid={!!err("description")}
+              ariaDescribedBy={err("description") ? "assignment-instructions-error" : undefined}
               value={draft.description}
               onChange={(v) => set("description", v)}
               placeholder="Mô tả tiêu chí chấm, yêu cầu đầu ra, deadline..."
@@ -423,10 +486,12 @@ function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, on
                   type="number"
                   inputMode="numeric"
                   min={1}
+                  max={TIME_LIMIT_MAX_SECONDS}
                   label="Giới hạn thời gian (giây mỗi test)"
                   value={draft.timeLimit}
                   onChange={(e) => set("timeLimit", e.target.value)}
                   error={err("timeLimit")}
+                  helperText={`Từ 1 đến ${TIME_LIMIT_MAX_SECONDS} giây.`}
                 />
               </div>
               <div className="space-y-2">
@@ -458,7 +523,7 @@ function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, on
                 value={draft.latePenalty}
                 onChange={(e) => set("latePenalty", e.target.value)}
                 disabled={!draft.allowLate}
-                error={err("latePenalty")}
+                error={draft.allowLate ? err("latePenalty") : undefined}
               />
               <Input
                 id="assignment-max-late-days"
@@ -468,7 +533,7 @@ function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, on
                 value={draft.maxLateDays}
                 onChange={(e) => set("maxLateDays", e.target.value)}
                 disabled={!draft.allowLate}
-                error={err("maxLateDays")}
+                error={draft.allowLate ? err("maxLateDays") : undefined}
                 helperText="0 = không giới hạn."
               />
               <Input
@@ -488,8 +553,8 @@ function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, on
             <Button type="submit" isLoading={pending} disabled={pending || !dirty}>
               Lưu thay đổi
             </Button>
-            <Button type="button" variant="ghost" asChild>
-              <Link href={cancelHref}>Quay lại bài tập</Link>
+            <Button type="button" variant="ghost" onClick={leave}>
+              Quay lại bài tập
             </Button>
             <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
               {status}
@@ -508,6 +573,19 @@ function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, on
             const payload = confirmPayload;
             setConfirmPayload(null);
             if (payload) void save(payload);
+          }}
+        />
+        <ConfirmDialog
+          open={confirmLeave}
+          onOpenChange={setConfirmLeave}
+          title="Bỏ thay đổi chưa lưu?"
+          description={UNSAVED_MESSAGE}
+          confirmLabel="Bỏ thay đổi"
+          cancelLabel="Ở lại"
+          destructive
+          onConfirm={() => {
+            setConfirmLeave(false);
+            router.push(cancelHref);
           }}
         />
       </CardContent>

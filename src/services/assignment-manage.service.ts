@@ -33,6 +33,11 @@ export interface TeacherAssignmentRef {
   start_time?: string;
   end_time?: string;
   closed_at?: string;
+  /**
+   * Người gọi được ghi trên bài (GET /assignments/:id/stats → `assignment.can_write`). Vắng (backend cũ) = giữ hành vi cũ
+   * (coi như được); `false` = chỉ xem (vd. quản trị tổ chức không phải chủ).
+   */
+  can_write?: boolean;
 }
 
 export interface TeacherAssignmentItem extends TeacherAssignmentRef {

@@ -31,6 +31,7 @@ import {
   assignmentHref,
   assignmentMeta,
   canWriteAssignment,
+  draftEditHref,
   errorCode,
   formatShortDateTime,
   quickGradeHref,
@@ -486,6 +487,14 @@ function UnpublishedSection({ bucket }: { bucket: TeacherTodo["unpublished"] }) 
                   Sửa đề
                 </Link>
               </Button>
+              {/* Nháp gắn buổi học: công bố cần chọn buổi ở luồng Khoá → Lớp → Buổi. */}
+              {a.status === "draft" && a.session_id && (
+                <Button size="sm" variant="ghost" asChild>
+                  <Link href={draftEditHref(a.class_id)} aria-label={`Công bố ${a.title} ở Khoá → Lớp → Buổi`}>
+                    Công bố ở Khoá → Lớp → Buổi
+                  </Link>
+                </Button>
+              )}
             </>
           )}
         </Row>
