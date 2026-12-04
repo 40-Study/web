@@ -57,8 +57,9 @@ export async function loadServerSession(
   previousUnifiedRole: UnifiedRole | null,
   previousRoleName: string | null
 ) {
-  const user = await authService.getMe();
-  const { roles } = await authService.getMyRoles();
+  // getMe và getMyRoles không phụ thuộc nhau: gọi song song để bớt một vòng mạng trước khi hiện trang.
+  // 401 cùng lúc vẫn chỉ refresh 1 lần (api-client dedupe refreshSession).
+  const [user, { roles }] = await Promise.all([authService.getMe(), authService.getMyRoles()]);
   const activeUnifiedRole = resolveActiveRole(roles, previousUnifiedRole, previousRoleName);
   // Lỗi 2 (fullstack-verify-260922): trước đây lỗi nạp quyền rơi xuống catch bên dưới và xoá
   // phiên đã xác thực (getMe + getMyRoles đều 200), đẩy người dùng về trang chọn vai trò ngay
