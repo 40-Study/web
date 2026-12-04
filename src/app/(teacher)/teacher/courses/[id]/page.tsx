@@ -123,6 +123,7 @@ import {
 } from "@/components/teacher/exercise-settings-editor";
 import { applyExerciseEditPlan } from "@/components/teacher/exercise-edit-plan";
 import { DeleteDraftCourseButton } from "../_components/delete-draft-course-button";
+import { EditSectionDialog } from "./_components/edit-section-dialog";
 
 // ─── Content type config ────────────────────────────────────────────────────
 
@@ -212,6 +213,7 @@ function SortableSectionCard({
   const reorderLessons = useReorderLessons(courseId, section.id);
   const deleteLesson = useDeleteLesson(courseId, section.id);
   const queryClient = useQueryClient();
+  const [editingSection, setEditingSection] = useState(false);
   // Số bài của cả khoá (nút "Gửi duyệt", D2) đếm từ danh sách chương — xoá bài phải làm mới nó.
   const refreshSections = () => queryClient.invalidateQueries({ queryKey: sectionKeys.byCourse(courseId) });
 
@@ -252,6 +254,17 @@ function SortableSectionCard({
               <Button
                 variant="ghost"
                 size="icon"
+                className="h-7 w-7 text-muted-foreground"
+                aria-label="Sửa chương"
+                onClick={() => setEditingSection(true)}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </Button>
+            )}
+            {!readOnly && (
+              <Button
+                variant="ghost"
+                size="icon"
                 className="h-7 w-7 text-muted-foreground hover:text-red-500"
                 aria-label="Xoá chương"
                 onClick={() => onDeleteSection(section.id)}
@@ -260,6 +273,10 @@ function SortableSectionCard({
               </Button>
             )}
           </div>
+
+          {editingSection && (
+            <EditSectionDialog courseId={courseId} section={section} onClose={() => setEditingSection(false)} />
+          )}
 
           {/* Lessons list */}
           <div className="px-4 py-2">
