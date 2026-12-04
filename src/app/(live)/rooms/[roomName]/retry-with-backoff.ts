@@ -1,7 +1,7 @@
-import { MeetApiError } from '@/lib/meet/api';
+import { MeetApiError, MeetNetworkError } from '@/lib/meet/api';
 
-/** Chờ giữa các lần gọi lại chi tiết buổi học: 1 lần đầu + 3 lần thử lại (1s, 2s, 4s). */
-export const SESSION_DETAIL_RETRY_DELAYS_MS: readonly number[] = [1000, 2000, 4000];
+/** Chờ giữa các lần gọi chi tiết buổi học: tổng 3 lần (lần đầu, sau 1s, sau thêm 2s). */
+export const SESSION_DETAIL_RETRY_DELAYS_MS: readonly number[] = [1000, 2000];
 
 export class RetryAbortedError extends Error {
   constructor() {
@@ -11,14 +11,15 @@ export class RetryAbortedError extends Error {
 }
 
 /**
- * Lỗi đáng thử lại: mạng/timeout/5xx, 408, 429. 4xx khác (403 không thuộc phiên, 404 không có buổi) gọi lại vẫn vậy nên
- * dừng ngay.
+ * Lỗi đáng thử lại: không tới được server (MeetNetworkError), 5xx, 408, 429. 4xx khác (403 không thuộc phiên, 404 không
+ * có buổi) gọi lại vẫn vậy; lỗi khác (parse JSON, lỗi lập trình) cũng không thử lại.
  */
 export function isRetryableError(err: unknown): boolean {
+  if (err instanceof MeetNetworkError) return true;
   if (err instanceof MeetApiError) {
-    return err.status >= 500 || err.status === 408 || err.status === 429 || err.status === 0;
+    return err.status >= 500 || err.status === 408 || err.status === 429;
   }
-  return true;
+  return false;
 }
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {

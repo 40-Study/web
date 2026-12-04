@@ -97,7 +97,10 @@ export default function RoomClient({
   // chưa fetch xong" để hiện lỗi rõ ràng thay vì âm thầm chặn hết thao tác
   // gate/duyệt (hostId=null vẫn giữ nguyên tác dụng chặn — có chủ đích, fail
   // closed khi không xác định được host).
-  const [hostIdError, setHostIdError] = useState(false);
+  // Tải chi tiết buổi học (GET /livestream/:id) thất bại sau mọi lượt thử. Chưa biết host thì báo "không xác định được
+  // giáo viên"; đã biết (host_id từ lúc vào phòng) thì chỉ báo thiếu thông tin buổi học (tiêu đề, trạng thái bảng vẽ).
+  const [detailError, setDetailError] = useState(false);
+  const detailSessionRef = useRef(sessionId);
   // Tăng để chạy lại việc tải chi tiết buổi học (nút "Thử lại" trên thông báo lỗi).
   const [detailReloadKey, setDetailReloadKey] = useState(0);
   const [remoteWhiteboardEvent, setRemoteWhiteboardEvent] = useState<any>(null);
@@ -200,32 +203,36 @@ export default function RoomClient({
     // `false` bất kể trạng thái thật. `parseSessionSettings` parse an toàn cả
     // hai dạng và fail-closed (locked=true) nếu parse lỗi.
     //
-    // Gọi lỗi (mạng chậm, LiveKit treo phía backend) thì thử lại có giãn cách; huỷ khi rời phòng/đổi buổi. Chỉ báo
-    // "không xác định được giáo viên" khi hết lượt thử VÀ không có host_id từ lúc vào phòng.
+    // Gọi lỗi (mạng chậm, LiveKit treo phía backend) thì thử lại có giãn cách; huỷ khi rời phòng/đổi buổi. Hết lượt thử
+    // thì hiện thông báo kèm nút "Thử lại".
     const controller = new AbortController();
-    setHostId(initialHostId || null);
-    setHostIdError(false);
+    // Chỉ khi đổi sang buổi khác mới bỏ host cũ. Bấm "Thử lại" KHÔNG đụng tới hostId: host không bao giờ bị lật sang
+    // giao diện học sinh trong lúc tải lại.
+    if (detailSessionRef.current !== sessionId) {
+      detailSessionRef.current = sessionId;
+      setHostId(initialHostId || null);
+      setSessionInfo({});
+    }
+    setDetailError(false);
     retryWithBackoff(
-      () => api.get<{ data: { host_id: string; settings?: unknown } }>(`/livestream/${sessionId}`),
+      () => api.get<{ data: { host_id: string; settings?: unknown } }>(`/livestream/${sessionId}`, { signal: controller.signal }),
       { delaysMs: SESSION_DETAIL_RETRY_DELAYS_MS, signal: controller.signal },
     )
       .then((res: any) => {
         if (controller.signal.aborted) return;
         const hid = res?.data?.host_id || res?.host_id || '';
-        setHostId(hid || initialHostId || null);
+        if (hid) setHostId(hid);
         const detail = res?.data ?? res;
         setSessionInfo({ title: detail?.title, className: detail?.class_name, startedAt: detail?.started_at });
-        setHostIdError(false);
+        setDetailError(false);
         const { whiteboardLocked: locked } = parseSessionSettings(res?.data?.settings ?? res?.settings);
         setWhiteboardPublished(!locked);
       })
       .catch((err) => {
         if (err instanceof RetryAbortedError || controller.signal.aborted) return;
         console.error('[RoomClient] Failed to fetch session detail:', err);
-        if (!initialHostId) {
-          setHostId(null);
-          setHostIdError(true);
-        }
+        // Không đổi hostId: chưa biết host thì vẫn null (fail closed), đã biết từ lúc vào phòng thì giữ nguyên.
+        setDetailError(true);
       });
     return () => controller.abort();
   }, [sessionId, initialHostId, detailReloadKey]);
@@ -821,9 +828,11 @@ export default function RoomClient({
           cho người dùng. hostId vẫn giữ null (fail closed: chặn duyệt
           chia sẻ màn hình, vứt nét vẽ non-host) vì không xác định được host
           thì không thể xác thực các thao tác đó an toàn. */}
-      {hostIdError && (
+      {detailError && (
         <div className="rl-notice" role="alert">
-          Không thể xác định giáo viên của buổi học. Một số chức năng (duyệt chia sẻ màn hình, bảng vẽ) có thể không hoạt động.{' '}
+          {hostId
+            ? 'Không tải được thông tin buổi học (tiêu đề, trạng thái bảng vẽ).'
+            : 'Không thể xác định giáo viên của buổi học. Một số chức năng (duyệt chia sẻ màn hình, bảng vẽ) có thể không hoạt động.'}{' '}
           <button type="button" className="rl-notice-action" onClick={() => setDetailReloadKey((k) => k + 1)}>
             Thử lại
           </button>
