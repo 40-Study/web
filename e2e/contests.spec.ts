@@ -69,7 +69,8 @@ async function createContestViaUi(page: Page, title: string, start: Date, end: D
   await page.getByLabel("Câu 1 đáp án 2", { exact: true }).fill("5");
   await page.getByTestId("quiz-builder-save").click();
   await expect(page.getByTestId("quiz-builder")).toBeHidden({ timeout: 15_000 });
-  await expect(page.getByTestId("quiz-select")).not.toHaveValue("");
+  // quiz-select là Select shadcn (combobox, không còn value): đã chọn khi trigger không còn hiện placeholder.
+  await expect(page.getByTestId("quiz-select")).not.toContainText("Chọn bài trắc nghiệm");
 
   await page.locator("#contest-title").fill(title);
   await page.locator("#contest-start").fill(localInput(start));
