@@ -62,7 +62,7 @@ export function ClassSelectField({
         <SelectTrigger id="event-class" disabled={loading}>
           <SelectValue placeholder={loading ? "Đang tải..." : "Chọn lớp"} />
         </SelectTrigger>
-        <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+        <SelectContent>
           {groups.map((group) => (
             <SelectGroup key={group.courseId}>
               <SelectLabel>{group.courseTitle}</SelectLabel>

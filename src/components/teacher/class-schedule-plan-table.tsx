@@ -90,7 +90,7 @@ export function ClassSchedulePlanTable({
                     <SelectTrigger aria-label={`Bài học buổi ${i + 1}`} className="h-8 min-w-[12rem] py-1">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+                    <SelectContent>
                       <SelectItem value={NO_LESSON}>Không gắn bài</SelectItem>
                       {lessons.map((l) => (
                         <SelectItem key={l.id} value={l.id}>

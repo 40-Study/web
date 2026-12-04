@@ -9,7 +9,7 @@
             "excludedFiles": ["src/components/ui/**", "src/**/*.test.{ts,tsx}"],
             "rules": {
                 "react/forbid-elements": [
-                    "warn",
+                    "error",
                     {
                         "forbid": [
                             { "element": "button", "message": "Dùng <Button> (hoặc BadgeRemoveButton/TabsTrigger...) từ @/components/ui. Xem docs/ui-components.md." },
