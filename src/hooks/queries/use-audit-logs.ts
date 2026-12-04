@@ -10,8 +10,6 @@ import {
   type AuditLogParams,
   type AuditLogScope,
 } from "@/services/audit-log.service";
-import { authService } from "@/services/auth.service";
-import { useAuthStore } from "@/stores/auth.store";
 
 export const auditLogKeys = {
   all: ["admin-audit-logs"] as const,
@@ -25,8 +23,6 @@ export const orgAuditLogKeys = {
   list: (orgId: string, params?: AuditLogParams) =>
     [...orgAuditLogKeys.all, orgId, "list", params ?? {}] as const,
   actions: (orgId: string) => [...orgAuditLogKeys.all, orgId, "actions"] as const,
-  access: (userId: string, roleId: string, orgId: string) =>
-    [...orgAuditLogKeys.all, "access", userId, roleId, orgId] as const,
 };
 
 /**
@@ -58,39 +54,4 @@ export function useAuditLogActions(scope: AuditLogScope = ADMIN_AUDIT_SCOPE) {
     staleTime: 10 * 60 * 1000,
     enabled: scope.kind === "admin" || !!orgId,
   });
-}
-
-export const ORG_AUDIT_VIEW = "ORG_AUDIT_VIEW";
-
-export type OrgAuditAccess = "loading" | "error" | "allowed" | "denied";
-
-/**
- * Cổng trang /org/audit-logs: người dùng có ORG_AUDIT_VIEW trong tổ chức đang chọn không, đọc từ GET /auth/me/permissions
- * (quyền server thật sự áp dụng). Phiên đang kiểm, đang tải hay lỗi thì chưa mở (thất bại đóng). Khoá cache theo người dùng
- * + vai đang dùng + tổ chức để đổi vai/tổ chức không dùng nhầm quyền cũ. Backend vẫn tự kiểm (RequireOrgPermission).
- */
-export function useOrgAuditAccess(orgId: string) {
-  const sessionStatus = useAuthStore((s) => s.sessionStatus);
-  const userId = useAuthStore((s) => s.user?.id) ?? "";
-  const roleId = useAuthStore((s) => s.activeUnifiedRole?.id ?? s.activeRole) ?? "";
-  const enabled = sessionStatus === "authenticated" && !!orgId;
-  const query = useQuery({
-    queryKey: orgAuditLogKeys.access(userId, roleId, orgId),
-    queryFn: () => authService.getMyPermissions(),
-    enabled,
-    staleTime: 60_000,
-  });
-  const access: OrgAuditAccess =
-    sessionStatus === "checking"
-      ? "loading"
-      : !enabled
-        ? "denied"
-        : query.data
-          ? query.data.includes(ORG_AUDIT_VIEW)
-            ? "allowed"
-            : "denied"
-          : query.isError
-            ? "error"
-            : "loading";
-  return { access, refetch: query.refetch };
 }

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-messages";
 import { normalizeRole } from "@/lib/routes";
+import { useActiveOrgRole, useOrgPermissions } from "@/hooks/queries/use-org-permissions";
 import { useAuthStore } from "@/stores/auth.store";
 import {
   platformFeeService,
@@ -27,18 +28,50 @@ export const platformFeeKeys = {
   adminReviews: (params: Record<string, unknown>) => [...platformFeeKeys.all, "admin", "reviews", params] as const,
 };
 
+export interface PlatformFeeScope {
+  /** Được đọc phí sàn của mình (gọi /platform-fee/me): banner hạn và trang Phí sàn dựa vào đây. */
+  partner: boolean;
+  /** "TEACHER:<user>" | "ORG:<org>" | "none". Gắn vào query key để đổi vai / tổ chức không dùng nhầm dữ liệu cũ. */
+  scope: string;
+  /** Phí của tổ chức (khoá chỉ đọc) hay của giảng viên (khoá toàn phần); null khi không chịu phí. */
+  ownerType: "TEACHER" | "ORG" | null;
+  /** Được tạo hoá đơn / thanh toán. */
+  canPay: boolean;
+  /** Được xem lịch sử hoá đơn. */
+  canViewInvoices: boolean;
+  /** Đang chờ quyền tổ chức để quyết định: nơi hiện banner / nút thanh toán phải chờ, không đoán. */
+  pending: boolean;
+}
+
+const NO_FEE: PlatformFeeScope = { partner: false, scope: "none", ownerType: null, canPay: false, canViewInvoices: false, pending: false };
+
 /**
- * Vai đang dùng có chịu phí sàn không (khớp backend ResolvePlatformFeeOwner): TEACHER, hoặc ORG_OWNER đang chọn tổ chức.
- * `scope` gắn vào query key để đổi vai / đổi tổ chức không dùng nhầm dữ liệu của chủ cũ.
+ * Phạm vi phí sàn của vai đang dùng (khớp backend GD0 B0e):
+ *  - TEACHER: phí cá nhân, luôn xem và thanh toán được.
+ *  - Org role làm việc của tổ chức (chủ, quản trị, giáo vụ, kế toán; đọc từ activeUnifiedRole như mọi chỗ khác của khu
+ *    /org): xem (/platform-fee/me, hoá đơn) khi giữ ORG_PLATFORM_FEE_MANAGE hoặc ORG_FINANCE_VIEW ở tổ chức đang chọn,
+ *    thanh toán khi giữ ORG_PLATFORM_FEE_MANAGE. Không có quyền xem (vd giáo vụ, backend trả 403 PLATFORM_FEE_NOT_PARTNER)
+ *    thì không gọi API. Chủ tổ chức cũng đi qua quyền (backend luôn giữ đủ quyền tổ chức cho vai ORG_OWNER).
  */
-export function usePlatformFeeScope(): { partner: boolean; scope: string } {
+export function usePlatformFeeScope(): PlatformFeeScope {
   const activeRole = useAuthStore((s) => s.activeRole);
-  const activeOrg = useAuthStore((s) => s.activeOrg);
   const userId = useAuthStore((s) => s.user?.id);
-  const role = normalizeRole(activeRole);
-  if (role === "TEACHER") return { partner: true, scope: `TEACHER:${userId ?? ""}` };
-  if (role === "ORG_OWNER" && activeOrg?.id) return { partner: true, scope: `ORG:${activeOrg.id}` };
-  return { partner: false, scope: "none" };
+  const orgRole = useActiveOrgRole();
+  const perms = useOrgPermissions({ enabled: orgRole.isWorkingRole });
+  if (normalizeRole(activeRole) === "TEACHER") {
+    return { partner: true, scope: `TEACHER:${userId ?? ""}`, ownerType: "TEACHER", canPay: true, canViewInvoices: true, pending: false };
+  }
+  if (!orgRole.isWorkingRole) return NO_FEE;
+  const canPay = perms.hasAny(["ORG_PLATFORM_FEE_MANAGE"]);
+  const canView = canPay || perms.hasAny(["ORG_FINANCE_VIEW"]);
+  return {
+    partner: canView,
+    scope: `ORG:${orgRole.orgId}`,
+    ownerType: "ORG",
+    canPay,
+    canViewInvoices: canView,
+    pending: perms.status === "loading",
+  };
 }
 
 export function useMyPlatformFee() {

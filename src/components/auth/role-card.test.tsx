@@ -22,6 +22,20 @@ describe("roleNameToRoleType", () => {
   });
 });
 
+describe("roleNameToRoleType — GD0 vai quản lý tổ chức", () => {
+  it.each([
+    ["ORG_ADMIN", "orgAdmin", "Quản trị tổ chức"],
+    ["ORG_ACADEMIC", "orgAcademic", "Giáo vụ"],
+    ["ORG_ACCOUNTANT", "orgAccountant", "Kế toán"],
+  ] as const)("%s có thẻ tổ chức riêng (không phải admin hệ thống hay học sinh)", (name, type, label) => {
+    expect(roleNameToRoleType(name)).toBe(type);
+    render(<RoleCard role={roleNameToRoleType(name)} />);
+    const card = screen.getByRole("radio");
+    expect(card.getAttribute("aria-label")).toContain(label);
+    expect(card.getAttribute("aria-label")).not.toMatch(/hệ thống|Học sinh/);
+  });
+});
+
 describe("RoleCard — QA-C-10", () => {
   it("thẻ chưa chọn không mang class nền/viền của trạng thái chọn, kể cả khi hover", () => {
     render(<RoleCard role="owner" label="Chủ tổ chức" />);

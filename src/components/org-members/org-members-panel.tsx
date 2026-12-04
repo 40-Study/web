@@ -28,7 +28,16 @@ interface OrgMembersPanelProps {
    */
   memberLookup?: "directory" | "email";
   currentUserId?: string;
+  /**
+   * GD0: gán/gỡ vai Chủ tổ chức (ORG_OWNER) qua API thành viên chỉ quản trị hệ thống được (backend trả 403
+   * USE_OWNERSHIP_TRANSFER, gỡ chủ cuối cùng 409 LAST_ORG_OWNER). false: ẩn ORG_OWNER khỏi ô chọn vai và khỏi các thao
+   * tác gỡ/đổi trên người đang là chủ. Mặc định true (khu /admin).
+   */
+  canManageOwnerRole?: boolean;
 }
+
+const ORG_OWNER_ROLE_NAME = "ORG_OWNER";
+const isOwnerRoleName = (name: string) => name.trim().toUpperCase() === ORG_OWNER_ROLE_NAME;
 
 /**
  * QA4-A12: "đổi" sang đúng vai trò duy nhất đang giữ không đổi gì mà hộp thoại vẫn đóng như đã đổi, nên không
@@ -43,7 +52,13 @@ type Confirm =
   | { kind: "member"; member: OrgMember };
 
 /** Danh sách + quản lý thành viên của một tổ chức; dùng chung cho /admin/organizations và /org/members. */
-export function OrgMembersPanel({ orgId, canAddMember, memberLookup = "directory", currentUserId }: OrgMembersPanelProps) {
+export function OrgMembersPanel({
+  orgId,
+  canAddMember,
+  memberLookup = "directory",
+  currentUserId,
+  canManageOwnerRole = true,
+}: OrgMembersPanelProps) {
   const members = useOrgMembers(orgId);
   const roles = useAssignableOrgRoles(orgId);
   const actions = useOrgMemberActions(orgId);
@@ -58,7 +73,10 @@ export function OrgMembersPanel({ orgId, canAddMember, memberLookup = "directory
   const confirmBusy = actions.busy || reconciling;
 
   const data = useMemo(() => members.data ?? [], [members.data]);
-  const orgRoles = useMemo(() => roles.data ?? [], [roles.data]);
+  const orgRoles = useMemo(
+    () => (roles.data ?? []).filter((r) => canManageOwnerRole || !isOwnerRoleName(r.name)),
+    [roles.data, canManageOwnerRole]
+  );
   const filtered = useMemo(() => {
     // QA4-A07: tìm không dấu như mọi ô tìm khác của admin ("dang" ra "Đặng Bá Quân").
     const q = foldSearchText(keyword);
@@ -160,6 +178,7 @@ export function OrgMembersPanel({ orgId, canAddMember, memberLookup = "directory
               member={m}
               isSelf={!!currentUserId && m.user_id === currentUserId}
               disabled={actions.busy}
+              ownerLocked={!canManageOwnerRole}
               onAddRole={setAddRoleFor}
               onChangeRole={setChangeFor}
               onRemoveRole={(member, assignment) => setConfirm({ kind: "role", member, assignment })}

@@ -10,16 +10,29 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveOrgId } from "@/hooks/queries/use-org-area";
-import { useOrgAuditAccess } from "@/hooks/queries/use-audit-logs";
+import { useOrgPermissions, type OrgAreaAccess } from "@/hooks/queries/use-org-permissions";
+import { useAuthStore } from "@/stores/auth.store";
 import { describeOrgAuditError } from "./_lib/org-audit-errors";
 
 /**
  * Nhật ký hoạt động của tổ chức đang chọn (GD0 W0b): cùng bảng/bộ lọc với /admin/audit-logs nhưng đọc
- * GET /organizations/:organization_id/audit-logs. Cổng trang: cần ORG_AUDIT_VIEW ở tổ chức đang chọn (GET /auth/me/permissions).
+ * GET /organizations/:organization_id/audit-logs. Cổng trang: cần ORG_AUDIT_VIEW ở tổ chức đang chọn (useOrgPermissions).
+ * Phiên đang kiểm, đang tải hay lỗi thì chưa mở (thất bại đóng).
  */
 export default function OrgAuditLogsPage() {
   const orgId = useActiveOrgId();
-  const { access, refetch } = useOrgAuditAccess(orgId);
+  const sessionStatus = useAuthStore((s) => s.sessionStatus);
+  const perms = useOrgPermissions();
+  const access: OrgAreaAccess =
+    sessionStatus === "checking"
+      ? "loading"
+      : perms.status === "ready"
+        ? perms.hasAny(["ORG_AUDIT_VIEW"])
+          ? "allowed"
+          : "denied"
+        : perms.status === "none"
+          ? "denied"
+          : perms.status;
   const router = useRouter();
   const pathname = usePathname();
 
@@ -53,7 +66,7 @@ export default function OrgAuditLogsPage() {
   }
   if (access === "error") {
     return (
-      <QueryState isError onRetry={() => refetch()}>
+      <QueryState isError onRetry={perms.refetch}>
         {null}
       </QueryState>
     );

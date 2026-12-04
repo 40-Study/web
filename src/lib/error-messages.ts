@@ -85,6 +85,11 @@ const CODE_MESSAGES: Record<string, string> = {
   // trong DB thì không chọn được lúc select-role/switch-role. Message của backend là tiếng Anh nên dùng câu ở đây.
   ROLE_NAME_RESERVED: "Tên vai này trùng tên vai hệ thống, hãy chọn tên khác.",
   ORG_ROLE_NAME_RESERVED: "Vai này có tên trùng vai hệ thống nên không dùng được. Hãy liên hệ chủ tổ chức.",
+  // GD0 (backend B0a/B0d): vai Chủ tổ chức chỉ đổi qua chuyển quyền sở hữu; tổ chức luôn còn ít nhất một chủ.
+  USE_OWNERSHIP_TRANSFER:
+    "Không thể gán hoặc gỡ vai Chủ tổ chức ở đây. Chủ tổ chức hiện tại cần dùng chức năng chuyển quyền sở hữu tổ chức.",
+  LAST_ORG_OWNER: "Tổ chức phải còn ít nhất một Chủ tổ chức. Hãy chuyển quyền sở hữu cho người khác trước khi gỡ.",
+  ORG_OWNER_ROLE_LOCKED: "Vai Chủ tổ chức do hệ thống quản lý: không thể đổi tên, xoá hay sửa quyền của vai này.",
   TEACHER_NOT_ORG_MEMBER: "Giảng viên này chưa là thành viên của tổ chức. Hãy thêm họ vào tổ chức trước khi gán vào lớp.",
   // Chấm code (backend #181): backend gửi câu tiếng Việt (ưu tiên qua GENERIC_CODES, vd. số ngày nộp muộn tối đa);
   // các câu dưới chỉ là dự phòng khi message trống hoặc không phải tiếng Việt.

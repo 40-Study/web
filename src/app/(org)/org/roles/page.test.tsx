@@ -1,6 +1,6 @@
 /**
  * GD0 W0c: /org/roles — danh sách vai trò tổ chức, vai Chủ tổ chức chỉ xem, tạo vai kèm quyền, sửa quyền, lỗi tên giữ
- * riêng, xoá có xác nhận, cổng trang theo ORG_ROLES_MANAGE (GET /auth/me/permissions).
+ * riêng, xoá có xác nhận, cổng trang theo ORG_ROLES_MANAGE (useOrgPermissions, GET /auth/me/permissions).
  */
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -97,6 +97,14 @@ describe("/org/roles", () => {
       sessionStatus: "authenticated",
       isAuthenticated: true,
       user: { id: "u-1" } as never,
+      // useOrgPermissions đọc tổ chức từ vai đang dùng (org role của org-1).
+      activeUnifiedRole: {
+        id: "ur-1",
+        type: "organization",
+        role_name: "ORG_ADMIN",
+        organization_id: "org-1",
+        display_name: "Quản trị tổ chức",
+      },
     });
   });
 
@@ -392,6 +400,37 @@ describe("/org/roles", () => {
     expect(screen.getByRole("status")).toBeTruthy();
     expect(screen.queryByText("Bạn không có quyền quản lý vai trò")).toBeNull();
     expect(mockApi.get).not.toHaveBeenCalled();
+  });
+
+  it("cổng trang: vai đang dùng không gắn tổ chức thì chặn, không gọi quyền", async () => {
+    mockGets();
+    useAuthStore.setState({
+      activeUnifiedRole: {
+        id: "sys-1",
+        type: "system",
+        role_name: "TEACHER",
+        display_name: "Giảng viên",
+      },
+    });
+    renderPage();
+    expect(await screen.findByText("Bạn không có quyền quản lý vai trò")).toBeTruthy();
+    expect(screen.queryByText(/ORG_ROLES_MANAGE/)).toBeNull();
+    expect(mockApi.get).not.toHaveBeenCalled();
+  });
+
+  it("lưu vai xong thì tải lại quyền tổ chức (người dùng có thể vừa sửa vai của chính mình)", async () => {
+    mockGets();
+    mockApi.put.mockResolvedValue(envelope(null));
+    renderPage();
+    const dialog = await openEditor(/Sửa vai trò Giáo vụ/);
+    const before = mockApi.get.mock.calls.filter((c) => c[0] === "/auth/me/permissions").length;
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: /Xem học viên/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Lưu vai trò" }));
+    await waitFor(() =>
+      expect(
+        mockApi.get.mock.calls.filter((c) => c[0] === "/auth/me/permissions").length
+      ).toBeGreaterThan(before)
+    );
   });
 
   it("cổng trang: lỗi tải quyền thì không mở trang (thất bại đóng)", async () => {

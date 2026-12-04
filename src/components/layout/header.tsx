@@ -43,6 +43,9 @@ const ROLE_CONFIG: Record<string, { label: string; icon: LucideIcon }> = {
   PARENT: { label: "Phụ huynh", icon: Users },
   // Cùng nhãn với trang đăng nhập, khu tổ chức và role-labels.ts ("Chủ tổ chức"), không phải "Quản lý".
   ORG_OWNER: { label: "Chủ tổ chức", icon: Building2 },
+  ORG_ADMIN: { label: "Quản trị tổ chức", icon: Building2 },
+  ORG_ACADEMIC: { label: "Giáo vụ", icon: Building2 },
+  ORG_ACCOUNTANT: { label: "Kế toán", icon: Building2 },
   SYSTEM_ADMIN: { label: "Admin", icon: ShieldCheck },
   TEACHER_APPLICANT: { label: "Ứng viên GV", icon: FileText },
 };

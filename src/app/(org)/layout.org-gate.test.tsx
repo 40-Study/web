@@ -71,10 +71,10 @@ describe("(org)/layout — QA-B-27: lối vào khu tổ chức khi đang dùng v
     );
   });
 
-  it("không có vai Chủ tổ chức: nói rõ lý do, không có nút chuyển", async () => {
+  it("không có vai quản lý tổ chức: nói rõ lý do, không có nút chuyển", async () => {
     setup([TEACHER]);
 
-    expect(await screen.findByText(/chưa là chủ của tổ chức nào/)).toBeTruthy();
+    expect(await screen.findByText(/chưa có vai quản lý ở tổ chức nào/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Chủ tổ chức ·/ })).toBeNull();
     expect(replace).not.toHaveBeenCalledWith("/403");
   });

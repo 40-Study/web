@@ -1,10 +1,17 @@
 /**
- * B-02: chủ tổ chức chọn vai "Chủ tổ chức" không còn rơi vào /403. Khu /org chỉ dành cho ORG_OWNER; /admin vẫn chỉ cho
- * SYSTEM_ADMIN (xem (admin)/layout.test.tsx). Test ĐỎ nếu RoleGuard của /org đổi vai được phép.
+ * B-02: chủ tổ chức chọn vai "Chủ tổ chức" không còn rơi vào /403. GD0: khu /org vào theo quyền tổ chức ở tổ chức đang
+ * chọn (xem layout.org-roles.test.tsx); /admin vẫn chỉ cho SYSTEM_ADMIN (xem (admin)/layout.test.tsx).
  */
 
 import { screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// GD0: khu /org vào theo quyền tổ chức (GET /auth/me/permissions); chủ tổ chức giữ đủ quyền.
+vi.mock("@/services/auth.service", async (orig) => {
+  const actual = await orig<typeof import("@/services/auth.service")>();
+  const { ORG_PERMISSIONS } = await import("@/lib/org-permissions");
+  return { ...actual, authService: { ...actual.authService, getMyPermissions: vi.fn(async () => [...ORG_PERMISSIONS]) } };
+});
 
 import OrgLayout from "./layout";
 import { useAuthStore } from "@/stores/auth.store";
@@ -33,6 +40,7 @@ describe("(org)/layout — RoleGuard", () => {
     useAuthStore.getState().setSessionStatus("authenticated");
     useAuthStore.getState().setActiveRole("ORG_OWNER");
     useAuthStore.getState().setActiveOrg({ id: "org-1", name: "Trường ABC" });
+    useAuthStore.getState().setActiveUnifiedRole({ id: "r-owner", type: "organization", role_name: "ORG_OWNER", organization_id: "org-1", organization_name: "Trường ABC" } as never);
 
     renderLayout();
 

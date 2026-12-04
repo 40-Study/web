@@ -13,48 +13,63 @@ import { formatVnDate } from "@/lib/vn-datetime";
 /** Số ngày trước hạn bắt đầu hiện banner nhắc (khớp mốc nhắc 30 ngày của backend). */
 export const PLATFORM_FEE_BANNER_DAYS = 30;
 
+/** Câu banner / toast khi tổ chức quá hạn (B0e: vai làm việc của tổ chức chỉ còn đọc, thanh toán vẫn được). */
+export const ORG_FEE_READ_ONLY_MESSAGE =
+  "Tổ chức quá hạn phí sàn — chỉ xem được, không thao tác được cho tới khi thanh toán.";
+
 /**
- * Banner hạn phí sàn + chuyển về trang Phí sàn khi tài khoản bị khoá. Đặt trong khung giảng viên và khung tổ chức.
+ * Banner hạn phí sàn. Đặt trong khung giảng viên và khung tổ chức.
  *  - Còn <= 30 ngày: banner vàng nhắc gia hạn.
- *  - Đã hết hạn: banner đỏ, và mọi trang khác trong khu tự chuyển về `feeHref` (backend đã chặn mọi API khác bằng
- *    403 PLATFORM_FEE_EXPIRED; api-client phát PLATFORM_FEE_EXPIRED_EVENT cho cả trường hợp dữ liệu /me còn cũ).
+ *  - Phí GIẢNG VIÊN hết hạn: khoá toàn phần, banner đỏ và mọi trang khác trong khu tự chuyển về `feeHref`.
+ *  - Phí TỔ CHỨC hết hạn (GD0 B0e): chỉ đọc. Banner đỏ, KHÔNG chuyển trang; thao tác ghi bị 403 PLATFORM_FEE_EXPIRED thì
+ *    báo toast (kèm lối thanh toán nếu người này đóng được phí).
+ * api-client phát PLATFORM_FEE_EXPIRED_EVENT cho mọi 403 PLATFORM_FEE_EXPIRED (kể cả khi dữ liệu /me còn cũ).
  */
 export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const qc = useQueryClient();
   const my = useMyPlatformFee();
-  const { partner, scope } = usePlatformFeeScope();
+  const { partner, ownerType, canPay, pending } = usePlatformFeeScope();
   const sub = my.data?.subscription ?? null;
   const onFeePage = pathname === feeHref || pathname.startsWith(`${feeHref}/`);
+  const orgScope = ownerType === "ORG";
 
   useEffect(() => {
     const onExpired = (event: Event) => {
       const detail = (event as CustomEvent<PlatformFeeExpiredDetail>).detail;
-      // Chủ đăng ký (giảng viên, chủ trung tâm) được đưa về trang đóng phí. Nhân sự của trung tâm hết hạn không tự
-      // đóng được: chỉ báo để họ liên hệ chủ trung tâm.
-      const isOwner = partner && (!detail?.ownerType || scope.startsWith(`${detail.ownerType}:`));
-      if (!isOwner) {
-        toast.error("Trung tâm đã hết hạn phí sàn nên tạm khoá. Vui lòng liên hệ chủ trung tâm để gia hạn.", {
+      const eventOwner = detail?.ownerType ?? ownerType;
+      if (eventOwner === "ORG" || (!detail?.ownerType && !partner)) {
+        // Tổ chức quá hạn: chỉ đọc, không chuyển trang. Đóng được phí (ORG_PLATFORM_FEE_MANAGE) thì kèm lối thanh toán;
+        // chưa biết quyền (đang tải) thì coi như không đóng được (không hứa nút có thể bị từ chối).
+        if (orgScope) void qc.invalidateQueries({ queryKey: [...platformFeeKeys.all, "my"] });
+        const payable = orgScope && canPay && !pending;
+        toast.error(ORG_FEE_READ_ONLY_MESSAGE, {
           id: "platform-fee-expired",
+          description: payable ? undefined : "Vui lòng liên hệ chủ trung tâm hoặc kế toán để gia hạn.",
+          action: payable && !onFeePage ? { label: "Thanh toán", onClick: () => router.push(feeHref) } : undefined,
         });
         return;
       }
-      void qc.invalidateQueries({ queryKey: [...platformFeeKeys.all, "my"] });
-      if (!onFeePage) router.replace(feeHref);
+      // Phí giảng viên của chính mình: khoá toàn phần, đưa về trang đóng phí.
+      if (partner && ownerType === "TEACHER") {
+        void qc.invalidateQueries({ queryKey: [...platformFeeKeys.all, "my"] });
+        if (!onFeePage) router.replace(feeHref);
+      }
     };
     window.addEventListener(PLATFORM_FEE_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(PLATFORM_FEE_EXPIRED_EVENT, onExpired);
-  }, [feeHref, onFeePage, partner, scope, qc, router]);
+  }, [feeHref, onFeePage, partner, ownerType, orgScope, canPay, pending, qc, router]);
 
+  // Chỉ phí giảng viên mới khoá toàn phần (chuyển về trang Phí sàn). Tổ chức quá hạn vẫn xem được mọi trang.
   useEffect(() => {
-    if (sub?.locked && !onFeePage) router.replace(feeHref);
-  }, [sub?.locked, onFeePage, feeHref, router]);
+    if (sub?.locked && ownerType === "TEACHER" && !onFeePage) router.replace(feeHref);
+  }, [sub?.locked, ownerType, onFeePage, feeHref, router]);
 
   // Banner nằm trong <main>, trên nội dung trang: báo chiều cao của nó (--app-banner-h) cho khung để các trang lấp đầy
   // màn hình (h-app-main) trừ đi, không tràn xuống dưới khi banner hiện.
   const bannerRef = useRef<HTMLDivElement>(null);
-  const bannerShown = !!sub && (sub.locked || sub.days_left <= PLATFORM_FEE_BANNER_DAYS);
+  const bannerShown = !!sub && !pending && (sub.locked || sub.days_left <= PLATFORM_FEE_BANNER_DAYS);
   useLayoutEffect(() => {
     const banner = bannerRef.current;
     const host = banner?.closest("main");
@@ -72,7 +87,8 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
     };
   }, [bannerShown, sub?.locked]);
 
-  if (!sub) return null;
+  // Chờ quyền tổ chức: banner và nút thanh toán phụ thuộc canPay nên không vẽ phiên bản đoán trước.
+  if (!sub || pending) return null;
   if (sub.locked) {
     return (
       <div
@@ -82,10 +98,11 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
       >
         <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="flex-1">
-          Phí sàn đã hết hạn ngày {formatVnDate(sub.paid_until)}. Tài khoản tạm khoá và học viên tạm thời không học
-          được cho tới khi bạn gia hạn.
+          {orgScope
+            ? `${ORG_FEE_READ_ONLY_MESSAGE} Phí sàn hết hạn ngày ${formatVnDate(sub.paid_until)}.${canPay ? "" : " Vui lòng liên hệ chủ trung tâm hoặc kế toán để gia hạn."}`
+            : `Phí sàn đã hết hạn ngày ${formatVnDate(sub.paid_until)}. Tài khoản tạm khoá và học viên tạm thời không học được cho tới khi bạn gia hạn.`}
         </span>
-        {!onFeePage && (
+        {canPay && !onFeePage && (
           <Link href={feeHref} className="font-semibold underline underline-offset-2">
             Thanh toán ngay
           </Link>
@@ -102,10 +119,13 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
     >
       <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="flex-1">
-        Phí sàn hết hạn ngày {formatVnDate(sub.paid_until)} (còn {sub.days_left} ngày). Hết hạn mà chưa gia hạn thì tài
-        khoản bị khoá và học viên không học được.
+        Phí sàn hết hạn ngày {formatVnDate(sub.paid_until)} (còn {sub.days_left} ngày).{" "}
+        {orgScope
+          ? "Hết hạn mà chưa gia hạn thì tổ chức chỉ còn xem được, không thao tác được."
+          : "Hết hạn mà chưa gia hạn thì tài khoản bị khoá và học viên không học được."}
+        {!canPay && " Chủ trung tâm hoặc kế toán sẽ gia hạn."}
       </span>
-      {!onFeePage && (
+      {canPay && !onFeePage && (
         <Link href={feeHref} className="font-semibold underline underline-offset-2">
           Gia hạn
         </Link>
