@@ -5,6 +5,7 @@
 
 import { api } from "@/lib/api-client";
 import { ApiError } from "@/lib/errors";
+import { businessRequest } from "@/services/business-request";
 
 /** Code backend trả ở 404 của user-lookup khi email không thuộc người dùng nào đang hoạt động. */
 export const USER_NOT_FOUND_CODE = "USER_NOT_FOUND";
@@ -19,6 +20,19 @@ export interface Organization {
   status?: string;
   code?: string;
   logo?: string;
+  /** Múi giờ IANA (GD0 B0d); backend bỏ trường khi null. */
+  timezone?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+/** GET /organizations/:id/profile (GD0 B0d, cần ORG_PROFILE_MANAGE). */
+export interface OrgProfile {
+  id: string;
+  name: string;
+  description?: string;
+  status: string;
+  timezone?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -31,6 +45,8 @@ export interface CreateOrgDTO {
 export interface UpdateOrgDTO {
   name?: string;
   description?: string;
+  /** Tên múi giờ IANA (vd Asia/Ho_Chi_Minh); sai: 400 ERR_VALIDATION. */
+  timezone?: string;
 }
 
 /** Kết quả tra người dùng theo email trong phạm vi tổ chức (user-lookup). */
@@ -146,6 +162,17 @@ export const organizationService = {
   /** PUT /organizations/:orgId */
   update: (orgId: string, data: UpdateOrgDTO) =>
     api.put<R<Organization>>(`/organizations/${orgId}`, data).then((r) => r.data.data),
+
+  /**
+   * GET /organizations/:orgId/profile — hồ sơ cho trang cài đặt tổ chức. Giữ `code` của 403/404 (businessRequest) để
+   * trang nói đúng lý do.
+   */
+  getProfile: (orgId: string) =>
+    businessRequest<OrgProfile>({ method: "GET", url: `/organizations/${orgId}/profile` }),
+
+  /** PUT /organizations/:orgId — chỉ name/description/timezone; giữ `code` của 400 ERR_VALIDATION/403/404. */
+  updateProfile: (orgId: string, data: UpdateOrgDTO) =>
+    businessRequest<Organization>({ method: "PUT", url: `/organizations/${orgId}`, data }),
 
   /** DELETE /organizations/:orgId */
   delete: (orgId: string) =>

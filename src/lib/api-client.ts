@@ -58,6 +58,23 @@ export const api = axios.create({
 
 let refreshPromise: Promise<void> | null = null;
 let isRefreshing = false;
+/** Số luồng đang tự xử lý đổi vai (xem suppressRoleChangedEvent); > 0 thì refresh không phát AUTH_ROLE_CHANGED_EVENT. */
+let localRoleChangeHandlers = 0;
+
+/**
+ * Trang tự xử lý việc vai đổi phía server (vd. nhận quyền sở hữu tổ chức: tự chuyển sang vai Chủ tổ chức rồi vào /org).
+ * Trong lúc giữ, refresh trả `role_changed` KHÔNG phát AUTH_ROLE_CHANGED_EVENT, để handler chung (applyServerRoleChange)
+ * không tải lại trang về trang chủ của vai cũ chen ngang. Trả hàm nhả (gọi nhiều lần vô hại).
+ */
+export function suppressRoleChangedEvent(): () => void {
+  localRoleChangeHandlers++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    localRoleChangeHandlers--;
+  };
+}
 
 type RefreshResponseBody = {
   data?: { role_changed?: boolean; active_role?: string };
@@ -76,7 +93,7 @@ async function doRefresh(): Promise<void> {
   // NGAY TẠI ĐÂY (không phải sau `await refreshPromise`) để nhiều request 401 đồng thời dùng
   // chung 1 lần refresh chỉ phát đúng 1 event.
   const payload = res?.data?.data;
-  if (payload?.role_changed === true && typeof window !== "undefined") {
+  if (payload?.role_changed === true && localRoleChangeHandlers === 0 && typeof window !== "undefined") {
     window.dispatchEvent(
       new CustomEvent<AuthRoleChangedDetail>(AUTH_ROLE_CHANGED_EVENT, {
         detail: { activeRole: payload.active_role ?? null },
