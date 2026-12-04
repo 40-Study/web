@@ -32,3 +32,23 @@ describe("myClassService.get", () => {
     await expect(myClassService.get("c1")).rejects.toBe(boom);
   });
 });
+
+describe("myClassService.list", () => {
+  it("gọi GET /me/classes và trả mọi lớp, kể cả lớp không gắn khoá", async () => {
+    const rows = [
+      { class_id: "k1", class_name: "Lớp danh bạ", status: "active", is_ended: false },
+      { class_id: "k2", class_name: "Lớp React", status: "active", is_ended: false, course_id: "c1", course_title: "React" },
+    ];
+    get.mockResolvedValue({ data: { data: rows } });
+    await expect(myClassService.list()).resolves.toEqual(rows);
+    expect(get).toHaveBeenCalledWith("/me/classes");
+  });
+
+  it("data null coi như chưa có lớp; lỗi vẫn ném", async () => {
+    get.mockResolvedValueOnce({ data: { data: null } });
+    await expect(myClassService.list()).resolves.toEqual([]);
+    const boom = new ApiError(500, "UNKNOWN", "Có lỗi xảy ra");
+    get.mockRejectedValueOnce(boom);
+    await expect(myClassService.list()).rejects.toBe(boom);
+  });
+});

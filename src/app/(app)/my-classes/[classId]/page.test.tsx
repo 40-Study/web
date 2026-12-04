@@ -23,7 +23,7 @@ vi.mock("@/hooks/use-courses", () => ({
   }),
 }));
 vi.mock("@/services/my-class.service", () => ({
-  myClassService: { get: async () => ({ supported: true, myClass: { class_id: "K2", class_name: "Lớp ReactJS K12", status: "active", is_ended: false } }) },
+  myClassService: { list: async () => [{ class_id: "K2", class_name: "Lớp ReactJS K12", status: "active", is_ended: false, course_id: "c1", course_title: "ReactJS nâng cao" }] },
 }));
 const ok = (data: unknown) => ({ data, isLoading: false, isError: false, refetch: vi.fn() });
 vi.mock("@/hooks/queries/use-class-schedule", () => ({

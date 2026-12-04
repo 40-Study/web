@@ -16,6 +16,12 @@ export interface MyClass {
   partner_locked?: boolean;
 }
 
+/** Một dòng của GET /me/classes: lớp học viên đang học; lớp không gắn khoá thì không có course_id/course_title. */
+export interface MyClassListItem extends MyClass {
+  course_id?: string | null;
+  course_title?: string | null;
+}
+
 /**
  * `supported: false` = backend cũ chưa có endpoint (404): nơi dùng quay về `is_member` của open-classes.
  * `myClass: null` = học viên không ở lớp nào của khoá.
@@ -23,6 +29,12 @@ export interface MyClass {
 export type MyClassResult = { supported: true; myClass: MyClass | null } | { supported: false };
 
 export const myClassService = {
+  /** Mọi lớp học viên đang học (kể cả lớp không gắn khoá và nhiều lớp cùng khoá): GET /me/classes. */
+  list: async (): Promise<MyClassListItem[]> => {
+    const res = await api.get<{ data: MyClassListItem[] | null }>("/me/classes");
+    return res.data.data ?? [];
+  },
+
   get: async (courseId: string): Promise<MyClassResult> => {
     try {
       const res = await api.get<{ data: MyClass | null }>(`/courses/${courseId}/my-class`);

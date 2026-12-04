@@ -13,6 +13,7 @@ import { ClassStudentAttendancePane } from "@/components/student/class-student-a
 import { useStudentClasses } from "@/components/student/class-student-data";
 import { ClassStudentLivePane } from "@/components/student/class-student-live-pane";
 import { ClassStudentOverviewPane } from "@/components/student/class-student-overview-pane";
+import { classCourseTitle } from "@/components/student/class-student-model";
 import { ClassStudentSchedulePane } from "@/components/student/class-student-schedule-pane";
 import { CLASS_STUDENT_TABS, parseClassStudentTab, type ClassStudentTab } from "@/components/student/class-student-tabs";
 import { useVnNow } from "@/hooks/use-vn-now";
@@ -61,7 +62,7 @@ export default function MyClassDetailPage() {
           <>
             <PageHeader
               title={item.className}
-              description={item.course.title}
+              description={classCourseTitle(item)}
               backHref="/my-classes"
               backLabel="Lớp của tôi"
               actions={item.isEnded ? <Badge variant="secondary">Đã kết thúc</Badge> : undefined}
