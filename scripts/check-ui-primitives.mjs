@@ -13,6 +13,9 @@
  *   button-look           <a>/<Link>/<div>/<span>/<label> có class dựng giao diện nút (nền hoặc viền + rounded + px + py + hover)
  *   chip-badge            <span>/<div>/<p> có class dựng huy hiệu (rounded + px + text-xs + nền hoặc viền, không hover)
  *   role-button           role="button" trên phần tử không phải nút
+ *   dom-created-control   createElement("button"|"input"|"select"|"textarea"|...) (document/React, cả tệp .ts) — điều khiển dựng
+ *                         ngoài JSX (vd. <input type=file> tạm để mở hộp chọn tệp: ghi ui-primitives-ignore kèm lý do)
+ *   raw-html-string       chuỗi/template chứa thẻ <button|select|textarea|input|label|table|dialog (HTML dựng bằng chuỗi)
  *
  * Ngoại lệ có lý do: dòng liền trước đặt comment `ui-primitives-ignore: <lý do>` (dạng // hoặc comment JSX đều được).
  *
@@ -47,14 +50,15 @@ const RAW_TAGS = {
 const CATEGORIES = [
   "raw-button", "raw-input", "raw-select", "raw-textarea", "raw-dialog", "raw-label", "raw-table",
   "hand-rolled-overlay", "hand-rolled-menu", "hand-rolled-tooltip", "hand-rolled-tabs", "hand-rolled-toggle",
-  "button-look", "chip-badge", "role-button",
+  "button-look", "chip-badge", "role-button", "dom-created-control", "raw-html-string",
 ];
+const RAW_HTML_RE = /<(button|select|textarea|input|label|table|dialog)[\s>/]/i;
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walk(full, out);
-    else if (entry.name.endsWith(".tsx") && !/\.(test|spec)\.tsx$/.test(entry.name)) out.push(full);
+    else if (/\.tsx?$/.test(entry.name) && !/\.(test|spec)\.tsx?$/.test(entry.name) && !entry.name.endsWith(".d.ts")) out.push(full);
   }
   return out;
 }
@@ -142,8 +146,22 @@ for (const file of walk(path.join(root, "src"))) {
   const rel = path.relative(root, file).split(path.sep).join("/");
   const source = fs.readFileSync(file, "utf8");
   const lines = source.split("\n");
-  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const report = (node, cat, tag) => {
+    const line = sf.getLineAndCharacterOfPosition(node.getStart()).line;
+    const prev = lines.slice(Math.max(0, line - 2), line + 1).join("\n");
+    if (!/ui-primitives-ignore:\s*\S/.test(prev)) offenders.push({ cat, file: rel, line: line + 1, tag });
+  };
   const visit = (node) => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      const name = ts.isPropertyAccessExpression(callee) ? callee.name.text : ts.isIdentifier(callee) ? callee.text : "";
+      const first = node.arguments[0];
+      if (name === "createElement" && first && ts.isStringLiteralLike(first) && RAW_TAGS[first.text]) report(node, "dom-created-control", first.text);
+    }
+    if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) && RAW_HTML_RE.test(node.text)) {
+      report(node, "raw-html-string", RAW_HTML_RE.exec(node.text)[1]);
+    }
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText();
       const attrs = attrMap(node);
