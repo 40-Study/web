@@ -15,7 +15,7 @@ const createCourse = vi.fn();
 vi.mock("@/hooks/queries/use-courses", () => ({
   useCreateCourse: () => ({ mutateAsync: createCourse, isPending: false }),
 }));
-vi.mock("@/hooks/queries/use-categories", () => ({ useCategoryList: () => ({ data: [] }) }));
+vi.mock("@/hooks/queries/use-categories", () => ({ useCategoryList: () => ({ data: [] }), useTagOptions: () => ({ data: [] }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../_components/course-basic-info-step", () => ({
   CourseBasicInfoStep: ({ update }: { update: (k: "title", v: string) => void }) => (

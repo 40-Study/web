@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { useCategoryList } from "@/hooks/queries/use-categories";
 import { CourseDeliveryModeField } from "./course-delivery-mode-field";
+import { CourseTagsField } from "./course-tags-field";
 import { LEVELS, type CourseFormData, type UpdateCourseFormField } from "./course-form-model";
 
 /**
@@ -19,7 +20,16 @@ import { LEVELS, type CourseFormData, type UpdateCourseFormField } from "./cours
  * Q4-T04: bỏ ô "Định dạng giảng dạy" (Video/Livestream/Kết hợp): backend không có trường này nên lựa chọn không
  * được lưu. Buổi học trực tiếp là tính năng riêng (lịch dạy, nội dung livestream trong bài học).
  */
-export function CourseBasicInfoStep({ formData, update }: { formData: CourseFormData; update: UpdateCourseFormField }) {
+export function CourseBasicInfoStep({
+  formData,
+  update,
+  currentTags,
+}: {
+  formData: CourseFormData;
+  update: UpdateCourseFormField;
+  /** Tag đang gắn với khoá (form sửa) — giữ hiện dù nằm ngoài trang tag tải về. */
+  currentTags?: { id: string; name: string }[];
+}) {
   const { data: categoriesRaw } = useCategoryList();
   const categories = Array.isArray(categoriesRaw) ? categoriesRaw : [];
 
@@ -86,6 +96,9 @@ export function CourseBasicInfoStep({ formData, update }: { formData: CourseForm
 
       {/* Hình thức học: tự học hoặc học theo lớp */}
       <CourseDeliveryModeField value={formData.delivery_mode} onChange={(mode) => update("delivery_mode", mode)} />
+
+      {/* Tag */}
+      <CourseTagsField value={formData.tag_ids} onChange={(ids) => update("tag_ids", ids)} selectedFallback={currentTags} />
 
       {/* Short Description */}
       <div className="space-y-2">

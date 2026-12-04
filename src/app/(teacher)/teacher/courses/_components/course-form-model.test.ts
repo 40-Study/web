@@ -177,3 +177,20 @@ describe("course-form-model — hình thức học (contract course-delivery-mod
     expect(res.payload?.delivery_mode).toBe("cohort");
   });
 });
+
+describe("course-form-model — tag của khoá", () => {
+  it("điền sẵn tag_ids từ course.tags; khoá chưa có tag -> []", () => {
+    const tags = [{ id: "t1", name: "Git" }, { id: "t2", name: "Tailwind" }];
+    expect(courseToFormData(course({ tags })).tag_ids).toEqual(["t1", "t2"]);
+    expect(courseToFormData(course()).tag_ids).toEqual([]);
+  });
+
+  it("payload sửa luôn gửi tag_ids (kể cả []) để backend thay/gỡ tag", () => {
+    const original = course({ tags: [{ id: "t1", name: "Git" }] });
+    const kept = buildCourseUpdatePayload(courseToFormData(original), original);
+    expect(kept.payload?.tag_ids).toEqual(["t1"]);
+    const cleared = buildCourseUpdatePayload({ ...courseToFormData(original), tag_ids: [] }, original);
+    expect(cleared.payload).toHaveProperty("tag_ids", []);
+  });
+});
+

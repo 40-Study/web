@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 vi.mock("@/hooks/queries/use-courses", () => ({
   useCreateCourse: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
-vi.mock("@/hooks/queries/use-categories", () => ({ useCategoryList: () => ({ data: [] }) }));
+vi.mock("@/hooks/queries/use-categories", () => ({ useCategoryList: () => ({ data: [] }), useTagOptions: () => ({ data: [] }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../_components/course-basic-info-step", () => ({
   CourseBasicInfoStep: ({ update }: { update: (k: "title", v: string) => void }) => (

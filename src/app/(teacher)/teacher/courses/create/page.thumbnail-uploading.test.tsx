@@ -15,6 +15,7 @@ vi.mock("@/hooks/queries/use-courses", () => ({
 }));
 vi.mock("@/hooks/queries/use-categories", () => ({
   useCategoryList: () => ({ data: [{ id: "cat-web", name: "Lập trình Web" }] }),
+  useTagOptions: () => ({ data: [] }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 

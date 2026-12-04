@@ -166,6 +166,7 @@ export function courseToFormData(course: ApiCourse): CourseFormData {
     discount_price: numberText(course.discount_price),
     discount_expires_at: toDateTimeLocal(course.discount_expires_at),
     language: course.language || "vi",
+    tag_ids: (course.tags ?? []).map((t) => t.id),
   };
 }
 
@@ -211,6 +212,8 @@ export function buildCourseUpdatePayload(form: CourseFormData, original: ApiCour
     objectives: form.objectives.map((s) => s.trim()).filter(Boolean),
     requirements: form.requirements.map((s) => s.trim()).filter(Boolean),
     target_audience: form.target_audience.map((s) => s.trim()).filter(Boolean),
+    // Luôn gửi (kể cả []): backend thay toàn bộ tag khi trường có mặt, nên bỏ chọn hết thì phải gỡ hết tag.
+    tag_ids: form.tag_ids,
   };
   if (form.category_id) payload.category_id = form.category_id;
   if (clearDiscount) payload.discount_price = null;

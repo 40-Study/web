@@ -6,7 +6,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/hooks/queries/use-categories", () => ({ useCategoryList: () => ({ data: [] }) }));
+vi.mock("@/hooks/queries/use-categories", () => ({ useCategoryList: () => ({ data: [] }), useTagOptions: () => ({ data: [] }) }));
 vi.mock("@/hooks/queries/use-courses", () => ({
   useMyCourses: () => ({
     data: [{ id: "c1", title: "Khoá A", status: "published", total_students: 3, price: 100000 }],
