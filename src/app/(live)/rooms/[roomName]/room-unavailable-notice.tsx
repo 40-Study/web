@@ -16,7 +16,7 @@ export function RoomUnavailableNotice({
   hideRecordings?: boolean;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-950 px-4 text-center text-white">
+    <div className="flex h-full items-center justify-center bg-gray-950 px-4 text-center text-white">
       <div>
         <h1 className="text-lg font-medium">{info.heading}</h1>
         <p className="mt-2 text-sm text-gray-400">{info.detail}</p>

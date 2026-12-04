@@ -46,7 +46,7 @@ export function ClassStudentSchedulePane({ classId, className, vnNow }: { classI
               <h3 className="mb-1.5 text-sm font-semibold text-foreground">
                 {dayHeading(items[0].start, vnNow)}
               </h3>
-              <ul className="divide-y rounded-xl border bg-card">
+              <ul className="divide-y rounded-2xl border bg-card">
                 {items.map((s) => (
                   <li key={s.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-3 text-sm">
                     <span className="w-24 shrink-0 font-medium tabular-nums text-foreground">{timeRangeLabel(s.start, s.end)}</span>

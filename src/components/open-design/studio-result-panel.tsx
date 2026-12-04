@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useIsDesktop } from "@/hooks/use-media-query";
-import { PANEL_MAX, PANEL_MIN, clampPanelWidth, usePanelWidth } from "./studio-panel-width";
+import { PANEL_MAX, PANEL_MIN, autoPanelWidth, clampPanelWidth, usePanelWidth } from "./studio-panel-width";
 
 const KEY_STEP = 24;
 
@@ -22,7 +22,7 @@ export function StudioResultPanel({
   children: ReactNode;
 }) {
   const desktop = useIsDesktop();
-  const { width: savedWidth, setWidth, commit } = usePanelWidth(userID);
+  const { width: savedWidth, setWidth, commit, hasStored } = usePanelWidth(userID);
   const drag = useRef<{ startX: number; startWidth: number } | null>(null);
   const aside = useRef<HTMLElement>(null);
   const shown = desktop && open;
@@ -37,6 +37,13 @@ export function StudioResultPanel({
     return () => window.removeEventListener("resize", measure);
   }, [shown]);
   const width = clampPanelWidth(savedWidth, containerW);
+  // Chưa có độ rộng người dùng đã kéo: chọn theo chiều cao khung để slide 16:9 lớn dần trên màn hình cao.
+  useLayoutEffect(() => {
+    const el = aside.current;
+    if (!shown || !el?.parentElement || hasStored()) return;
+    setWidth(autoPanelWidth(el.parentElement.clientWidth, el.clientHeight));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tính khi panel mở ra; hasStored/setWidth ổn định theo userID
+  }, [shown, userID]);
 
   if (!desktop) {
     return (

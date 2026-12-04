@@ -27,7 +27,7 @@ function Group({ title, items, render }: { title: string; items: Assignment[]; r
       <h3 className="text-sm font-semibold text-foreground">
         {title} <span className="font-normal text-muted-foreground">({items.length})</span>
       </h3>
-      <ul className="divide-y rounded-xl border bg-card">
+      <ul className="divide-y rounded-2xl border bg-card">
         {items.map((a) => (
           <li key={a.id} className="flex items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">

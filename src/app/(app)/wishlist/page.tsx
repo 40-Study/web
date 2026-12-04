@@ -68,7 +68,7 @@ export default function WishlistPage() {
   const items = data?.items ?? [];
 
   return (
-    <div className="page-container space-y-6 py-8">
+    <div className="page-shell page-shell-wide space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Khoá học yêu thích</h1>
         {!isLoading && (!isError || items.length > 0) && <p className="text-sm text-muted-foreground">{items.length} khoá học</p>}

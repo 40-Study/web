@@ -125,7 +125,7 @@ export default function CourseExercisesPage() {
               Quay lại khoá học
             </Link>
           </Button>
-          <div className="rounded-xl border border-border bg-card px-6 py-12 text-center">
+          <div className="rounded-2xl border border-border bg-card px-6 py-12 text-center">
             <Lock className="mx-auto mb-3 h-8 w-8 text-gray-400" aria-hidden="true" />
             <h1 className="text-xl font-bold text-foreground">Đăng ký khoá học để xem bài tập</h1>
             <p className="mt-1 text-muted-foreground">{course?.title ?? ""}</p>

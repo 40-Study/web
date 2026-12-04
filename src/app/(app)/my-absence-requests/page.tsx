@@ -79,7 +79,7 @@ export default function MyAbsenceRequestsPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6">
+    <div className="page-shell page-shell-narrow">
       <PageHeader
         title="Xin nghỉ"
         description="Xin phép vắng một buổi học trước giờ bắt đầu. Giảng viên lớp sẽ duyệt; phụ huynh được báo nếu đã liên kết."

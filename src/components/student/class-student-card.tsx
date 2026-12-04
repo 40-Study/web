@@ -21,7 +21,7 @@ export function ClassStudentCard({ item, nextSession, openAssignments, scheduleK
   return (
     <Link
       href={`/my-classes/${encodeURIComponent(item.classId)}`}
-      className="group flex h-full flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs transition-colors hover:border-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:border-primary-700"
+      className="group flex h-full flex-col gap-3 rounded-2xl border bg-card p-4 shadow-card transition-colors hover:border-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:border-primary-700"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">

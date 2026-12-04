@@ -486,7 +486,7 @@ export default function AchievementsPage() {
 
   if (loadFailed) {
     return (
-      <div className="page-container py-6">
+      <div className="page-shell page-shell-wide">
         <QueryState
           isError
           error={achievementsError && !achievementsData ? achievementsFetchError : profileFetchError}
@@ -505,7 +505,7 @@ export default function AchievementsPage() {
   }
 
   return (
-    <div className="page-container py-6 space-y-6">
+    <div className="page-shell page-shell-wide space-y-6">
       {stale.isStale && <StaleDataNotice resourceLabel="thành tích" onRetry={stale.retry} />}
       {/* Profile Banner */}
       <ProfileBanner

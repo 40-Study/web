@@ -97,7 +97,7 @@ function AdminContestActionsPanel({ contest }: { contest: ContestManage }) {
         <section
           id="contest-prizes"
           tabIndex={-1}
-          className="scroll-mt-24 space-y-3 rounded-xl border bg-card p-4 dark:border-gray-800"
+          className="scroll-mt-24 space-y-3 rounded-2xl border bg-card p-4"
         >
           <h2 className="font-semibold">Cơ cấu giải (gắn voucher)</h2>
           {vouchers.isError && (

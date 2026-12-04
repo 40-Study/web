@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Settings } from "lucide-react";
+import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SessionPendingSkeleton } from "@/components/guards/session-pending-skeleton";
@@ -40,24 +41,25 @@ function TeacherStudentsContent() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Học viên</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {view === "attention"
-              ? "Học viên có dấu hiệu cần bạn liên hệ, cập nhật mỗi sáng và sau mỗi buổi học."
-              : all.data
-                ? `${all.data.total.toLocaleString("vi-VN")} lượt học viên trong các lớp bạn phụ trách (mỗi học viên tính một lần cho mỗi lớp).`
-                : "Học viên trong các lớp bạn phụ trách."}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/teacher/students/thresholds">
-            <Settings className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Ngưỡng cảnh báo
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        title="Học viên"
+        className="mb-0"
+        description={
+          view === "attention"
+            ? "Học viên có dấu hiệu cần bạn liên hệ, cập nhật mỗi sáng và sau mỗi buổi học."
+            : all.data
+              ? `${all.data.total.toLocaleString("vi-VN")} lượt học viên trong các lớp bạn phụ trách (mỗi học viên tính một lần cho mỗi lớp).`
+              : "Học viên trong các lớp bạn phụ trách."
+        }
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/teacher/students/thresholds">
+              <Settings className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              Ngưỡng cảnh báo
+            </Link>
+          </Button>
+        }
+      />
 
       <Tabs value={view} onValueChange={changeView}>
         <TabsList aria-label="Chế độ xem học viên">

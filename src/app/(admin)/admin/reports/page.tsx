@@ -25,7 +25,7 @@ const STATUS_LABEL: Record<string, string> = { ...ORDER_STATUS_LABEL, failed: "T
 
 function MetricCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <article className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800 dark:bg-gray-950">
+    <article className="rounded-2xl border bg-card p-4 shadow-card">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-2 text-2xl font-bold text-foreground dark:text-gray-100">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground dark:text-gray-400">{hint}</p>}
@@ -64,7 +64,7 @@ export default function AdminReportsPage() {
       </div>
 
       {/* Filter khoảng thời gian */}
-      <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+      <section className="rounded-2xl border bg-card p-4 shadow-card">
         <ToggleGroup
           type="single"
           aria-label="Khoảng thời gian báo cáo"
@@ -115,7 +115,7 @@ export default function AdminReportsPage() {
             </section>
 
             {/* Phân bổ theo trạng thái */}
-            <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+            <section className="rounded-2xl border bg-card p-4 shadow-card">
               <h2 className="mb-3 text-base font-semibold">Phân bổ theo trạng thái</h2>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {Object.entries(report.by_status).map(([status, count]) => (
@@ -144,7 +144,7 @@ function PlatformFeeSettingCard() {
   const currentPercent = Number(data?.platform_fee_percent ?? 0);
 
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+    <section className="rounded-2xl border bg-card p-4 shadow-card">
       <h2 className="mb-1 text-base font-semibold">Phí nền tảng hiện hành</h2>
       <p className="mb-3 text-xs text-muted-foreground">
         % áp dụng cho đơn thanh toán SAU thời điểm lưu — không ảnh hưởng đơn đã hoàn tất trước đó

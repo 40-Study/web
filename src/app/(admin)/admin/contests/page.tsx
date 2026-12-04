@@ -110,7 +110,7 @@ function AdminContestsContent() {
         </TabsList>
       </Tabs>
 
-      <section className="grid gap-3 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 dark:border-gray-800">
+      <section className="grid gap-3 rounded-2xl border bg-card p-4 shadow-card sm:grid-cols-2">
         <Input
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
@@ -142,7 +142,7 @@ function AdminContestsContent() {
             <li
               key={c.id}
               data-testid={`admin-contest-${c.id}`}
-              className="flex flex-col gap-2 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800"
+              className="flex flex-col gap-2 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">

@@ -72,3 +72,9 @@ Radix ẩn panel không hoạt động bằng thuộc tính `hidden` (chỉ khi 
 ## Trang lấp đầy màn hình (`h-app-main`)
 
 Khung ứng dụng (`TeacherFrame`, `AppShellLayout`) đặt biến CSS `--app-main-h` = chiều cao còn lại của vùng nội dung (đã trừ header, đệm của `main` và thanh tab dưới ở mobile). Trang cần lấp đầy màn hình (AI Studio, `/ai-chat`, `/messages`) dùng `h-app-main` rồi chia bằng flex (`min-h-0 flex-1`, cuộn bên trong); không tự trừ pixel kiểu `h-[calc(100dvh-200px)]`, vì mỗi khung có phần trừ khác nhau và màn hình cao sẽ để lại dải trống. Không có biến thì `h-app-main` rơi về `100dvh - 4rem`.
+
+## Khung trang và đầu trang (`page-shell`, `PageHeader`)
+
+Mọi trang trong khu đã đăng nhập (học viên, phụ huynh, giảng viên, admin) dùng chung: `PageHeader` (`@/components/common/page-header`) cho tiêu đề, mô tả mờ và nút bên phải, và lớp `page-shell` (globals.css) cho lề: `px-4 sm:px-6 py-6`, rộng `max-w-6xl`. Thêm `page-shell-narrow` (3xl) cho form và danh sách một cột, `page-shell-wide` (1600px) cho lịch, bảng và dashboard. Trang trong khung giảng viên (đã có đệm riêng) thêm `page-shell-flush` để không đệm đôi. Không tự dựng `<h1>` hay đặt `mx-auto max-w-* px-*` riêng cho từng trang.
+
+Thẻ nội dung dùng `Card`; nếu phải dựng bằng thẻ ngữ nghĩa khác (`section`, `form`, `ul`) thì dùng đúng bộ lớp của `Card`: `rounded-2xl border border-border bg-card shadow-card`. Hàng nhỏ lồng bên trong một thẻ giữ `rounded-xl` để bo nhỏ hơn thẻ chứa.

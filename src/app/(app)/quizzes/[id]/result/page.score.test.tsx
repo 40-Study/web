@@ -40,7 +40,7 @@ import QuizResultPage from "./page";
 describe("QuizResultPage — mẫu số theo đề (S1)", () => {
   it("Câu đúng 2/3 và liệt kê câu chưa trả lời", () => {
     render(<QuizResultPage />);
-    const card = screen.getByText("Câu đúng").closest("div.rounded-xl") as HTMLElement;
+    const card = screen.getByText("Câu đúng").closest("div.bg-card") as HTMLElement;
     expect(card.textContent).toContain("2/3");
     expect(screen.getByText("Câu ba")).toBeTruthy();
     expect(screen.getByText("Chưa trả lời.")).toBeTruthy();

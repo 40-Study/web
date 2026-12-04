@@ -61,7 +61,7 @@ export default function SchedulePage() {
     return [...classEvents, ...liveEvents, ...personalEvents];
   }, [timetable, range, sessions, personalEvents]);
   // Lề trang như các trang học viên khác (trước đây lịch dính sát mép sidebar/màn hình).
-  return <div className="mx-auto w-full max-w-[1600px] space-y-4 px-3 py-4 sm:px-4 lg:px-6">
+  return <div className="page-shell page-shell-wide space-y-4">
     <PageHeader title="Lịch học" description="Buổi học của lớp, buổi live và ghi chú cá nhân của bạn." />
     {/* Khối "Hôm nay" (check-in, vào live, bài đến hạn) không phụ thuộc tuần đang xem; trống thì ẩn. */}
     <StudentTodayWidget reportSources={TODAY_WIDGET_OWN_SOURCES} collapsibleOnMobile />

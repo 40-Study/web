@@ -44,7 +44,7 @@ export default function MyClassesPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 px-3 py-4 sm:px-4 lg:px-6">
+    <div className="page-shell space-y-5">
       <PageHeader title="Lớp của tôi" description="Các lớp bạn đang học: lịch, bài tập, buổi live và chuyên cần của từng lớp." />
       <QueryState
         isLoading={isLoading}

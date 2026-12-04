@@ -6,8 +6,9 @@
  */
 
 import Link from "next/link";
-import { ArrowLeft, GraduationCap, Loader2, MessageSquareText } from "lucide-react";
+import { GraduationCap, Loader2, MessageSquareText } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/common/page-header";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { getErrorMessage } from "@/lib/error-messages";
 import { formatVnDate } from "@/lib/vn-datetime";
@@ -31,19 +32,13 @@ export default function MyGradesPage() {
   const groups = groupGradesByClass(grades ?? []);
 
   return (
-    <div className="p-4 sm:p-8 max-w-4xl mx-auto">
-      <Link
-        href="/my-assignments"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Bài tập của tôi
-      </Link>
-
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Điểm của tôi</h1>
-        <p className="text-muted-foreground mt-1">Điểm, nhận xét và người chấm cho các bài bạn đã làm.</p>
-      </div>
+    <div className="page-shell page-shell-narrow">
+      <PageHeader
+        title="Điểm của tôi"
+        description="Điểm, nhận xét và người chấm cho các bài bạn đã làm."
+        backHref="/my-assignments"
+        backLabel="Bài tập của tôi"
+      />
 
       {isLoading ? (
         <div className="flex items-center justify-center py-20">

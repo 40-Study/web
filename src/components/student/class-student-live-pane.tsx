@@ -43,7 +43,7 @@ export function ClassStudentLivePane({ classId }: { classId: string }) {
           emptyTitle="Chưa có buổi live sắp tới."
           emptyDescription="Giảng viên tạo buổi live thì buổi sẽ hiện ở đây."
         >
-          <ul className="divide-y rounded-xl border bg-card">
+          <ul className="divide-y rounded-2xl border bg-card">
             {sessions.map((s) => (
               <li key={s.id} className="flex items-center gap-3 px-4 py-3">
                 <Radio className={cn("h-4 w-4 shrink-0", s.status === "live" ? "text-red-600" : "text-muted-foreground")} aria-hidden="true" />

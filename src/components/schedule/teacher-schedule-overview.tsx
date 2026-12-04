@@ -101,7 +101,7 @@ export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenL
         {today.isLoading && items.length === 0 ? (
           <Skeleton className="h-40 w-full rounded-xl" aria-busy="true" aria-label="Đang tải buổi dạy hôm nay" />
         ) : today.isError ? (
-          <section role="alert" className="flex h-full flex-wrap items-center gap-3 rounded-xl border bg-card p-4 shadow-xs">
+          <section role="alert" className="flex h-full flex-wrap items-center gap-3 rounded-2xl border bg-card p-4 shadow-card">
             <CalendarX className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <p className="flex-1 text-sm text-foreground">Không tải được lịch hôm nay.</p>
             <Button type="button" variant="outline" size="sm" onClick={today.refetch}>Thử lại</Button>
@@ -109,7 +109,7 @@ export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenL
         ) : items.length > 0 ? (
           <TeacherTodaySessions items={items} now={today.now} limit={4} moreHref={calendarAnchor} />
         ) : (
-          <section className="flex h-full items-start gap-3 rounded-xl border bg-card p-4 shadow-xs">
+          <section className="flex h-full items-start gap-3 rounded-2xl border bg-card p-4 shadow-card">
             <CalendarX className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="text-sm">
               <p className="font-medium text-foreground">Hôm nay bạn không có buổi dạy nào.</p>

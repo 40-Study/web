@@ -98,7 +98,7 @@ export default function AdminOrderDetailPage() {
         {order && (
           <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
             {/* Danh sách khoá học trong đơn */}
-            <section className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+            <section className="rounded-2xl border bg-card p-4 shadow-card">
               <h2 className="mb-3 text-base font-semibold">Khoá học trong đơn</h2>
               <div className="divide-y divide-border">
                 {order.items.map((item) => (
@@ -116,7 +116,7 @@ export default function AdminOrderDetailPage() {
 
             {/* Thông tin đơn + hành động hoàn tiền */}
             <section className="space-y-4">
-              <div className="rounded-xl border bg-card p-4 shadow-sm dark:border-gray-800">
+              <div className="rounded-2xl border bg-card p-4 shadow-card">
                 <h2 className="mb-3 text-base font-semibold">Thông tin đơn</h2>
                 <div className="space-y-2 text-sm">
                   <Row

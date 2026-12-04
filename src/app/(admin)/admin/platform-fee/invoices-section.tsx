@@ -64,7 +64,7 @@ export function InvoicesSection() {
         isEmpty={items.length === 0}
         emptyTitle="Không có hoá đơn"
       >
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-2xl border bg-card">
           <Table className="w-full min-w-[760px] text-sm">
             <TableHeader className="bg-muted/50 text-left text-xs text-muted-foreground">
               <TableRow className="border-0">
