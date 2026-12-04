@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Video } from "lucide-react";
+import { RotateCw, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ClassSelectField } from "@/components/schedule/class-select-field";
 import { useMyClasses } from "@/hooks/queries/use-classes";
 import { useStartClassNow } from "@/hooks/queries/use-start-class-now";
+import { ApiError } from "@/lib/errors";
 import {
   START_NOW_DEFAULT_DURATION,
   START_NOW_DURATIONS,
@@ -19,6 +20,7 @@ import {
   pickDefaultClassId,
   readLastStartedClassId,
   rememberStartedClassId,
+  roomNotOpenSessionId,
   startableClasses,
   startClassNowErrorMessage,
   startedRoomHref,
@@ -47,12 +49,16 @@ export function StartClassNowForm({ fixedClassId, fixedClassName, onCancel, onBu
   const [duration, setDuration] = useState(String(START_NOW_DEFAULT_DURATION));
   const [topic, setTopic] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Buổi đã tạo nhưng phòng chưa mở (503 ERR_ROOM_NOT_OPEN kèm session_id): lần bấm sau là "Thử mở lại" đúng buổi này của đúng
+  // lớp này, không tạo buổi mới.
+  const [pending, setPending] = useState<{ classId: string; sessionId: string } | null>(null);
   // Giữ trạng thái bận tới khi trang phòng tải xong để không bấm lần hai trong lúc chuyển trang.
   const [redirecting, setRedirecting] = useState(false);
   const submitting = useRef(false);
 
   const classId = fixedClassId ?? pickedClassId;
   const busy = start.isPending || redirecting;
+  const retrySessionId = pending && pending.classId === classId ? pending.sessionId : null;
 
   useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
 
@@ -71,13 +77,18 @@ export function StartClassNowForm({ fixedClassId, fixedClassName, onCancel, onBu
       const trimmed = topic.trim();
       const result = await start.mutateAsync({
         classId,
-        data: { duration_minutes: Number(duration), ...(trimmed ? { topic: trimmed } : {}) },
+        data: retrySessionId
+          ? { duration_minutes: Number(duration), session_id: retrySessionId }
+          : { duration_minutes: Number(duration), ...(trimmed ? { topic: trimmed } : {}) },
       });
       rememberStartedClassId(classId);
       setRedirecting(true);
       router.push(startedRoomHref(result));
     } catch (e) {
       submitting.current = false;
+      const createdSessionId = roomNotOpenSessionId(e);
+      if (createdSessionId) setPending({ classId, sessionId: createdSessionId });
+      else if (e instanceof ApiError && e.code === "ERR_START_NOW_SESSION_GONE") setPending(null);
       setError(startClassNowErrorMessage(e));
     }
   }
@@ -102,7 +113,7 @@ export function StartClassNowForm({ fixedClassId, fixedClassName, onCancel, onBu
 
       <div className="space-y-2">
         <Label htmlFor="start-now-duration">Thời lượng</Label>
-        <Select value={duration} onValueChange={setDuration} disabled={busy}>
+        <Select value={duration} onValueChange={setDuration} disabled={busy || !!retrySessionId}>
           <SelectTrigger id="start-now-duration">
             <SelectValue />
           </SelectTrigger>
@@ -123,7 +134,7 @@ export function StartClassNowForm({ fixedClassId, fixedClassName, onCancel, onBu
           value={topic}
           maxLength={START_NOW_TOPIC_MAX}
           placeholder="Ví dụ: Ôn tập chương 3"
-          disabled={busy}
+          disabled={busy || !!retrySessionId}
           onChange={(e) => setTopic(e.target.value)}
         />
       </div>
@@ -139,8 +150,17 @@ export function StartClassNowForm({ fixedClassId, fixedClassName, onCancel, onBu
           Để sau
         </Button>
         <Button type="submit" disabled={!classId} isLoading={busy} loadingText="Đang mở phòng…">
-          <Video className="mr-2 h-4 w-4" aria-hidden="true" />
-          Bắt đầu và vào phòng
+          {retrySessionId ? (
+            <>
+              <RotateCw className="mr-2 h-4 w-4" aria-hidden="true" />
+              Thử mở lại
+            </>
+          ) : (
+            <>
+              <Video className="mr-2 h-4 w-4" aria-hidden="true" />
+              Bắt đầu và vào phòng
+            </>
+          )}
         </Button>
       </DialogFooter>
     </form>

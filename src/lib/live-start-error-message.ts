@@ -17,6 +17,7 @@ export const LIVEKIT_REASON = {
   notConfigured: "LIVEKIT_NOT_CONFIGURED",
   unreachable: "LIVEKIT_UNREACHABLE",
   requestFailed: "LIVEKIT_REQUEST_FAILED",
+  authFailed: "LIVEKIT_AUTH_FAILED",
 } as const;
 
 const BY_REASON: Record<string, LiveStartErrorMessage> = {
@@ -33,6 +34,10 @@ const BY_REASON: Record<string, LiveStartErrorMessage> = {
   [LIVEKIT_REASON.requestFailed]: {
     message: "Máy chủ phòng học (LiveKit) từ chối yêu cầu mở phòng. Hãy thử lại sau ít phút.",
     adminHint: "Gợi ý cho quản trị viên: kiểm tra LIVEKIT_API_KEY / LIVEKIT_API_SECRET của backend khớp với cấu hình LiveKit.",
+  },
+  [LIVEKIT_REASON.authFailed]: {
+    message: "Máy chủ phòng học (LiveKit) từ chối khoá truy cập của hệ thống nên chưa mở được phòng. Hãy báo quản trị viên.",
+    adminHint: "Gợi ý cho quản trị viên: LIVEKIT_API_KEY / LIVEKIT_API_SECRET của backend không khớp với cấu hình LiveKit.",
   },
 };
 
