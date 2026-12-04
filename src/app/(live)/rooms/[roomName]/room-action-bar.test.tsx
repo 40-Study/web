@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const share = vi.hoisted(() => ({
@@ -10,14 +10,14 @@ const share = vi.hoisted(() => ({
     handleScreenShareClick: vi.fn(),
   },
 }));
-const toggles = vi.hoisted(() => ({ mic: true, cam: false }));
+const toggles = vi.hoisted(() => ({ mic: true, cam: false, state: "connected", pending: false, toggle: vi.fn(), lastOnDeviceError: undefined as ((e: Error) => void) | undefined }));
 
 vi.mock("@livekit/components-react", () => ({
-  useTrackToggle: ({ source }: { source: string }) => ({
-    enabled: source === "microphone" ? toggles.mic : toggles.cam,
-    pending: false,
-    toggle: vi.fn(),
-  }),
+  useTrackToggle: ({ source, onDeviceError }: { source: string; onDeviceError?: (e: Error) => void }) => {
+    toggles.lastOnDeviceError = onDeviceError;
+    return { enabled: source === "microphone" ? toggles.mic : toggles.cam, pending: toggles.pending, toggle: toggles.toggle };
+  },
+  useConnectionState: () => toggles.state,
 }));
 vi.mock("./use-room-screen-share", () => ({ useRoomScreenShare: () => share.value }));
 
@@ -31,6 +31,10 @@ beforeEach(() => {
   share.value = { isScreenSharing: false, shareError: null, hostInRoom: true, participantCount: 3, handleScreenShareClick: vi.fn() };
   toggles.mic = true;
   toggles.cam = false;
+  toggles.state = "connected";
+  toggles.pending = false;
+  toggles.toggle = vi.fn();
+  toggles.lastOnDeviceError = undefined;
 });
 
 describe("RoomActionBar", () => {
@@ -103,5 +107,65 @@ describe("RoomActionBar", () => {
   it("là thanh công cụ có tên truy cập", () => {
     renderBar();
     expect(screen.getByRole("toolbar", { name: "Điều khiển buổi học" })).toBeTruthy();
+  });
+
+  it("host with an end-session handler: 'Rời phòng' asks first; leaving only goes through onDirectLeave", async () => {
+    const onDirectLeave = vi.fn();
+    const onEndSession = vi.fn().mockResolvedValue(undefined);
+    renderBar({ isHost: true, onDirectLeave, onEndSession });
+    fireEvent.click(screen.getByRole("button", { name: "Rời phòng" }));
+    expect(onDirectLeave).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Chỉ rời phòng" }));
+    expect(onDirectLeave).toHaveBeenCalledTimes(1);
+    expect(onEndSession).not.toHaveBeenCalled();
+  });
+
+  it("host ending the session leaves afterwards", async () => {
+    const onDirectLeave = vi.fn();
+    const onEndSession = vi.fn().mockResolvedValue(undefined);
+    renderBar({ isHost: true, onDirectLeave, onEndSession });
+    fireEvent.click(screen.getByRole("button", { name: "Rời phòng" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kết thúc buổi học" }));
+    await waitFor(() => expect(onDirectLeave).toHaveBeenCalledTimes(1));
+    expect(onEndSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("student keeps the one-click leave: no dialog, even when no host is in the room", () => {
+    share.value = { ...share.value, hostInRoom: false };
+    const onDirectLeave = vi.fn();
+    renderBar({ isHost: false, hostId: "t1", onDirectLeave, onEndSession: vi.fn() });
+    fireEvent.click(screen.getByRole("button", { name: "Rời phòng" }));
+    expect(onDirectLeave).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("mic/camera bị khoá kèm vòng xoay cho tới khi phòng kết nối; kết nối xong thì bấm được", () => {
+    toggles.state = "connecting";
+    const { rerender } = renderBar({ isHost: true });
+    const mic = screen.getByRole("button", { name: /Đang kết nối phòng, chưa dùng được micro/ }) as HTMLButtonElement;
+    expect(mic.disabled).toBe(true);
+    expect(mic.querySelector(".animate-spin")).toBeTruthy();
+    fireEvent.click(mic);
+    expect(toggles.toggle).not.toHaveBeenCalled();
+
+    toggles.state = "connected";
+    rerender(<RoomActionBar isHost onLeave={vi.fn()} onDirectLeave={vi.fn()} onToggleHand={vi.fn()} onParticipantsClick={vi.fn()} />);
+    const ready = screen.getByRole("button", { name: "Tắt micro" }) as HTMLButtonElement;
+    expect(ready.disabled).toBe(false);
+    fireEvent.click(ready);
+    expect(toggles.toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("đang bật/tắt (pending): nút khoá kèm vòng xoay", () => {
+    toggles.pending = true;
+    renderBar({ isHost: true });
+    expect((screen.getByRole("button", { name: "Tắt micro" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("lỗi bật thiết bị được báo ra thay vì im lặng", async () => {
+    renderBar({ isHost: true });
+    act(() => toggles.lastOnDeviceError?.(new Error("Permission denied")));
+    expect((await screen.findByRole("alert")).textContent).toContain("Không bật được camera: Permission denied");
   });
 });

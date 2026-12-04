@@ -22,6 +22,9 @@ import { livestreamService } from '@/services/livestream.service';
 import { useAuthStore } from '@/stores/auth.store';
 import { useSuppressAiAssistant } from '@/components/ai/global/ai-assistant-suppression';
 import { resolveRoleAwareHref } from '@/lib/routes';
+import { queryClient } from '@/lib/query-client';
+import { liveSessionKeys } from '@/hooks/queries/use-live-sessions';
+import { classScheduleKeys } from '@/hooks/queries/use-class-schedule';
 import { mapOrgRoleToSystemRole } from '@/lib/role-resolution';
 import { StudyTeacherPanel } from "@/components/study-assist/study-teacher-panel";
 import { LiveAiQaPanel } from "@/components/study-assist/live-ai-qa-panel";
@@ -278,6 +281,14 @@ export default function RoomClient({
     router.push('/');
     router.refresh();
   };
+
+  // Host kết thúc buổi cho cả phòng (cùng API "kết thúc thủ công" của trang lịch). Lỗi để hộp thoại tự báo.
+  const handleEndSession = useCallback(async () => {
+    await livestreamService.end(sessionId);
+    // Phòng nằm ngoài các trang lịch: làm mới để buổi hiện "đã kết thúc" khi giáo viên về lịch.
+    queryClient.invalidateQueries({ queryKey: liveSessionKeys.all });
+    queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });
+  }, [sessionId]);
 
   // Shared board handlers
   const handleSharedBoardPublishChange = useCallback((published: boolean) => {
@@ -862,6 +873,7 @@ export default function RoomClient({
               }
             }}
             onLeave={handleLeave}
+            onEndSession={handleEndSession}
             onKicked={handleKicked}
             pip={isOverlay}
             isHost={isHost}

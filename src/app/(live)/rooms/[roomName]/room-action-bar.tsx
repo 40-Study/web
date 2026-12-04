@@ -1,11 +1,12 @@
 "use client";
 
-import { useTrackToggle } from "@livekit/components-react";
-import { Track } from "livekit-client";
-import { Hand, LogOut, Mic, MicOff, MonitorUp, Users, Video, VideoOff } from "lucide-react";
-import type { ReactNode } from "react";
+import { useConnectionState, useTrackToggle } from "@livekit/components-react";
+import { ConnectionState, Track } from "livekit-client";
+import { Hand, Loader2, LogOut, Mic, MicOff, MonitorUp, Users, Video, VideoOff } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { HostLeaveDialog } from "./host-leave-dialog";
 import { useRoomScreenShare } from "./use-room-screen-share";
 
 interface ActionButtonProps {
@@ -40,20 +41,31 @@ function ActionButton({ label, title, icon, pressed, tone, disabled, badge, onCl
   );
 }
 
-/** Mic/camera (chỉ giáo viên): nhãn nói rõ đang bật hay tắt, nút đổi màu khi tắt. */
-function MediaToggle({ source }: { source: Track.Source.Microphone | Track.Source.Camera }) {
-  const { enabled, pending, toggle } = useTrackToggle({ source });
+/**
+ * Mic/camera (chỉ giáo viên): nhãn nói rõ đang bật hay tắt, nút đổi màu khi tắt.
+ * Nút khoá kèm vòng xoay cho tới khi phòng thật sự kết nối: bấm trước đó thì LiveKit chưa có phiên để phát, và thư viện
+ * nuốt lỗi nên người dùng thấy "bấm mà không có gì xảy ra". Lỗi bật thiết bị (bị chặn quyền, không có thiết bị) được báo
+ * ra thay vì im lặng.
+ */
+function MediaToggle({ source, onError }: { source: Track.Source.Microphone | Track.Source.Camera; onError: (message: string) => void }) {
   const isMic = source === Track.Source.Microphone;
+  const device = isMic ? "micro" : "camera";
+  const connected = useConnectionState() === ConnectionState.Connected;
+  const { enabled, pending, toggle } = useTrackToggle({
+    source,
+    onDeviceError: (error) => onError(`Không bật được ${device}: ${error.message || "thiết bị bị chặn hoặc không có"}.`),
+  });
   const name = isMic ? "Mic" : "Cam";
   const Icon = isMic ? (enabled ? Mic : MicOff) : enabled ? Video : VideoOff;
+  const busy = !connected || pending;
   return (
     <ActionButton
-      label={`${name} ${enabled ? "bật" : "tắt"}`}
-      title={`${enabled ? "Tắt" : "Bật"} ${isMic ? "micro" : "camera"}`}
-      icon={<Icon size={20} aria-hidden="true" />}
+      label={connected ? `${name} ${enabled ? "bật" : "tắt"}` : `${name} …`}
+      title={connected ? `${enabled ? "Tắt" : "Bật"} ${device}` : `Đang kết nối phòng, chưa dùng được ${device}`}
+      icon={busy ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <Icon size={20} aria-hidden="true" />}
       pressed={enabled}
       tone={enabled ? undefined : "off"}
-      disabled={pending}
+      disabled={busy}
       onClick={() => toggle()}
     />
   );
@@ -74,6 +86,8 @@ export interface RoomActionBarProps {
   pendingLeaveRequest?: boolean;
   onDirectLeave?: () => void;
   onDirectShare?: () => void;
+  /** Chỉ host: kết thúc buổi cho cả phòng. Có thì "Rời phòng" của host mở hộp chọn kết thúc / chỉ rời. */
+  onEndSession?: () => Promise<void>;
 }
 
 export function RoomActionBar({
@@ -91,7 +105,10 @@ export function RoomActionBar({
   pendingLeaveRequest,
   onDirectLeave,
   onDirectShare,
+  onEndSession,
 }: RoomActionBarProps) {
+  const [hostLeaveOpen, setHostLeaveOpen] = useState(false);
+  const [mediaError, setMediaError] = useState<string | null>(null);
   const { isScreenSharing, shareError, hostInRoom, participantCount, handleScreenShareClick } = useRoomScreenShare({
     isHost,
     hostId,
@@ -115,13 +132,18 @@ export function RoomActionBar({
   const leaveLabel = pendingLeaveRequest ? "Đang chờ" : canActDirectly ? "Rời phòng" : "Xin rời";
 
   // Học sinh không dùng nút Rời phòng như giáo viên: có host trong phòng thì phải xin phép.
-  const handleLeave = () => (canActDirectly ? onDirectLeave?.() : onLeave?.());
+  // Host có thể kết thúc buổi: hỏi trước. Học viên (kể cả khi chưa có host trong phòng) rời một chạm như cũ.
+  const handleLeave = () => {
+    if (isHost && onEndSession) setHostLeaveOpen(true);
+    else if (canActDirectly) onDirectLeave?.();
+    else onLeave?.();
+  };
 
   return (
     <>
-      {shareError && (
+      {(shareError || mediaError) && (
         <div className="rl-notice" role="alert">
-          {shareError}
+          {shareError ?? mediaError}
         </div>
       )}
       <div className="rl-actions" role="toolbar" aria-label="Điều khiển buổi học" data-testid="room-action-bar">
@@ -133,8 +155,8 @@ export function RoomActionBar({
         */}
         {isHost && (
           <>
-            <MediaToggle source={Track.Source.Microphone} />
-            <MediaToggle source={Track.Source.Camera} />
+            <MediaToggle source={Track.Source.Microphone} onError={setMediaError} />
+            <MediaToggle source={Track.Source.Camera} onError={setMediaError} />
           </>
         )}
         <ActionButton
@@ -172,6 +194,15 @@ export function RoomActionBar({
           onClick={handleLeave}
         />
       </div>
+      {isHost && onEndSession && (
+        <HostLeaveDialog
+          open={hostLeaveOpen}
+          onOpenChange={setHostLeaveOpen}
+          onEndSession={onEndSession}
+          onLeaveOnly={() => onDirectLeave?.()}
+          onEnded={() => onDirectLeave?.()}
+        />
+      )}
     </>
   );
 }
