@@ -8,13 +8,16 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   assignmentManageService,
+  type AssignmentEditPayload,
   type DuplicateAssignmentInput,
   type ExtensionStatus,
   type FinalizeMode,
   type ManageScope,
   type RosterStateFilter,
   type TeacherAssignmentListParams,
+  type TestCaseUpdatePayload,
 } from "@/services/assignment-manage.service";
+import type { CreateTestCaseDTO } from "@/services/assignment.service";
 import { gradeService } from "@/services/grade.service";
 import { gradeTitleFor, GRADE_MAX_SCORE } from "@/lib/submission-grading";
 import { assignmentKeys } from "./use-assignments";
@@ -382,4 +385,92 @@ export function usePublishDraft() {
     mutationFn: (assignmentId: string) => assignmentManageService.publish(assignmentId),
     onSuccess: (_d, id) => invalidate(id),
   });
+}
+
+// ─── Sửa đề (backend #253) ─────────────────────────────────────────────────
+
+/** Bộ test kể cả test ẩn (màn sửa đề); khoá nằm dưới `assignmentKeys.testCases(id)` để mọi thao tác ghi làm mới cùng lúc. */
+export function useAssignmentEditTestCases(id: string, enabled = true) {
+  return useQuery({
+    queryKey: [...assignmentKeys.testCases(id), "with-hidden"] as const,
+    queryFn: () => assignmentManageService.getTestCases(id),
+    enabled: !!id && enabled,
+  });
+}
+
+/**
+ * Sau khi sửa đề / test case: làm mới đúng chi tiết + bộ test của bài, danh sách theo lớp / buổi, nhóm `assignment-manage`
+ * (việc cần làm, badge, danh sách, thống kê, roster) và bài nộp của bài (đổi test thì chấm lại). Không làm mới chi tiết bài khác.
+ */
+function useInvalidateAssignmentEdit() {
+  const qc = useQueryClient();
+  return (assignmentId: string) => {
+    qc.invalidateQueries({ queryKey: assignmentKeys.detail(assignmentId) });
+    qc.invalidateQueries({ queryKey: assignmentKeys.testCases(assignmentId) });
+    qc.invalidateQueries({ queryKey: [...assignmentKeys.all, "class"] });
+    qc.invalidateQueries({ queryKey: [...assignmentKeys.all, "session"] });
+    qc.invalidateQueries({ queryKey: assignmentManageKeys.all });
+    qc.invalidateQueries({ queryKey: submissionKeys.byAssignment(assignmentId) });
+  };
+}
+
+export function useUpdateAssignmentContent() {
+  const invalidate = useInvalidateAssignmentEdit();
+  return useMutation({
+    mutationFn: (v: { assignmentId: string; payload: AssignmentEditPayload }) =>
+      assignmentManageService.update(v.assignmentId, v.payload),
+    onSuccess: (_d, v) => invalidate(v.assignmentId),
+  });
+}
+
+export function useCreateAssignmentTestCase() {
+  const invalidate = useInvalidateAssignmentEdit();
+  return useMutation({
+    mutationFn: (v: { assignmentId: string; body: CreateTestCaseDTO }) => assignmentManageService.createTestCase(v.assignmentId, v.body),
+    onSuccess: (_d, v) => invalidate(v.assignmentId),
+  });
+}
+
+export function useUpdateAssignmentTestCase() {
+  const invalidate = useInvalidateAssignmentEdit();
+  return useMutation({
+    mutationFn: (v: { assignmentId: string; testCaseId: string; body: TestCaseUpdatePayload }) =>
+      assignmentManageService.updateTestCase(v.assignmentId, v.testCaseId, v.body),
+    onSuccess: (_d, v) => invalidate(v.assignmentId),
+  });
+}
+
+export function useDeleteAssignmentTestCase() {
+  const invalidate = useInvalidateAssignmentEdit();
+  return useMutation({
+    mutationFn: (v: { assignmentId: string; testCaseId: string }) => assignmentManageService.deleteTestCase(v.assignmentId, v.testCaseId),
+    onSuccess: (_d, v) => invalidate(v.assignmentId),
+  });
+}
+
+/**
+ * Xoá bài: làm mới các danh sách và sổ điểm. Không đụng khoá chi tiết / thống kê của bài vừa xoá lúc trang chi tiết còn gắn
+ * (gọi lại sẽ thành 404, nháy trang "không xem được"): nơi gọi bỏ chúng bằng `removeDeletedAssignmentQueries` SAU khi rời trang.
+ */
+export function useDeleteManagedAssignment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (assignmentId: string) => assignmentManageService.remove(assignmentId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [...assignmentManageKeys.all, "todo"] });
+      qc.invalidateQueries({ queryKey: [...assignmentManageKeys.all, "todo-count"] });
+      qc.invalidateQueries({ queryKey: [...assignmentManageKeys.all, "list"] });
+      qc.invalidateQueries({ queryKey: [...assignmentKeys.all, "class"] });
+      qc.invalidateQueries({ queryKey: [...assignmentKeys.all, "session"] });
+      qc.invalidateQueries({ queryKey: gradeKeys.all });
+    },
+  });
+}
+
+/** Bỏ cache của bài đã xoá (chi tiết, thống kê, roster, bộ test): gọi khi trang chi tiết đã gỡ. */
+export function removeDeletedAssignmentQueries(qc: ReturnType<typeof useQueryClient>, assignmentId: string) {
+  qc.removeQueries({ queryKey: assignmentManageKeys.stats(assignmentId) });
+  qc.removeQueries({ queryKey: [...assignmentManageKeys.all, "roster", assignmentId] });
+  qc.removeQueries({ queryKey: assignmentKeys.detail(assignmentId) });
+  qc.removeQueries({ queryKey: assignmentKeys.testCases(assignmentId) });
 }

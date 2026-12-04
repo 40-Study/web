@@ -27,7 +27,8 @@ import {
   KIND_LABEL,
   STATUS_LABEL,
   TYPE_LABEL,
-  draftEditHref,
+  assignmentEditHref,
+  canWriteAssignment,
   formatShortDateTime,
   quickGradeHref,
 } from "@/components/teacher-assignments/assignment-manage-format";
@@ -80,6 +81,8 @@ export default function TeacherAssignmentDetailPage() {
   }
 
   const a = stats.assignment;
+  // `can_write` của /stats (vắng = backend cũ, giữ như trước): người chỉ xem không thấy nút ghi ở đầu trang.
+  const canWrite = canWriteAssignment(a);
   const notSubmitted = Math.max(0, stats.student_count - stats.submitted_count);
   const pendingExtensions = (extensions.data ?? []).filter((r) => r.status === "pending").length;
   const meta = [
@@ -106,11 +109,12 @@ export default function TeacherAssignmentDetailPage() {
           <p className="mt-1 text-sm text-muted-foreground">{meta.join(" · ")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {/* Chưa có màn sửa đề riêng: mở luồng Khoá → Lớp → Buổi với lớp của bài chọn sẵn (công bố / xoá ở đó). */}
-          <Button variant="outline" asChild>
-            <Link href={draftEditHref(a.class_id)}>Mở ở Khoá → Lớp → Buổi</Link>
-          </Button>
-          {(queueCount ?? 0) > 0 && (
+          {canWrite && (
+            <Button variant="outline" asChild>
+              <Link href={assignmentEditHref(a.id)}>Sửa đề</Link>
+            </Button>
+          )}
+          {canWrite && (queueCount ?? 0) > 0 && (
             <Button asChild>
               <Link href={quickGradeHref(a.id)}>Chấm nhanh ({queueCount})</Link>
             </Button>
@@ -152,7 +156,7 @@ export default function TeacherAssignmentDetailPage() {
           />
         </TabsContent>
         <TabsContent value="settings" className="pt-4">
-          <SettingsTab assignment={a} />
+          <SettingsTab assignment={a} submittedCount={stats.submitted_count} />
         </TabsContent>
       </Tabs>
     </div>

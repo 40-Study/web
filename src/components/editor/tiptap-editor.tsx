@@ -33,6 +33,10 @@ export interface TiptapEditorProps {
     ariaLabelledBy?: string;
     /** Tên truy cập được khi không có nhãn hiển thị. */
     ariaLabel?: string;
+    /** Ô đang lỗi (form kiểm tra bắt buộc): `aria-invalid` trên vùng soạn thảo. */
+    ariaInvalid?: boolean;
+    /** Id của dòng lỗi / hướng dẫn đọc kèm vùng soạn thảo. */
+    ariaDescribedBy?: string;
 }
 
 export function TiptapEditor({
@@ -49,6 +53,8 @@ export function TiptapEditor({
     id,
     ariaLabelledBy,
     ariaLabel,
+    ariaInvalid,
+    ariaDescribedBy,
 }: TiptapEditorProps) {
     const [isMounted, setIsMounted] = useState(false);
 
@@ -58,22 +64,24 @@ export function TiptapEditor({
 
     const extensions = buildExtensions({ placeholder, mentionSuggestion });
 
+    const editorAttributes: Record<string, string> = {
+        role: "textbox",
+        "aria-multiline": "true",
+        // Chỉ đọc vẫn là textbox có tên, nhưng đọc ra "chỉ đọc" thay vì mời người dùng gõ (L5).
+        ...(readOnly ? { "aria-readonly": "true" } : {}),
+        ...(id ? { id } : {}),
+        ...(ariaLabelledBy ? { "aria-labelledby": ariaLabelledBy } : {}),
+        ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
+        ...(ariaInvalid ? { "aria-invalid": "true" } : {}),
+        ...(ariaDescribedBy ? { "aria-describedby": ariaDescribedBy } : {}),
+    };
+
     const editor = useEditor({
         extensions,
         content: value ?? "",
         editable: !readOnly,
         // Q7-T07: vùng soạn thảo là một `div[role=textbox]` không id/tên -> nhãn "Yêu cầu chi tiết *" trỏ vào hư không.
-        editorProps: {
-            attributes: {
-                role: "textbox",
-                "aria-multiline": "true",
-                // Chỉ đọc vẫn là textbox có tên, nhưng đọc ra "chỉ đọc" thay vì mời người dùng gõ (L5).
-                ...(readOnly ? { "aria-readonly": "true" } : {}),
-                ...(id ? { id } : {}),
-                ...(ariaLabelledBy ? { "aria-labelledby": ariaLabelledBy } : {}),
-                ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
-            },
-        },
+        editorProps: { attributes: editorAttributes },
         onUpdate({ editor }) {
             onChange?.(editor.getHTML());
         },
@@ -84,6 +92,13 @@ export function TiptapEditor({
     useEffect(() => {
         setIsMounted(true);
     }, []);
+
+    // Trạng thái lỗi đổi sau khi tạo editor (bấm lưu khi ô trống): cập nhật thuộc tính của vùng soạn thảo.
+    useEffect(() => {
+        if (!editor || editor.isDestroyed) return;
+        editor.setOptions({ editorProps: { attributes: editorAttributes } });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [editor, ariaInvalid, ariaDescribedBy]);
 
     // Sync external value changes (e.g. form reset)
     useEffect(() => {

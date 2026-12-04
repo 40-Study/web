@@ -245,9 +245,7 @@ describe("TodoView — thao tác tại dòng", () => {
     expect(await screen.findByRole("button", { name: "Nhắc 4 học viên chưa nộp Sắp hạn" })).toBeTruthy();
     expect(screen.getByText("Nhắc 4 học viên")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Chấm tay bài nộp Bài kẹt" }).getAttribute("href")).toBe("/teacher/assignments/a4/submissions");
-    expect(screen.getByRole("link", { name: /Mở Bản nháp DP ở Khoá → Lớp → Buổi/ }).getAttribute("href")).toBe(
-      "/teacher/assignments?tab=all&view=tree&classId=c1"
-    );
+    expect(screen.getByRole("link", { name: "Sửa đề Bản nháp DP" }).getAttribute("href")).toBe("/teacher/assignments/d1/edit");
 
     fireEvent.click(screen.getByRole("button", { name: "Giao ngay Bản nháp DP" }));
     const dialog = await screen.findByRole("alertdialog").catch(() => screen.findByRole("dialog"));

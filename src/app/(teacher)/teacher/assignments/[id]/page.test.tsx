@@ -231,3 +231,19 @@ describe("Chi tiết bài — Cài đặt", () => {
     expect(screen.getByRole("link", { name: "Mở bản nháp" }).getAttribute("href")).toBe("/teacher/assignments/a9?tab=settings");
   });
 });
+
+describe("Chi tiết bài — người chỉ xem (can_write=false trên /stats)", () => {
+  it("đầu trang không có Sửa đề / Chấm nhanh; Cài đặt chỉ có thông báo", async () => {
+    m.getRoster.mockResolvedValue(roster([], { counts: { awaiting_finalization: 3 } }));
+    setup("?tab=settings", { assignment: { ...stats().assignment, can_write: false } });
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Sửa đề" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Chấm nhanh/ })).toBeNull();
+    expect(await screen.findByText(/Bạn chỉ xem được bài này/)).toBeTruthy();
+  });
+
+  it("vắng can_write (backend cũ): giữ nút Sửa đề như trước", async () => {
+    setup();
+    expect((await screen.findByRole("link", { name: "Sửa đề" })).getAttribute("href")).toBe("/teacher/assignments/a1/edit");
+  });
+});

@@ -27,8 +27,10 @@ import {
 } from "./assignment-actions";
 import {
   STATUS_LABEL,
+  assignmentEditHref,
   assignmentHref,
   assignmentMeta,
+  canWriteAssignment,
   draftEditHref,
   errorCode,
   formatShortDateTime,
@@ -36,6 +38,7 @@ import {
   studentHref,
   submissionsPageHref,
   timeLeftLabel,
+  zeroGradeVisible,
 } from "./assignment-manage-format";
 
 interface TodoViewProps {
@@ -270,15 +273,19 @@ function AwaitingSection({ bucket }: { bucket: TeacherTodo["awaiting_finalizatio
         ];
         return (
           <Row key={a.id} title={<AssignmentTitleLink a={a} tab="submissions" />} meta={assignmentMeta(a, ...parts)}>
-            <Button size="sm" variant="outline" asChild>
-              <Link href={quickGradeHref(a.id)} aria-label={`Chấm nhanh ${a.title}`}>
-                Chấm nhanh
-              </Link>
-            </Button>
-            {a.awaiting_finalization_count > 0 && (
-              <Button size="sm" onClick={() => setFinalizing(a)} aria-label={`Chốt hàng loạt ${a.title}`}>
-                Chốt hàng loạt
-              </Button>
+            {canWriteAssignment(a) && (
+              <>
+                <Button size="sm" variant="outline" asChild>
+                  <Link href={quickGradeHref(a.id)} aria-label={`Chấm nhanh ${a.title}`}>
+                    Chấm nhanh
+                  </Link>
+                </Button>
+                {a.awaiting_finalization_count > 0 && (
+                  <Button size="sm" onClick={() => setFinalizing(a)} aria-label={`Chốt hàng loạt ${a.title}`}>
+                    Chốt hàng loạt
+                  </Button>
+                )}
+              </>
             )}
           </Row>
         );
@@ -317,16 +324,23 @@ function OverdueSection({ bucket }: { bucket: TeacherTodo["overdue_missing"] }) 
             `${a.unresolved_missing_count}/${a.student_count} chưa nộp`
           )}
         >
-          <RemindAction assignmentId={a.id} label="Nhắc nộp" ariaLabel={`Nhắc nộp ${a.title}`} />
-          <Button size="sm" variant="outline" onClick={() => setExtending(a)} aria-label={`Gia hạn chung ${a.title}`}>
-            Gia hạn chung
-          </Button>
-          <ZeroGradesAction
-            assignmentId={a.id}
-            assignmentTitle={a.title}
-            count={a.unresolved_missing_count}
-            ariaLabel={`Cho 0 điểm học viên chưa nộp ${a.title}`}
-          />
+          {canWriteAssignment(a) && (
+            <>
+              <RemindAction assignmentId={a.id} label="Nhắc nộp" ariaLabel={`Nhắc nộp ${a.title}`} />
+              <Button size="sm" variant="outline" onClick={() => setExtending(a)} aria-label={`Gia hạn chung ${a.title}`}>
+                Gia hạn chung
+              </Button>
+            </>
+          )}
+          {/* Chỉ khi backend nói cho 0 sẽ không bị chặn (hết cửa sổ nộp, kể cả luật nộp muộn) và người gọi được ghi. */}
+          {zeroGradeVisible(a, true) && (
+            <ZeroGradesAction
+              assignmentId={a.id}
+              assignmentTitle={a.title}
+              count={a.unresolved_missing_count}
+              ariaLabel={`Cho 0 điểm học viên chưa nộp ${a.title}`}
+            />
+          )}
         </Row>
       ))}
       <MoreRow shown={bucket.items.length} count={bucket.count} />
@@ -359,12 +373,16 @@ function StuckSection({ bucket }: { bucket: TeacherTodo["stuck_submissions"] }) 
             a.judge_error_count > 0 && `${a.judge_error_count} bài lỗi máy chấm`
           )}
         >
-          {a.kind === "code" && <RegradeAction assignmentId={a.id} assignmentTitle={a.title} />}
-          <Button size="sm" variant="ghost" asChild>
-            <Link href={submissionsPageHref(a.id)} aria-label={`Chấm tay bài nộp ${a.title}`}>
-              Chấm tay
-            </Link>
-          </Button>
+          {canWriteAssignment(a) && (
+            <>
+              {a.kind === "code" && <RegradeAction assignmentId={a.id} assignmentTitle={a.title} />}
+              <Button size="sm" variant="ghost" asChild>
+                <Link href={submissionsPageHref(a.id)} aria-label={`Chấm tay bài nộp ${a.title}`}>
+                  Chấm tay
+                </Link>
+              </Button>
+            </>
+          )}
           <Button size="sm" variant="ghost" asChild>
             <Link href={assignmentHref(a.id, "submissions")} aria-label={`Xem bài nộp ${a.title}`}>
               Xem bài
@@ -389,7 +407,7 @@ function DueSoonSection({ bucket }: { bucket: TeacherTodo["due_soon"] }) {
           title={<AssignmentTitleLink a={a} />}
           meta={assignmentMeta(a, `${timeLeftLabel(a.end_time) ?? ""} (${formatShortDateTime(a.end_time)})`, `${a.submitted_count}/${a.student_count} đã nộp`)}
         >
-          {a.not_submitted_count > 0 && (
+          {a.not_submitted_count > 0 && canWriteAssignment(a) && (
             <RemindAction
               assignmentId={a.id}
               label={`Nhắc ${a.not_submitted_count} học viên`}
@@ -461,12 +479,24 @@ function UnpublishedSection({ bucket }: { bucket: TeacherTodo["unpublished"] }) 
             a.end_time ? `hạn ${formatShortDateTime(a.end_time)}` : "chưa có hạn nộp"
           )}
         >
-          {a.status === "draft" && <PublishDraftAction a={a} />}
-          <Button size="sm" variant="ghost" asChild>
-            <Link href={draftEditHref(a.class_id)} aria-label={`Mở ${a.title} ở Khoá → Lớp → Buổi (công bố, xoá)`}>
-              Mở ở Khoá → Lớp → Buổi
-            </Link>
-          </Button>
+          {canWriteAssignment(a) && (
+            <>
+              {a.status === "draft" && <PublishDraftAction a={a} />}
+              <Button size="sm" variant="ghost" asChild>
+                <Link href={assignmentEditHref(a.id)} aria-label={`Sửa đề ${a.title}`}>
+                  Sửa đề
+                </Link>
+              </Button>
+              {/* Nháp gắn buổi học: công bố cần chọn buổi ở luồng Khoá → Lớp → Buổi. */}
+              {a.status === "draft" && a.session_id && (
+                <Button size="sm" variant="ghost" asChild>
+                  <Link href={draftEditHref(a.class_id)} aria-label={`Công bố ${a.title} ở Khoá → Lớp → Buổi`}>
+                    Công bố ở Khoá → Lớp → Buổi
+                  </Link>
+                </Button>
+              )}
+            </>
+          )}
         </Row>
       ))}
       <MoreRow shown={bucket.items.length} count={bucket.count} />

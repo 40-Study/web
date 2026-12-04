@@ -1,12 +1,15 @@
 "use client";
 
 /**
- * Tab "Cài đặt" của chi tiết bài: gia hạn chung, đóng sớm / mở lại nhận bài, nhân bản sang lớp khác, chấm lại (bài code),
- * và đường sang trang chấm chi tiết cũ. Đóng sớm luôn có hộp xác nhận.
+ * Tab "Cài đặt" của chi tiết bài: sửa đề, gia hạn chung, đóng sớm / mở lại nhận bài, nhân bản sang lớp khác, chấm lại (bài
+ * code), đường sang trang chấm chi tiết cũ, xoá bài. Đóng sớm và xoá luôn có hộp xác nhận. Người chỉ xem (`can_write === false`
+ * trên `assignment` của /stats) chỉ còn đường xem bài nộp, không có mục ghi nào.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,10 +18,24 @@ import { OptionSelect } from "@/components/common/option-select";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { getErrorMessage } from "@/lib/error-messages";
 import { useMyClasses } from "@/hooks/queries/use-classes";
-import { useCloseAssignment, useDuplicateAssignment, useReopenAssignment } from "@/hooks/queries/use-assignment-manage";
+import {
+  useCloseAssignment,
+  useDeleteManagedAssignment,
+  useDuplicateAssignment,
+  useReopenAssignment,
+  removeDeletedAssignmentQueries,
+} from "@/hooks/queries/use-assignment-manage";
 import type { TeacherAssignmentRef } from "@/services/assignment-manage.service";
 import { ActionStatus, ExtendForm, RegradeAction } from "../assignment-actions";
-import { assignmentHref, errorCode, formatShortDateTime, fromDateTimeLocalValue } from "../assignment-manage-format";
+import {
+  assignmentEditHref,
+  assignmentHref,
+  canWriteAssignment,
+  draftEditHref,
+  errorCode,
+  formatShortDateTime,
+  fromDateTimeLocalValue,
+} from "../assignment-manage-format";
 
 function SettingsSection({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {
   return (
@@ -34,10 +51,48 @@ function SettingsSection({ id, title, description, children }: { id: string; tit
   );
 }
 
-export function SettingsTab({ assignment }: { assignment: TeacherAssignmentRef }) {
+export function SettingsTab({ assignment, submittedCount = 0 }: { assignment: TeacherAssignmentRef; submittedCount?: number }) {
   const published = assignment.status !== "draft" && assignment.status !== "scheduled";
+
+  if (!canWriteAssignment(assignment)) {
+    return (
+      <div className="divide-y">
+        <p className="pb-6 text-sm text-muted-foreground" role="note">
+          Bạn chỉ xem được bài này: sửa đề, gia hạn, đóng / mở, nhân bản, chấm lại và xoá dành cho người quản lý bài.
+        </p>
+        <SettingsSection id="settings-detail" title="Bài nộp chi tiết" description="Xem từng bài nộp của học viên.">
+          <Button size="sm" variant="outline" asChild>
+            <Link href={`/teacher/assignments/${assignment.id}/submissions`}>Mở trang bài nộp</Link>
+          </Button>
+        </SettingsSection>
+      </div>
+    );
+  }
+
   return (
     <div className="divide-y">
+      <SettingsSection
+        id="settings-edit"
+        title="Đề bài"
+        description={
+          assignment.kind === "code"
+            ? "Sửa tên, yêu cầu, hạn nộp, luật nộp muộn, giới hạn chấm và bộ test."
+            : "Sửa tên, yêu cầu, hạn nộp và luật nộp muộn."
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" asChild>
+            <Link href={assignmentEditHref(assignment.id)}>Sửa đề</Link>
+          </Button>
+          {/* Bản nháp gắn buổi học vẫn công bố ở luồng Khoá → Lớp → Buổi (cần chọn buổi). */}
+          {assignment.status === "draft" && (
+            <Button size="sm" variant="ghost" asChild>
+              <Link href={draftEditHref(assignment.class_id)}>Công bố ở Khoá → Lớp → Buổi</Link>
+            </Button>
+          )}
+        </div>
+      </SettingsSection>
+
       <SettingsSection
         id="settings-extend"
         title="Gia hạn chung"
@@ -81,6 +136,86 @@ export function SettingsTab({ assignment }: { assignment: TeacherAssignmentRef }
           <Link href={`/teacher/assignments/${assignment.id}/submissions`}>Mở trang chấm chi tiết</Link>
         </Button>
       </SettingsSection>
+
+      <SettingsSection
+        id="settings-delete"
+        title="Xoá bài tập"
+        description="Xoá hẳn đề và bộ test. Chỉ xoá được khi chưa có học viên nộp bài."
+      >
+        <DeleteAssignment assignment={assignment} submittedCount={submittedCount} />
+      </SettingsSection>
+    </div>
+  );
+}
+
+export const DELETE_HAS_SUBMISSIONS_MESSAGE =
+  "Bài đã có học viên nộp nên không xoá được. Muốn ngừng nhận bài, dùng “Đóng nhận bài” ở trên.";
+
+function DeleteAssignment({ assignment, submittedCount }: { assignment: TeacherAssignmentRef; submittedCount: number }) {
+  const remove = useDeleteManagedAssignment();
+  const router = useRouter();
+  const qc = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const deletedRef = useRef(false);
+  const blocked = submittedCount > 0;
+
+  // Bỏ cache của bài đã xoá khi trang chi tiết gỡ (sau khi chuyển về danh sách), để không gọi lại thành 404 lúc còn hiện.
+  useEffect(
+    () => () => {
+      if (deletedRef.current) removeDeletedAssignmentQueries(qc, assignment.id);
+    },
+    [qc, assignment.id]
+  );
+
+  return (
+    <div className="space-y-2">
+      <Button
+        size="sm"
+        variant="destructiveGhost"
+        onClick={() => setConfirming(true)}
+        disabled={blocked}
+        aria-describedby={blocked ? "settings-delete-blocked" : undefined}
+      >
+        Xoá bài tập
+      </Button>
+      {blocked && (
+        <p id="settings-delete-blocked" className="text-xs text-muted-foreground">
+          Đã có {submittedCount} học viên nộp bài nên không xoá được. Muốn ngừng nhận bài, dùng “Đóng nhận bài” ở trên.
+        </p>
+      )}
+      <ActionStatus message={status} />
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={(open) => !remove.isPending && setConfirming(open)}
+        title="Xoá bài tập?"
+        description={`“${assignment.title}” cùng bộ test sẽ bị xoá và không khôi phục được.`}
+        confirmLabel="Xoá bài tập"
+        destructive
+        pending={remove.isPending}
+        onConfirm={() =>
+          remove.mutate(assignment.id, {
+            onSuccess: () => {
+              setConfirming(false);
+              deletedRef.current = true;
+              toast.success(`Đã xoá “${assignment.title}”.`);
+              router.replace("/teacher/assignments?tab=all");
+            },
+            onError: (e) => {
+              setConfirming(false);
+              const code = errorCode(e);
+              const message =
+                code === "ERR_ASSIGNMENT_HAS_SUBMISSIONS"
+                  ? DELETE_HAS_SUBMISSIONS_MESSAGE
+                  : code === "ERR_FORBIDDEN"
+                    ? "Bạn chỉ xem được bài này, không xoá được."
+                    : getErrorMessage(e, "Không xoá được bài tập");
+              toast.error(message);
+              setStatus(message);
+            },
+          })
+        }
+      />
     </div>
   );
 }
