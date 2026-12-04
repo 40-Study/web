@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUp,
   ChevronDown,
@@ -66,6 +66,15 @@ export function StudioComposer({
   contextSlot?: ReactNode;
 }) {
   const file = useRef<HTMLInputElement>(null);
+  // Gỡ skill làm nút X biến mất; đưa tiêu điểm sang nút "Gắn skill" để người dùng bàn phím không bị rơi ra ngoài.
+  const attachButton = useRef<HTMLButtonElement>(null);
+  const focusAttach = useRef(false);
+  useEffect(() => {
+    if (!skill && focusAttach.current) {
+      focusAttach.current = false;
+      attachButton.current?.focus();
+    }
+  }, [skill]);
   const [menu, setMenu] = useState(false);
   const locked = busy || uploading;
   // Ô số lượng chỉ áp dụng khi skill là slide hoặc trắc nghiệm.
@@ -229,7 +238,10 @@ export function StudioComposer({
                 aria-label={`Gỡ skill ${skill.name}`}
                 disabled={locked}
                 className="grid h-9 w-8 shrink-0 place-items-center rounded-r-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50"
-                onClick={onRemoveSkill}
+                onClick={() => {
+                  focusAttach.current = true;
+                  onRemoveSkill();
+                }}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -237,6 +249,7 @@ export function StudioComposer({
           </span>
         ) : (
           <button
+            ref={attachButton}
             type="button"
             disabled={locked}
             className={cn(toolbarButton, "min-w-0 border bg-muted/40")}

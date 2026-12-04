@@ -99,6 +99,7 @@ describe("OpenDesignWorkspace: skill là tuỳ chọn", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Gỡ skill Tạo slide" }));
     expect(screen.getByRole("button", { name: "Gắn skill" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Gắn skill" }));
     expect(screen.queryByLabelText("Số slide")).toBeNull();
     await ask("cảm ơn nhé");
     await waitFor(() => expect(openDesignService.generate).toHaveBeenCalledTimes(2));
