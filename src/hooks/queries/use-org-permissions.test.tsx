@@ -1,5 +1,5 @@
 /** GD0 W0a: useOrgPermissions / <OrgCan> / useCanUseOrgScope đọc quyền tổ chức từ GET /auth/me/permissions, thất bại đóng. */
-import { renderHook, screen, waitFor } from "@testing-library/react";
+import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api-client", async () => {
@@ -12,7 +12,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { envelope, mockApi, resetMockApi } from "@/test/mock-api";
 import { createTestQueryClient, renderWithProviders } from "@/test/utils";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useOrgPermissions } from "./use-org-permissions";
+import { useActiveOrgRole, useOrgPermissions } from "./use-org-permissions";
 import { useCanUseOrgScope } from "./use-assignment-manage";
 
 function mockPerms(result: string[] | "pending" | "error") {
@@ -24,11 +24,12 @@ function mockPerms(result: string[] | "pending" | "error") {
   });
 }
 
-function login(role: string, orgId: string | null) {
+function login(role: string, orgId: string | null, type: "system" | "organization" = orgId ? "organization" : "system") {
   useAuthStore.getState().reset();
   useAuthStore.getState().setSessionStatus("authenticated");
   useAuthStore.getState().setActiveRole(role);
   useAuthStore.getState().setActiveOrg(orgId ? { id: orgId, name: "TT" } : null);
+  useAuthStore.getState().setActiveUnifiedRole({ id: `r-${role}`, type, role_name: role, organization_id: orgId } as never);
 }
 
 function wrapper({ children }: { children: React.ReactNode }) {
@@ -66,8 +67,54 @@ describe("useOrgPermissions", () => {
 
     mockPerms("error");
     const failed = renderHook(() => useOrgPermissions(), { wrapper });
-    await waitFor(() => expect(failed.result.current.status).toBe("error"), { timeout: 5000 });
+    await waitFor(() => expect(failed.result.current.status).toBe("error"));
     expect(failed.result.current.hasAny(["ORG_MEMBERS_MANAGE"])).toBe(false);
+  });
+});
+
+describe("useActiveOrgRole", () => {
+  it("org role ORG_OWNER của đúng tổ chức đang chọn: là chủ", () => {
+    login("ORG_OWNER", "org-1");
+    const { result } = renderHook(() => useActiveOrgRole(), { wrapper });
+    expect(result.current).toMatchObject({ orgId: "org-1", isOrgRole: true, isWorkingRole: true, isOwner: true });
+  });
+
+  it("system role ORG_OWNER (không có org role): không phải chủ, không phải vai làm việc", () => {
+    login("ORG_OWNER", "org-1", "system");
+    const { result } = renderHook(() => useActiveOrgRole(), { wrapper });
+    expect(result.current).toMatchObject({ isOrgRole: false, isWorkingRole: false, isOwner: false });
+  });
+
+  it("org role ORG_OWNER nhưng tổ chức đang chọn khác: không phải chủ", () => {
+    login("ORG_OWNER", "org-1");
+    useAuthStore.getState().setActiveOrg({ id: "org-2", name: "Khác" });
+    const { result } = renderHook(() => useActiveOrgRole(), { wrapper });
+    expect(result.current.isOwner).toBe(false);
+  });
+
+  it("khoá cache quyền theo phân công vai đang dùng (activeUnifiedRole)", async () => {
+    login("ORG_ADMIN", "org-1");
+    mockPerms(["ORG_MEMBERS_MANAGE"]);
+    const client = createTestQueryClient();
+    const w = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useOrgPermissions(), { wrapper: w });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(client.getQueryCache().find({ queryKey: ["auth", "org-permissions", "", "r-ORG_ADMIN", "org-1"] })).toBeTruthy();
+  });
+
+  it("tải lại lỗi sau khi đã có quyền: vẫn ready với tập quyền cũ", async () => {
+    login("ORG_ADMIN", "org-1");
+    mockPerms(["ORG_MEMBERS_MANAGE"]);
+    const client = createTestQueryClient();
+    const w = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useOrgPermissions(), { wrapper: w });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    mockPerms("error");
+    await act(async () => {
+      await client.refetchQueries({ queryKey: ["auth", "org-permissions"] });
+    });
+    expect(result.current.status).toBe("ready");
+    expect(result.current.hasAny(["ORG_MEMBERS_MANAGE"])).toBe(true);
   });
 });
 
@@ -88,11 +135,16 @@ describe("<OrgCan>", () => {
     expect(screen.queryByText("DONG PHI")).toBeNull();
   });
 
-  it("đang tải: không hiện", () => {
+  it("đang tải: không hiện, hiện fallback", () => {
     login("ORG_OWNER", "org-1");
     mockPerms("pending");
-    renderWithProviders(<OrgCan perm="ORG_CLASSES_VIEW">XEM LOP</OrgCan>);
+    renderWithProviders(
+      <OrgCan perm="ORG_CLASSES_VIEW" fallback={<span>CHUA BIET</span>}>
+        XEM LOP
+      </OrgCan>
+    );
     expect(screen.queryByText("XEM LOP")).toBeNull();
+    expect(screen.getByText("CHUA BIET")).toBeTruthy();
   });
 });
 

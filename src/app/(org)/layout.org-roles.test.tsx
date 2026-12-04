@@ -3,7 +3,7 @@
  * giáo vụ, kế toán vào được và thấy menu theo quyền; học viên, giảng viên không vào; đang tải hoặc lỗi thì đóng.
  */
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const nav = vi.hoisted(() => ({ path: "/org", replace: vi.fn() }));
@@ -22,7 +22,7 @@ import OrgLayout from "./layout";
 import { useAuthStore } from "@/stores/auth.store";
 import { ORG_PERMISSIONS } from "@/lib/org-permissions";
 import { envelope, mockApi, resetMockApi } from "@/test/mock-api";
-import { renderWithProviders } from "@/test/utils";
+import { createTestQueryClient, renderWithProviders } from "@/test/utils";
 
 const ACADEMIC = [
   "ORG_DASHBOARD_VIEW", "ORG_CATEGORIES_MANAGE", "COURSES_APPROVE_OWN_ORG", "ORG_COURSES_VIEW", "ORG_COURSES_MANAGE",
@@ -51,17 +51,26 @@ function mockPermissions(result: string[] | "pending" | "error") {
   });
 }
 
-function login(role: string, org: boolean) {
+/** Đăng nhập với vai đang dùng: `org` = org role của Trung tâm ABC, ngược lại system role không gắn tổ chức. */
+function login(role: string, org: boolean, type: "system" | "organization" = org ? "organization" : "system") {
   useAuthStore.getState().setSessionStatus("authenticated");
   useAuthStore.getState().setActiveRole(role);
   useAuthStore.getState().setActiveOrg(org ? { id: "org-1", name: "Trung tâm ABC" } : null);
+  useAuthStore.getState().setActiveUnifiedRole({
+    id: `r-${role}`,
+    type,
+    role_name: role,
+    organization_id: org ? "org-1" : null,
+    organization_name: org ? "Trung tâm ABC" : null,
+  } as never);
 }
 
-function renderLayout() {
+function renderLayout(queryClient = createTestQueryClient()) {
   return renderWithProviders(
     <OrgLayout>
       <div>NOI DUNG TO CHUC</div>
-    </OrgLayout>
+    </OrgLayout>,
+    { queryClient }
   );
 }
 
@@ -138,12 +147,38 @@ describe("(org)/layout — vào khu theo quyền tổ chức", () => {
     expect(mockApi.get).not.toHaveBeenCalledWith("/auth/me/permissions");
   });
 
-  it("giảng viên của tổ chức (ORG_TEACHER, không quyền tổ chức): không vào", async () => {
-    login("ORG_TEACHER", true);
-    mockPermissions([]);
+  it.each([["ORG_TEACHER"], ["QA3_MANAGER"]])(
+    "org role không phải vai làm việc (%s): không vào dù server có quyền tổ chức, không hỏi quyền",
+    async (role) => {
+      login(role, true);
+      mockPermissions([...ORG_PERMISSIONS]);
+      renderLayout();
+      expect(await screen.findByText(/chưa có vai quản lý ở tổ chức nào/)).toBeTruthy();
+      expect(screen.queryByText("NOI DUNG TO CHUC")).toBeNull();
+      expect(mockApi.get).not.toHaveBeenCalledWith("/auth/me/permissions");
+    }
+  );
+
+  it("system role ORG_OWNER (không phải org role của tổ chức): không vào", async () => {
+    login("ORG_OWNER", true, "system");
+    mockPermissions([...ORG_PERMISSIONS]);
     renderLayout();
     expect(await screen.findByText(/chưa có vai quản lý ở tổ chức nào/)).toBeTruthy();
     expect(screen.queryByText("NOI DUNG TO CHUC")).toBeNull();
+  });
+
+  it("đã có quyền mà lần tải lại sau lỗi: giữ khu đang mở, không chuyển sang màn lỗi", async () => {
+    login("ORG_ADMIN", true);
+    mockPermissions([...ORG_PERMISSIONS]);
+    const client = createTestQueryClient();
+    renderLayout(client);
+    await screen.findByText("NOI DUNG TO CHUC");
+    mockPermissions("error");
+    await act(async () => {
+      await client.refetchQueries({ queryKey: ["auth", "org-permissions"] });
+    });
+    expect(screen.getByText("NOI DUNG TO CHUC")).toBeTruthy();
+    expect(screen.queryByText(/Chưa kiểm tra được quyền/)).toBeNull();
   });
 
   it("đang tải quyền: không hiện nội dung", async () => {
@@ -158,16 +193,29 @@ describe("(org)/layout — vào khu theo quyền tổ chức", () => {
     login("ORG_OWNER", true);
     mockPermissions("error");
     renderLayout();
-    expect(await screen.findByText(/Chưa kiểm tra được quyền/, undefined, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText(/Chưa kiểm tra được quyền/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Thử lại" })).toBeTruthy();
     expect(screen.queryByText("NOI DUNG TO CHUC")).toBeNull();
   });
 
-  it("vai có tổ chức nhưng không có quyền nào: không vào", async () => {
+  it("vai quản lý tổ chức nhưng không có quyền nào: không vào, báo đúng lý do, lối ra là chọn vai khác", async () => {
     login("ORG_ADMIN", true);
     mockPermissions([]);
     renderLayout();
-    await waitFor(() => expect(screen.getByText(/chưa có vai quản lý ở tổ chức nào/)).toBeTruthy());
+    expect(await screen.findByText(/chưa được cấp quyền quản lý nào/)).toBeTruthy();
+    expect(screen.getByText("Quản trị tổ chức")).toBeTruthy();
+    expect(screen.queryByText(/chưa có vai quản lý ở tổ chức nào/)).toBeNull();
+    // Trang chủ của vai là /org: không đưa "Về trang chủ" quay lại chính trang chặn.
+    expect(screen.getByRole("link", { name: "Chọn vai khác" }).getAttribute("href")).toBe("/login/role");
+    expect(screen.queryByRole("link", { name: "Về trang chủ" })).toBeNull();
     expect(screen.queryByText("NOI DUNG TO CHUC")).toBeNull();
+  });
+
+  it("vai học viên: lối ra là trang chủ của vai", async () => {
+    login("STUDENT", false);
+    mockPermissions([]);
+    renderLayout();
+    await screen.findByText(/chưa có vai quản lý ở tổ chức nào/);
+    expect(screen.getByRole("link", { name: "Về trang chủ" }).getAttribute("href")).toBe("/home");
   });
 });

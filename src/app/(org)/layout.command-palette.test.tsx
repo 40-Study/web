@@ -19,6 +19,7 @@ beforeEach(() => {
   useAuthStore.getState().setSessionStatus("authenticated");
   useAuthStore.getState().setActiveRole("ORG_OWNER");
   useAuthStore.getState().setActiveOrg({ id: "org-1", name: "Trường ABC" });
+  useAuthStore.getState().setActiveUnifiedRole({ id: "r-owner", type: "organization", role_name: "ORG_OWNER", organization_id: "org-1", organization_name: "Trường ABC" } as never);
 });
 
 describe("(org)/layout — bảng lệnh Ctrl+K", () => {
