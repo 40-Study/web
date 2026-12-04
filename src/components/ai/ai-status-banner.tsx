@@ -26,7 +26,7 @@ export function AiStatusBanner() {
       <Badge
         variant="success"
         role="status"
-        className="gap-1.5 border border-emerald-200/80 bg-emerald-50/90 text-[11px] text-emerald-700"
+        className="shrink-0 gap-1.5 whitespace-nowrap border border-emerald-200/80 bg-emerald-50/90 text-[11px] text-emerald-700"
       >
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
         Đang hoạt động

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MessageSquare, Sparkles, SquarePen } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui";
+import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui";
 import { normalizeRole } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
@@ -182,21 +182,43 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-blue-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
-          <Heading className="truncate text-sm font-semibold text-foreground">Trợ lý AI</Heading>
+          <Heading className="shrink-0 whitespace-nowrap text-sm font-semibold text-foreground">Trợ lý AI</Heading>
           <AiStatusBanner />
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={startNewChat}
-            disabled={isEmpty}
-            className="h-auto gap-1.5 px-2.5 py-1.5 text-xs"
-          >
-            <SquarePen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-            <span className={cn(isDrawer && "sr-only sm:not-sr-only")}>Cuộc trò chuyện mới</span>
-          </Button>
+          {isDrawer ? (
+            // Ngăn kéo hẹp (440px): chỉ biểu tượng để tiêu đề và huy hiệu trạng thái đủ chỗ; tên truy cập + tooltip giữ nguyên chữ.
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={startNewChat}
+                    disabled={isEmpty}
+                    aria-label="Cuộc trò chuyện mới"
+                    className="h-8 w-8 shrink-0"
+                  >
+                    <SquarePen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Cuộc trò chuyện mới</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={startNewChat}
+              disabled={isEmpty}
+              className="h-auto gap-1.5 px-2.5 py-1.5 text-xs"
+            >
+              <SquarePen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              Cuộc trò chuyện mới
+            </Button>
+          )}
           {headerAction}
         </div>
       </header>
