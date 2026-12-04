@@ -5,7 +5,7 @@ import { artifactSchema, newProject } from "@/lib/open-design/project";
 import { ArtifactPane } from "./artifact-pane";
 import { readingArtifact } from "./lesson-part-fixtures";
 import { StudioConversation } from "./studio-conversation";
-import { PANEL_DEFAULT, PANEL_MAX, PANEL_MIN, clampPanelWidth, readPanelWidth } from "./studio-panel-width";
+import { CHAT_MIN, PANEL_DEFAULT, PANEL_MAX, PANEL_MIN, clampPanelWidth, readPanelWidth } from "./studio-panel-width";
 import { StudioResultPanel } from "./studio-result-panel";
 
 const messages = [
@@ -101,6 +101,78 @@ describe("AI Studio: panel kết quả đóng và mở lại", () => {
     fireEvent.keyDown(handle, { key: "ArrowLeft" });
     expect(handle.getAttribute("aria-valuenow")).toBe(String(PANEL_DEFAULT + 24));
     expect(localStorage.getItem("fortex.studio.result-panel-width.u1")).toBe(String(PANEL_DEFAULT + 24));
+  });
+});
+
+describe("AI Studio: tay nắm đổi độ rộng", () => {
+  const clientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+  let container = 1000;
+  beforeEach(() => {
+    localStorage.clear();
+    setDesktop(true);
+    container = 1000;
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => container });
+    if (typeof window.PointerEvent === "undefined") {
+      window.PointerEvent = class extends MouseEvent {
+        pointerId: number;
+        constructor(type: string, init: PointerEventInit = {}) {
+          super(type, init);
+          this.pointerId = init.pointerId ?? 1;
+        }
+      } as unknown as typeof PointerEvent;
+    }
+  });
+  afterEach(() => {
+    if (clientWidth) Object.defineProperty(HTMLElement.prototype, "clientWidth", clientWidth);
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("độ rộng đã lưu từ màn hình rộng hơn bị kẹp lại khi mở và khi đổi cỡ cửa sổ, cột hội thoại giữ mức tối thiểu", () => {
+    localStorage.setItem("fortex.studio.result-panel-width.u1", "900");
+    render(<Harness />);
+    const handle = screen.getByRole("separator", { name: /đổi độ rộng/ });
+    expect(handle.getAttribute("aria-valuenow")).toBe(String(clampPanelWidth(900, 1000)));
+    expect(Number(handle.getAttribute("aria-valuenow"))).toBeLessThanOrEqual(1000 - CHAT_MIN);
+
+    container = 800;
+    fireEvent(window, new Event("resize"));
+    expect(handle.getAttribute("aria-valuenow")).toBe(String(clampPanelWidth(900, 800)));
+
+    // Cửa sổ rộng lại thì dùng lại độ rộng người dùng đã chọn, không bị mất.
+    container = 1600;
+    fireEvent(window, new Event("resize"));
+    expect(handle.getAttribute("aria-valuenow")).toBe("900");
+  });
+
+  it("Home/End đưa tay nắm về nhỏ nhất / rộng nhất cho phép", () => {
+    render(<Harness />);
+    const handle = screen.getByRole("separator", { name: /đổi độ rộng/ });
+    fireEvent.keyDown(handle, { key: "End" });
+    expect(handle.getAttribute("aria-valuenow")).toBe(String(clampPanelWidth(PANEL_MAX, 1000)));
+    fireEvent.keyDown(handle, { key: "Home" });
+    expect(handle.getAttribute("aria-valuenow")).toBe(String(PANEL_MIN));
+    expect(localStorage.getItem("fortex.studio.result-panel-width.u1")).toBe(String(PANEL_MIN));
+  });
+
+  it("pointercancel và mất quyền bắt con trỏ kết thúc lượt kéo: không kẹt, độ rộng được lưu", () => {
+    render(<Harness />);
+    const handle = screen.getByRole("separator", { name: /đổi độ rộng/ });
+    handle.setPointerCapture = vi.fn();
+    handle.releasePointerCapture = vi.fn();
+    handle.hasPointerCapture = vi.fn(() => true);
+
+    for (const end of ["pointercancel", "lostpointercapture"]) {
+      localStorage.clear();
+      fireEvent(handle, new PointerEvent("pointerdown", { clientX: 500, pointerId: 1, bubbles: true }));
+      fireEvent(handle, new PointerEvent("pointermove", { clientX: 450, pointerId: 1, bubbles: true }));
+      const dragged = handle.getAttribute("aria-valuenow");
+      expect(Number(dragged)).toBeGreaterThan(PANEL_MIN);
+      fireEvent(handle, new PointerEvent(end, { pointerId: 1, bubbles: true }));
+      expect(localStorage.getItem("fortex.studio.result-panel-width.u1")).toBe(dragged);
+      // Sau khi kết thúc, di chuyển tiếp không đổi độ rộng nữa.
+      fireEvent(handle, new PointerEvent("pointermove", { clientX: 100, pointerId: 1, bubbles: true }));
+      expect(handle.getAttribute("aria-valuenow")).toBe(dragged);
+    }
   });
 });
 

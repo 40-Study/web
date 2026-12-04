@@ -49,13 +49,14 @@ export function ArtifactPaneHeader({
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold leading-snug" title={draft.title}>
           {draft.title}
         </h2>
-        <Badge
-          variant="outline"
-          role={menu.dirty ? "status" : undefined}
-          className="shrink-0 font-normal text-muted-foreground"
-        >
-          {menu.dirty ? "Chưa lưu chỉnh sửa" : "Bản nháp"}
+        <Badge variant="outline" className="shrink-0 font-normal text-muted-foreground">
+          Bản nháp
         </Badge>
+        {menu.dirty && (
+          <Badge variant="warning" role="status" className="shrink-0 font-medium">
+            Chưa lưu
+          </Badge>
+        )}
         {onClose && (
           <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label="Đóng kết quả" onClick={onClose}>
             <X className="h-4 w-4" />

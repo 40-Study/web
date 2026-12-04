@@ -22,10 +22,10 @@ export function TeacherFrame({ children }: { children: React.ReactNode }) {
             và dropdown "Danh mục" mở ra còn cao hơn nữa nên bị đè). Tăng lên pb-32 (128px)
             để có khoảng dư an toàn trên mọi trang teacher dùng layout này.
           */}
-          {/* --app-main-h: chiều cao còn lại cho trang lấp đầy màn hình (h-app-main) = 100dvh - header - đệm của main. */}
+          {/* --app-main-h: chiều cao còn lại cho trang lấp đầy màn hình (h-app-main) = 100dvh - header - đệm của main - banner phí sàn (khi hiện). */}
           <main
             id="main-content"
-            className="p-4 md:p-6 pb-32 md:pb-6 w-full flex-1 [--app-main-h:calc(100dvh-13rem)] md:[--app-main-h:calc(100dvh-7rem)]"
+            className="p-4 md:p-6 pb-32 md:pb-6 w-full flex-1 [--app-main-h:calc(100dvh-13rem-var(--app-banner-h,0px))] md:[--app-main-h:calc(100dvh-7rem-var(--app-banner-h,0px))]"
           >
             {/* Phí sàn: banner nhắc hạn / khoá, và chuyển về trang Phí sàn khi hết hạn. */}
             <PlatformFeeLockGuard feeHref="/teacher/platform-fee" />

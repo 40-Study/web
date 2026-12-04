@@ -110,6 +110,26 @@ export function OpenDesignWorkspace() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   // Panel kết quả: tự mở khi AI tạo xong bản nháp, đóng được bằng X, mở lại từ thẻ trong hội thoại.
   const [panelOpen, setPanelOpen] = useState(false);
+  // Đóng panel thì trả tiêu điểm bàn phím về nơi đã mở nó (thẻ trong hội thoại) hoặc nút "Kết quả" trên thanh công cụ.
+  const resultOpener = useRef<HTMLElement | null>(null);
+  const [restoreFocus, setRestoreFocus] = useState(false);
+  const openResultPanel = () => {
+    resultOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setPanelOpen(true);
+    setTab("preview");
+  };
+  const closeResultPanel = () => {
+    setPanelOpen(false);
+    setRestoreFocus(true);
+  };
+  useEffect(() => {
+    if (panelOpen || !restoreFocus) return;
+    setRestoreFocus(false);
+    const opener = resultOpener.current;
+    resultOpener.current = null;
+    const target = opener?.isConnected ? opener : document.querySelector<HTMLElement>("[data-studio-result-trigger]");
+    target?.focus();
+  }, [panelOpen, restoreFocus]);
   const [liveSteps, setLiveSteps] = useState<ThinkingStep[]>([]);
   const liveStepsRef = useRef<ThinkingStep[]>([]);
   const [runStartedAt, setRunStartedAt] = useState<number | undefined>();
@@ -820,10 +840,7 @@ export function OpenDesignWorkspace() {
         locked={locked}
         canCreate={!!project}
         showResult={!!draft && !panelOpen}
-        onShowResult={() => {
-          setPanelOpen(true);
-          setTab("preview");
-        }}
+        onShowResult={openResultPanel}
         historyOpen={sidebarOpen}
         onHistory={() => setSidebarOpen(!sidebarOpen)}
         onNew={newConversation}
@@ -892,10 +909,7 @@ export function OpenDesignWorkspace() {
               notice={notice}
               composer={composer}
               panelOpen={panelOpen && !!draft}
-              onOpenResult={() => {
-                setPanelOpen(true);
-                setTab("preview");
-              }}
+              onOpenResult={openResultPanel}
               save={{
                 fallbackTarget: latestTarget?.course_id ? latestTarget : undefined,
                 saving,
@@ -910,7 +924,7 @@ export function OpenDesignWorkspace() {
               }}
             />
           </div>
-          <StudioResultPanel open={panelOpen && !!draft && !!project} onClose={() => setPanelOpen(false)} userID={userID}>
+          <StudioResultPanel open={panelOpen && !!draft && !!project} onClose={closeResultPanel} userID={userID}>
             {draft && project && (
               <ArtifactPane
                 project={project}
@@ -923,7 +937,7 @@ export function OpenDesignWorkspace() {
                 onSlideIndex={setSlideIndex}
                 tab={tab}
                 onTab={setTab}
-                onClose={() => setPanelOpen(false)}
+                onClose={closeResultPanel}
                 onChange={(artifact) => {
                   setDraft(artifact);
                   setDirty(true);

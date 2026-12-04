@@ -162,7 +162,7 @@ describe("AiChatPanel", () => {
     await screen.findByText("Câu trả lời hoàn chỉnh.");
 
     const phases = within(screen.getByTestId("ai-thinking-process")).getAllByRole("button");
-    expect(phases.map((b) => b.textContent)).toEqual(["Đã suy luận", "Đã kiểm tra 1 nguồn dữ liệu"]);
+    expect(phases.map((b) => b.textContent)).toEqual(["Đã suy luận", "Đã giao cho trợ lý chuyên trách"]);
     expect(phases.every((b) => b.getAttribute("aria-expanded") === "false")).toBe(true);
 
     fireEvent.click(phases[0]);

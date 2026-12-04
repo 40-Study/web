@@ -96,7 +96,7 @@ describe("AiThinkingProcess", () => {
 
   it("khi trả lời xong mọi pha thu gọn; bấm từng pha để xem lại các bước", () => {
     render(<AiThinkingProcess steps={sampleSteps} running={false} status="done" durationMs={3400} hasAnswer />);
-    const sources = screen.getByRole("button", { name: "Đã kiểm tra 2 nguồn dữ liệu" });
+    const sources = screen.getByRole("button", { name: "Đã kiểm tra 1 nguồn dữ liệu" });
     const plan = screen.getByRole("button", { name: /Kế hoạch thực hiện · 1\/1 việc/ });
     expect(sources.getAttribute("aria-expanded")).toBe("false");
     expect(plan.getAttribute("aria-expanded")).toBe("false");
@@ -104,6 +104,7 @@ describe("AiThinkingProcess", () => {
 
     fireEvent.click(sources);
     expect(sources.getAttribute("aria-expanded")).toBe("true");
+    // Cuộc gọi trợ lý con không tính vào số nguồn nhưng vẫn hiện trong danh sách bước.
     expect(screen.getByText("Giao cho Trợ giảng lập trình")).toBeTruthy();
     // Tên kỹ thuật của công cụ không được hiện ra giao diện.
     expect(screen.queryByText("tutor_agent")).toBeNull();
@@ -118,7 +119,8 @@ describe("AiThinkingProcess", () => {
   it("đang chờ mô hình mà không có bước nào chạy: vẫn có dòng Đang suy luận…", () => {
     render(<AiThinkingProcess steps={[sampleSteps[0], sampleSteps[1]]} running status="streaming" startedAt={Date.now()} />);
     expect(screen.getByText("Đang suy luận…")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Đã kiểm tra 1 nguồn dữ liệu/ })).toBeTruthy();
+    // Chỉ có một lần giao việc cho trợ lý con (không phải đọc dữ liệu): không tính là nguồn dữ liệu.
+    expect(screen.getByRole("button", { name: "Đã giao cho trợ lý chuyên trách" })).toBeTruthy();
   });
 
   it("chưa có bước nào từ backend: chỉ hiện đang suy luận rồi đã suy luận theo giờ client", () => {

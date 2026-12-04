@@ -75,7 +75,14 @@ export function StudioToolbar({
         <span className="max-sm:sr-only">Skills</span>
       </Button>
       {showResult && (
-        <Button variant="outline" size="sm" aria-label="Xem kết quả" className="max-sm:w-9 max-sm:px-0" onClick={onShowResult}>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label="Xem kết quả"
+          data-studio-result-trigger=""
+          className="max-sm:w-9 max-sm:px-0"
+          onClick={onShowResult}
+        >
           <PanelRight className="h-4 w-4 sm:mr-1.5" />
           <span className="max-sm:sr-only">Kết quả</span>
         </Button>

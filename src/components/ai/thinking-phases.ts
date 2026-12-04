@@ -218,8 +218,11 @@ export function phaseLabel(phase: ThinkingPhase, opts: { fallbackMs?: number } =
       return text ? `Đã suy luận trong ${text}` : "Đã suy luận";
     }
     case "sources": {
-      const count = phase.steps.length;
-      return phase.running ? "Đang kiểm tra nguồn dữ liệu…" : `Đã kiểm tra ${count} nguồn dữ liệu`;
+      if (phase.running) return "Đang kiểm tra nguồn dữ liệu…";
+      const count = sourceCount(phase);
+      if (count > 0) return `Đã kiểm tra ${count} nguồn dữ liệu`;
+      // Không có lần đọc dữ liệu nào thành công: đừng báo "0 nguồn"; bước lỗi vẫn hiện trong danh sách.
+      return phase.steps.some((s) => s.status === "failed") ? "Chưa đọc được nguồn dữ liệu" : "Đã giao cho trợ lý chuyên trách";
     }
     case "plan":
       return todoTotal > 0 ? `Kế hoạch thực hiện · ${todoDone}/${todoTotal} việc` : "Kế hoạch thực hiện";
@@ -228,6 +231,13 @@ export function phaseLabel(phase: ThinkingPhase, opts: { fallbackMs?: number } =
     case "verify":
       return phase.running ? "Đang kiểm tra kết quả…" : "Đã kiểm tra kết quả";
   }
+}
+
+/** Số lần đọc dữ liệu thành công của pha: bỏ cuộc gọi trợ lý con và bước lỗi (bước đã gộp tính theo số lần lặp). */
+export function sourceCount(phase: ThinkingPhase): number {
+  return phase.steps
+    .filter((s) => s.status === "completed" && s.icon !== "agent" && !s.isError)
+    .reduce((sum, s) => sum + (s.repeat ?? 1), 0);
 }
 
 /** Pha đang mở khi lượt còn chạy: pha có bước đang chạy gần nhất, không có thì pha cuối. */

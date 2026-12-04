@@ -77,6 +77,31 @@ describe("gộp bước lặp", () => {
   });
 });
 
+describe("đếm nguồn dữ liệu", () => {
+  const tool = (id: string, over: Partial<ChatThinkingStep> = {}) =>
+    chat({ id, kind: "tool", tool: "get_my_grades", title: "Tra cứu điểm số của bạn", ...over });
+
+  it("chỉ tính lần đọc dữ liệu thành công: bỏ trợ lý con và bước lỗi, bước lỗi vẫn nằm trong danh sách", () => {
+    const [phase] = phasesFromChatSteps([
+      tool("1"),
+      tool("2", { tool: "get_my_schedule", title: "Tra cứu lịch của bạn" }),
+      tool("3", { tool: "search_courses", title: "Tìm khoá học", status: "failed" }),
+      tool("4", { tool: "tutor_agent", title: "Giao cho Trợ giảng lập trình" }),
+    ]);
+    expect(phase.steps).toHaveLength(4);
+    expect(phaseLabel(phase)).toBe("Đã kiểm tra 2 nguồn dữ liệu");
+  });
+
+  it("bước lặp đã gộp tính theo số lần; toàn lỗi thì không báo 0 nguồn", () => {
+    const [merged] = phasesFromChatSteps([tool("1"), tool("2")]);
+    expect(phaseLabel(merged)).toBe("Đã kiểm tra 2 nguồn dữ liệu");
+    const [failed] = phasesFromChatSteps([tool("1", { status: "failed" })]);
+    expect(phaseLabel(failed)).toBe("Chưa đọc được nguồn dữ liệu");
+    const [agentOnly] = phasesFromChatSteps([tool("1", { tool: "tutor_agent", title: "Giao cho Trợ giảng lập trình" })]);
+    expect(phaseLabel(agentOnly)).toBe("Đã giao cho trợ lý chuyên trách");
+  });
+});
+
 describe("phaseLabel", () => {
   const [reasoning] = phasesFromChatSteps([chat({ id: "1", kind: "thinking", phase: "context", latencyMs: 2000 })]);
   const [running] = phasesFromChatSteps([chat({ id: "1", kind: "tool", tool: "get_my_grades", status: "running" })]);
