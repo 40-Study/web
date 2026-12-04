@@ -98,7 +98,7 @@ export default function TeacherAnalyticsPage() {
 
       {/* G9: ba góc nhìn. Mục quiz/video chỉ gắn (và chỉ tải dữ liệu) khi được chọn. */}
       <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}>
-        <TabsList aria-label="Loại thống kê" className="h-auto flex-wrap justify-start gap-2 rounded-none border-b bg-transparent p-0 pb-2 dark:border-gray-800">
+        <TabsList aria-label="Loại thống kê" className="h-auto w-full flex-wrap justify-start gap-2 rounded-none border-b bg-transparent p-0 pb-2 dark:border-gray-800">
           {VIEWS.map((v) => (
             <TabsTrigger
               key={v.id}
