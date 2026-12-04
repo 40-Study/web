@@ -25,6 +25,7 @@ import type { OutputKind, SaveTarget, SavedRecord } from "@/lib/open-design/proj
 import { normalizeRole } from "@/lib/routes";
 import { openDesignService } from "@/services/open-design.service";
 import { useAuthStore } from "@/stores/auth.store";
+import { Label } from "@/components/ui/label";
 
 export interface PickedLesson {
   id: string;
@@ -140,7 +141,7 @@ export function LessonPickerDialog({
         <div className="border-b p-5 pb-4">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="mt-1">{description}</DialogDescription>
-          <label className="mt-4 flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-2 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
+          <Label className="mt-4 flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-2 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
             <Search className="h-4 w-4 text-muted-foreground" />
             <div className="min-w-0 flex-1">
               <Input
@@ -151,7 +152,7 @@ export function LessonPickerDialog({
                 placeholder="Tìm khoá học, chương hoặc bài giảng…"
               />
             </div>
-          </label>
+          </Label>
         </div>
         <div className="max-h-[min(55vh,460px)] overflow-y-auto px-3 py-2" role="group" aria-label="Bài giảng">
           {outline.isPending && (
@@ -176,6 +177,7 @@ export function LessonPickerDialog({
                   <span className="truncate font-normal">{section}</span>
                 </p>
                 {items.map((lesson) => (
+                  // ui-primitives-ignore: hàng chọn có nội dung phong phú (biểu tượng, tiêu đề, thẻ), Checkbox/RadioGroupItem không chứa được; vai trò + aria-checked giữ nguyên
                   <Button
                     key={lesson.id}
                     type="button"

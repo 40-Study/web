@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { SourceDocument } from "@/lib/open-design/project";
 import type { TeachingSkill } from "@/lib/open-design/skills";
 import { aiNotConfiguredNotice } from "@/lib/open-design/ai-unavailable-copy";
+import { Label } from "@/components/ui/label";
 const MENU_ITEM = "gap-2.5 rounded-lg px-3 py-2 text-sm";
 const SEND = "h-9 w-9 shrink-0 rounded-full p-0";
 
@@ -116,9 +117,9 @@ export function StudioComposer({
           ))}
         </div>
       )}
-      <label className="sr-only" htmlFor={compact ? "studio-chat-prompt" : "studio-home-prompt"}>
+      <Label className="sr-only" htmlFor={compact ? "studio-chat-prompt" : "studio-home-prompt"}>
         Nhắn cho AI
-      </label>
+      </Label>
       <Textarea
         id={compact ? "studio-chat-prompt" : "studio-home-prompt"}
         rows={compact ? 3 : 4}
@@ -204,7 +205,7 @@ export function StudioComposer({
           <ChevronDown className="h-3.5 w-3.5 shrink-0" />
         </Button>
         {counted && (
-          <label className="inline-flex h-9 items-center gap-1.5 rounded-lg px-1.5 text-sm text-muted-foreground">
+          <Label className="inline-flex h-9 items-center gap-1.5 rounded-lg px-1.5 text-sm text-muted-foreground">
             <span className="sr-only">{skill.output === "slides" ? "Số slide" : "Số câu hỏi"}</span>
             <div className="w-12">
               <Input
@@ -219,7 +220,7 @@ export function StudioComposer({
               />
             </div>
             <span>{skill.output === "slides" ? "slide" : "câu"}</span>
-          </label>
+          </Label>
         )}
         <span
           className={cn(

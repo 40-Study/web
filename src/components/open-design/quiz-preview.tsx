@@ -17,6 +17,7 @@ import {
   PREVIEW_CARD,
   PreviewHero,
 } from "./preview-primitives";
+import { Label } from "@/components/ui/label";
 
 const OPTION_BASE =
   "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm leading-relaxed transition-colors";
@@ -163,7 +164,7 @@ export function QuizPreview({
                 const wrong = submitted && picked === j && j !== q.correct_answer;
                 const chosen = !reveal && picked === j;
                 return (
-                  <label
+                  <Label
                     key={j}
                     className={cn(
                       OPTION_BASE,
@@ -193,7 +194,7 @@ export function QuizPreview({
                     <span className="min-w-0 flex-1 break-words">{option}</span>
                     {correct && <Check className="h-4 w-4 shrink-0 text-green-600" />}
                     {wrong && <X className="h-4 w-4 shrink-0 text-red-600" />}
-                  </label>
+                  </Label>
                 );
               })}
             </RadioGroup>

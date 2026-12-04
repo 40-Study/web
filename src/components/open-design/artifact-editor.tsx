@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { TeachingArtifact, TeachingSlide } from "@/lib/open-design/project";
+import { Label } from "@/components/ui/label";
 /** Giá trị đại diện cho "chưa đặt": SelectItem không nhận chuỗi rỗng. */
 const UNSET = "__unset__";
 export function ArtifactEditor({
@@ -38,9 +39,9 @@ export function ArtifactEditor({
   return (
     <fieldset disabled={disabled} className="space-y-5 p-4 sm:p-6">
       <div>
-        <label className="mb-2 block text-sm font-semibold" htmlFor="artifact-title">
+        <Label className="mb-2 block text-sm font-semibold" htmlFor="artifact-title">
           Tên {artifact.kind === "slides" ? "bộ slide" : "bài trắc nghiệm"}
-        </label>
+        </Label>
         <Input
           id="artifact-title"
           maxLength={160}
@@ -108,7 +109,7 @@ export function ArtifactEditor({
                   </Button>
                 ))}
               </div>
-              <label className="block text-sm">
+              <Label className="block text-sm">
                 Tiêu đề slide
                 <Input
                   aria-label="Tiêu đề slide"
@@ -117,8 +118,8 @@ export function ArtifactEditor({
                   onChange={(e) => updateSlide({ title: e.target.value })}
                   className="mt-2"
                 />
-              </label>
-              <label className="block text-sm">
+              </Label>
+              <Label className="block text-sm">
                 Mô tả ngắn
                 <Textarea
                   aria-label="Mô tả ngắn"
@@ -128,7 +129,7 @@ export function ArtifactEditor({
                   className="mt-2 min-h-0 resize-y"
                   rows={2}
                 />
-              </label>
+              </Label>
               <div className="block text-sm">
                 <span className="block">Bố cục</span>
                 <div className="mt-2">
@@ -194,7 +195,7 @@ export function ArtifactEditor({
                   Thêm ý chính
                 </Button>
               </div>
-              <label className="block text-sm">
+              <Label className="block text-sm">
                 Ghi nhớ (khối nhấn trên slide)
                 <Input
                   aria-label="Ghi nhớ"
@@ -204,7 +205,7 @@ export function ArtifactEditor({
                   onChange={(e) => updateSlide({ highlight: e.target.value || undefined })}
                   className="mt-2"
                 />
-              </label>
+              </Label>
               {(slide.layout === "cards" ||
                 slide.layout === "kpi" ||
                 (slide.items && slide.items.length > 0)) && (
@@ -393,7 +394,7 @@ export function ArtifactEditor({
                 </div>
               )}
               {(slide.layout === "visual" || Boolean(slide.visual_html)) && (
-                <label className="block text-sm">
+                <Label className="block text-sm">
                   Mã trực quan HTML/CSS/SVG (1280×720, không script/URL ngoài)
                   <Textarea
                     aria-label="Mã trực quan HTML/SVG"
@@ -403,9 +404,9 @@ export function ArtifactEditor({
                     className="mt-2 min-h-0 resize-y font-mono text-xs"
                     rows={6}
                   />
-                </label>
+                </Label>
               )}
-              <label className="block text-sm">
+              <Label className="block text-sm">
                 Ghi chú giảng viên
                 <Textarea
                   aria-label="Ghi chú giảng viên"
@@ -415,7 +416,7 @@ export function ArtifactEditor({
                   className="mt-2 min-h-0 resize-y"
                   rows={4}
                 />
-              </label>
+              </Label>
               <Button
                 type="button"
                 variant="outline"
@@ -465,7 +466,7 @@ export function ArtifactEditor({
                   Xoá câu
                 </Button>
               </div>
-              <label className="block text-sm">
+              <Label className="block text-sm">
                 Câu hỏi
                 <Textarea
                   aria-label={`Câu hỏi ${index + 1}`}
@@ -482,7 +483,7 @@ export function ArtifactEditor({
                   }
                   className="mt-2 min-h-0 resize-y"
                 />
-              </label>
+              </Label>
               <fieldset className="space-y-2">
                 <legend className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
                   <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
@@ -536,7 +537,7 @@ export function ArtifactEditor({
                 </RadioGroup>
               </fieldset>
               <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
-                <label className="block text-sm">
+                <Label className="block text-sm">
                   Độ khó
                   <Select
                     value={q.difficulty ?? UNSET}
@@ -569,8 +570,8 @@ export function ArtifactEditor({
                       <SelectItem value="hard">Khó</SelectItem>
                     </SelectContent>
                   </Select>
-                </label>
-                <label className="block text-sm">
+                </Label>
+                <Label className="block text-sm">
                   Chủ đề
                   <Input
                     aria-label={`Chủ đề câu ${index + 1}`}
@@ -586,9 +587,9 @@ export function ArtifactEditor({
                     }
                     className="mt-2"
                   />
-                </label>
+                </Label>
               </div>
-              <label className="block text-sm">
+              <Label className="block text-sm">
                 Giải thích đáp án
                 <Textarea
                   aria-label={`Giải thích câu ${index + 1}`}
@@ -605,7 +606,7 @@ export function ArtifactEditor({
                   }
                   className="mt-2 min-h-0 resize-y"
                 />
-              </label>
+              </Label>
             </section>
           ))}
           <Button

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { EXERCISE_LANGUAGES, type TeachingArtifact } from "@/lib/open-design/project";
+import { Label } from "@/components/ui/label";
 
 type LessonPart = Extract<TeachingArtifact, { kind: "outline" | "reading" | "exercise" }>;
 const KIND_NAME = { outline: "dàn ý", reading: "bài đọc", exercise: "bài tập" } as const;
@@ -16,10 +17,10 @@ const fromLines = (items: string[]) => items.join("\n");
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="block space-y-1.5 text-sm font-medium">
+    <Label className="block space-y-1.5 text-sm font-medium">
       <span>{label}</span>
       {children}
-    </label>
+    </Label>
   );
 }
 
@@ -307,13 +308,13 @@ function ExerciseFields({ artifact, onChange }: Props<"exercise">) {
               onChange={(e) => setTest(i, { expected_output: e.target.value })}
             />
           </Field>
-          <label className="flex items-center gap-2 text-sm">
+          <Label className="flex items-center gap-2 text-sm">
             <Checkbox
               checked={test.is_hidden}
               onCheckedChange={(checked) => setTest(i, { is_hidden: checked === true })}
             />
             Test ẩn (học viên không thấy)
-          </label>
+          </Label>
         </div>
       ))}
       <Button

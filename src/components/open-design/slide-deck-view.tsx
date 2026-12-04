@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, Maximize2, StickyNote } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -116,15 +117,15 @@ export function SlideDeckView({
             )}
           >
             <SlideThumbnail slide={item} index={i} total={total} />
-            <span
+            <Badge
               className={cn(
-                "pointer-events-none absolute left-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded-md px-1 text-xs font-semibold tabular-nums",
+                "pointer-events-none absolute left-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded-md px-1 py-0 font-semibold tabular-nums",
                 index === i ? "bg-primary text-primary-foreground" : "bg-background/90 text-foreground shadow-xs"
               )}
               aria-hidden
             >
               {i + 1}
-            </span>
+            </Badge>
             <Button
               type="button"
               variant="ghost"
