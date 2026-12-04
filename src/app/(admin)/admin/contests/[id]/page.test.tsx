@@ -216,7 +216,8 @@ describe("/admin/contests/[id]", () => {
     withContest(buildContest({ status: "PENDING_REVIEW", phase: "PENDING_REVIEW" }));
     render(<AdminContestDetailPage />);
     fireEvent.click(screen.getByRole("button", { name: /thêm giải/i }));
-    fireEvent.change(screen.getByTestId("prize-voucher-0"), { target: { value: "v-1" } });
+    fireEvent.click(screen.getByTestId("prize-voucher-0"));
+    fireEvent.click(screen.getByRole("option", { name: /QACONTEST/ }));
     fireEvent.click(screen.getByTestId("approve-contest"));
     fireEvent.click(screen.getByTestId("approve-confirm"));
     expect(mockApprove).toHaveBeenCalledWith(

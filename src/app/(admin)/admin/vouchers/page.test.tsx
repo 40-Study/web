@@ -37,6 +37,12 @@ beforeEach(() => {
   mockApi.put.mockResolvedValue({ data: { id: "v-public" } });
 });
 
+// "Cách giảm" là Select shadcn (combobox): mở rồi chọn mục "Phần trăm".
+function pickPercentMethod() {
+  fireEvent.click(screen.getByRole("combobox", { name: /Cách giảm/ }));
+  fireEvent.click(screen.getByRole("option", { name: "Phần trăm" }));
+}
+
 describe("/admin/vouchers — voucher dành riêng (holders_only)", () => {
   it("liệt kê voucher và đánh dấu 'Dành riêng' đúng dòng", async () => {
     renderWithProviders(<AdminVouchersPage />);
@@ -103,8 +109,8 @@ describe("/admin/vouchers — voucher dành riêng (holders_only)", () => {
   it("tạo voucher mặc định công khai: body có holders_only=false", async () => {
     renderWithProviders(<AdminVouchersPage />);
     await screen.findAllByTestId("admin-voucher-row");
-    const checkbox = screen.getByRole("checkbox", { name: /voucher dành riêng/i }) as HTMLInputElement;
-    expect(checkbox.checked).toBe(false);
+    const checkbox = screen.getByRole("checkbox", { name: /voucher dành riêng/i });
+    expect(checkbox.getAttribute("aria-checked")).toBe("false");
 
     fireEvent.change(screen.getByPlaceholderText("VD: GIAM50K"), { target: { value: "moi123" } });
     const form = screen.getByTestId("voucher-form");
@@ -135,8 +141,8 @@ describe("/admin/vouchers — voucher dành riêng (holders_only)", () => {
     const rows = await screen.findAllByTestId("admin-voucher-row");
     fireEvent.click(rows[0].querySelector("button") as HTMLButtonElement);
 
-    const checkbox = screen.getByRole("checkbox", { name: /voucher dành riêng/i }) as HTMLInputElement;
-    expect(checkbox.checked).toBe(true);
+    const checkbox = screen.getByRole("checkbox", { name: /voucher dành riêng/i });
+    expect(checkbox.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(checkbox);
     fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
 
@@ -151,8 +157,8 @@ describe("/admin/vouchers — voucher dành riêng (holders_only)", () => {
     const form = screen.getByTestId("voucher-form");
     fireEvent.change(form.querySelectorAll("input")[1], { target: { value: "Đơn đầu" } });
     fireEvent.change(screen.getByLabelText(/Số tiền giảm/), { target: { value: "20000" } });
-    const toggle = screen.getByRole("checkbox", { name: "Chỉ áp dụng cho đơn hàng đầu tiên" }) as HTMLInputElement;
-    expect(toggle.checked).toBe(false);
+    const toggle = screen.getByRole("checkbox", { name: "Chỉ áp dụng cho đơn hàng đầu tiên" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(toggle);
     fireEvent.click(screen.getByRole("button", { name: "Tạo voucher" }));
 
@@ -178,7 +184,7 @@ describe("/admin/vouchers — voucher dành riêng (holders_only)", () => {
 
     fireEvent.change(screen.getByPlaceholderText("VD: GIAM50K"), { target: { value: "pct150" } });
     fireEvent.change(form.querySelectorAll("input")[1], { target: { value: "Giảm quá tay" } });
-    fireEvent.change(screen.getByLabelText("Cách giảm"), { target: { value: "PERCENT" } });
+    pickPercentMethod();
     fireEvent.change(screen.getByLabelText("Giảm (%)"), { target: { value: "150" } });
     fireEvent.click(screen.getByRole("button", { name: "Tạo voucher" }));
 
@@ -193,7 +199,7 @@ describe("/admin/vouchers — voucher dành riêng (holders_only)", () => {
   it("ô Giảm (%) không mang ràng buộc native min/max (thông báo native là tiếng Anh)", async () => {
     renderWithProviders(<AdminVouchersPage />);
     await screen.findAllByTestId("admin-voucher-row");
-    fireEvent.change(screen.getByLabelText("Cách giảm"), { target: { value: "PERCENT" } });
+    pickPercentMethod();
     const percent = screen.getByLabelText("Giảm (%)") as HTMLInputElement;
     expect(percent.hasAttribute("max")).toBe(false);
     expect(percent.hasAttribute("min")).toBe(false);

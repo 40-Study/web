@@ -5,6 +5,9 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { TeacherProfileFields, TeacherProfileInput } from "@/types/approval";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 interface ApplicationFormProps {
   initial?: TeacherProfileFields;
@@ -13,9 +16,6 @@ interface ApplicationFormProps {
   isPending?: boolean;
   onSubmit: (data: TeacherProfileInput) => void;
 }
-
-const INPUT_CLASS =
-  "w-full rounded-lg border border-border px-3 py-2 text-sm dark:bg-gray-900";
 
 /** "" → undefined: backend coi field vắng mặt là "không khai", không lưu chuỗi rỗng. */
 function optional(value: string): string | undefined {
@@ -58,55 +58,50 @@ export function ApplicationForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4" data-testid="teacher-application-form">
       <Field id="specialization" label="Chuyên môn" required>
-        <input
+        <Input
           id="specialization"
           value={specialization}
           onChange={(e) => setSpecialization(e.target.value)}
           placeholder="VD: Toán THPT, Lập trình Web"
-          className={INPUT_CLASS}
         />
       </Field>
       <Field id="department" label="Bộ môn">
-        <input
+        <Input
           id="department"
           value={department}
           onChange={(e) => setDepartment(e.target.value)}
           placeholder="VD: Khoa học tự nhiên"
-          className={INPUT_CLASS}
         />
       </Field>
       <Field id="experience_years" label="Số năm kinh nghiệm">
-        <input
+        <Input
           id="experience_years"
           type="number"
           min={0}
           max={60}
           value={experienceYears}
           onChange={(e) => setExperienceYears(e.target.value)}
-          className={INPUT_CLASS}
         />
         {!isYearsValid && (
           <p className="mt-1 text-xs text-red-600 dark:text-red-400">Số năm kinh nghiệm phải là số nguyên từ 0 đến 60.</p>
         )}
       </Field>
       <Field id="education" label="Học vấn">
-        <textarea
+        <Textarea
           id="education"
           rows={3}
           value={education}
           onChange={(e) => setEducation(e.target.value)}
           placeholder="VD: Thạc sĩ Toán học — ĐH Sư phạm Hà Nội"
-          className={INPUT_CLASS}
         />
       </Field>
       <Field id="certificate_info" label="Bằng cấp / chứng chỉ">
-        <textarea
+        <Textarea
           id="certificate_info"
           rows={3}
           value={certificateInfo}
           onChange={(e) => setCertificateInfo(e.target.value)}
           placeholder="VD: Chứng chỉ nghiệp vụ sư phạm, IELTS 7.5"
-          className={INPUT_CLASS}
         />
       </Field>
       <Button type="submit" disabled={!canSubmit} isLoading={isPending} data-testid={submitTestId}>
@@ -129,9 +124,9 @@ function Field({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium text-foreground">
+      <Label htmlFor={id} className="mb-1 block text-sm font-medium text-foreground leading-normal">
         {label} {required && <span className="text-red-500">*</span>}
-      </label>
+      </Label>
       {children}
     </div>
   );

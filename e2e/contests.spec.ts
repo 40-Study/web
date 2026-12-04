@@ -69,7 +69,8 @@ async function createContestViaUi(page: Page, title: string, start: Date, end: D
   await page.getByLabel("Câu 1 đáp án 2", { exact: true }).fill("5");
   await page.getByTestId("quiz-builder-save").click();
   await expect(page.getByTestId("quiz-builder")).toBeHidden({ timeout: 15_000 });
-  await expect(page.getByTestId("quiz-select")).not.toHaveValue("");
+  // quiz-select là Select shadcn (combobox, không còn value): đã chọn khi trigger không còn hiện placeholder.
+  await expect(page.getByTestId("quiz-select")).not.toContainText("Chọn bài trắc nghiệm");
 
   await page.locator("#contest-title").fill(title);
   await page.locator("#contest-start").fill(localInput(start));
@@ -140,7 +141,9 @@ test("vòng đời cuộc thi: giảng viên ↔ admin, lỗi tiếng Việt, ch
 
   // Duyệt kèm giải voucher.
   await admin.page.goto(`/admin/contests/${idA}`);
-  await admin.page.getByTestId("prize-voucher-0").selectOption({ index: 1 });
+  // Voucher là Select shadcn (combobox, mục nằm trong portal): mở rồi chọn mục voucher đầu tiên (mục 0 = "Không tặng voucher").
+  await admin.page.getByTestId("prize-voucher-0").click();
+  await admin.page.getByRole("option").nth(1).click();
   await admin.page.getByTestId("approve-contest").click();
   await admin.page.getByTestId("approve-confirm").click();
   await toast(admin.page, /Đã duyệt/);

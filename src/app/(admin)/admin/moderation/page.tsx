@@ -13,6 +13,11 @@ import { ReportActionDialog } from "./_components/report-action-dialog";
 import { ReportTargetLabel } from "./_components/report-target-label";
 import { REPORT_ACTION_SPECS, isKnownReportAction } from "./_lib/report-actions";
 import { HIDDEN_BELOW_SM, MOBILE_SUMMARY, STICKY_ACTION_CELL, STICKY_ACTION_HEAD } from "@/app/(admin)/admin/_lib/sticky-action-column";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 // A-P2-5: trước đây có API nghiệp vụ report (POST/GET/PUT/DELETE /api/reports) nhưng KHÔNG có
 // trang admin nào để xử lý — chủ trường không có cách nào nhìn thấy report của học viên. Trang
@@ -99,21 +104,24 @@ export default function AdminModerationPage() {
       </div>
 
       <section className="rounded-xl border bg-card p-3 shadow-sm dark:border-gray-800">
-        <div className="flex flex-wrap gap-2">
+        <ToggleGroup
+          type="single"
+          aria-label="Lọc theo trạng thái báo cáo"
+          value={statusFilter}
+          // Radix trả "" khi bấm lại mục đang chọn: bộ lọc luôn phải có một giá trị.
+          onValueChange={(next) => next && setStatusFilter(next as StatusFilter)}
+          className="flex-wrap justify-start gap-2"
+        >
           {STATUS_FILTERS.map((s) => (
-            <button
+            <ToggleGroupItem
               key={s}
-              onClick={() => setStatusFilter(s)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                statusFilter === s
-                  ? "bg-primary-600 text-white"
-                  : "bg-muted text-muted-foreground"
-              }`}
+              value={s}
+              className="h-auto rounded-full bg-muted px-3 py-1.5 text-xs text-muted-foreground data-[state=on]:bg-primary-600 data-[state=on]:text-white"
             >
               {s === "ALL" ? "Tất cả" : STATUS_LABEL[s]}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       </section>
 
       <div className="grid gap-4 xl:grid-cols-[1.8fr_1fr]">
@@ -129,42 +137,39 @@ export default function AdminModerationPage() {
             className="p-6"
           >
             <div className="overflow-auto">
-              <table className="min-w-full text-sm">
-                <thead className="bg-muted/50">
-                  <tr>
-                    <th className="px-4 py-3 text-left">Đối tượng bị báo cáo</th>
-                    <th className="px-4 py-3 text-left">Lý do</th>
-                    <th className={`px-4 py-3 text-left ${HIDDEN_BELOW_SM}`}>Trạng thái</th>
-                    <th className={`px-4 py-3 text-left ${HIDDEN_BELOW_SM}`}>Gửi lúc</th>
-                    <th className={`px-4 py-3 text-left ${STICKY_ACTION_HEAD}`}>Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+              <Table className="min-w-full text-sm">
+                <TableHeader className="bg-muted/50">
+                  <TableRow className="border-0">
+                    <TableHead className="px-4 py-3 text-left">Đối tượng bị báo cáo</TableHead>
+                    <TableHead className="px-4 py-3 text-left">Lý do</TableHead>
+                    <TableHead className={`px-4 py-3 text-left ${HIDDEN_BELOW_SM}`}>Trạng thái</TableHead>
+                    <TableHead className={`px-4 py-3 text-left ${HIDDEN_BELOW_SM}`}>Gửi lúc</TableHead>
+                    <TableHead className={`px-4 py-3 text-left ${STICKY_ACTION_HEAD}`}>Thao tác</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border">
                   {reports.map((r) => (
-                    <tr key={r.id} className={selected?.id === r.id ? "bg-primary-50/60 dark:bg-primary-900/20" : ""}>
-                      <td className="px-4 py-3">
+                    <TableRow key={r.id} className={cn(selected?.id === r.id ? "bg-primary-50/60 dark:bg-primary-900/20" : "", "border-0")}>
+                      <TableCell className="px-4 py-3">
                         <p className="font-medium">{REPORTED_TYPE_LABEL[r.reported_type] ?? r.reported_type}</p>
                         <ReportTargetLabel report={r} />
                         <p className={MOBILE_SUMMARY} data-testid="report-mobile-summary">
                           <span>{STATUS_LABEL[r.status] ?? r.status}</span>
                           <span>Gửi lúc {formatDate(r.created_at)}</span>
                         </p>
-                      </td>
-                      <td className="px-4 py-3">{REASON_LABEL[r.reason] ?? r.reason}</td>
-                      <td className={`px-4 py-3 ${HIDDEN_BELOW_SM}`}>{STATUS_LABEL[r.status] ?? r.status}</td>
-                      <td className={`px-4 py-3 ${HIDDEN_BELOW_SM}`}>{formatDate(r.created_at)}</td>
-                      <td className={`px-4 py-3 ${STICKY_ACTION_CELL}`}>
-                        <button
-                          onClick={() => openReport(r)}
-                          className="rounded bg-muted px-2 py-1 text-xs hover:bg-muted-foreground/20"
-                        >
+                      </TableCell>
+                      <TableCell className="px-4 py-3">{REASON_LABEL[r.reason] ?? r.reason}</TableCell>
+                      <TableCell className={`px-4 py-3 ${HIDDEN_BELOW_SM}`}>{STATUS_LABEL[r.status] ?? r.status}</TableCell>
+                      <TableCell className={`px-4 py-3 ${HIDDEN_BELOW_SM}`}>{formatDate(r.created_at)}</TableCell>
+                      <TableCell className={`px-4 py-3 ${STICKY_ACTION_CELL}`}>
+                        <Button type="button" variant="secondary" className="h-7 px-2 text-xs" onClick={() => openReport(r)}>
                           Xem
-                        </button>
-                      </td>
-                    </tr>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </QueryState>
         </div>
@@ -185,11 +190,12 @@ export default function AdminModerationPage() {
               <p><span className="text-muted-foreground">Gửi lúc:</span> {formatDate(selected.created_at)}</p>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-foreground">Ghi chú admin</label>
-                <textarea
+                <Label htmlFor="report-admin-notes" className="mb-1 block text-xs font-medium text-foreground leading-normal">Ghi chú admin</Label>
+                <Textarea
+                  id="report-admin-notes"
                   value={adminNotes}
                   onChange={(e) => setAdminNotes(e.target.value)}
-                  className="h-20 w-full rounded border border-border px-2 py-1.5 text-sm dark:bg-gray-900"
+                  className="h-20"
                 />
               </div>
 
@@ -234,12 +240,9 @@ export default function AdminModerationPage() {
                       </Button>
                     ))}
                     {canOpenUserPage && (
-                      <Link
-                        href={`/admin/users/${selected.reported_id}`}
-                        className="inline-flex items-center rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-muted/50 dark:border-gray-700"
-                      >
-                        Mở trang người dùng để khoá tài khoản
-                      </Link>
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/admin/users/${selected.reported_id}`}>Mở trang người dùng để khoá tài khoản</Link>
+                      </Button>
                     )}
                   </div>
                 </div>

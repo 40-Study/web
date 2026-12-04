@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 /**
  * G24: mã QR trỏ tới trang xác minh công khai `/certificates/verify/:number`.
@@ -68,13 +69,8 @@ export function DownloadCertificateQrButton({ value, certificateNumber }: { valu
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => void download()}
-      disabled={busy || !value}
-      className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground/85 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
-    >
+    <Button type="button" variant="outline" onClick={() => void download()} disabled={busy || !value}>
       {busy ? "Đang tạo ảnh…" : "Tải ảnh QR"}
-    </button>
+    </Button>
   );
 }

@@ -116,12 +116,13 @@ export function AddMemberDialog({ open, onOpenChange, roles, memberIds, onSubmit
               )}
               {users.map((u) => (
                 <li key={u.id}>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     aria-pressed={u.id === userId}
                     onClick={() => setUserId(u.id)}
                     className={cn(
-                      "flex w-full items-center gap-3 p-3 text-left hover:bg-muted",
+                      "h-auto w-full justify-start gap-3 whitespace-normal rounded-none p-3 text-left text-base font-normal",
                       u.id === userId && "bg-primary-50 dark:bg-primary-950"
                     )}
                   >
@@ -131,7 +132,7 @@ export function AddMemberDialog({ open, onOpenChange, roles, memberIds, onSubmit
                       <span className="block truncate text-xs text-muted-foreground">{u.email}</span>
                     </span>
                     {memberIds.has(u.id) && <Badge variant="secondary">Đã là thành viên</Badge>}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

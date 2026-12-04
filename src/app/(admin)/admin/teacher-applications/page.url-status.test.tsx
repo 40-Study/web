@@ -36,20 +36,22 @@ describe("/admin/teacher-applications — QA8-A11 bộ lọc trạng thái trên
   it("mở ?status=approved: ô lọc và truy vấn dùng 'approved'", () => {
     search = "status=approved";
     render(<AdminTeacherApplicationsPage />);
-    expect((screen.getByTestId("application-status-filter") as HTMLSelectElement).value).toBe("approved");
+    expect(screen.getByTestId("application-status-filter").textContent).toContain("Đã duyệt");
     expect(mockList.mock.calls.at(-1)?.[0]).toMatchObject({ status: "approved" });
   });
 
   it("đổi bộ lọc ghi status lên URL; về 'Chờ duyệt' thì bỏ khỏi URL", () => {
     search = "";
     const { unmount } = render(<AdminTeacherApplicationsPage />);
-    fireEvent.change(screen.getByTestId("application-status-filter"), { target: { value: "rejected" } });
+    fireEvent.click(screen.getByTestId("application-status-filter"));
+    fireEvent.click(screen.getByRole("option", { name: "Bị từ chối" }));
     expect(replace).toHaveBeenLastCalledWith("/admin/teacher-applications?status=rejected", { scroll: false });
     unmount();
 
     search = "status=rejected";
     render(<AdminTeacherApplicationsPage />);
-    fireEvent.change(screen.getByTestId("application-status-filter"), { target: { value: "pending" } });
+    fireEvent.click(screen.getByTestId("application-status-filter"));
+    fireEvent.click(screen.getByRole("option", { name: "Chờ duyệt" }));
     expect(replace).toHaveBeenLastCalledWith("/admin/teacher-applications", { scroll: false });
   });
 });

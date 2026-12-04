@@ -16,6 +16,8 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 export const CONTEST_REASON_MAX_LEN = 1000;
 
@@ -57,17 +59,16 @@ function ReasonBody({
       <DialogTitle>{title}</DialogTitle>
       <DialogDescription>{description}</DialogDescription>
       <div className="mt-4 text-sm">
-        <label htmlFor="contest-reason" className="mb-1 block font-medium text-foreground">
+        <Label htmlFor="contest-reason" className="mb-1 block font-medium text-foreground leading-normal">
           {fieldLabel} <span className="text-red-500">*</span>
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="contest-reason"
           data-testid="reason-input"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           maxLength={CONTEST_REASON_MAX_LEN}
           rows={4}
-          className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:bg-gray-900"
         />
         <p className="mt-1 text-right text-xs text-muted-foreground">
           {reason.length}/{CONTEST_REASON_MAX_LEN}

@@ -18,13 +18,21 @@ import {
   type PlatformFeeTarget,
   type PlatformSubscription,
 } from "@/services/platform-fee.service";
-import { SELECT_CLASS } from "./tier-form-dialog";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 /** "yyyy-mm-dd" (ô date) -> RFC3339 cuối ngày giờ Việt Nam; rỗng -> undefined (backend mặc định lúc gán + 30 ngày). */
 export function paidUntilFromDateInput(value: string): string | undefined {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
   return `${value}T23:59:59+07:00`;
 }
+
+const TARGET_OPTIONS = (Object.keys(PLATFORM_FEE_TARGET_LABELS) as PlatformFeeTarget[]).map((t) => ({
+  value: t,
+  label: PLATFORM_FEE_TARGET_LABELS[t],
+}));
+const PERIOD_OPTIONS = PLATFORM_FEE_PERIODS.map((p) => ({ value: p, label: PLATFORM_FEE_PERIOD_LABELS[p] }));
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -107,78 +115,68 @@ export function AssignDialog({
         <div className="space-y-3">
           {!existing && (
             <>
-              <label className="block text-sm font-medium">
+              <Label className="block text-sm font-medium leading-normal">
                 Đối tượng
-                <select
-                  className={`${SELECT_CLASS} mt-1`}
+                <OptionSelect
+                  className="mt-1"
                   value={ownerType}
-                  onChange={(e) => {
-                    setOwnerType(e.target.value as PlatformFeeTarget);
+                  onValueChange={(next) => {
+                    setOwnerType(next as PlatformFeeTarget);
                     setOwnerId("");
                     setTierId("");
                   }}
-                >
-                  {(Object.keys(PLATFORM_FEE_TARGET_LABELS) as PlatformFeeTarget[]).map((t) => (
-                    <option key={t} value={t}>
-                      {PLATFORM_FEE_TARGET_LABELS[t]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={TARGET_OPTIONS}
+                />
+              </Label>
               <Input
                 label={ownerType === "ORG" ? "Tìm trung tâm" : "Tìm giảng viên (tên hoặc email)"}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
-              <label className="block text-sm font-medium">
+              <Label className="block text-sm font-medium leading-normal">
                 {PLATFORM_FEE_TARGET_LABELS[ownerType]}
-                <select className={`${SELECT_CLASS} mt-1`} value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
-                  <option value="">{owners.isLoading ? "Đang tìm..." : "Chọn"}</option>
-                  {(owners.data ?? []).map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.name}
-                      {o.email ? ` (${o.email})` : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <OptionSelect
+                  className="mt-1"
+                  value={ownerId}
+                  onValueChange={setOwnerId}
+                  options={[
+                    { value: "", label: owners.isLoading ? "Đang tìm..." : "Chọn" },
+                    ...(owners.data ?? []).map((o) => ({ value: o.id, label: `${o.name}${o.email ? ` (${o.email})` : ""}` })),
+                  ]}
+                />
+              </Label>
             </>
           )}
-          <label className="block text-sm font-medium">
+          <Label className="block text-sm font-medium leading-normal">
             Mức phí
-            <select className={`${SELECT_CLASS} mt-1`} value={tierId} onChange={(e) => setTierId(e.target.value)}>
-              <option value="">Chọn mức phí</option>
-              {tierOptions.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} · {t.scale}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm font-medium">
+            <OptionSelect
+              className="mt-1"
+              value={tierId}
+              onValueChange={setTierId}
+              options={[
+                { value: "", label: "Chọn mức phí" },
+                ...tierOptions.map((t) => ({ value: t.id, label: `${t.name} · ${t.scale}` })),
+              ]}
+            />
+          </Label>
+          <Label className="block text-sm font-medium leading-normal">
             Kỳ mặc định (hoá đơn gia hạn tự tạo)
-            <select className={`${SELECT_CLASS} mt-1`} value={period} onChange={(e) => setPeriod(e.target.value as PlatformFeePeriod)}>
-              {PLATFORM_FEE_PERIODS.map((p) => (
-                <option key={p} value={p}>
-                  {PLATFORM_FEE_PERIOD_LABELS[p]}
-                </option>
-              ))}
-            </select>
-          </label>
+            <OptionSelect
+              className="mt-1"
+              value={period}
+              onValueChange={(next) => setPeriod(next as PlatformFeePeriod)}
+              options={PERIOD_OPTIONS}
+            />
+          </Label>
           <Input label="Hạn đóng phí (tuỳ chọn)" type="date" value={paidUntil} onChange={(e) => setPaidUntil(e.target.value)} />
           {short && (
-            <label className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm dark:border-amber-700 dark:bg-amber-950/40">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={forceShort}
-                onChange={(e) => setForceShort(e.target.checked)}
-              />
+            <Label className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm dark:border-amber-700 dark:bg-amber-950/40 leading-normal font-normal">
+              <Checkbox className="mt-1" checked={forceShort} onCheckedChange={(checked) => setForceShort(checked === true)} />
               <span>
                 Hạn còn dưới 30 ngày. Đối tác phải được báo trước ít nhất 30 ngày; chỉ chọn cho phép hạn ngắn khi thật sự
                 cần (được ghi nhật ký quản trị). Gia hạn thêm cho đối tác thì không bị giới hạn.
               </span>
-            </label>
+            </Label>
           )}
           {error && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">

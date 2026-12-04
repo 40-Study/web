@@ -25,6 +25,9 @@ import { ORDER_STATUS_LABEL, formatOrderDateTime } from "@/services/order.servic
 import { pendingLateRefunds } from "@/lib/late-refund";
 import { LateRefundDialog } from "./_components/late-refund-dialog";
 import { LateRefundList } from "./_components/late-refund-list";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 const REASON_MAX_LEN = 500;
 const TRANSACTION_REF_MAX_LEN = 100;
@@ -71,13 +74,11 @@ export default function AdminOrderDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link
-          href="/admin/orders"
-          aria-label="Về danh sách đơn hàng"
-          className="flex h-9 w-9 items-center justify-center rounded-lg border hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        </Link>
+        <Button asChild variant="outline" size="icon" className="h-9 w-9">
+          <Link href="/admin/orders" aria-label="Về danh sách đơn hàng">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </Button>
         <div>
           <h1 className="text-2xl font-bold text-foreground">Chi tiết đơn hàng</h1>
           <p className="text-sm text-muted-foreground">{order?.order_number ?? id}</p>
@@ -202,16 +203,16 @@ export default function AdminOrderDetailPage() {
 
           <div className="mt-4 space-y-3 text-sm">
             <div>
-              <label className="mb-1 block font-medium text-foreground">
+              <Label htmlFor="refund-reason" className="mb-1 block font-medium text-foreground leading-normal">
                 Lý do hoàn tiền <span className="text-red-500">*</span>
-              </label>
-              <textarea
+              </Label>
+              <Textarea
+                id="refund-reason"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 maxLength={REASON_MAX_LEN}
                 rows={3}
                 placeholder="VD: Học viên khiếu nại nội dung sai, đã xác minh và đồng ý hoàn tiền."
-                className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:bg-gray-900"
               />
               <p className="mt-1 text-right text-xs text-muted-foreground dark:text-gray-400">
                 {reason.length}/{REASON_MAX_LEN}
@@ -219,20 +220,19 @@ export default function AdminOrderDetailPage() {
             </div>
 
             <div>
-              <label htmlFor="refund-transaction-ref" className="mb-1 block font-medium text-foreground">
+              <Label htmlFor="refund-transaction-ref" className="mb-1 block font-medium text-foreground leading-normal">
                 Mã giao dịch chuyển khoản <span className="text-red-500">*</span>
-              </label>
-              <input
+              </Label>
+              <Input
                 id="refund-transaction-ref"
                 value={transactionRef}
                 onChange={(e) => setTransactionRef(e.target.value)}
                 maxLength={TRANSACTION_REF_MAX_LEN}
                 placeholder="VD: FT26271123456789 (mã trên sao kê ngân hàng)"
-                className="h-10 w-full rounded-lg border border-border px-3 text-sm dark:bg-gray-900"
               />
             </div>
 
-            <div className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+            <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
               Hình thức hoàn tiền: <strong>chuyển khoản thủ công</strong> — bạn tự chuyển khoản cho
               học viên NGOÀI hệ thống trước, sau đó bấm xác nhận bên dưới để ghi nhận đã hoàn.
               Hệ thống hiện chưa hỗ trợ hoàn vào ví xu (quyết định chủ dự án 27/09/2026).

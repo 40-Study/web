@@ -10,6 +10,7 @@ import { useAdminPlatformFeeTiers, useDeleteAdminPlatformFeeTier } from "@/hooks
 import { formatCurrency } from "@/lib/utils";
 import { PLATFORM_FEE_TARGET_LABELS, toMoney, type PlatformFeeTier } from "@/services/platform-fee.service";
 import { TierFormDialog } from "./tier-form-dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export function TiersSection() {
   const tiers = useAdminPlatformFeeTiers();
@@ -46,33 +47,33 @@ export function TiersSection() {
         emptyDescription="Thêm mức phí trước, rồi gán cho giảng viên hoặc trung tâm ở tab Đối tác."
       >
         <div className="overflow-x-auto rounded-xl border bg-card">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="p-3">Mức phí</th>
-                <th className="p-3">Đối tượng</th>
-                <th className="p-3 text-right">1 tháng</th>
-                <th className="p-3 text-right">3 tháng</th>
-                <th className="p-3 text-right">12 tháng</th>
-                <th className="p-3 text-right">Đang gán</th>
-                <th className="p-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+          <Table className="w-full min-w-[720px] text-sm">
+            <TableHeader className="bg-muted/50 text-left text-xs text-muted-foreground">
+              <TableRow className="border-0">
+                <TableHead className="p-3">Mức phí</TableHead>
+                <TableHead className="p-3">Đối tượng</TableHead>
+                <TableHead className="p-3 text-right">1 tháng</TableHead>
+                <TableHead className="p-3 text-right">3 tháng</TableHead>
+                <TableHead className="p-3 text-right">12 tháng</TableHead>
+                <TableHead className="p-3 text-right">Đang gán</TableHead>
+                <TableHead className="p-3" />
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y">
               {items.map((t) => (
-                <tr key={t.id}>
-                  <td className="p-3">
+                <TableRow key={t.id} className="border-0">
+                  <TableCell className="p-3">
                     <p className="font-medium">
                       {t.name} {!t.is_active && <Badge variant="outline">Đã tắt</Badge>}
                     </p>
                     <p className="text-xs text-muted-foreground">{t.scale}</p>
-                  </td>
-                  <td className="p-3">{PLATFORM_FEE_TARGET_LABELS[t.target]}</td>
-                  <td className="p-3 text-right">{formatCurrency(toMoney(t.monthly_price))}</td>
-                  <td className="p-3 text-right">{formatCurrency(toMoney(t.quarterly_price))}</td>
-                  <td className="p-3 text-right">{formatCurrency(toMoney(t.yearly_price))}</td>
-                  <td className="p-3 text-right">{t.subscription_count ?? 0}</td>
-                  <td className="p-3">
+                  </TableCell>
+                  <TableCell className="p-3">{PLATFORM_FEE_TARGET_LABELS[t.target]}</TableCell>
+                  <TableCell className="p-3 text-right">{formatCurrency(toMoney(t.monthly_price))}</TableCell>
+                  <TableCell className="p-3 text-right">{formatCurrency(toMoney(t.quarterly_price))}</TableCell>
+                  <TableCell className="p-3 text-right">{formatCurrency(toMoney(t.yearly_price))}</TableCell>
+                  <TableCell className="p-3 text-right">{t.subscription_count ?? 0}</TableCell>
+                  <TableCell className="p-3">
                     <div className="flex justify-end gap-1">
                       <Button
                         size="icon"
@@ -96,11 +97,11 @@ export function TiersSection() {
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </QueryState>
       <TierFormDialog open={formOpen} tier={editing} onOpenChange={setFormOpen} />

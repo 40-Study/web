@@ -20,9 +20,10 @@ import {
   type ContestFormValues,
 } from "@/lib/contest-manage/form";
 import type { ContestQuizBrief, ContestUpsertRequest } from "@/types/contest";
-
-const FIELD =
-  "h-10 w-full rounded-lg border border-border px-3 text-sm dark:bg-gray-900";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Label } from "@/components/ui/label";
 
 interface ContestFormProps {
   initialValues: ContestFormValues;
@@ -114,30 +115,29 @@ export function ContestForm({
           {quizOptions.isError && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
               Không tải được danh sách bài trắc nghiệm.{" "}
-              <button type="button" className="underline" onClick={() => quizOptions.refetch()}>
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto p-0 text-sm text-red-600 underline dark:text-red-400"
+                onClick={() => quizOptions.refetch()}
+              >
                 Thử lại
-              </button>
+              </Button>
             </p>
           )}
           <div className="flex flex-col gap-2 sm:flex-row">
-            <select
+            <OptionSelect
               value={values.quiz_id}
-              onChange={(e) => set("quiz_id", e.target.value)}
-              className={FIELD}
+              onValueChange={(next) => set("quiz_id", next)}
               aria-label="Chọn bài trắc nghiệm"
               aria-describedby="err-quiz"
               data-testid="quiz-select"
               disabled={quizOptions.isLoading}
-            >
-              <option value="">
-                {quizOptions.isLoading ? "Đang tải..." : "Chọn bài trắc nghiệm"}
-              </option>
-              {options.map((q) => (
-                <option key={q.id} value={q.id}>
-                  {q.title} ({q.question_count} câu)
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: quizOptions.isLoading ? "Đang tải..." : "Chọn bài trắc nghiệm" },
+                ...options.map((q) => ({ value: q.id, label: `${q.title} (${q.question_count} câu)` })),
+              ]}
+            />
             {!buildingQuiz && (
               <Button
                 type="button"
@@ -171,113 +171,105 @@ export function ContestForm({
       <section className="space-y-4 rounded-xl border bg-card p-4 dark:border-gray-800">
         <h2 className="font-semibold">2. Thông tin cuộc thi</h2>
         <div>
-          <label htmlFor="contest-title" className="mb-1 block text-sm font-medium">
+          <Label htmlFor="contest-title" className="mb-1 block text-sm font-medium leading-normal">
             Tên cuộc thi <span className="text-red-500">*</span>
-          </label>
-          <input
+          </Label>
+          <Input
             id="contest-title"
             value={values.title}
             onChange={(e) => set("title", e.target.value)}
             maxLength={255}
-            className={FIELD}
             aria-describedby="err-title"
           />
           <FieldError id="err-title" message={errors.title} />
         </div>
         <div>
-          <label htmlFor="contest-description" className="mb-1 block text-sm font-medium">
+          <Label htmlFor="contest-description" className="mb-1 block text-sm font-medium leading-normal">
             Mô tả
-          </label>
-          <textarea
+          </Label>
+          <Textarea
             id="contest-description"
             value={values.description}
             onChange={(e) => set("description", e.target.value)}
             rows={3}
-            className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:bg-gray-900"
           />
         </div>
         <div>
-          <label htmlFor="contest-banner" className="mb-1 block text-sm font-medium">
+          <Label htmlFor="contest-banner" className="mb-1 block text-sm font-medium leading-normal">
             Ảnh bìa (đường dẫn)
-          </label>
-          <input
+          </Label>
+          <Input
             id="contest-banner"
             value={values.banner_url}
             onChange={(e) => set("banner_url", e.target.value)}
             placeholder="https://..."
-            className={FIELD}
           />
           <FieldError id="err-banner" message={errors.banner_url} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="contest-start" className="mb-1 block text-sm font-medium">
+            <Label htmlFor="contest-start" className="mb-1 block text-sm font-medium leading-normal">
               Bắt đầu <span className="text-red-500">*</span>
-            </label>
-            <input
+            </Label>
+            <Input
               id="contest-start"
               type="datetime-local"
               value={values.start_time}
               onChange={(e) => set("start_time", e.target.value)}
-              className={FIELD}
             />
             <FieldError id="err-start" message={errors.start_time} />
           </div>
           <div>
-            <label htmlFor="contest-end" className="mb-1 block text-sm font-medium">
+            <Label htmlFor="contest-end" className="mb-1 block text-sm font-medium leading-normal">
               Kết thúc <span className="text-red-500">*</span>
-            </label>
-            <input
+            </Label>
+            <Input
               id="contest-end"
               type="datetime-local"
               value={values.end_time}
               onChange={(e) => set("end_time", e.target.value)}
-              className={FIELD}
             />
             <FieldError id="err-end" message={errors.end_time} />
           </div>
           <div>
-            <label htmlFor="contest-duration" className="mb-1 block text-sm font-medium">
+            <Label htmlFor="contest-duration" className="mb-1 block text-sm font-medium leading-normal">
               Thời lượng làm bài (phút) <span className="text-red-500">*</span>
-            </label>
-            <input
+            </Label>
+            <Input
               id="contest-duration"
               type="number"
               min={1}
               max={600}
               value={values.duration_minutes}
               onChange={(e) => set("duration_minutes", e.target.value)}
-              className={FIELD}
             />
             <FieldError id="err-duration" message={errors.duration_minutes} />
           </div>
           <div>
-            <label htmlFor="contest-max" className="mb-1 block text-sm font-medium">
+            <Label htmlFor="contest-max" className="mb-1 block text-sm font-medium leading-normal">
               Số người tối đa (0 = không giới hạn)
-            </label>
-            <input
+            </Label>
+            <Input
               id="contest-max"
               type="number"
               min={0}
               value={values.max_participants}
               onChange={(e) => set("max_participants", e.target.value)}
-              className={FIELD}
             />
             <FieldError id="err-max" message={errors.max_participants} />
           </div>
           {values.type !== "CODING" && (
             <div>
-              <label htmlFor="contest-cert" className="mb-1 block text-sm font-medium">
+              <Label htmlFor="contest-cert" className="mb-1 block text-sm font-medium leading-normal">
                 Ngưỡng % để nhận chứng nhận (bỏ trống = không phát theo ngưỡng)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="contest-cert"
                 type="number"
                 min={0}
                 max={100}
                 value={values.certificate_min_percentage}
                 onChange={(e) => set("certificate_min_percentage", e.target.value)}
-                className={FIELD}
               />
               <FieldError id="err-cert" message={errors.certificate_min_percentage} />
             </div>

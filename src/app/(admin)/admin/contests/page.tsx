@@ -18,10 +18,18 @@ import { contestListEmptyCopy } from "./_lib/contest-list-empty-copy";
 import { parseContestPage, parseContestStatus, parseContestTab, patchContestQuery, type ContestTab } from "./_lib/contest-list-query";
 import { formatVnDateTime } from "@/lib/contest-manage/format";
 import { CONTEST_STATUS_LABEL, phaseLabel, phaseVariant } from "@/lib/contest-manage/labels";
-import { cn } from "@/lib/utils";
 import { CONTEST_STATUSES } from "@/types/contest";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { OptionSelect } from "@/components/admin/option-select";
 
 const PAGE_SIZE = 20;
+
+const STATUS_OPTIONS = [
+  { value: "", label: "Tất cả trạng thái" },
+  ...CONTEST_STATUSES.map((s) => ({ value: s, label: CONTEST_STATUS_LABEL[s] })),
+];
 
 export default function AdminContestsPage() {
   // useSearchParams cần Suspense boundary khi Next prerender trang client.
@@ -87,53 +95,35 @@ function AdminContestsContent() {
         </p>
       </div>
 
-      <div className="flex gap-2" role="tablist" aria-label="Lọc cuộc thi">
-        {(
-          [
-            ["pending", "Chờ duyệt"],
-            ["all", "Tất cả"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            role="tab"
-            aria-selected={tab === key}
-            data-testid={`tab-${key}`}
-            onClick={() => switchTab(key)}
-            className={cn(
-              "rounded-lg px-3 py-1.5 text-sm font-medium",
-              tab === key
-                ? "bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300"
-                : "bg-muted text-muted-foreground"
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Tabs value={tab} onValueChange={(next) => switchTab(next as ContestTab)}>
+        <TabsList aria-label="Lọc cuộc thi">
+          {(
+            [
+              ["pending", "Chờ duyệt"],
+              ["all", "Tất cả"],
+            ] as const
+          ).map(([key, label]) => (
+            <TabsTrigger key={key} value={key} data-testid={`tab-${key}`}>
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       <section className="grid gap-3 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 dark:border-gray-800">
-        <input
+        <Input
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           placeholder="Tìm theo tên cuộc thi..."
           aria-label="Tìm cuộc thi"
-          className="h-10 rounded-lg border border-border px-3 text-sm dark:bg-gray-900"
         />
         {tab === "all" && (
-          <select
+          <OptionSelect
             value={status}
             aria-label="Lọc theo trạng thái"
-            onChange={(e) => updateQuery({ status: parseContestStatus(e.target.value), page: null })}
-            className="h-10 rounded-lg border border-border px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-          >
-            <option value="">Tất cả trạng thái</option>
-            {CONTEST_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {CONTEST_STATUS_LABEL[s]}
-              </option>
-            ))}
-          </select>
+            onValueChange={(next) => updateQuery({ status: parseContestStatus(next), page: null })}
+            options={STATUS_OPTIONS}
+          />
         )}
       </section>
 
@@ -165,12 +155,9 @@ function AdminContestsContent() {
                   {c.submitted_at ? ` · gửi duyệt ${formatVnDateTime(c.submitted_at)}` : ""}
                 </p>
               </div>
-              <Link
-                href={`/admin/contests/${c.id}`}
-                className="shrink-0 rounded-lg bg-muted px-3 py-1.5 text-center text-sm font-medium hover:bg-muted-foreground/20"
-              >
-                Xem và xử lý
-              </Link>
+              <Button asChild variant="secondary" size="sm" className="shrink-0 text-center">
+                <Link href={`/admin/contests/${c.id}`}>Xem và xử lý</Link>
+              </Button>
             </li>
           ))}
         </ul>
@@ -180,20 +167,12 @@ function AdminContestsContent() {
               Trang {page}/{data.total_pages} — {data.total_count} cuộc thi
             </span>
             <div className="flex gap-2">
-              <button
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
-              >
+              <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
                 Trước
-              </button>
-              <button
-                disabled={page >= data.total_pages}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
-              >
+              </Button>
+              <Button type="button" variant="outline" size="sm" disabled={page >= data.total_pages} onClick={() => setPage((p) => p + 1)}>
                 Sau
-              </button>
+              </Button>
             </div>
           </div>
         )}

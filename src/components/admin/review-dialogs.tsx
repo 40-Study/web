@@ -14,6 +14,8 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 /** Backend giới hạn lý do từ chối tối đa 1000 ký tự (contract phase3). */
 export const REJECT_REASON_MAX_LEN = 1000;
@@ -107,10 +109,10 @@ function RejectReasonBody({
       <DialogTitle>{title}</DialogTitle>
       <DialogDescription>{description}</DialogDescription>
       <div className="mt-4 text-sm">
-        <label htmlFor="reject-reason" className="mb-1 block font-medium text-foreground">
+        <Label htmlFor="reject-reason" className="mb-1 block font-medium text-foreground leading-normal">
           Lý do từ chối <span className="text-red-500">*</span>
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="reject-reason"
           data-testid="reject-reason"
           value={reason}
@@ -118,7 +120,6 @@ function RejectReasonBody({
           maxLength={REJECT_REASON_MAX_LEN}
           rows={4}
           placeholder="Nêu rõ lý do để người gửi biết cần sửa gì..."
-          className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:bg-gray-900"
         />
         <p className="mt-1 text-right text-xs text-muted-foreground dark:text-gray-400">
           {reason.length}/{REJECT_REASON_MAX_LEN}

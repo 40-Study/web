@@ -1,8 +1,7 @@
 "use client";
 
-import { X } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { Badge, BadgeRemoveButton } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getOrgRoleLabel } from "@/lib/role-labels";
 import type { OrgMember, OrgMemberAssignment } from "@/services/organization.service";
@@ -44,16 +43,12 @@ export function OrgMemberRow({
         {member.assignments.map((a) => (
           <Badge key={a.id} variant="secondary" title={a.name} className="gap-1">
             {getOrgRoleLabel(a.name)}
-            <button
-              type="button"
+            <BadgeRemoveButton
               aria-label={`Gỡ vai trò ${getOrgRoleLabel(a.name)} của ${member.name}`}
               title={isSelf ? SELF_HINT : "Gỡ vai trò này"}
               disabled={lock}
               onClick={() => onRemoveRole(member, a)}
-              className="rounded-full p-0.5 hover:bg-black/10 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <X className="h-3 w-3" aria-hidden="true" />
-            </button>
+            />
           </Badge>
         ))}
       </div>

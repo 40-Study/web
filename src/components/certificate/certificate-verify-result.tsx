@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { VerifyCertificateResponse } from "@/services/certificate.service";
 import { CertificateView } from "./certificate-view";
+import { Button } from "@/components/ui/button";
 
 /**
  * Kết quả tra cứu chứng chỉ — TRANG CÔNG KHAI, ai cũng xem được.
@@ -31,12 +32,13 @@ export function CertificateVerifyResult({
           Mã <span className="font-mono font-medium">{certificateNumber}</span> từng được cấp nhưng đã bị thu
           hồi nên không còn giá trị.
         </p>
-        <Link
-          href="/certificates/verify"
-          className="mt-4 inline-block rounded-md border border-amber-300 bg-card px-4 py-2 text-sm font-medium text-amber-700 hover:bg-amber-100 dark:border-amber-500/30 dark:text-amber-300 dark:hover:bg-amber-500/15"
+        <Button
+          asChild
+          variant="outline"
+          className="mt-4 border-amber-300 text-amber-700 hover:bg-amber-100 hover:text-amber-700 dark:border-amber-500/30 dark:text-amber-300 dark:hover:bg-amber-500/15"
         >
-          Tra cứu mã khác
-        </Link>
+          <Link href="/certificates/verify">Tra cứu mã khác</Link>
+        </Button>
       </div>
     );
   }
@@ -52,12 +54,13 @@ export function CertificateVerifyResult({
           <span className="font-mono font-medium">{certificateNumber}</span>{" "}
           không hợp lệ hoặc không tồn tại trong hệ thống.
         </p>
-        <Link
-          href="/certificates/verify"
-          className="mt-4 inline-block rounded-md border border-red-300 bg-card px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/15"
+        <Button
+          asChild
+          variant="outline"
+          className="mt-4 border-red-300 text-red-700 hover:bg-red-100 hover:text-red-700 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/15"
         >
-          Tra cứu mã khác
-        </Link>
+          <Link href="/certificates/verify">Tra cứu mã khác</Link>
+        </Button>
       </div>
     );
   }

@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { AlertTriangle, Ticket } from "lucide-react";
 import { QueryState } from "@/components/common/query-state";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { useAdminVouchers, useCreateVoucher, useUpdateVoucher } from "@/hooks/queries/use-voucher";
 import { formatVoucherDiscountLabel, type Voucher } from "@/services/voucher.service";
 import {
@@ -22,20 +26,23 @@ import {
   type VoucherFormState,
   type VoucherRunState,
 } from "./voucher-form-model";
+import { Label } from "@/components/ui/label";
 
-const RUN_STATE_CLASS: Record<VoucherRunState, string> = {
-  running: "bg-green-50 text-green-700 ring-1 ring-green-200",
-  scheduled: "bg-sky-50 text-sky-700 ring-1 ring-sky-200",
-  expired: "bg-red-50 text-red-700 ring-1 ring-red-200",
-  exhausted: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
-  disabled: "bg-muted text-foreground/85",
+type BadgeVariant = NonNullable<ComponentProps<typeof Badge>["variant"]>;
+
+const RUN_STATE_VARIANT: Record<VoucherRunState, BadgeVariant> = {
+  running: "success",
+  scheduled: "default",
+  expired: "destructive",
+  exhausted: "warning",
+  disabled: "outline",
 };
 
 function VoucherRunBadge({ state }: { state: VoucherRunState }) {
   return (
-    <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${RUN_STATE_CLASS[state]}`}>
+    <Badge variant={RUN_STATE_VARIANT[state]} className="whitespace-nowrap">
       {VOUCHER_RUN_STATE_LABEL[state]}
-    </span>
+    </Badge>
   );
 }
 
@@ -43,15 +50,22 @@ function VoucherRunBadge({ state }: { state: VoucherRunState }) {
 // web chưa có trang nào để admin dùng. Trang này tạo/sửa voucher, gồm công tắc "Dành riêng"
 // (holders_only). Mã, loại giảm và cách giảm không đổi được sau khi tạo (backend không cho sửa).
 
-const inputClass = "h-10 w-full rounded border border-border px-3 text-sm disabled:bg-muted/50 disabled:text-muted-foreground";
+const DISCOUNT_UNIT_OPTIONS = [
+  { value: "MONEY", label: "Tiền (VNĐ)" },
+  { value: "POINT", label: "Điểm" },
+];
+const DISCOUNT_METHOD_OPTIONS = [
+  { value: "FIXED", label: "Số cố định" },
+  { value: "PERCENT", label: "Phần trăm" },
+];
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
-    <label className="block space-y-1 text-sm">
+    <Label className="block space-y-1 text-sm leading-normal font-normal">
       <span className="font-medium text-foreground">{label}</span>
       {children}
       {hint && <span className="block text-xs text-muted-foreground dark:text-gray-400">{hint}</span>}
-    </label>
+    </Label>
   );
 }
 
@@ -131,14 +145,10 @@ export default function AdminVouchersPage() {
                   <Ticket className="h-4 w-4 text-primary-500" aria-hidden="true" />
                   <span className="font-mono font-bold tracking-wide text-foreground">{v.code}</span>
                   {v.holders_only && (
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300">
-                      {HOLDERS_ONLY_LABEL}
-                    </span>
+                    <Badge variant="warning">{HOLDERS_ONLY_LABEL}</Badge>
                   )}
                   {v.first_order_only && (
-                    <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300">
-                      {FIRST_ORDER_ONLY_BADGE_LABEL}
-                    </span>
+                    <Badge variant="default">{FIRST_ORDER_ONLY_BADGE_LABEL}</Badge>
                   )}
                   <VoucherRunBadge state={voucherRunState(v)} />
                 </div>
@@ -152,13 +162,9 @@ export default function AdminVouchersPage() {
                   {v.usage_limit ? `/${v.usage_limit}` : ""} lượt
                 </p>
                 <div className="mt-3">
-                  <button
-                    type="button"
-                    onClick={() => startEdit(v)}
-                    className="rounded bg-primary-100 px-3 py-1 text-xs font-medium text-primary-700 dark:bg-primary-500/15 dark:text-primary-300"
-                  >
+                  <Button type="button" variant="secondary" size="sm" className="h-7 px-3 text-xs" onClick={() => startEdit(v)}>
                     Sửa
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
@@ -170,22 +176,24 @@ export default function AdminVouchersPage() {
                 Trang {page}/{totalPages} — {pageData.total} voucher
               </span>
               <div className="flex gap-2">
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded border px-3 py-1 disabled:opacity-40"
                 >
                   Trước
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => p + 1)}
-                  className="rounded border px-3 py-1 disabled:opacity-40"
                 >
                   Sau
-                </button>
+                </Button>
               </div>
             </nav>
           )}
@@ -197,8 +205,7 @@ export default function AdminVouchersPage() {
           <h2 className="text-base font-semibold text-foreground">{editingId ? "Cập nhật voucher" : "Tạo voucher mới"}</h2>
 
           <Field label="Mã voucher">
-            <input
-              className={inputClass}
+            <Input
               value={form.code}
               disabled={!!editingId}
               onChange={(e) => set("code", e.target.value.toUpperCase())}
@@ -206,90 +213,83 @@ export default function AdminVouchersPage() {
             />
           </Field>
           <Field label="Tên voucher">
-            <input className={inputClass} value={form.name} onChange={(e) => set("name", e.target.value)} />
+            <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
           </Field>
           <Field label="Mô tả (tuỳ chọn)">
-            <input className={inputClass} value={form.description} onChange={(e) => set("description", e.target.value)} />
+            <Input value={form.description} onChange={(e) => set("description", e.target.value)} />
           </Field>
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Loại giảm">
-              <select
-                className={inputClass}
+              <OptionSelect
                 value={form.discount_unit}
                 disabled={!!editingId}
-                onChange={(e) => set("discount_unit", e.target.value as VoucherFormState["discount_unit"])}
-              >
-                <option value="MONEY">Tiền (VNĐ)</option>
-                <option value="POINT">Điểm</option>
-              </select>
+                onValueChange={(v) => set("discount_unit", v as VoucherFormState["discount_unit"])}
+                options={DISCOUNT_UNIT_OPTIONS}
+              />
             </Field>
             <Field label="Cách giảm">
-              <select
-                className={inputClass}
+              <OptionSelect
                 value={form.discount_method}
                 disabled={!!editingId}
-                onChange={(e) => set("discount_method", e.target.value as VoucherFormState["discount_method"])}
-              >
-                <option value="FIXED">Số cố định</option>
-                <option value="PERCENT">Phần trăm</option>
-              </select>
+                onValueChange={(v) => set("discount_method", v as VoucherFormState["discount_method"])}
+                options={DISCOUNT_METHOD_OPTIONS}
+              />
             </Field>
           </div>
 
           {isPercent ? (
             <div className="grid grid-cols-2 gap-3">
               <Field label="Giảm (%)">
-                <input className={inputClass} type="number" value={form.discount_percent} onChange={(e) => set("discount_percent", e.target.value)} />
+                <Input type="number" value={form.discount_percent} onChange={(e) => set("discount_percent", e.target.value)} />
               </Field>
               <Field label={isMoney ? "Giảm tối đa (VNĐ)" : "Giảm tối đa (điểm)"} hint={editingId ? "Để trống rồi lưu = bỏ trần giảm" : "Để trống = không giới hạn"}>
-                <input className={inputClass} type="number" min={0} value={form.max_discount} onChange={(e) => set("max_discount", e.target.value)} />
+                <Input type="number" min={0} value={form.max_discount} onChange={(e) => set("max_discount", e.target.value)} />
               </Field>
             </div>
           ) : (
             <Field label={isMoney ? "Số tiền giảm (VNĐ)" : "Số điểm giảm"}>
-              <input className={inputClass} type="number" min={0} value={form.discount_amount} onChange={(e) => set("discount_amount", e.target.value)} />
+              <Input type="number" min={0} value={form.discount_amount} onChange={(e) => set("discount_amount", e.target.value)} />
             </Field>
           )}
 
           <Field label="Đơn tối thiểu (VNĐ)" hint="Để trống = không yêu cầu">
-            <input className={inputClass} type="number" min={0} value={form.min_purchase_money} onChange={(e) => set("min_purchase_money", e.target.value)} />
+            <Input type="number" min={0} value={form.min_purchase_money} onChange={(e) => set("min_purchase_money", e.target.value)} />
           </Field>
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Tổng số lượt dùng" hint="0 = không giới hạn">
-              <input className={inputClass} type="number" min={0} value={form.usage_limit} onChange={(e) => set("usage_limit", e.target.value)} />
+              <Input type="number" min={0} value={form.usage_limit} onChange={(e) => set("usage_limit", e.target.value)} />
             </Field>
             <Field label="Lượt mỗi người" hint="0 = không giới hạn">
-              <input className={inputClass} type="number" min={0} value={form.usage_per_user} onChange={(e) => set("usage_per_user", e.target.value)} />
+              <Input type="number" min={0} value={form.usage_per_user} onChange={(e) => set("usage_per_user", e.target.value)} />
             </Field>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Bắt đầu" hint={editingId ? "Xoá ô này rồi lưu để bỏ ngày bắt đầu" : undefined}>
-              <input className={inputClass} type="datetime-local" value={form.start_date} onChange={(e) => set("start_date", e.target.value)} />
+              <Input type="datetime-local" value={form.start_date} onChange={(e) => set("start_date", e.target.value)} />
             </Field>
             <Field label="Kết thúc" hint={editingId ? "Xoá ô này rồi lưu để bỏ ngày kết thúc" : undefined}>
-              <input className={inputClass} type="datetime-local" value={form.end_date} onChange={(e) => set("end_date", e.target.value)} />
+              <Input type="datetime-local" value={form.end_date} onChange={(e) => set("end_date", e.target.value)} />
             </Field>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-foreground">
-            <input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} />
+          <Label className="flex items-center gap-2 text-sm text-foreground leading-normal font-normal">
+            <Checkbox checked={form.is_active} onCheckedChange={(checked) => set("is_active", checked === true)} />
             Đang bật
-          </label>
+          </Label>
 
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/30 dark:bg-amber-500/10">
-            <label className="flex items-start gap-2 text-sm font-medium text-foreground">
-              <input
-                type="checkbox"
+            <Label className="flex items-start gap-2 text-sm font-medium text-foreground leading-normal">
+              <Checkbox
                 className="mt-0.5"
                 checked={form.holders_only}
-                onChange={(e) => set("holders_only", e.target.checked)}
+                onCheckedChange={(checked) => set("holders_only", checked === true)}
                 aria-describedby="holders-only-hint"
               />
               <span>Voucher {HOLDERS_ONLY_LABEL.toLowerCase()}</span>
-            </label>
+            </Label>
             <p id="holders-only-hint" className="mt-1 pl-6 text-xs text-muted-foreground">
               {HOLDERS_ONLY_HINT}
             </p>
@@ -299,14 +299,13 @@ export default function AdminVouchersPage() {
             </p>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-foreground">
-            <input
-              type="checkbox"
+          <Label className="flex items-center gap-2 text-sm text-foreground leading-normal font-normal">
+            <Checkbox
               checked={form.first_order_only}
-              onChange={(e) => set("first_order_only", e.target.checked)}
+              onCheckedChange={(checked) => set("first_order_only", checked === true)}
             />
             {FIRST_ORDER_ONLY_LABEL}
-          </label>
+          </Label>
 
           {error && (
             <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">

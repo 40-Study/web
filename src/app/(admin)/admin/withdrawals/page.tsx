@@ -44,6 +44,9 @@ import {
 } from "@/lib/withdrawal-format";
 import type { AdminWithdrawalItem, WithdrawalStatus } from "@/services/wallet.service";
 import { ACTION_BUTTON_GROUP, STICKY_ACTION_CELL, STICKY_ACTION_HEAD, HIDDEN_BELOW_SM, MOBILE_SUMMARY } from "@/app/(admin)/admin/_lib/sticky-action-column";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const LIMIT = 20;
 // Lấy từ bảng nhãn (Record<WithdrawalStatus, …> bắt buộc đủ mọi trạng thái): danh sách cứng cũ thiếu
@@ -245,41 +248,42 @@ function AdminWithdrawalsContent() {
       >
         <section className="overflow-hidden rounded-xl border bg-card shadow-sm dark:border-gray-800">
           <div className="overflow-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="px-4 py-3 text-left">Giảng viên</th>
-                  <th className={`px-4 py-3 text-left ${HIDDEN_BELOW_SM}`}>Số tiền</th>
-                  <th className="px-4 py-3 text-left">Ngân hàng</th>
-                  <th className={`px-4 py-3 text-left ${HIDDEN_BELOW_SM}`}>Trạng thái</th>
-                  <th className="px-4 py-3 text-left">Ngày tạo</th>
-                  <th className="px-4 py-3 text-left">Số dư hiện tại</th>
-                  <th className={`px-4 py-3 text-left ${STICKY_ACTION_HEAD}`}>Hành động</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="min-w-full text-sm">
+              <TableHeader className="bg-muted/50">
+                <TableRow className="border-0">
+                  <TableHead className="px-4 py-3 text-left">Giảng viên</TableHead>
+                  <TableHead className={`px-4 py-3 text-left ${HIDDEN_BELOW_SM}`}>Số tiền</TableHead>
+                  <TableHead className="px-4 py-3 text-left">Ngân hàng</TableHead>
+                  <TableHead className={`px-4 py-3 text-left ${HIDDEN_BELOW_SM}`}>Trạng thái</TableHead>
+                  <TableHead className="px-4 py-3 text-left">Ngày tạo</TableHead>
+                  <TableHead className="px-4 py-3 text-left">Số dư hiện tại</TableHead>
+                  <TableHead className={`px-4 py-3 text-left ${STICKY_ACTION_HEAD}`}>Hành động</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {items.map((w) => {
                   const teacherBalance = Number(w.teacher_available_balance);
                   const isNegative = teacherBalance < 0;
                   return (
-                    <tr key={w.id}>
-                      <td className="px-4 py-3">
-                        <button
+                    <TableRow key={w.id} className="border-0">
+                      <TableCell className="px-4 py-3">
+                        <Button
                           type="button"
-                          className="font-medium hover:underline"
+                          variant="link"
+                          className="h-auto whitespace-normal p-0 text-left text-sm font-medium text-foreground hover:underline dark:text-foreground"
                           title="Lọc theo giảng viên này"
                           onClick={() => setTeacherId(w.teacher_id)}
                         >
                           {w.teacher_name || w.teacher_email}
-                        </button>
+                        </Button>
                         <div className="block max-w-[14rem] truncate text-xs text-muted-foreground dark:text-gray-400" title={w.teacher_email}>{w.teacher_email}</div>
                         <div className={MOBILE_SUMMARY} data-testid="withdrawal-mobile-summary">
                           <span className="font-medium text-foreground dark:text-gray-100">{formatWithdrawalAmount(w.amount)}</span>
                           <Badge variant={getWithdrawalStatusVariant(w.status)}>{getWithdrawalStatusLabel(w.status)}</Badge>
                         </div>
-                      </td>
-                      <td className={`px-4 py-3 font-medium ${HIDDEN_BELOW_SM}`}>{formatWithdrawalAmount(w.amount)}</td>
-                      <td className="px-4 py-3 text-muted-foreground dark:text-gray-400">
+                      </TableCell>
+                      <TableCell className={`px-4 py-3 font-medium ${HIDDEN_BELOW_SM}`}>{formatWithdrawalAmount(w.amount)}</TableCell>
+                      <TableCell className="px-4 py-3 text-muted-foreground dark:text-gray-400">
                         {w.bank_name ? (
                           <>
                             <div>{w.bank_name}</div>
@@ -294,14 +298,14 @@ function AdminWithdrawalsContent() {
                         ) : (
                           "-"
                         )}
-                      </td>
-                      <td className={`px-4 py-3 ${HIDDEN_BELOW_SM}`}>
+                      </TableCell>
+                      <TableCell className={`px-4 py-3 ${HIDDEN_BELOW_SM}`}>
                         <Badge variant={getWithdrawalStatusVariant(w.status)}>
                           {getWithdrawalStatusLabel(w.status)}
                         </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">{formatDate(w.created_at)}</td>
-                      <td className="px-4 py-3">
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-muted-foreground">{formatDate(w.created_at)}</TableCell>
+                      <TableCell className="px-4 py-3">
                         <span
                           className={
                             isNegative
@@ -312,8 +316,8 @@ function AdminWithdrawalsContent() {
                           {isNegative && <AlertTriangle className="h-3.5 w-3.5" />}
                           {formatWithdrawalAmount(w.teacher_available_balance)}
                         </span>
-                      </td>
-                      <td className={`px-4 py-3 ${STICKY_ACTION_CELL}`}>
+                      </TableCell>
+                      <TableCell className={`px-4 py-3 ${STICKY_ACTION_CELL}`}>
                         <Can permission={PERMISSIONS.WALLET_WITHDRAWALS_MANAGE}>
                           <div className={ACTION_BUTTON_GROUP}>
                             {w.status === "pending" && (
@@ -338,12 +342,12 @@ function AdminWithdrawalsContent() {
                             )}
                           </div>
                         </Can>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </section>
 
@@ -418,17 +422,16 @@ function AdminWithdrawalsContent() {
             — số tiền <strong>{rejectTarget ? formatWithdrawalAmount(rejectTarget.amount) : ""}</strong>.
           </DialogDescription>
           <div className="mt-2">
-            <label htmlFor="reject-reason" className="mb-1 block text-sm font-medium">
+            <Label htmlFor="reject-reason" className="mb-1 block text-sm font-medium leading-normal">
               Lý do từ chối <span className="text-red-600 dark:text-red-400">*</span>
-            </label>
-            <textarea
+            </Label>
+            <Textarea
               id="reject-reason"
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               maxLength={REASON_MAX_LEN}
               rows={3}
               placeholder="Ví dụ: Thông tin ngân hàng không khớp hồ sơ giảng viên"
-              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-border"
             />
             <p className="mt-1 text-right text-xs text-muted-foreground">{rejectReason.length}/{REASON_MAX_LEN}</p>
           </div>
@@ -458,9 +461,9 @@ function AdminWithdrawalsContent() {
             <strong>{completeTarget?.teacher_name || completeTarget?.teacher_email}</strong>.
           </DialogDescription>
           <div className="mt-2">
-            <label htmlFor="transaction-id" className="mb-1 block text-sm font-medium">
+            <Label htmlFor="transaction-id" className="mb-1 block text-sm font-medium leading-normal">
               Mã giao dịch ngân hàng <span className="text-red-600 dark:text-red-400">*</span>
-            </label>
+            </Label>
             <Input
               id="transaction-id"
               placeholder="VD: FT2609271234"

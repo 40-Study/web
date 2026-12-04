@@ -13,8 +13,15 @@ import {
   type PlatformFeeTier,
   type PlatformFeeTierInput,
 } from "@/services/platform-fee.service";
+import { OptionSelect } from "@/components/admin/option-select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
-export const SELECT_CLASS = "h-10 w-full rounded-lg border border-border bg-background px-3 text-sm dark:bg-gray-900";
+
+const TARGET_OPTIONS = (Object.keys(PLATFORM_FEE_TARGET_LABELS) as PlatformFeeTarget[]).map((t) => ({
+  value: t,
+  label: PLATFORM_FEE_TARGET_LABELS[t],
+}));
 
 interface Draft {
   target: PlatformFeeTarget;
@@ -120,22 +127,17 @@ export function TierFormDialog({
           Đổi giá thì các hoá đơn đang chờ của mức này bị huỷ; đối tác tạo hoá đơn mới theo giá mới.
         </DialogDescription>
         <div className="space-y-3">
-          <label className="block text-sm font-medium">
+          <Label className="block text-sm font-medium leading-normal">
             Đối tượng
-            <select
-              className={`${SELECT_CLASS} mt-1`}
+            <OptionSelect
+              className="mt-1"
               value={draft.target}
               disabled={inUse}
-              onChange={(e) => set("target", e.target.value as PlatformFeeTarget)}
-            >
-              {(Object.keys(PLATFORM_FEE_TARGET_LABELS) as PlatformFeeTarget[]).map((t) => (
-                <option key={t} value={t}>
-                  {PLATFORM_FEE_TARGET_LABELS[t]}
-                </option>
-              ))}
-            </select>
+              onValueChange={(next) => set("target", next as PlatformFeeTarget)}
+              options={TARGET_OPTIONS}
+            />
             {inUse && <span className="mt-1 block text-xs text-muted-foreground">Mức đang được gán nên không đổi đối tượng.</span>}
-          </label>
+          </Label>
           <Input label="Tên mức phí" value={draft.name} error={errors.name} onChange={(e) => set("name", e.target.value)} />
           <Input label="Quy mô" value={draft.scale} error={errors.scale} onChange={(e) => set("scale", e.target.value)} />
           <Input label="Mô tả (tuỳ chọn)" value={draft.description} onChange={(e) => set("description", e.target.value)} />
@@ -144,10 +146,10 @@ export function TierFormDialog({
             <Input label="Giá 3 tháng (đ)" inputMode="decimal" value={draft.quarterly} error={errors.quarterly} onChange={(e) => set("quarterly", e.target.value)} />
             <Input label="Giá 12 tháng (đ)" inputMode="decimal" value={draft.yearly} error={errors.yearly} onChange={(e) => set("yearly", e.target.value)} />
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={draft.active} onChange={(e) => set("active", e.target.checked)} />
+          <Label className="flex items-center gap-2 text-sm leading-normal font-normal">
+            <Checkbox checked={draft.active} onCheckedChange={(checked) => set("active", checked === true)} />
             Đang dùng (mức tắt không gán thêm được)
-          </label>
+          </Label>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={save.isPending}>
