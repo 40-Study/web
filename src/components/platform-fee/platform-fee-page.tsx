@@ -194,7 +194,7 @@ function InvoiceList({ onOpen }: { onOpen?: (inv: PlatformFeeInvoice) => void })
  */
 export function PlatformFeePage() {
   const my = useMyPlatformFee();
-  const { canPay, canViewInvoices } = usePlatformFeeScope();
+  const { canPay, canViewInvoices, pending } = usePlatformFeeScope();
   const createInvoice = useCreatePlatformFeeInvoice();
   const [invoice, setInvoice] = useState<PlatformFeeInvoice | null>(null);
   const [pendingPeriod, setPendingPeriod] = useState<PlatformFeePeriod | null>(null);
@@ -235,7 +235,7 @@ export function PlatformFeePage() {
             <SubscriptionSummary sub={data.subscription} />
             {canPay ? (
               <PeriodOptions sub={data.subscription} onPay={onPay} pendingPeriod={pendingPeriod} />
-            ) : (
+            ) : pending ? null : (
               <p className="text-sm text-muted-foreground">
                 Bạn chỉ xem được hạn phí sàn. Việc gia hạn do chủ trung tâm hoặc người có quyền quản lý phí sàn thực hiện.
               </p>
