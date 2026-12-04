@@ -1,6 +1,5 @@
 "use client";
-import { useState } from "react";
-import { ArrowUpRight, Check, Copy, FileText, Sparkles } from "lucide-react";
+import { ArrowUpRight, FileText, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -11,7 +10,9 @@ import {
   type TeachingArtifact,
 } from "@/lib/open-design/project";
 import { KindIcon } from "./kind-icon";
+import { AiAssistantHeader } from "@/components/ai/ai-assistant-header";
 import { AiMarkdown } from "@/components/ai/ai-markdown";
+import { AiMessageActions } from "@/components/ai/ai-message-actions";
 import { ThinkingTimeline } from "./thinking-timeline";
 import { SaveToLessonCard } from "./lesson-picker";
 
@@ -22,11 +23,14 @@ export function StudioChatMessage({
   message,
   artifact,
   onOpen,
+  panelOpen = false,
   save,
 }: {
   message: DesignProject["messages"][number];
   artifact?: TeachingArtifact | null;
   onOpen: () => void;
+  /** Panel kết quả đang mở: thẻ hiện trạng thái thay vì mũi tên. */
+  panelOpen?: boolean;
   /** Có khi tin nhắn mang bản nháp mới nhất: thẻ lưu vào bài giảng. */
   save?: {
     fallbackTarget?: SaveTarget;
@@ -36,8 +40,6 @@ export function StudioChatMessage({
     onChoose: () => void;
   };
 }) {
-  const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState(false);
   const isAssistant = message.role === "assistant";
   const chips = (message.files.length > 0 || message.skills.length > 0) && (
     <div className={cn("mb-2 flex flex-wrap gap-1.5", !isAssistant && "justify-end")}>
@@ -61,22 +63,16 @@ export function StudioChatMessage({
         <div className="max-w-[88%]">
           <span className="sr-only">Bạn:</span>
           {chips}
-          <p className="whitespace-pre-wrap break-words rounded-3xl bg-blue-50 px-4 py-2.5 text-sm leading-relaxed text-foreground dark:bg-primary/15">
+          <p className="whitespace-pre-wrap break-words rounded-2xl bg-muted px-3.5 py-2 text-sm leading-relaxed text-foreground">
             {message.text}
           </p>
         </div>
       </article>
     );
   return (
-    <article className="flex gap-2.5">
-      <span
-        className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"
-        aria-hidden
-      >
-        <Sparkles className="h-3.5 w-3.5" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="mb-1 text-xs font-semibold text-muted-foreground">ForteX AI</p>
+    <article className="min-w-0">
+      <AiAssistantHeader name="ForteX AI" />
+      <div className="min-w-0">
         {chips}
         {message.steps && message.steps.length > 0 && (
           <ThinkingTimeline steps={message.steps} durationMs={message.durationMs} />
@@ -90,6 +86,7 @@ export function StudioChatMessage({
             type="button"
             variant="ghost"
             onClick={onOpen}
+            aria-expanded={panelOpen}
             className="mt-3 h-auto w-full justify-start gap-3 whitespace-normal rounded-xl border bg-card p-3 text-left text-base font-normal shadow-xs hover:border-input hover:bg-muted/50 focus-visible:ring-primary"
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
@@ -105,7 +102,11 @@ export function StudioChatMessage({
                     : `${KIND_META[artifact.kind].label} · ${artifactSummary(artifact)}`}
               </small>
             </span>
-            <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            {panelOpen ? (
+              <span className="shrink-0 text-xs font-medium text-primary">Đang mở</span>
+            ) : (
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            )}
           </Button>
         )}
         {artifact && save && (
@@ -119,31 +120,7 @@ export function StudioChatMessage({
             onChoose={save.onChoose}
           />
         )}
-        <div className="mt-2 flex items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            aria-label="Sao chép câu trả lời"
-            className="h-auto gap-1.5 px-2 py-1 text-xs font-normal text-muted-foreground hover:text-foreground focus-visible:ring-primary"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(message.text);
-                setCopied(true);
-                setCopyError(false);
-              } catch {
-                setCopyError(true);
-              }
-            }}
-          >
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? "Đã sao chép" : "Sao chép"}
-          </Button>
-          {copyError && (
-            <span role="status" className="text-xs text-muted-foreground">
-              Chưa sao chép được. Bạn có thể chọn văn bản để sao chép.
-            </span>
-          )}
-        </div>
+        <AiMessageActions content={message.text} copyLabel="Sao chép câu trả lời" />
       </div>
     </article>
   );

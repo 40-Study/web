@@ -55,8 +55,8 @@ export default function AdminLayout({
     // tổ chức của ORG_OWNER, nên không giữ riêng trang nào cho vai này.
     // Mất phiên giữa chừng: quay lại đúng trang admin đang xem sau khi đăng nhập lại (C3).
     <RoleGuard roles={["SYSTEM_ADMIN"]} redirectTo={`/login?redirect=${encodeURIComponent(pathname)}`}>
-      <div className="flex min-h-screen bg-background">
-        <aside className="hidden w-72 shrink-0 border-r border-border bg-card md:flex md:flex-col">
+      <div className="flex min-h-dvh bg-background">
+        <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 self-start overflow-y-auto border-r border-border bg-card md:flex md:flex-col">
           <div className="border-b border-border px-5 py-4">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Hệ thống quản trị

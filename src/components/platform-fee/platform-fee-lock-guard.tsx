@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Lock } from "lucide-react";
 import { toast } from "sonner";
@@ -51,10 +51,32 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
     if (sub?.locked && !onFeePage) router.replace(feeHref);
   }, [sub?.locked, onFeePage, feeHref, router]);
 
+  // Banner nằm trong <main>, trên nội dung trang: báo chiều cao của nó (--app-banner-h) cho khung để các trang lấp đầy
+  // màn hình (h-app-main) trừ đi, không tràn xuống dưới khi banner hiện.
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const bannerShown = !!sub && (sub.locked || sub.days_left <= PLATFORM_FEE_BANNER_DAYS);
+  useLayoutEffect(() => {
+    const banner = bannerRef.current;
+    const host = banner?.closest("main");
+    if (!banner || !host) return;
+    const apply = () => {
+      const margin = parseFloat(getComputedStyle(banner).marginBottom) || 0;
+      host.style.setProperty("--app-banner-h", `${banner.offsetHeight + margin}px`);
+    };
+    apply();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(apply);
+    observer?.observe(banner);
+    return () => {
+      observer?.disconnect();
+      host.style.removeProperty("--app-banner-h");
+    };
+  }, [bannerShown, sub?.locked]);
+
   if (!sub) return null;
   if (sub.locked) {
     return (
       <div
+        ref={bannerRef}
         role="alert"
         className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
       >
@@ -74,6 +96,7 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
   if (sub.days_left > PLATFORM_FEE_BANNER_DAYS) return null;
   return (
     <div
+      ref={bannerRef}
       role="status"
       className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
     >

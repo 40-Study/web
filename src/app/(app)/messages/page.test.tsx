@@ -173,15 +173,16 @@ describe("Trang Tin nhắn — deep-link và chiều cao", () => {
     expect(html).not.toContain('data-testid="chat-body"');
   });
 
-  it("chiều cao khung: trừ chỗ thanh điều hướng dưới (lg:hidden) tới hết lg, chỉ trả lại từ lg trở lên", () => {
+  it("chiều cao khung: lấp đầy vùng nội dung của khung ứng dụng, không dùng chiều cao pixel cố định", () => {
     const { container } = render(<MessagesPage />);
     const card = screen.getByTestId("conversation-list-panel").parentElement as HTMLElement;
     const cls = card.className;
     expect(container.contains(card)).toBe(true);
-    // Thanh dưới ẩn ở `lg`, nên bước nhảy chiều cao phải ở `lg`, không phải `md`.
-    expect(cls).toContain("h-[calc(100dvh-250px)]");
-    expect(cls).toContain("lg:h-[calc(100dvh-200px)]");
-    expect(cls).not.toMatch(/\bmd:h-/);
+    // Khung ứng dụng đã trừ header và thanh tab dưới qua --app-main-h; trang chỉ lấp phần còn lại.
+    expect(card.parentElement?.className).toContain("h-app-main");
+    expect(cls).toContain("flex-1");
+    expect(cls).toContain("min-h-0");
+    expect(cls).not.toMatch(/h-\[calc\(100d?vh/);
   });
 
   it("S5-13: chấm trực tuyến chỉ có ở hội thoại 1-1, không có ở nhóm dù một thành viên đang online", () => {

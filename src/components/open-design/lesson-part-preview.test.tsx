@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ArtifactPane } from "./artifact-pane";
 import { exerciseArtifact, outlineArtifact, readingArtifact } from "./lesson-part-fixtures";
@@ -60,14 +61,16 @@ describe("AI Studio: xem trước và sửa dàn ý, bài đọc, bài tập l�
     ).toBeTruthy();
   });
 
-  it("bài tập: phân biệt test mẫu và test ẩn, nút tải về xuất JSON", () => {
+  it("bài tập: phân biệt test mẫu và test ẩn, mục tải về trong menu xuất JSON", async () => {
     let downloads = 0;
     render(<Harness initial={exerciseArtifact} onJSON={() => (downloads += 1)} />);
     expect(screen.getByText("2 test · 1 ẩn")).toBeTruthy();
     const rows = within(screen.getByRole("table")).getAllByRole("row");
     expect(within(rows[1]).getByText("Mẫu")).toBeTruthy();
     expect(within(rows[2]).getByText("Ẩn")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Tải JSON/ }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Thêm tuỳ chọn" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Tải JSON" }));
     expect(downloads).toBe(1);
   });
 

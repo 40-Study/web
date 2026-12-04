@@ -174,7 +174,7 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
       aria-label="Trợ lý AI"
       className={cn(
         "flex min-h-0 flex-col bg-muted/50 text-foreground",
-        isDrawer ? "h-full" : "h-[calc(100dvh-8.5rem)] lg:h-[calc(100dvh-4rem)]"
+        isDrawer ? "h-full" : "h-app-main"
       )}
     >
       {/* Thanh tiêu đề tối giản kiểu ChatHeader của AIZ */}
