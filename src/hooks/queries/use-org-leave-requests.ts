@@ -9,6 +9,10 @@ import {
   type ApproveLeaveInput,
   type OrgLeaveFilter,
 } from "@/services/org-leave-review.service";
+import { orgAuditLogKeys } from "./use-audit-logs";
+import { classScheduleKeys } from "./use-class-schedule";
+import { classKeys } from "./use-classes";
+import { sessionKeys } from "./use-sessions";
 
 export const orgLeaveKeys = {
   all: ["org-leave-requests"] as const,
@@ -34,20 +38,34 @@ export function useLeaveSubstituteCandidates(requestId: string, keyword: string,
   });
 }
 
-/** Duyệt / từ chối: làm mới mọi danh sách đơn (đơn rời tab "Chờ duyệt"). Lỗi để nơi gọi hiện tại chỗ (dialog). */
-export function useApproveLeave() {
+/**
+ * Sau duyệt / từ chối (kể cả lỗi: đơn có thể đã đổi ở nơi khác): làm mới danh sách đơn, nhật ký tổ chức (dòng leave.*), và
+ * lớp / buổi / lịch (duyệt gán người dạy thay cho buổi).
+ */
+function useInvalidateAfterDecision() {
   const qc = useQueryClient();
+  return () =>
+    Promise.all(
+      [orgLeaveKeys.all, orgAuditLogKeys.all, classKeys.all, sessionKeys.all, classScheduleKeys.all].map((queryKey) =>
+        qc.invalidateQueries({ queryKey })
+      )
+    );
+}
+
+/** Lỗi để nơi gọi hiện tại chỗ (dialog). */
+export function useApproveLeave() {
+  const invalidate = useInvalidateAfterDecision();
   return useMutation({
     mutationFn: ({ requestId, input }: { requestId: string; input: ApproveLeaveInput }) =>
       orgLeaveReviewService.approve(requestId, input),
-    onSettled: () => qc.invalidateQueries({ queryKey: orgLeaveKeys.all }),
+    onSettled: invalidate,
   });
 }
 
 export function useRejectLeave() {
-  const qc = useQueryClient();
+  const invalidate = useInvalidateAfterDecision();
   return useMutation({
     mutationFn: ({ requestId, note }: { requestId: string; note: string }) => orgLeaveReviewService.reject(requestId, note),
-    onSettled: () => qc.invalidateQueries({ queryKey: orgLeaveKeys.all }),
+    onSettled: invalidate,
   });
 }

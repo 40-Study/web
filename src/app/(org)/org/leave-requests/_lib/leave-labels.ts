@@ -42,7 +42,7 @@ export const LEAVE_FORBIDDEN_MESSAGE = "Vai trò hiện tại không có quyền
 /** Câu tiếng Việt cho lỗi nghiệp vụ khi duyệt / từ chối / tải đơn (mã từ API_DOCUMENTATION.md, mục duyệt đơn nghỉ). */
 const LEAVE_ERROR_MESSAGES: Record<string, string> = {
   ERR_SUBSTITUTE_BUSY: "Người dạy thay đã có buổi dạy khác trùng giờ. Hãy chọn người khác.",
-  ERR_SESSION_HAS_SUBSTITUTE: "Buổi học này đã có người khác dạy thay. Hãy đổi người dạy thay của buổi trước.",
+  ERR_SESSION_HAS_SUBSTITUTE: "Buổi này đã có giảng viên khác dạy thay. Hãy giữ người đó hoặc chọn lại.",
   ERR_INVALID_SUBSTITUTE: "Người dạy thay phải là giảng viên khác người xin nghỉ và thuộc tổ chức của lớp.",
   ERR_LEAVE_REQUEST_NOT_PENDING: "Đơn này đã được xử lý hoặc giảng viên đã rút đơn. Danh sách đã được làm mới.",
   ERR_CLASS_ARCHIVED: "Lớp đã lưu trữ nên không duyệt được đơn. Bạn vẫn có thể từ chối.",
@@ -59,10 +59,27 @@ export function describeLeaveError(error: unknown, fallback = "Không thực hi�
   return getErrorMessage(error, fallback);
 }
 
+/**
+ * Lỗi "ngõ cụt": đơn không còn xử lý được ở dialog này (đã xử lý ở nơi khác, tổ chức quá hạn phí sàn, lớp lưu trữ, buổi đã
+ * huỷ/kết thúc). Nơi gọi đóng dialog + chi tiết, báo toast và làm mới danh sách thay vì để người dùng bấm lại.
+ */
+const LEAVE_DEAD_END_CODES = new Set([
+  "ERR_LEAVE_REQUEST_NOT_PENDING",
+  "PLATFORM_FEE_EXPIRED",
+  "ERR_CLASS_ARCHIVED",
+  "ERR_SESSION_CANCELLED",
+  "ERR_SESSION_ALREADY_ENDED",
+  "ERR_NOT_FOUND",
+]);
+
+export function isLeaveDeadEnd(error: unknown): boolean {
+  return error instanceof ApiError && LEAVE_DEAD_END_CODES.has(error.code);
+}
+
 export function isLeaveErrorCode(error: unknown, code: string): boolean {
   return error instanceof ApiError && error.code === code;
 }
 
 export function teacherDisplayName(c: { full_name?: string; user_name: string }): string {
-  return c.full_name?.trim() || c.user_name;
+  return c.full_name?.trim() || c.user_name?.trim() || "Giảng viên";
 }

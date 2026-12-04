@@ -6,7 +6,8 @@
 
 import { businessRequest } from "./business-request";
 
-export type TeacherLeaveStatus = "pending" | "approved" | "rejected" | "cancelled";
+export const TEACHER_LEAVE_STATUSES = ["pending", "approved", "rejected", "cancelled"] as const;
+export type TeacherLeaveStatus = (typeof TEACHER_LEAVE_STATUSES)[number];
 
 export interface TeacherLeaveRequest {
   id: string;

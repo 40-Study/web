@@ -49,7 +49,7 @@ export function LeaveDetailSheet({ request, readOnly, onClose, onApprove, onReje
                 Buổi học bị ảnh hưởng
               </h3>
               <dl className="mt-1">
-                <Row label="Lớp">{request.class_name}</Row>
+                <Row label="Lớp">{request.class_name || "Lớp không tên"}</Row>
                 <Row label="Buổi">Buổi {request.session_number}</Row>
                 <Row label="Thời gian">
                   {formatVnDateOnly(request.session_date)}, {request.start_time}–{request.end_time}
@@ -60,10 +60,13 @@ export function LeaveDetailSheet({ request, readOnly, onClose, onApprove, onReje
             <Separator className="my-4" />
 
             <dl>
-              <Row label="Lý do">{request.reason}</Row>
+              <Row label="Lý do">{request.reason || "Không ghi lý do"}</Row>
               <Row label="Người dạy thay">
-                {request.substitute_teacher_name ??
-                  (request.status === "approved" ? "Không có (buổi giữ giảng viên của lớp)" : "Giảng viên không đề xuất")}
+                {request.substitute_teacher_name ||
+                  (request.substitute_teacher_id
+                    ? "Giảng viên dạy thay"
+                    : request.status === "approved" ? "Không có (buổi giữ giảng viên của lớp)"
+                      : "Giảng viên không đề xuất")}
               </Row>
               {request.reviewed_at && <Row label="Xử lý lúc">{formatVnDateTime(request.reviewed_at)}</Row>}
               {request.review_note && (

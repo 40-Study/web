@@ -4,22 +4,51 @@
  * trùng lịch không chọn được, 409 ERR_SUBSTITUTE_BUSY hiện trong dialog), từ chối bắt buộc lý do, tổ chức quá hạn phí sàn chỉ xem.
  */
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 vi.mock("@/lib/api-client", () => ({ api }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-  usePathname: () => "/org/leave-requests",
-  useSearchParams: () => new URLSearchParams(),
-}));
-let activeOrgId = "org-1";
-vi.mock("@/hooks/queries/use-org-area", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/hooks/queries/use-org-area")>()),
-  useActiveOrgId: () => activeOrgId,
-}));
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast: toastMock }));
+// URL giả: router.replace ghi query, useSearchParams đọc lại (render lại như Next).
+const nav = vi.hoisted(() => {
+  let qs = "";
+  const listeners = new Set<() => void>();
+  return {
+    get qs() {
+      return qs;
+    },
+    set(next: string) {
+      qs = next;
+      listeners.forEach((l) => l());
+    },
+    subscribe(l: () => void) {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    replace: vi.fn(),
+  };
+});
+vi.mock("next/navigation", async () => {
+  const React = await import("react");
+  const router = {
+    replace: (url: string) => {
+      nav.replace(url);
+      nav.set(url.split("?")[1] ?? "");
+    },
+    push: vi.fn(),
+  };
+  return {
+    useRouter: () => router,
+    usePathname: () => "/org/leave-requests",
+    useSearchParams: () => {
+      const qs = React.useSyncExternalStore(nav.subscribe, () => nav.qs);
+      return React.useMemo(() => new URLSearchParams(qs), [qs]);
+    },
+  };
+});
 
 import OrgLeaveRequestsPage from "./page";
 import type { LeaveSubstituteCandidate, TeacherLeaveRequest } from "@/services/org-leave-review.service";
@@ -50,23 +79,33 @@ function leave(overrides: Partial<TeacherLeaveRequest> = {}): TeacherLeaveReques
 
 interface Setup {
   permissions?: string[];
+  permissionsError?: boolean;
   items?: TeacherLeaveRequest[];
+  total?: number;
+  listError?: { status: number; code: string; message: string };
   candidates?: LeaveSubstituteCandidate[];
   approveError?: { status: number; code: string; message: string };
+  rejectError?: { status: number; code: string; message: string };
+  /** Duyệt treo tới khi gọi hàm trả về (kiểm gửi hai lần / chặn đóng khi đang gửi). */
+  holdApprove?: boolean;
 }
+
+let releaseApprove: () => void = () => {};
 
 type RequestConfig = { method: string; url: string; params?: Record<string, unknown>; data?: Record<string, unknown> };
 
 function setup(opts: Setup = {}) {
   api.get.mockImplementation(async (url: string) => {
+    if (url === "/auth/me/permissions" && opts.permissionsError) throw new Error("mạng lỗi");
     if (url === "/auth/me/permissions") return { data: { message: "ok", data: { permissions: opts.permissions ?? ["ORG_LEAVE_APPROVE"] } } };
     throw new Error(`GET không mong đợi: ${url}`);
   });
   api.request.mockImplementation(async (config: RequestConfig) => {
     const ok = (data: unknown) => ({ status: 200, data: { message: "success", data }, headers: {} });
     if (config.method === "GET" && config.url === "/leave-requests") {
+      if (opts.listError) return { status: opts.listError.status, data: opts.listError, headers: {} };
       const items = opts.items ?? [leave()];
-      return ok({ items, total: items.length, page: 1, page_size: 20 });
+      return ok({ items, total: opts.total ?? items.length, page: config.params?.page ?? 1, page_size: 20 });
     }
     if (config.method === "GET" && config.url === "/leave-requests/l1/substitute-candidates") {
       return ok({
@@ -77,10 +116,14 @@ function setup(opts: Setup = {}) {
       });
     }
     if (config.method === "POST" && config.url === "/leave-requests/l1/approve") {
+      if (opts.holdApprove) await new Promise<void>((resolve) => (releaseApprove = resolve));
       if (opts.approveError) return { status: opts.approveError.status, data: opts.approveError, headers: {} };
       return ok(leave({ status: "approved" }));
     }
-    if (config.method === "POST" && config.url === "/leave-requests/l1/reject") return ok(leave({ status: "rejected" }));
+    if (config.method === "POST" && config.url === "/leave-requests/l1/reject") {
+      if (opts.rejectError) return { status: opts.rejectError.status, data: opts.rejectError, headers: {} };
+      return ok(leave({ status: "rejected" }));
+    }
     throw new Error(`request không mong đợi: ${config.method} ${config.url}`);
   });
 }
@@ -107,7 +150,10 @@ describe("/org/leave-requests", () => {
   beforeEach(() => {
     api.get.mockReset();
     api.request.mockReset();
-    activeOrgId = "org-1";
+    toastMock.success.mockReset();
+    toastMock.error.mockReset();
+    nav.replace.mockReset();
+    nav.set("");
     useAuthStore.setState({
       sessionStatus: "authenticated",
       isAuthenticated: true,
@@ -135,6 +181,7 @@ describe("/org/leave-requests", () => {
 
     await user.click(screen.getByRole("button", { name: "Tất cả" }));
     await waitFor(() => expect(listCalls().some((c) => c.params && !("status" in c.params) && c.params.page_size === 20)).toBe(true));
+    expect(nav.qs).toBe("status=all");
   });
 
   it("chi tiết hiện buổi bị ảnh hưởng; duyệt kèm người dạy thay, người trùng lịch không chọn được", async () => {
@@ -210,5 +257,168 @@ describe("/org/leave-requests", () => {
     const sheet = await openFirstRequest(user);
     expect(within(sheet).getByText("Trùng lịch thi")).toBeTruthy();
     expect(within(sheet).queryByRole("button", { name: "Duyệt" })).toBeNull();
+  });
+
+  it("bộ lọc nằm trên URL: link chia sẻ giữ bộ lọc; đổi bộ lọc về trang 1; nhãn ngày hiển thị", async () => {
+    nav.set("status=approved&teacher_id=t1&from=2026-12-01&to=2026-12-31&page=2");
+    setup({ total: 30 });
+    const user = userEvent.setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    await screen.findByRole("button", { name: /Xem đơn nghỉ của Nguyễn Lan/ });
+    expect(listCalls()[0].params).toMatchObject({
+      organization_id: "org-1",
+      status: "approved",
+      teacher_id: "t1",
+      from: "2026-12-01",
+      to: "2026-12-31",
+      page: 2,
+    });
+    expect(screen.getByLabelText("Từ ngày")).toBeTruthy();
+    expect(screen.getByLabelText("Đến ngày")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Chờ duyệt" }));
+    expect(nav.qs).toBe("teacher_id=t1&from=2026-12-01&to=2026-12-31");
+  });
+
+  it("khoảng ngày ngược: báo lỗi, không gọi danh sách", async () => {
+    nav.set("from=2026-12-31&to=2026-12-01");
+    setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    expect(await screen.findByText("Từ ngày phải trước hoặc cùng ngày với Đến ngày.")).toBeTruthy();
+    expect(listCalls()).toHaveLength(0);
+  });
+
+  it("trang vượt trang cuối (vd sau khi duyệt hết trang cuối): kéo về trang cuối thật", async () => {
+    nav.set("page=3");
+    setup({ total: 21 });
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    await waitFor(() => expect(nav.qs).toBe("page=2"));
+    await waitFor(() => expect(listCalls().some((c) => c.params?.page === 2)).toBe(true));
+  });
+
+  it("đổi tổ chức: xoá bộ lọc trên URL và tải danh sách của tổ chức mới", async () => {
+    nav.set("teacher_id=t1");
+    setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    await screen.findByRole("button", { name: /Xem đơn nghỉ của Nguyễn Lan/ });
+    act(() => useAuthStore.setState({ activeUnifiedRole: orgRole("org-2") }));
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/org/leave-requests"));
+    await waitFor(() => expect(listCalls().some((c) => c.params?.organization_id === "org-2" && !c.params?.teacher_id)).toBe(true));
+  });
+
+  it("duyệt xong: toast, đóng chi tiết, tải lại danh sách và đưa focus về tiêu đề", async () => {
+    setup();
+    const user = userEvent.setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    const sheet = await openFirstRequest(user);
+    await user.click(within(sheet).getByRole("button", { name: "Duyệt" }));
+    const before = listCalls().length;
+    await user.click(within(await screen.findByTestId("approve-leave-dialog")).getByTestId("approve-leave-confirm"));
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Đã duyệt đơn xin nghỉ"));
+    await waitFor(() => expect(listCalls().length).toBeGreaterThan(before));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: /Đơn nghỉ của giảng viên/ })));
+  });
+
+  it.each([
+    ["ERR_LEAVE_REQUEST_NOT_PENDING", 409],
+    ["PLATFORM_FEE_EXPIRED", 403],
+  ])("duyệt gặp %s: đóng dialog + chi tiết, báo toast, tải lại danh sách", async (code, status) => {
+    setup({ approveError: { status, code, message: code } });
+    const user = userEvent.setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    const sheet = await openFirstRequest(user);
+    await user.click(within(sheet).getByRole("button", { name: "Duyệt" }));
+    const before = listCalls().length;
+    await user.click(within(await screen.findByTestId("approve-leave-dialog")).getByTestId("approve-leave-confirm"));
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(listCalls().length).toBeGreaterThan(before));
+  });
+
+  it("từ chối gặp đơn đã xử lý: đóng hết và báo toast", async () => {
+    setup({ rejectError: { status: 409, code: "ERR_LEAVE_REQUEST_NOT_PENDING", message: "x" } });
+    const user = userEvent.setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    const sheet = await openFirstRequest(user);
+    await user.click(within(sheet).getByRole("button", { name: "Từ chối" }));
+    const dialog = await screen.findByTestId("reject-dialog");
+    await user.type(within(dialog).getByTestId("reject-reason"), "Không");
+    await user.click(within(dialog).getByTestId("reject-submit"));
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("người đề xuất đang trùng lịch: nhãn báo trùng lịch, nút xác nhận khoá tới khi chọn người khác", async () => {
+    setup({
+      items: [leave({ substitute_teacher_id: "t3", substitute_teacher_name: "Lê Cúc" })],
+      candidates: [
+        { id: "t2", user_name: "tran.binh", full_name: "Trần Bình", busy: false },
+        { id: "t3", user_name: "le.cuc", full_name: "Lê Cúc", busy: true },
+      ],
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    const sheet = await openFirstRequest(user);
+    await user.click(within(sheet).getByRole("button", { name: "Duyệt" }));
+    const dialog = await screen.findByTestId("approve-leave-dialog");
+    expect(await within(dialog).findByText(/Lê Cúc đã có buổi dạy khác trùng giờ/)).toBeTruthy();
+    const confirm = within(dialog).getByTestId("approve-leave-confirm") as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    expect(within(dialog).getByRole("combobox", { name: "Chọn người dạy thay" }).textContent).toContain("(trùng lịch dạy)");
+    await user.click(within(dialog).getByRole("combobox", { name: "Chọn người dạy thay" }));
+    await user.click(await screen.findByRole("option", { name: "Trần Bình" }));
+    expect(confirm.disabled).toBe(false);
+  });
+
+  it("người đề xuất không còn trong danh sách: cảnh báo duyệt sẽ bị từ chối", async () => {
+    setup({ items: [leave({ substitute_teacher_id: "t9", substitute_teacher_name: "Phạm Dũng" })] });
+    const user = userEvent.setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    const sheet = await openFirstRequest(user);
+    await user.click(within(sheet).getByRole("button", { name: "Duyệt" }));
+    const dialog = await screen.findByTestId("approve-leave-dialog");
+    expect(await within(dialog).findByText(/Phạm Dũng không còn trong danh sách/)).toBeTruthy();
+  });
+
+  it("đang gửi duyệt: bấm lại không gửi lần hai, Huỷ và Esc không đóng", async () => {
+    setup({ holdApprove: true });
+    const user = userEvent.setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    const sheet = await openFirstRequest(user);
+    await user.click(within(sheet).getByRole("button", { name: "Duyệt" }));
+    const dialog = await screen.findByTestId("approve-leave-dialog");
+    const confirm = within(dialog).getByTestId("approve-leave-confirm");
+    await user.click(confirm);
+    await user.click(confirm);
+    await user.keyboard("{Escape}");
+    expect(screen.getByTestId("approve-leave-dialog")).toBeTruthy();
+    expect(postCalls("/approve")).toHaveLength(1);
+    act(() => releaseApprove());
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalled());
+    expect(postCalls("/approve")).toHaveLength(1);
+  });
+
+  it("danh sách trả 403 ERR_FORBIDDEN (mất quyền giữa chừng): báo không có quyền và tải lại quyền", async () => {
+    setup({ listError: { status: 403, code: "ERR_FORBIDDEN", message: "forbidden" } });
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    expect(await screen.findByText("Bạn không có quyền duyệt đơn nghỉ")).toBeTruthy();
+    await waitFor(() =>
+      expect(api.get.mock.calls.filter(([url]) => url === "/auth/me/permissions").length).toBeGreaterThan(1)
+    );
+  });
+
+  it("đang kiểm phiên: chỉ hiện khung chờ, không gọi danh sách", async () => {
+    useAuthStore.setState({ sessionStatus: "checking" });
+    setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    expect(screen.getByText("Đang kiểm tra quyền")).toBeTruthy();
+    expect(listCalls()).toHaveLength(0);
+  });
+
+  it("tải quyền lỗi: hiện lỗi kèm thử lại, không gọi danh sách", async () => {
+    setup({ permissionsError: true });
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    expect(await screen.findByRole("button", { name: /Thử lại/ })).toBeTruthy();
+    expect(listCalls()).toHaveLength(0);
   });
 });
