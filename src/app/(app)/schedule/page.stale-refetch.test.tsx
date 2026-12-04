@@ -15,6 +15,8 @@ let timetable: Q;
 let live: Q;
 let todayTimetable: Q;
 let assignments: Q;
+let personal: Q;
+const refetchPersonal = vi.fn(async () => undefined);
 const grid = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
 
 vi.mock("@/hooks/queries/use-class-schedule", () => ({
@@ -27,6 +29,9 @@ vi.mock("@/hooks/queries/use-sessions", () => ({
   useMyAttendances: () => ({ data: { attendances: [] }, isError: false, refetch: vi.fn() }),
   useCheckIn: () => ({ mutate: vi.fn(), isPending: false }),
   useCheckOut: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock("@/hooks/queries/use-personal-schedule-events", () => ({
+  usePersonalScheduleEvents: () => ({ events: [], byId: new Map(), ...personal, refetch: refetchPersonal }),
 }));
 vi.mock("@/hooks/queries/use-live-sessions", () => ({ useLiveSessions: () => ({ ...live, refetch: refetchLive }) }));
 vi.mock("@/components/schedule/week-calendar-grid", () => ({
@@ -48,6 +53,8 @@ beforeEach(() => {
   live = { data: { sessions: [] }, isError: false };
   todayTimetable = { data: TIMETABLE, isError: false };
   assignments = { data: [], isError: false };
+  personal = { data: [], isError: false };
+  refetchPersonal.mockClear();
 });
 
 describe("/schedule — Q10 #148", () => {
@@ -105,5 +112,14 @@ describe("/schedule — Q10 #148", () => {
     render(<SchedulePage />);
     expect(screen.getByRole("alert").textContent).toContain("Chưa tải được đầy đủ lịch học");
     expect(screen.queryByText(/Không làm mới được/)).toBeNull();
+  });
+
+  it("việc riêng (me/events) lỗi lần đầu: báo cùng dòng lỗi lịch, 'Thử lại' tải lại đúng nguồn đó", () => {
+    personal = { data: undefined, isError: true };
+    render(<SchedulePage />);
+    expect(screen.getByRole("alert").textContent).toContain("Chưa tải được đầy đủ lịch học");
+    fireEvent.click(screen.getByRole("button", { name: /Thử lại/ }));
+    expect(refetchPersonal).toHaveBeenCalledTimes(1);
+    expect(refetchTimetable).not.toHaveBeenCalled();
   });
 });

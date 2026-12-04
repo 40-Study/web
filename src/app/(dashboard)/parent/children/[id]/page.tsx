@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { SafeImage } from "@/components/ui/safe-image";
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +26,11 @@ import {
 import { cn } from "@/lib/utils";
 import WeekCalendarGrid, { type ScheduleEvent } from "@/components/schedule/week-calendar-grid";
 import ScheduleEventDetailDialog from "@/components/schedule/schedule-event-detail-dialog";
-import { timetableEntriesToEvents } from "@/lib/teacher-schedule-events";
+import { timetableEntriesToEvents, visibleDateRange } from "@/lib/teacher-schedule-events";
+import { PersonalEventDialog } from "@/components/schedule/personal-event-dialog";
+import { usePersonalScheduleEvents } from "@/hooks/queries/use-personal-schedule-events";
+import { isPersonalScheduleEvent } from "@/lib/personal-event-schedule";
+import type { PersonalEvent } from "@/services/personal-event.service";
 import {
   useChildOverview,
   useChildCourses,
@@ -102,9 +106,25 @@ function formatGradedAt(value: string | undefined): string {
 
 function ScheduleGrid({ entries }: { entries: TimetableEntry[] }) {
   const [detail, setDetail] = useState<ScheduleEvent | null>(null);
-  const events = useMemo(() => timetableEntriesToEvents(entries, { audience: "family" }), [entries]);
+  const [range, setRange] = useState<{ from: string; to: string }>();
+  const [personalEvent, setPersonalEvent] = useState<PersonalEvent | null>(null);
+  // Phụ huynh không có lịch riêng: việc riêng của chính họ (vd. "nhắc tôi ...") hiện cạnh lịch học của con, màu khác.
+  const { events: personalEvents, byId: personalById } = usePersonalScheduleEvents(range);
+  const childEvents = useMemo(() => timetableEntriesToEvents(entries, { audience: "family" }), [entries]);
+  const events = useMemo(() => [...childEvents, ...personalEvents], [childEvents, personalEvents]);
+  const handleRange = useCallback((start: Date, end: Date) => {
+    const next = visibleDateRange(start, end);
+    setRange((current) => (current?.from === next.from && current?.to === next.to ? current : next));
+  }, []);
   return <>
-    <WeekCalendarGrid events={events} onEventClick={setDetail} railLabel="Lịch học của con" headingLevel="h2" />
+    <WeekCalendarGrid
+      events={events}
+      onEventClick={(event) => (isPersonalScheduleEvent(event) ? setPersonalEvent(personalById.get(event.id) ?? null) : setDetail(event))}
+      onRangeChange={handleRange}
+      railLabel="Lịch học của con"
+      headingLevel="h2"
+    />
+    <PersonalEventDialog open={!!personalEvent} onOpenChange={(open) => { if (!open) setPersonalEvent(null); }} event={personalEvent} />
     <ScheduleEventDetailDialog event={detail} open={!!detail} onOpenChange={open => { if (!open) setDetail(null); }} />
   </>;
 }
