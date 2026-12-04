@@ -12,6 +12,7 @@ import { quizService } from "@/services/quiz.service";
 import { AI_UNAVAILABLE_MESSAGE, isAiUnavailable, type AiQuizDifficulty, type AiQuizLanguage } from "@/services/ai.service";
 import { mapAiQuestion, type MappedQuestion } from "./ai-quiz-mapping";
 import { AiQuizPreview, type PreviewItem } from "./ai-quiz-preview";
+import { Label } from "@/components/ui/label";
 
 const CONTENT_MAX = 20000;
 const fieldClass = "h-9 text-sm";
@@ -107,13 +108,13 @@ export function AiQuizGenerator({ quizId }: { quizId: string }) {
         <p role="alert" className="text-xs text-red-600 dark:text-red-400">Nội dung tối đa {CONTENT_MAX} ký tự.</p>
       )}
       <div className="flex flex-wrap items-end gap-3 text-sm">
-        <label className="flex flex-col gap-1">
+        <Label className="flex flex-col gap-1">
           Số câu
           <div className="w-20">
             <Input type="number" min={1} max={20} value={count} aria-label="Số câu hỏi" className={fieldClass}
               onChange={(e) => setCount(Math.trunc(Number(e.target.value)) || 0)} />
           </div>
-        </label>
+        </Label>
         <div className="flex flex-col gap-1">
           <span>Độ khó</span>
           <Select value={difficulty} onValueChange={(v) => setDifficulty(v as AiQuizDifficulty)}>

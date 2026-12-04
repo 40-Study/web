@@ -303,6 +303,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
 
       {/* Pill trạng thái gọn nhẹ thay cho thanh ngăn cách */}
       <div className="shrink-0 px-4 pb-2">
+        {/* ui-primitives-ignore: dòng trạng thái ngữ cảnh có nút bên phải, không phải chip */}
         <div
           className={cn(
             "flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[11px]",

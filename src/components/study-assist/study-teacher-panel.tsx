@@ -14,6 +14,7 @@ import {
   type StudySegment,
 } from "@/services/study-assist.service";
 import { StudyReportDashboard } from "./study-report-dashboard";
+import { Label } from "@/components/ui/label";
 
 /** Backend cắt báo cáo ở 1000 học viên (study-assist/report, cờ `truncated`). */
 const STUDY_REPORT_TRUNCATED_NOTICE = "Chỉ hiển thị 1.000 học viên đầu tiên.";
@@ -431,7 +432,7 @@ export function StudyTeacherPanel({
               kiểm tra thuật ngữ trong bản chép lời.
             </p>
           )}
-          <label className="block space-y-2">
+          <Label className="block space-y-2">
             <span className="text-sm font-medium">
               {live ? "Lời giảng bổ sung" : "Nội dung bài giảng bổ sung"}
             </span>
@@ -443,8 +444,8 @@ export function StudyTeacherPanel({
               placeholder="Nhập nội dung kiến thức để tạo câu hỏi…"
               className="min-h-0 resize-y rounded-xl border-border/70 bg-muted/20 p-3 text-sm leading-relaxed"
             />
-          </label>
-          <label className="block space-y-2">
+          </Label>
+          <Label className="block space-y-2">
             <span className="text-sm font-medium">Nội dung học liệu liên quan</span>
             <Textarea
               value={materials}
@@ -454,7 +455,7 @@ export function StudyTeacherPanel({
               placeholder="Dán nội dung slide, tài liệu hoặc định nghĩa cần đối chiếu…"
               className="min-h-0 resize-y rounded-xl border-border/70 bg-muted/20 p-3 text-sm leading-relaxed"
             />
-          </label>
+          </Label>
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"

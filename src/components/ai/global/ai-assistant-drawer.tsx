@@ -76,6 +76,7 @@ export function AiAssistantDrawer({ open, onClose, page, pageTitle }: Props) {
   return (
     <>
       <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+        {/* ui-primitives-ignore: Radix DialogContent không phát aria-modal; giữ để trình đọc màn hình coi là hộp thoại modal */}
         <SheetContent
           ref={contentRef}
           side="right"

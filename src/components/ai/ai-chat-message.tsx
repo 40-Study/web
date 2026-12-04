@@ -33,6 +33,7 @@ function RetryRow({
   onRetry,
 }: { text: string; id: string } & Pick<Props, "canRetry" | "onRetry">) {
   return (
+    // ui-primitives-ignore: banner cảnh báo có nút thử lại, không phải chip (ui chưa có Alert)
     <div className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-amber-800">
       <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
       <span>{text}</span>

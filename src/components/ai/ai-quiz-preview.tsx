@@ -5,6 +5,7 @@ import { Badge, Button, Checkbox } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { AiQuizQuestion } from "@/services/ai.service";
 import { AI_QUESTION_TYPE_LABELS, type MappedQuestion } from "./ai-quiz-mapping";
+import { Label } from "@/components/ui/label";
 
 export interface PreviewItem {
   key: string;
@@ -42,7 +43,7 @@ export function AiQuizPreview({
                 !it.mapped.ok && "opacity-70"
               )}
             >
-              <label className="flex items-start gap-2">
+              <Label className="flex items-start gap-2">
                 <Checkbox
                   className="mt-1"
                   checked={it.selected && it.mapped.ok}
@@ -56,7 +57,7 @@ export function AiQuizPreview({
                   </Badge>
                   <span className="whitespace-pre-wrap font-medium text-foreground">{it.source.question}</span>
                 </span>
-              </label>
+              </Label>
               {answers.length > 0 && (
                 <ul className="mt-2 space-y-1 pl-6">
                   {answers.map((a) => (

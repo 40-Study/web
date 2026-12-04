@@ -143,6 +143,7 @@ export function AiAssistantLauncher() {
   return (
     <>
       {!suppressed && (
+      // ui-primitives-ignore: aria-haspopup="dialog" trên nút mở hộp thoại, đúng ngữ nghĩa (không phải menu tự dựng)
       <Button
         ref={buttonRef}
         type="button"

@@ -35,6 +35,7 @@ export function AiStatusBanner() {
   }
 
   return (
+    // ui-primitives-ignore: banner role=alert có nút thử lại, không phải chip (ui chưa có Alert)
     <div
       role="alert"
       className="flex flex-wrap items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-amber-900"
