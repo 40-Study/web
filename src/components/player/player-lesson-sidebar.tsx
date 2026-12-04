@@ -292,14 +292,19 @@ function SidebarPanel({
       onValueChange={(v) => onTabChange(v as SidebarTab)}
       className="flex min-h-0 flex-1 flex-col"
     >
-      {/* Tabs */}
-      <TabsList className="h-auto w-full shrink-0 justify-stretch rounded-none border-b border-border bg-transparent p-0">
+      {/* Tabs. Trong Sheet (mobile, có onNavigate) chừa chỗ bên phải cho nút đóng của Sheet. */}
+      <TabsList
+        className={cn(
+          "h-auto w-full shrink-0 justify-stretch rounded-none border-b border-border bg-transparent p-0",
+          onNavigate && "pr-12"
+        )}
+      >
         <SidebarTabTrigger value="progress">Tiến trình bài học</SidebarTabTrigger>
         <SidebarTabTrigger value="content">Nội dung bài học</SidebarTabTrigger>
       </TabsList>
 
       {/* Tab Content */}
-      <TabsContent value="content" className="mt-0 min-h-0 flex-1 flex flex-col">
+      <TabsContent value="content" className="mt-0 min-h-0 flex-1 flex flex-col data-[state=inactive]:hidden">
         {lessonContent ? (
           <LessonContentView content={lessonContent} />
         ) : (
@@ -311,7 +316,7 @@ function SidebarPanel({
         )}
       </TabsContent>
 
-      <TabsContent value="progress" className="mt-0 min-h-0 flex-1 flex flex-col">
+      <TabsContent value="progress" className="mt-0 min-h-0 flex-1 flex flex-col data-[state=inactive]:hidden">
         {/* Progress header */}
         <div className="p-5 border-b border-border shrink-0">
           <h2 className="font-bold text-base text-foreground">Lộ trình học tập</h2>
