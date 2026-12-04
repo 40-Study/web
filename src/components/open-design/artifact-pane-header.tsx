@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { KIND_META, type DesignProject, type TeachingArtifact } from "@/lib/open-design/project";
+import { KIND_META, savedRecordForActiveVersion, type DesignProject, type TeachingArtifact } from "@/lib/open-design/project";
 import { normalizeRole } from "@/lib/routes";
 import { useAuthStore } from "@/stores/auth.store";
 import { KindIcon } from "./kind-icon";
@@ -44,8 +44,8 @@ export function ArtifactPaneHeader({
   onClose?: () => void;
 }) {
   const isAdmin = useAuthStore((s) => normalizeRole(s.activeRole) === "SYSTEM_ADMIN");
-  // Bản đã lưu vào bài giảng nằm ở tin nhắn trợ lý mới nhất có bản nháp.
-  const saved = [...project.messages].reverse().find((m) => m.role === "assistant" && m.hasArtifact !== false)?.saved;
+  // Chỉ báo "đã lưu" khi phiên bản đang xem chính là bản đã lưu và chưa sửa tiếp; sửa dở thì quay về "Bản nháp · Chưa lưu".
+  const saved = menu.dirty ? undefined : savedRecordForActiveVersion(project);
   return (
     <header className="shrink-0 border-b">
       <div className="flex items-center gap-2 px-3 pb-1 pt-2.5">

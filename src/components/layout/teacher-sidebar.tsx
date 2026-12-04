@@ -22,7 +22,7 @@ const menuItems = TEACHER_MENU_ITEMS;
 export function TeacherSidebar({ className }: TeacherSidebarProps) {
     const { user } = useAuthStore();
     const pathname = usePathname();
-    const [isCollapsed, toggle] = useTeacherSidebarCollapsed(pathname);
+    const { collapsed: isCollapsed, toggle, animate } = useTeacherSidebarCollapsed(pathname);
     const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
     const toggleLabel = isCollapsed ? "Mở rộng menu" : "Thu gọn menu";
 
@@ -32,7 +32,8 @@ export function TeacherSidebar({ className }: TeacherSidebarProps) {
             role="complementary"
             aria-label="Thanh điều hướng giáo viên"
             className={cn(
-                "hidden lg:flex h-[calc(100dvh-4rem)] flex-col border-r bg-background transition-all duration-300 motion-reduce:transition-none sticky top-16",
+                "hidden lg:flex h-[calc(100dvh-4rem)] flex-col border-r bg-background sticky top-16",
+                animate && "transition-all duration-300 motion-reduce:transition-none",
                 isCollapsed ? "w-14" : "w-64",
                 className
             )}

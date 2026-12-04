@@ -731,6 +731,7 @@ export function OpenDesignWorkspace() {
                           course_title: result.course_title,
                           kind: result.kind,
                           saved_at: new Date().toISOString(),
+                          version_id: current.activeVersion ?? undefined,
                         },
                       }
                     : m
@@ -984,6 +985,7 @@ export function OpenDesignWorkspace() {
         }
         confirmLabel={picker === "save" ? "Chọn bài này" : "Gắn bài giảng"}
         initialLessonId={picker === "save" ? latestTarget?.lesson_id : undefined}
+        hint={picker === "save" && latestTarget?.reason ? `Gợi ý của AI: ${latestTarget.lesson_title} · ${latestTarget.reason}` : undefined}
         multiple={picker === "context"}
         lockReviewCourses={picker === "save"}
         initialLessonIds={selectedLessons.map((l) => l.id)}

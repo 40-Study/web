@@ -73,6 +73,18 @@ describe("TeacherSidebar thu gọn", () => {
     expect(aside().className).toContain("w-64");
   });
 
+  it("tải lại với trạng thái đã nhớ: áp dụng ngay không chuyển động, rồi mới bật chuyển động cho lần bấm sau", async () => {
+    localStorage.setItem("teacher-sidebar-collapsed:default", "1");
+    render(<TeacherSidebar />);
+    // Đã đọc giá trị nhớ (thu gọn) nhưng chưa có transition nên không thấy trượt từ mặc định.
+    expect(aside().className).toContain("w-14");
+    expect(aside().className).not.toContain("transition-all");
+    await waitFor(() => expect(aside().className).toContain("transition-all"));
+    fireEvent.click(toggle("Mở rộng menu"));
+    expect(aside().className).toContain("w-64");
+    expect(aside().className).toContain("transition-all");
+  });
+
   it("trang con của Studio cũng thuộc phạm vi Studio, trang chỉ có tiền tố giống tên thì không", () => {
     nav.pathname = "/teacher/ai/history";
     const view = render(<TeacherSidebar />);

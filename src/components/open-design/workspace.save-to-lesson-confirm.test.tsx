@@ -152,6 +152,9 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
     expect(openDesignService.save).toHaveBeenCalledWith("lesson-1", exerciseArtifact);
     expect(await screen.findByText("Đã lưu vào bài giảng")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Mở khoá học/ })).toBeTruthy();
+    // Bản ghi lưu kèm phiên bản đã lưu, để huy hiệu chỉ hiện đúng phiên bản đó.
+    const stored = JSON.parse(localStorage.getItem(projectStorageKey(USER)) ?? "[]") as DesignProject[];
+    expect(stored[0].messages.find((m) => m.saved)?.saved?.version_id).toBe("v1");
   }, 20_000);
 
   it("khoá học đã xuất bản: hộp duyệt báo học viên thấy ngay sau khi lưu", async () => {
@@ -184,6 +187,28 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
     expect(confirm.disabled).toBe(true);
     fireEvent.click(confirm);
     expect(openDesignService.save).not.toHaveBeenCalled();
+  }, 20_000);
+
+  it("hộp chọn bài hiện lý do AI đề xuất bài giảng đã chọn sẵn; không có lý do thì không có dòng phụ", async () => {
+    const withReason = {
+      ...project,
+      messages: project.messages.map((m) =>
+        m.id === "m2" ? { ...m, saveTarget: { ...m.saveTarget!, reason: "Bài này dạy vòng lặp" } } : m
+      ),
+    };
+    localStorage.setItem(projectStorageKey(USER), JSON.stringify([withReason]));
+    renderWithQuery(<OpenDesignWorkspace />);
+    fireEvent.click(await screen.findByRole("button", { name: /Tổng dãy số/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Lưu vào bài giảng" }));
+    expect(await screen.findByText("Gợi ý của AI: Bài 3: vòng lặp · Bài này dạy vòng lặp")).toBeTruthy();
+  }, 20_000);
+
+  it("không có lý do đề xuất: hộp chọn bài không có dòng gợi ý của AI", async () => {
+    renderWithQuery(<OpenDesignWorkspace />);
+    fireEvent.click(await screen.findByRole("button", { name: /Tổng dãy số/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Lưu vào bài giảng" }));
+    await waitFor(() => expect(dialogWith("Chọn bài này")).toBeTruthy());
+    expect(screen.queryByText(/Gợi ý của AI/)).toBeNull();
   }, 20_000);
 
   it("một câu trả lời chỉ có thẻ kết quả: không còn thẻ đề xuất lưu vào bài giảng trong hội thoại", async () => {

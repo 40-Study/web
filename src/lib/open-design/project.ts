@@ -197,8 +197,26 @@ export const savedRecordSchema = z.object({
   course_title: z.string(),
   kind: z.enum(OUTPUT_KINDS),
   saved_at: z.string(),
+  /** Phiên bản của bản nháp đã lưu; bản ghi cũ không có thì coi là phiên bản mới nhất lúc đó. */
+  version_id: z.string().optional(),
 });
 export type SavedRecord = z.infer<typeof savedRecordSchema>;
+/**
+ * Bản ghi "đã lưu vào bài giảng" của đúng phiên bản đang xem (mới nhất nếu có nhiều lần lưu). Xem phiên bản khác hoặc
+ * sửa tiếp thì trả undefined, để giao diện không báo đã lưu cho nội dung chưa từng được lưu.
+ */
+export function savedRecordForActiveVersion(project: {
+  messages: { saved?: SavedRecord }[];
+  versions: { id: string }[];
+  activeVersion: string | null;
+}): SavedRecord | undefined {
+  const latestVersionID = project.versions[project.versions.length - 1]?.id;
+  for (let i = project.messages.length - 1; i >= 0; i--) {
+    const saved = project.messages[i].saved;
+    if (saved && (saved.version_id ?? latestVersionID) === project.activeVersion) return saved;
+  }
+  return undefined;
+}
 export interface SourceDocument {
   id: string;
   name: string;

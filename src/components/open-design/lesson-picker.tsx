@@ -50,6 +50,7 @@ export function LessonPickerDialog({
   description,
   confirmLabel,
   initialLessonId,
+  hint,
   multiple = false,
   lockReviewCourses = false,
   initialLessonIds,
@@ -63,6 +64,8 @@ export function LessonPickerDialog({
   description: string;
   confirmLabel: string;
   initialLessonId?: string;
+  /** Dòng phụ mờ dưới mô tả, vd. lý do AI đề xuất bài giảng đã chọn sẵn. */
+  hint?: string;
   multiple?: boolean;
   /** Chọn nơi LƯU: bài giảng của khoá đang chờ duyệt bị khoá (backend từ chối nội dung mới). */
   lockReviewCourses?: boolean;
@@ -132,6 +135,7 @@ export function LessonPickerDialog({
         <div className="border-b p-5 pb-4">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="mt-1">{description}</DialogDescription>
+          {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
           <Label className="mt-4 flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-2 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
             <Search className="h-4 w-4 text-muted-foreground" />
             <div className="min-w-0 flex-1">
