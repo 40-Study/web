@@ -1,7 +1,9 @@
 "use client";
 import { memo, useState, useCallback } from "react";
 import type { Theme, JudgeResult } from "./types";
+import { Textarea } from "@/components/ui/textarea";
 import { translateJudgeStatus } from "./judge-status";
+import { SandboxIconButton } from "./sandbox-controls";
 
 interface Props {
   T: Theme;
@@ -62,10 +64,10 @@ const OutputPanel = memo(({
                 {result.memory && <span style={{ color: T.textMuted, fontWeight: 400 }}>{" "}· {(result.memory / 1024).toFixed(1)}MB</span>}
               </span>
             )}
-            <button className="ibtn" onClick={() => setResult(null)} title="Xoá"
-              style={{ background: "none", border: "none", color: T.textMuted, cursor: "pointer", padding: "1px 6px", borderRadius: 2, fontSize: 13 }}>
+            <SandboxIconButton onClick={() => setResult(null)} title="Xoá" aria-label="Xoá kết quả"
+              style={{ color: T.textMuted, padding: "1px 6px", borderRadius: 2 }}>
               ⊗
-            </button>
+            </SandboxIconButton>
           </div>
           {/* Content */}
           <div style={{ flex: 1, overflowY: "auto", padding: "8px 14px" }}>
@@ -113,19 +115,17 @@ const OutputPanel = memo(({
             </span>
           </div>
           {/* Textarea */}
-          <textarea
-            value={stdin}
-            onChange={(e) => setStdin(e.target.value)}
-            placeholder="stdin input…"
-            style={{
-              flex: 1, background: "transparent", border: "none",
-              resize: "none", padding: "8px 10px",
-              fontFamily: "var(--font-mono)",
-              fontSize: 12, lineHeight: "1.6",
-              color: T.text,
-            }}
-            spellCheck={false}
-          />
+          <div className="min-h-0 flex-1 [&>div]:h-full">
+            <Textarea
+              aria-label="Dữ liệu đầu vào (stdin)"
+              value={stdin}
+              onChange={(e) => setStdin(e.target.value)}
+              placeholder="stdin input…"
+              className="h-full min-h-0 rounded-none border-0 bg-transparent px-2.5 py-2 font-mono text-xs leading-[1.6] hover:border-0 focus-visible:ring-0 focus-visible:ring-offset-0 sm:text-xs"
+              style={{ color: T.text }}
+              spellCheck={false}
+            />
+          </div>
         </div>
 
       </div>

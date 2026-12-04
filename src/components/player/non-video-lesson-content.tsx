@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ClipboardList, Loader2, Radio } from "lucide-react";
+import { CheckCircle2, ClipboardList, Radio } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { enrollmentService, type LessonProgressResponse } from "@/services/enrollment.service";
 import { LIVESTREAM_NOT_READY_HINT } from "@/lib/lesson-content-link";
 import { invalidateAfterLessonProgress } from "./lesson-progress-sync";
@@ -104,45 +106,45 @@ export function NonVideoLessonContent({
 
       <div className="flex flex-wrap items-center gap-3 pt-1">
         {kind === "exercise" && (
-          <Link
-            href={`/courses/${courseSlug}/exercises`}
-            className="px-4 py-2 text-sm font-medium text-primary-600 border border-primary-200 rounded-lg hover:bg-primary-50 dark:text-primary-400 dark:border-primary-500/30 dark:hover:bg-primary-500/10"
+          <Button
+            asChild
+            variant="outline"
+            className="h-auto border-primary-200 px-4 py-2 text-sm text-primary-600 hover:bg-primary-50 dark:border-primary-500/30 dark:text-primary-400 dark:hover:bg-primary-500/10"
           >
-            Xem bài tập của khoá
-          </Link>
+            <Link href={`/courses/${courseSlug}/exercises`}>Xem bài tập của khoá</Link>
+          </Button>
         )}
         {kind === "livestream" &&
           (livestreamHref ? (
-            <Link
-              href={livestreamHref}
-          prefetch={false}
-              className="px-4 py-2 text-sm font-medium text-primary-600 border border-primary-200 rounded-lg hover:bg-primary-50 dark:text-primary-400 dark:border-primary-500/30 dark:hover:bg-primary-500/10"
+            <Button
+              asChild
+              variant="outline"
+              className="h-auto border-primary-200 px-4 py-2 text-sm text-primary-600 hover:bg-primary-50 dark:border-primary-500/30 dark:text-primary-400 dark:hover:bg-primary-500/10"
             >
-              Vào phòng học trực tiếp
-            </Link>
+              <Link href={livestreamHref} prefetch={false}>
+                Vào phòng học trực tiếp
+              </Link>
+            </Button>
           ) : (
             <span className="text-sm text-muted-foreground">{LIVESTREAM_NOT_READY_HINT}</span>
           ))}
 
         {isDone ? (
-          <span className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-green-700 bg-green-50 rounded-lg dark:text-green-300 dark:bg-green-500/10">
+          <Badge variant="success" className="gap-1.5 rounded-lg px-4 py-2 text-sm">
             <CheckCircle2 className="w-4 h-4" />
             Đã hoàn thành
-          </span>
+          </Badge>
         ) : (
-          <button
+          <Button
             type="button"
             onClick={() => markCompleted.mutate()}
-            disabled={markCompleted.isPending}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-60"
+            isLoading={markCompleted.isPending}
+            loadingText="Đánh dấu hoàn thành"
+            className="h-auto gap-1.5 px-4 py-2 text-sm"
           >
-            {markCompleted.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4" />
-            )}
+            <CheckCircle2 className="w-4 h-4" />
             Đánh dấu hoàn thành
-          </button>
+          </Button>
         )}
       </div>
     </div>

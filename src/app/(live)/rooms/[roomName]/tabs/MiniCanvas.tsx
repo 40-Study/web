@@ -2,6 +2,7 @@
 
 import { useRef, useEffect, useState, useCallback } from 'react';
 import type { BoardElement } from './SharedBoardPanel';
+import { Input } from '@/components/ui/input';
 
 interface MiniCanvasProps {
   elements: BoardElement[];
@@ -317,27 +318,21 @@ export default function MiniCanvas({
       />
       {/* Text input overlay */}
       {textInput.visible && (
-        <input
+        <Input
           ref={textInputRef}
           type="text"
           value={textValue}
           onChange={(e) => setTextValue(e.target.value)}
           onKeyDown={handleTextKeyDown}
           onBlur={commitText}
+          aria-label="Nhập văn bản lên bảng"
+          className="absolute z-10 h-auto min-w-[100px] rounded bg-black/70 px-2 py-1 font-sans focus-visible:ring-0 focus-visible:ring-offset-0"
           style={{
-            position: 'absolute',
             left: textInput.x,
             top: textInput.y - 12,
-            background: 'rgba(0,0,0,0.7)',
             border: `1px solid ${color}`,
-            borderRadius: '4px',
             color: color,
-            padding: '4px 8px',
             fontSize: `${strokeWidth * 6}px`,
-            fontFamily: 'sans-serif',
-            outline: 'none',
-            minWidth: '100px',
-            zIndex: 10,
           }}
           placeholder="Nhập văn bản..."
         />

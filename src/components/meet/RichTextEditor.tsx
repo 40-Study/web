@@ -7,6 +7,7 @@ import Image from '@tiptap/extension-image';
 import { ReadOnlyOpenLink, openLinkInNewTab } from '@/lib/tiptap-link-open';
 import Placeholder from '@tiptap/extension-placeholder';
 import { useState, useCallback, useRef } from 'react';
+import { Button } from '@/components/ui/button';
 
 const COLORS = {
   bg: '#141414',
@@ -174,28 +175,23 @@ export default function RichTextEditor({
     children: React.ReactNode;
     title: string;
   }) => (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="icon"
       onClick={onClick}
       disabled={disabled}
       title={title}
+      aria-label={title}
+      aria-pressed={active === undefined ? undefined : active}
+      className="h-8 w-8 rounded-md p-0 hover:bg-transparent"
       style={{
         background: active ? COLORS.primary : 'transparent',
         color: active ? '#000' : COLORS.textMuted,
-        border: 'none',
-        borderRadius: '6px',
-        width: '32px',
-        height: '32px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.5 : 1,
-        transition: 'all 0.15s',
       }}
     >
       {children}
-    </button>
+    </Button>
   );
 
   return (
@@ -365,9 +361,11 @@ export default function RichTextEditor({
           {/* Image upload */}
           {onImageUpload && (
             <>
+              {/* eslint-disable-next-line react/forbid-elements -- input file ẩn, được nút "Tải ảnh lên" kích hoạt */}
               <input
                 ref={fileInputRef}
                 type="file"
+                className="hidden"
                 accept="image/*"
                 onChange={handleImageUpload}
                 style={{ display: 'none' }}

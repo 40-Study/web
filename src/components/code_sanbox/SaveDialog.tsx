@@ -1,5 +1,8 @@
 "use client";
 import { memo } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import type { Theme, Language } from "./types";
 
 interface Props {
@@ -15,64 +18,51 @@ interface Props {
 
 const SaveDialog = memo(
   ({ T, currentPath, saveFileName, setSaveFileName, saving, saveFile, setSaveDialog, lang }: Props) => (
-    <div
-      onClick={(e) => { if (e.target === e.currentTarget) setSaveDialog(false); }}
-      style={{
-        position: "fixed", inset: 0, background: "rgba(0,0,0,.5)",
-        display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000,
-      }}
-    >
-      <div
-        style={{
-          background: T.sidebar, border: `1px solid ${T.border}`,
-          borderRadius: 3, padding: 20, width: 340,
-          boxShadow: "0 8px 28px rgba(0,0,0,.4)",
-        }}
+    <Dialog open onOpenChange={(open) => { if (!open) setSaveDialog(false); }}>
+      <DialogContent
+        showCloseButton={false}
+        className="max-w-[340px] rounded-[3px] border"
+        style={{ background: T.sidebar, borderColor: T.border }}
       >
-        <div style={{ fontSize: 13, fontWeight: 600, color: T.text, marginBottom: 10, fontFamily: "var(--font-mono)" }}>
+        <DialogTitle className="mb-2.5 text-[13px]" style={{ color: T.text, fontFamily: "var(--font-mono)" }}>
           Lưu lên MinIO
-        </div>
-        <div style={{ fontSize: 11, color: T.textMuted, marginBottom: 8 }}>
+        </DialogTitle>
+        <DialogDescription className="mb-2 mt-0 text-[11px]" style={{ color: T.textMuted }}>
           /{currentPath || "root"}/
-        </div>
-        <input
+        </DialogDescription>
+        <Input
+          aria-label="Tên tệp"
           value={saveFileName}
           onChange={(e) => setSaveFileName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && saveFile()}
           autoFocus
+          className="mb-3.5 h-7 rounded-sm px-2 py-0 text-xs sm:text-xs"
           style={{
-            width: "100%", background: T.inputBg, border: `1px solid ${T.border}`,
-            borderRadius: 2, padding: "5px 9px", color: T.text,
-            fontFamily: "var(--font-mono)", fontSize: 12, marginBottom: 14,
+            background: T.inputBg, border: `1px solid ${T.border}`,
+            color: T.text, fontFamily: "var(--font-mono)",
           }}
           placeholder={`untitled${lang.ext}`}
         />
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-          <button
+          <Button
+            variant="outline"
             onClick={() => setSaveDialog(false)}
-            style={{
-              background: T.inputBg, border: `1px solid ${T.border}`,
-              color: T.textDim, borderRadius: 2, padding: "4px 13px",
-              fontSize: 12, cursor: "pointer", fontFamily: "var(--font-mono)",
-            }}
+            className="h-auto rounded-sm px-3 py-1 text-xs font-normal"
+            style={{ background: T.inputBg, borderColor: T.border, color: T.textDim, fontFamily: "var(--font-mono)" }}
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={saveFile}
             disabled={saving}
-            style={{
-              background: T.runBtn, border: "none", color: "#fff",
-              borderRadius: 2, padding: "4px 16px", fontSize: 12,
-              fontWeight: 600, cursor: saving ? "not-allowed" : "pointer",
-              fontFamily: "var(--font-mono)",
-            }}
+            className="h-auto rounded-sm px-4 py-1 text-xs font-semibold text-white hover:shadow-none"
+            style={{ background: T.runBtn, fontFamily: "var(--font-mono)" }}
           >
             {saving ? "Saving…" : "Save"}
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 );
 SaveDialog.displayName = "SaveDialog";

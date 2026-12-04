@@ -32,24 +32,17 @@
   margin-left: auto;
   font-size: 10px;
 }
-.monaco-filebar button {
-  display: grid;
-  place-items: center;
-  padding: 6px;
-  border-radius: 5px;
-}
-.monaco-filebar button:hover {
-  background: #e2e8f0;
-}
 /* G11: chọn theme + gợi ý phím tắt trên thanh tên file. */
-.monaco-filebar select {
+.monaco-filebar [role="combobox"] {
+  width: auto;
   height: 26px;
+  gap: 6px;
   border: 1px solid #d5dde7;
   border-radius: 5px;
   background: white;
   color: #334155;
   font-size: 11px;
-  padding: 0 4px;
+  padding: 0 6px;
 }
 .monaco-shortcut-hint {
   font-size: 10px;
@@ -63,7 +56,7 @@
     display: none;
   }
 }
-.monaco-workbench[data-dark="true"] .monaco-filebar select {
+.monaco-workbench[data-dark="true"] .monaco-filebar [role="combobox"] {
   background: #1e232b;
   border-color: #354052;
   color: #dde5ef;
@@ -459,20 +452,6 @@
   border-radius: 6px;
   overflow: hidden;
 }
-.code-layout-toggle button {
-  padding: 4px 8px;
-  font-size: 11px;
-  color: hsl(var(--muted-foreground));
-  background: hsl(var(--card));
-}
-.code-layout-toggle button + button {
-  border-left: 1px solid hsl(var(--input));
-}
-.code-layout-toggle button[aria-pressed="true"] {
-  background: #effaf4;
-  color: #087a50;
-  font-weight: 600;
-}
 @media (max-width: 900px) {
   .code-layout-toggle {
     display: none;
@@ -502,19 +481,6 @@
   gap: 6px;
   flex-wrap: wrap;
   margin-bottom: 12px;
-}
-.judge-test-grid button {
-  padding: 7px 10px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 5px;
-  color: hsl(var(--muted-foreground));
-  background: hsl(var(--card));
-  font-size: 10px;
-}
-.judge-test-grid button[aria-pressed="true"] {
-  border-color: #129e6b;
-  background: #effaf4;
-  color: #087a50;
 }
 .judge-test-detail {
   border: 1px solid hsl(var(--border));
@@ -551,14 +517,6 @@
 }
 :is(.dark) .code-problem-tabs button[aria-pressed="true"],
 :is(.dark) .code-problem-meta span:first-child,
-:is(.dark) .code-layout-toggle button[aria-pressed="true"],
-:is(.dark) .judge-test-grid button[aria-pressed="true"] {
-  background: #12392b;
-  color: #6ee7b7;
-}
-:is(.dark) .judge-test-grid button[aria-pressed="true"] {
-  border-color: #34d399;
-}
 :is(.dark) .code-summary {
   border-color: #1d5a42;
   background: linear-gradient(120deg, #12392b, hsl(var(--card)));

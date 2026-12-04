@@ -5,13 +5,16 @@ import {
 } from "@/services/livestream-recording.service";
 
 /** Bản ghi đã xong thì chip nói nguồn phát (link ngoài hay file trên hệ thống) thay cho "Đã lưu" chung chung. */
-export function statusChip(rec: LivestreamRecording): { label: string; className: string } {
+export function statusChip(rec: LivestreamRecording): { label: string; variant: StatusChipVariant } {
   if (rec.status === "completed" && recordingSource(rec) === "external") {
-    return { label: "Link ngoài", className: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" };
+    return { label: "Link ngoài", variant: "warning" };
   }
-  if (rec.status === "completed") return { label: "Đã lưu trên hệ thống", className: STATUS_CLASS.completed };
-  return { label: STATUS_LABEL[rec.status] ?? rec.status, className: STATUS_CLASS[rec.status] ?? STATUS_CLASS.failed };
+  if (rec.status === "completed") return { label: "Đã lưu trên hệ thống", variant: STATUS_VARIANT.completed };
+  return { label: STATUS_LABEL[rec.status] ?? rec.status, variant: STATUS_VARIANT[rec.status] ?? STATUS_VARIANT.failed };
 }
+
+/** Biến thể của `Badge` dùng cho chip trạng thái bản ghi. */
+export type StatusChipVariant = "destructive" | "success" | "warning" | "outline";
 
 const STATUS_LABEL: Record<RecordingStatus, string> = {
   active: "Đang ghi",
@@ -19,10 +22,10 @@ const STATUS_LABEL: Record<RecordingStatus, string> = {
   failed: "Lỗi",
 };
 
-const STATUS_CLASS: Record<RecordingStatus, string> = {
-  active: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300",
-  completed: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-  failed: "bg-muted text-muted-foreground dark:bg-white/10 dark:text-gray-300",
+const STATUS_VARIANT: Record<RecordingStatus, StatusChipVariant> = {
+  active: "destructive",
+  completed: "success",
+  failed: "outline",
 };
 
 /** "1 giờ 05 phút" / "12 phút 30 giây"; null khi backend chưa có thời lượng. */

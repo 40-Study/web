@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CODE_VERDICT_LABELS } from "@/components/code-workspace/code-judge-result";
 import type { LessonCodeHistoryItem } from "@/services/lesson-code.service";
 import { formatVnDateTime } from "@/lib/vn-datetime";
@@ -41,22 +43,22 @@ export function LessonCodeHistory({
         <p className="text-xs text-muted-foreground">Chưa có bài nộp nào.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="code-history-table">
-            <thead>
-              <tr>
-                <th>KẾT QUẢ</th>
-                <th>ĐIỂM</th>
-                <th>THỜI GIAN</th>
-                <th>NỘP LÚC</th>
-                <th>
+          <Table className="code-history-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>KẾT QUẢ</TableHead>
+                <TableHead>ĐIỂM</TableHead>
+                <TableHead>THỜI GIAN</TableHead>
+                <TableHead>NỘP LÚC</TableHead>
+                <TableHead>
                   <span className="sr-only">Thao tác</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {items.map((item) => (
-                <tr key={item.id}>
-                  <td
+                <TableRow key={item.id}>
+                  <TableCell
                     className={
                       item.status === "ACCEPTED"
                         ? "text-emerald-600 dark:text-emerald-400"
@@ -66,31 +68,32 @@ export function LessonCodeHistory({
                     }
                   >
                     {HISTORY_VERDICT_LABELS[item.status] ?? item.status}
-                  </td>
-                  <td className="font-semibold">
+                  </TableCell>
+                  <TableCell className="font-semibold">
                     {isJudged(item.status) ? `${item.score}/100` : "–"}
-                  </td>
-                  <td>{item.execution_time_ms == null ? "–" : `${item.execution_time_ms} ms`}</td>
-                  <td className="whitespace-nowrap">
+                  </TableCell>
+                  <TableCell>{item.execution_time_ms == null ? "–" : `${item.execution_time_ms} ms`}</TableCell>
+                  <TableCell className="whitespace-nowrap">
                     <time dateTime={item.created_at}>
                       {formatVnDateTime(item.created_at)}
                     </time>
-                  </td>
-                  <td>
-                    <button
+                  </TableCell>
+                  <TableCell>
+                    <Button
                       type="button"
-                      className="whitespace-nowrap text-emerald-700 hover:underline disabled:opacity-50 dark:text-emerald-300"
+                      variant="link"
+                      className="h-auto p-0 text-[length:inherit] font-normal text-emerald-700 hover:underline dark:text-emerald-300"
                       disabled={disabled}
                       aria-label={`Mở lại mã bài nộp ${item.language} lúc ${formatVnDateTime(item.created_at)}`}
                       onClick={() => onOpen(item)}
                     >
                       Mở lại mã
-                    </button>
-                  </td>
-                </tr>
+                    </Button>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {total > items.length && (
             <p className="mt-2 text-xs text-muted-foreground">
               Đang hiện {items.length}/{total} bài nộp gần nhất.

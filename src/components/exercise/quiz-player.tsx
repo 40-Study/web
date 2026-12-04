@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { ChevronLeft, ChevronRight, Flag, Clock, Send, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -122,14 +123,17 @@ export function QuizPlayer({ quiz, onSubmit }: QuizPlayerProps) {
             {question.options.map((opt) => {
               const isSelected = selectedLabel === opt.label;
               return (
-                <button
+                <Button
                   key={opt.label}
+                  type="button"
+                  variant="ghost"
+                  aria-pressed={isSelected}
                   onClick={() => selectAnswer(opt.label)}
                   className={cn(
-                    "w-full flex items-center gap-3 p-4 rounded-lg border-2 text-left transition-all",
+                    "h-auto w-full justify-start gap-3 whitespace-normal border-2 p-4 text-left",
                     isSelected
-                      ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10"
-                      : "border-border hover:border-input bg-card"
+                      ? "border-blue-500 bg-blue-50 hover:bg-blue-50 dark:bg-blue-500/10 dark:hover:bg-blue-500/10"
+                      : "border-border bg-card hover:border-input hover:bg-card"
                   )}
                 >
                   <span
@@ -144,7 +148,7 @@ export function QuizPlayer({ quiz, onSubmit }: QuizPlayerProps) {
                     <InlineText text={opt.text} />
                   </span>
                   {isSelected && <Check className="w-4 h-4 text-blue-500 shrink-0" />}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -152,34 +156,39 @@ export function QuizPlayer({ quiz, onSubmit }: QuizPlayerProps) {
 
         {/* Navigation bar */}
         <div className="bg-card rounded-xl border border-border p-4 flex items-center justify-between">
-          <button
+          <Button
+            variant="outline"
             onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
             disabled={currentIndex === 0}
-            className="flex items-center gap-1 px-4 py-2 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+            className="h-auto gap-1 py-2 text-sm"
           >
             <ChevronLeft className="w-4 h-4" /> Câu trước
-          </button>
+          </Button>
 
-          <button
+          <Button
+            variant="outline"
+            size="icon"
             onClick={toggleFlag}
+            aria-label="Đánh dấu câu hỏi"
+            aria-pressed={isFlagged}
             className={cn(
-              "p-2 rounded-lg border transition",
+              "h-auto w-auto p-2",
               isFlagged
-                ? "border-yellow-400 bg-yellow-50 text-yellow-500 dark:bg-yellow-500/10"
-                : "border-border text-muted-foreground hover:text-yellow-500"
+                ? "border-yellow-400 bg-yellow-50 text-yellow-500 hover:bg-yellow-50 dark:bg-yellow-500/10"
+                : "text-muted-foreground hover:text-yellow-500"
             )}
             title="Đánh dấu câu hỏi"
           >
             <Flag className="w-4 h-4" />
-          </button>
+          </Button>
 
-          <button
+          <Button
             onClick={() => setCurrentIndex((i) => Math.min(total - 1, i + 1))}
             disabled={currentIndex === total - 1}
-            className="flex items-center gap-1 px-4 py-2 rounded-lg bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 disabled:opacity-40 disabled:cursor-not-allowed transition"
+            className="h-auto gap-1 bg-blue-500 py-2 text-sm hover:bg-blue-600 dark:hover:bg-blue-600"
           >
             Tiếp theo <ChevronRight className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -210,32 +219,33 @@ export function QuizPlayer({ quiz, onSubmit }: QuizPlayerProps) {
               const isAnswered = !!answers[q.id];
               const isCurrent = idx === currentIndex;
               return (
-                <button
+                <Button
                   key={q.id}
+                  variant="ghost"
                   onClick={() => setCurrentIndex(idx)}
                   className={cn(
-                    "h-8 w-full rounded text-xs font-semibold transition",
+                    "h-8 w-full rounded px-0 py-0 text-xs font-semibold",
                     isCurrent
-                      ? "bg-gray-800 text-white"
+                      ? "bg-gray-800 text-white hover:bg-gray-800 hover:text-white"
                       : isAnswered
-                      ? "bg-blue-500 text-white"
-                      : "border border-input text-muted-foreground hover:border-blue-400"
+                      ? "bg-blue-500 text-white hover:bg-blue-500 hover:text-white"
+                      : "border border-input text-muted-foreground hover:border-blue-400 hover:bg-transparent"
                   )}
                 >
                   {idx + 1}
-                </button>
+                </Button>
               );
             })}
           </div>
         </div>
 
         {/* Submit */}
-        <button
+        <Button
           onClick={() => onSubmit(answers)}
-          className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700 transition"
+          className="h-auto w-full gap-2 rounded-xl bg-gray-900 py-3 text-sm font-semibold hover:bg-gray-700 dark:hover:bg-gray-700"
         >
           Nộp bài <Send className="w-4 h-4" />
-        </button>
+        </Button>
       </div>
     </div>
   );

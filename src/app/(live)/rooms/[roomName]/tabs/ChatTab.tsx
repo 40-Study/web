@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { api, MeetApiError } from '@/lib/meet/api';
 import { getMe } from '@/lib/meet/auth';
 import { getInitials } from "@/lib/initials";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 interface ChatMessage {
   id: string;
@@ -227,7 +229,7 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
           </div>
         </div>
         {onClose && (
-          <button
+          <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
             type="button"
             onClick={onClose}
             aria-label="Đóng trò chuyện"
@@ -258,7 +260,7 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
               <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
             </svg>
-          </button>
+          </Button>
         )}
       </div>
 
@@ -449,11 +451,13 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
             flex: 1,
             position: 'relative',
           }}>
-            <input
+            <Input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Nhập tin nhắn..."
+              aria-label="Nhập tin nhắn"
+              className="h-auto rounded-[14px] focus-visible:ring-0 focus-visible:ring-offset-0"
               style={{
                 width: '100%',
                 background: COLORS.bg,
@@ -492,7 +496,7 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
               💬
             </div>
           </div>
-          <button
+          <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
             type="submit"
             disabled={sending || !input.trim() || !userId || !!loadError}
             aria-label="Gửi tin nhắn"
@@ -532,7 +536,7 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
                 <polygon points="22 2 15 22 11 13 2 9 22 2"/>
               </svg>
             )}
-          </button>
+          </Button>
         </div>
       </form>
 

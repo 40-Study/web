@@ -1,7 +1,7 @@
 /**
  * C3: nút ghi hình thật trong phòng live (thay state giả) + danh sách bản ghi xem lại.
  */
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/errors";
@@ -76,14 +76,14 @@ describe("RecordingControls", () => {
     const dialog = await screen.findByRole("dialog", { name: "Bản ghi buổi học" });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(dialog.contains(document.activeElement)).toBe(true);
-    const close = screen.getByRole("button", { name: "Đóng" });
+    const close = within(dialog).getByRole("button", { name: "Đóng hộp thoại" });
     const watch = await screen.findByRole("button", { name: "Xem lại bản ghi" });
-    watch.focus();
-    fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(close);
-    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    close.focus();
+    fireEvent.keyDown(close, { key: "Tab" });
     expect(document.activeElement).toBe(watch);
-    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.keyDown(watch, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).toBe(trigger);
   });

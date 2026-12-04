@@ -2,6 +2,7 @@
 
 import { useLocalParticipant, useParticipants } from "@livekit/components-react";
 import { Mic, MicOff, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getInitials } from "@/lib/initials";
 import { avatarColorClass } from "./room-layout-rules";
 
@@ -41,9 +42,9 @@ export function RoomParticipantList({ onClose, hostId }: { onClose: () => void; 
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }} data-testid="participant-list">
       <div className="rl-plist__head">
         <span>Người tham gia ({rows.length})</span>
-        <button type="button" className="rl-icon-btn" onClick={onClose} aria-label="Đóng danh sách người tham gia">
+        <Button type="button" variant="ghost" size="icon" className="rl-icon-btn" onClick={onClose} aria-label="Đóng danh sách người tham gia">
           <X size={18} aria-hidden="true" />
-        </button>
+        </Button>
       </div>
       <ul style={{ flex: 1, overflowY: "auto", margin: 0, padding: "0.25rem 0", listStyle: "none" }}>
         {rows.map((p) => (

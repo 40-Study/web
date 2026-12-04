@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { X, Maximize2, Minimize2, Play, GripHorizontal } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // Lazy-load the full IDE to avoid Monaco bundle hitting SSR
@@ -203,6 +204,7 @@ export function FloatingSandbox({ isOpen, onClose }: FloatingSandboxProps) {
   };
 
   return (
+    // ui-primitives-ignore: cửa sổ nổi kéo/đổi cỡ được và không chặn nền (không phải modal), Dialog sẽ thêm overlay và khoá kéo thả
     <div
       ref={containerRef}
       className={cn(
@@ -233,19 +235,25 @@ export function FloatingSandbox({ isOpen, onClose }: FloatingSandboxProps) {
       >
         <div className="flex items-center gap-2">
           {/* Traffic-light dots */}
-          <button
+          <Button
+            type="button"
+            size="icon"
             onClick={onClose}
-            className="w-3 h-3 rounded-full bg-red-500 hover:bg-red-600 transition-colors"
+            className="h-3 w-3 min-w-0 rounded-full bg-red-500 p-0 shadow-none hover:bg-red-600"
             aria-label="Đóng"
           />
-          <button
+          <Button
+            type="button"
+            size="icon"
             onClick={() => setIsExpanded(false)}
-            className="w-3 h-3 rounded-full bg-yellow-400 hover:bg-yellow-500 transition-colors"
+            className="h-3 w-3 min-w-0 rounded-full bg-yellow-400 p-0 shadow-none hover:bg-yellow-500"
             aria-label="Thu nhỏ"
           />
-          <button
+          <Button
+            type="button"
+            size="icon"
             onClick={handleToggleExpand}
-            className="w-3 h-3 rounded-full bg-green-500 hover:bg-green-600 transition-colors"
+            className="h-3 w-3 min-w-0 rounded-full bg-green-500 p-0 shadow-none hover:bg-green-600"
             aria-label="Phóng to"
           />
           <div className="ml-3 flex items-center gap-2">
@@ -256,17 +264,21 @@ export function FloatingSandbox({ isOpen, onClose }: FloatingSandboxProps) {
 
         <div className="flex items-center gap-2">
           {/* Run Code button */}
-          <button
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded-md transition-colors"
+          <Button
+            type="button"
+            className="h-auto gap-1.5 rounded-md bg-green-600 px-3 py-1.5 text-xs text-white shadow-none hover:bg-green-700"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             CHẠY CODE
-          </button>
+          </Button>
 
           {/* Expand / collapse */}
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             onClick={handleToggleExpand}
-            className="p-1.5 rounded hover:bg-gray-700 text-gray-400 hover:text-white transition-colors"
+            className="h-7 w-7 rounded text-gray-400 hover:bg-gray-700 hover:text-white"
             aria-label={isExpanded ? "Thu nho" : "Phong to"}
           >
             {isExpanded ? (
@@ -274,16 +286,19 @@ export function FloatingSandbox({ isOpen, onClose }: FloatingSandboxProps) {
             ) : (
               <Maximize2 className="w-4 h-4" />
             )}
-          </button>
+          </Button>
 
           {/* Close */}
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             onClick={onClose}
-            className="p-1.5 rounded hover:bg-gray-700 text-gray-400 hover:text-white transition-colors"
+            className="h-7 w-7 rounded text-gray-400 hover:bg-gray-700 hover:text-white"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
       </div>
 

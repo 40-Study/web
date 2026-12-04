@@ -7,8 +7,9 @@
  */
 
 import { Settings } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { AUTO_LEVEL, type HlsQualityLevel } from "@/hooks/use-hls-source";
+import { VideoControlMenu } from "./video-control-menu";
 
 interface VideoQualityMenuProps {
   levels: HlsQualityLevel[];
@@ -17,9 +18,19 @@ interface VideoQualityMenuProps {
   open: boolean;
   onToggle: () => void;
   onSelect: (index: number) => void;
+  /** Khung video để portal danh sách (toàn màn hình). */
+  portalContainer?: HTMLElement | null;
 }
 
-export function VideoQualityMenu({ levels, selectedLevel, activeLevel, open, onToggle, onSelect }: VideoQualityMenuProps) {
+export function VideoQualityMenu({
+  levels,
+  selectedLevel,
+  activeLevel,
+  open,
+  onToggle,
+  onSelect,
+  portalContainer,
+}: VideoQualityMenuProps) {
   // Một mức (hoặc không có) thì không có gì để chọn.
   if (levels.length < 2) return null;
 
@@ -28,50 +39,33 @@ export function VideoQualityMenu({ levels, selectedLevel, activeLevel, open, onT
   const buttonLabel = isAuto ? (activeLabel ? `Tự động · ${activeLabel}` : "Tự động") : activeLabel;
 
   return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={onToggle}
-        className="flex items-center gap-1 rounded p-1.5 hover:bg-white/20"
-        aria-label={`Chất lượng video${buttonLabel ? `: ${buttonLabel}` : ""}`}
-        aria-expanded={open}
-        aria-haspopup="menu"
-      >
-        <Settings className="h-5 w-5" aria-hidden="true" />
-        {activeLabel && (
-          <span className="hidden text-xs tabular-nums sm:inline" data-testid="quality-active-label">
-            {activeLabel}
-          </span>
-        )}
-      </button>
-      {open && (
-        <div role="menu" className="absolute bottom-full right-0 mb-2 min-w-[150px] rounded-lg bg-black/90 py-2">
-          <button
-            type="button"
-            role="menuitemradio"
-            aria-checked={isAuto}
-            onClick={() => onSelect(AUTO_LEVEL)}
-            className={cn("w-full px-4 py-1.5 text-left text-sm hover:bg-white/10", isAuto && "text-primary-400")}
-          >
-            Tự động{isAuto && activeLabel ? ` (${activeLabel})` : ""}
-          </button>
-          {levels.map((level) => (
-            <button
-              key={level.index}
-              type="button"
-              role="menuitemradio"
-              aria-checked={selectedLevel === level.index}
-              onClick={() => onSelect(level.index)}
-              className={cn(
-                "w-full px-4 py-1.5 text-left text-sm hover:bg-white/10",
-                selectedLevel === level.index && "text-primary-400"
-              )}
-            >
-              {level.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <VideoControlMenu
+      open={open}
+      // Menu điều khiển bằng onToggle của cha: chỉ gọi khi trạng thái mở thật sự đổi.
+      onOpenChange={(next) => next !== open && onToggle()}
+      container={portalContainer}
+      minWidthClassName="min-w-[150px]"
+      value={String(selectedLevel)}
+      onValueChange={(v) => onSelect(Number(v))}
+      items={[
+        { value: String(AUTO_LEVEL), label: `Tự động${isAuto && activeLabel ? ` (${activeLabel})` : ""}` },
+        ...levels.map((level) => ({ value: String(level.index), label: level.label })),
+      ]}
+      trigger={
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-auto gap-1 rounded p-1.5 text-white hover:bg-white/20 hover:text-white"
+          aria-label={`Chất lượng video${buttonLabel ? `: ${buttonLabel}` : ""}`}
+        >
+          <Settings className="h-5 w-5" aria-hidden="true" />
+          {activeLabel && (
+            <span className="hidden text-xs tabular-nums sm:inline" data-testid="quality-active-label">
+              {activeLabel}
+            </span>
+          )}
+        </Button>
+      }
+    />
   );
 }

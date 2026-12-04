@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -49,7 +50,11 @@ describe("AssignmentWorkOverlay — chấm thủ công (C11)", () => {
     // S7-05: không còn ô "Test Input" nuôi một lần chạy không tồn tại.
     expect(screen.queryByPlaceholderText(/Nhập input tại đây/)).toBeNull();
     expect(screen.queryByText("Đầu vào thử")).toBeNull();
-    expect(screen.getByRole("option", { name: "Dart" })).toBeTruthy();
+    // Radix Select chỉ dựng các mục khi mở.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("combobox", { name: "Ngôn ngữ lập trình" }));
+    expect(await screen.findByRole("option", { name: "Dart" })).toBeTruthy();
+    await user.keyboard("{Escape}");
 
     fireEvent.click(screen.getAllByRole("button", { name: "Nộp bài" }).at(-1)!);
     await waitFor(() => expect(post).toHaveBeenCalledWith("/submissions", expect.objectContaining({ language: "dart" })));

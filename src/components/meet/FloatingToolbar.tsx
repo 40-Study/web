@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 // SVG Icons
 const icons = {
@@ -127,86 +128,43 @@ export default function FloatingToolbar({
   activeTool = 'cursor',
   onToolChange,
 }: FloatingToolbarProps) {
-  const [hoveredTool, setHoveredTool] = useState<Tool | null>(null);
-
   return (
     <div
-      style={{
-        position: 'fixed',
-        left: '12px',
-        top: '50%',
-        transform: 'translateY(-50%)',
-        zIndex: 100,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '6px',
-        padding: '10px 8px',
-        background: 'rgba(30, 30, 30, 0.75)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
-        borderRadius: '16px',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
-        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2)',
-      }}
+      role="toolbar"
+      aria-label="Công cụ"
+      aria-orientation="vertical"
+      className="fixed left-3 top-1/2 z-[100] flex -translate-y-1/2 flex-col gap-1.5 rounded-2xl border border-white/[0.08] bg-[rgba(30,30,30,0.75)] px-2 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.4),0_2px_8px_rgba(0,0,0,0.2)] backdrop-blur-[16px]"
     >
       {tools.map((tool) => {
         const isActive = activeTool === tool.id;
-        const isHovered = hoveredTool === tool.id;
 
         return (
-          <div key={tool.id} style={{ position: 'relative' }}>
-            <button
-              onClick={() => onToolChange?.(tool.id)}
-              onMouseEnter={() => setHoveredTool(tool.id)}
-              onMouseLeave={() => setHoveredTool(null)}
-              title={tool.label}
-              style={{
-                width: '44px',
-                height: '44px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: '12px',
-                border: 'none',
-                background: isActive
-                  ? 'rgba(255, 99, 82, 0.2)'
-                  : isHovered
-                  ? 'rgba(255, 255, 255, 0.08)'
-                  : 'transparent',
-                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.5)',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-                transform: isHovered && !isActive ? 'scale(1.05)' : 'scale(1)',
-              }}
-            >
-              {tool.icon}
-            </button>
-
-            {/* Tooltip */}
-            {isHovered && (
-              <div
-                style={{
-                  position: 'absolute',
-                  left: 'calc(100% + 10px)',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'rgba(20, 20, 20, 0.95)',
-                  backdropFilter: 'blur(8px)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: '8px',
-                  padding: '6px 12px',
-                  fontSize: '0.75rem',
-                  fontWeight: 500,
-                  color: '#fff',
-                  whiteSpace: 'nowrap',
-                  pointerEvents: 'none',
-                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
-                }}
+          <Tooltip key={tool.id}>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={tool.label}
+                aria-pressed={isActive}
+                onClick={() => onToolChange?.(tool.id)}
+                className={`h-11 w-11 rounded-xl ${
+                  isActive
+                    ? 'bg-[rgba(255,99,82,0.2)] text-white hover:bg-[rgba(255,99,82,0.2)] hover:text-white'
+                    : 'text-white/50 hover:scale-105 hover:bg-white/[0.08] hover:text-white/50'
+                }`}
               >
-                {tool.label}
-              </div>
-            )}
-          </div>
+                {tool.icon}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent
+              side="right"
+              sideOffset={10}
+              className="rounded-lg border border-white/10 bg-[rgba(20,20,20,0.95)] px-3 py-1.5 font-medium text-white shadow-[0_4px_12px_rgba(0,0,0,0.3)] backdrop-blur-[8px]"
+            >
+              {tool.label}
+            </TooltipContent>
+          </Tooltip>
         );
       })}
     </div>

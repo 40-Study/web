@@ -1,6 +1,9 @@
 "use client";
 
 import { formatVnDateTime } from "@/lib/vn-datetime";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
 export interface StudentAssignmentItem {
   assignment_id: string;
@@ -21,110 +24,80 @@ interface StudentAssignmentListModalProps {
 /** Danh sách "Bài tập của tôi" của học sinh trong phòng học; rộng tối đa 420px, co lại vừa màn hẹp. */
 export function StudentAssignmentListModal({ assignments, submittedIds, onClose, onOpen }: StudentAssignmentListModalProps) {
   return (
-    <div style={{
-      position: 'fixed',
-      top: '50%',
-      left: '50%',
-      transform: 'translate(-50%, -50%)',
-      zIndex: 400,
-      background: '#0a0a0a',
-      borderRadius: '16px',
-      boxShadow: '0 25px 80px rgba(0,0,0,0.7)',
-      width: 'min(420px, calc(100vw - 32px))',
-      maxHeight: '600px',
-      overflow: 'hidden',
-      border: '1px solid rgba(255,255,255,0.06)',
-    }}>
-      {/* Header */}
-      <div style={{
-        padding: '20px 20px 16px',
-        borderBottom: '1px solid rgba(255,255,255,0.06)',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '14px' }}>
-          <h2 style={{
-            fontSize: '16px',
-            fontWeight: 600,
-            color: '#fff',
-            margin: 0,
-            lineHeight: 1.4,
-          }}>
-            Tiếp tục hành trình<br />lập trình của bạn.
-          </h2>
-          <button
-            type="button" onClick={onClose} aria-label="Đóng danh sách bài tập" title="Đóng danh sách bài tập"
-            style={{
-              background: 'rgba(255,255,255,0.06)',
-              border: 'none',
-              color: '#888',
-              cursor: 'pointer',
-              padding: '8px',
-              borderRadius: '10px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'all 0.15s',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(255,255,255,0.1)';
-              e.currentTarget.style.color = '#fff';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
-              e.currentTarget.style.color = '#888';
-            }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
-          </button>
-        </div>
-        {/* Search bar */}
-        <div style={{
-          display: 'flex',
-          gap: '8px',
-        }}>
+    <Dialog open onOpenChange={(next) => !next && onClose()}>
+      <DialogContent
+        showCloseButton={false}
+        className="dark max-h-[600px] w-[min(420px,calc(100vw-32px))] max-w-none overflow-hidden rounded-2xl border border-white/5 bg-[#0a0a0a] shadow-[0_25px_80px_rgba(0,0,0,0.7)]"
+      >
+        <div className="-m-6 overflow-hidden">
+          {/* Header */}
           <div style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            background: '#111',
-            border: '1px solid rgba(255,255,255,0.08)',
-            borderRadius: '10px',
-            padding: '10px 12px',
+            padding: '20px 20px 16px',
+            borderBottom: '1px solid rgba(255,255,255,0.06)',
           }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="2">
-              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-            </svg>
-            <input
-              type="text"
-              placeholder="Tìm kiếm bài tập..."
-              style={{
-                flex: 1,
-                background: 'transparent',
-                border: 'none',
-                outline: 'none',
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '14px' }}>
+              <DialogTitle style={{
+                fontSize: '16px',
+                fontWeight: 600,
                 color: '#fff',
-                fontSize: '12px',
-              }}
-            />
+                margin: 0,
+                lineHeight: 1.4,
+              }}>
+                Tiếp tục hành trình<br />lập trình của bạn.
+              </DialogTitle>
+              <DialogDescription className="sr-only">Danh sách bài tập giáo viên đã giao trong buổi học.</DialogDescription>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={onClose}
+                aria-label="Đóng danh sách bài tập"
+                title="Đóng danh sách bài tập"
+                className="h-auto w-auto rounded-[10px] bg-white/[0.06] p-2 text-[#888] hover:bg-white/10 hover:text-white"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </Button>
+            </div>
+            {/* Search bar */}
+            <div style={{
+              display: 'flex',
+              gap: '8px',
+            }}>
+              <div style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                background: '#111',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '10px',
+                padding: '10px 12px',
+              }}>
+                <svg className="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                </svg>
+                <Input
+                  type="text"
+                  placeholder="Tìm kiếm bài tập..."
+                  aria-label="Tìm kiếm bài tập"
+                  className="h-auto border-0 bg-transparent p-0 text-xs text-white shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Bộ lọc bài tập"
+                className="h-auto w-auto rounded-[10px] border-white/[0.08] bg-[#111] px-3 py-2.5 text-[#666] hover:bg-[#161616]"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="18" x2="12" y2="18"/>
+                </svg>
+              </Button>
+            </div>
           </div>
-          <button style={{
-            background: '#111',
-            border: '1px solid rgba(255,255,255,0.08)',
-            borderRadius: '10px',
-            padding: '10px 12px',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2">
-              <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="18" x2="12" y2="18"/>
-            </svg>
-          </button>
-        </div>
-      </div>
 
       {/* List */}
       <div style={{ padding: '16px', maxHeight: '420px', overflowY: 'auto' }}>
@@ -338,33 +311,13 @@ export function StudentAssignmentListModal({ assignments, submittedIds, onClose,
                       ĐÃ NỘP
                     </div>
                   ) : (
-                    <button
-                      style={{
-                        width: '100%',
-                        padding: '11px',
-                        background: 'rgba(255,255,255,0.05)',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                        borderRadius: '8px',
-                        color: '#fff',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        transition: 'all 0.15s',
-                        letterSpacing: '0.3px',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = 'rgba(56,189,248,0.1)';
-                        e.currentTarget.style.borderColor = 'rgba(56,189,248,0.3)';
-                        e.currentTarget.style.color = '#38bdf8';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
-                        e.currentTarget.style.color = '#fff';
-                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)';
-                      }}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-auto w-full rounded-lg border-white/10 bg-white/5 p-[11px] text-xs font-semibold tracking-[0.3px] text-white hover:border-sky-400/30 hover:bg-sky-400/10 hover:text-sky-400"
                     >
                       BẮT ĐẦU NGAY
-                    </button>
+                    </Button>
                   )}
                 </div>
               );
@@ -372,6 +325,8 @@ export function StudentAssignmentListModal({ assignments, submittedIds, onClose,
           </div>
         )}
       </div>
-    </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

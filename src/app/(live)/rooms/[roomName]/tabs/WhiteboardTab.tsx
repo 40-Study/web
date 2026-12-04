@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, memo, useCallback, useState } from 'react';
 import { api, MeetApiError } from '@/lib/meet/api';
+import { Button } from '@/components/ui/button';
 import { CursorManager, CursorData, ViewportState } from '@/lib/meet/realtime-cursors';
 import '@excalidraw/excalidraw/index.css';
 
@@ -307,7 +308,7 @@ function WhiteboardTabInner({
           {isHost && (
             <>
               {/* Share button - eye icon */}
-              <button
+              <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
                 type="button"
                 onClick={handleShare}
                 title={isShared ? 'Ẩn với học sinh' : 'Chia sẻ với học sinh'}
@@ -341,9 +342,9 @@ function WhiteboardTabInner({
                     </>
                   )}
                 </svg>
-              </button>
+              </Button>
               {/* Lock button - lock icon */}
-              <button
+              <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
                 type="button"
                 onClick={handlePublish}
                 title={isPublished ? 'Khoá quyền vẽ' : 'Mở khoá quyền vẽ'}
@@ -367,10 +368,10 @@ function WhiteboardTabInner({
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                   {isPublished ? <path d="M7 11V7a5 5 0 0 1 9.9-1"/> : <path d="M7 11V7a5 5 0 0 1 10 0v4"/>}
                 </svg>
-              </button>
+              </Button>
             </>
           )}
-          <button
+          <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
             type="button"
             onClick={onClose}
             aria-label="Đóng bảng vẽ"
@@ -391,7 +392,7 @@ function WhiteboardTabInner({
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
             </svg>
-          </button>
+          </Button>
         </div>
       </div>
 

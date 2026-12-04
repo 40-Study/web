@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 interface XPToastProps {
@@ -51,13 +52,16 @@ export function XPToast({
       )}
     >
       <Card className="bg-green-500 text-white px-6 py-4 flex items-center gap-4 shadow-lg">
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
           onClick={handleClose}
-          className="absolute top-2 right-2 p-1 hover:bg-white/20 rounded"
+          className="absolute right-2 top-2 h-6 w-6 rounded text-white hover:bg-white/20 hover:text-white"
           aria-label="Đóng"
         >
           <X className="h-4 w-4" />
-        </button>
+        </Button>
 
         <div className="text-3xl animate-bounce">🎉</div>
 

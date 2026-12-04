@@ -14,6 +14,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, MessageCircleQuestion, Send, ThumbsUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { discussionService } from "@/services/discussion.service";
 import type { ForumPost } from "@/types/discussion";
 
@@ -69,29 +72,31 @@ export function LessonQnA({ lessonId, lessonTitle }: LessonQnAProps) {
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-border p-4">
-        <input
+        <Input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Tiêu đề câu hỏi (không bắt buộc)"
-          className="w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary-400 focus:outline-none"
+          aria-label="Tiêu đề câu hỏi"
+          className="text-sm"
         />
-        <textarea
+        <Textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
           rows={3}
           placeholder="Bạn chưa hiểu chỗ nào?"
-          className="mt-2 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary-400 focus:outline-none"
+          aria-label="Nội dung câu hỏi"
+          className="mt-2 min-h-0 text-sm"
         />
         <div className="mt-2 flex justify-end">
-          <button
+          <Button
             type="button"
             onClick={() => askMutation.mutate()}
             disabled={!canSubmit}
-            className="flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+            className="h-auto gap-1.5 px-3 py-1.5 text-xs"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
             {askMutation.isPending ? "Đang gửi..." : "Gửi câu hỏi"}
-          </button>
+          </Button>
         </div>
         {askMutation.isError && (
           <p className="mt-2 text-xs text-red-500">Chưa gửi được câu hỏi. Vui lòng thử lại.</p>
@@ -108,13 +113,14 @@ export function LessonQnA({ lessonId, lessonTitle }: LessonQnAProps) {
           // "chưa có câu hỏi nào" — hiện đúng trạng thái + nút thử lại.
           <div className="flex flex-col items-center gap-2 py-10 text-center">
             <p className="text-sm text-muted-foreground">Không tải được câu hỏi. Vui lòng thử lại.</p>
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => refetch()}
-              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted/50"
+              className="h-auto px-3 py-1.5 text-xs text-muted-foreground"
             >
               Thử lại
-            </button>
+            </Button>
           </div>
         ) : posts.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center">
@@ -131,15 +137,16 @@ export function LessonQnA({ lessonId, lessonTitle }: LessonQnAProps) {
                   <span>{post.author_name}</span>
                   <div className="flex items-center gap-3">
                     <span>{post.reply_count} trả lời</span>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
                       onClick={() => voteMutation.mutate(post.id)}
-                      className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
+                      className="h-auto gap-1 rounded px-1 py-0.5 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-primary-600 dark:hover:text-primary-400"
                       aria-label="Hữu ích"
                     >
                       <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
                       {post.upvote_count}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </li>

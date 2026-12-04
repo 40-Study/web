@@ -2,7 +2,10 @@
 import { memo, useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 const EditorPane = dynamic(() => import("./EditorPane"), { ssr: false });
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fileIconData } from "./lib/fileIcons";
+import { SandboxIconButton } from "./sandbox-controls";
 import { BOILERPLATES, LANGUAGES } from "./config/languages";
 import type { Theme, EditorState, TabItem } from "./types";
 
@@ -143,18 +146,19 @@ const EditorGroup = memo(({  T, dark, paneId, state, setState,
           </svg>
           <div style={{ fontSize: 15, color: T.text, marginBottom: 8, fontWeight: 500 }}>Chưa mở trình soạn thảo nào</div>
           <div style={{ fontSize: 12, marginBottom: 20 }}>Open a file from the explorer or create a new one</div>
-          <button
+          <Button
+            variant="outline"
             onClick={newTab}
+            className="h-auto rounded px-5 py-1.5 text-xs font-normal hover:shadow-none"
             style={{
               background: `${T.accent}22`,
-              border: `1px solid ${T.accent}66`,
-              color: T.accent, cursor: "pointer",
-              padding: "6px 20px", borderRadius: 4,
-              fontSize: 12, fontFamily: "var(--font-mono)",
+              borderColor: `${T.accent}66`,
+              color: T.accent,
+              fontFamily: "var(--font-mono)",
             }}
           >
             + New File
-          </button>
+          </Button>
           <div style={{ marginTop: 24, fontSize: 11, color: T.textMuted, lineHeight: 2 }}>
             <div>Ctrl+S &nbsp;&middot;&nbsp; Save</div>
             <div>Ctrl+Enter &nbsp;&middot;&nbsp; Run</div>
@@ -189,61 +193,72 @@ const EditorGroup = memo(({  T, dark, paneId, state, setState,
         }} />
       )}
       {/* ── Tab bar ───────────────────────────────────────────── */}
-      <div
-        style={{
-          display: "flex", alignItems: "flex-end",
-          background: T.tabInactive,
-          borderBottom: `1px solid ${T.border}`,
-          overflowX: "auto", flexShrink: 0, height: 35,
-          scrollbarWidth: "none",
-        }}
+      <Tabs
+        value={state.activeTabId}
+        onValueChange={(id) => { switchTab(id); onFocus(); }}
+        className="w-auto shrink-0"
       >
-        {state.tabs.map((tab) => {
-          const isActive = tab.id === state.activeTabId;
-          return (
-            <div
-              key={tab.id}
-              draggable
-              onDragStart={(e) => onTabDragStart(e, tab.id)}
-              onClick={(e) => { e.stopPropagation(); switchTab(tab.id); onFocus(); }}
-              style={{
-                display: "flex", alignItems: "center", gap: 6,
-                padding: "0 10px", height: "100%",
-                background: isActive ? T.tabActive : T.tabInactive,
-                borderTop: `2px solid ${isActive ? T.tabBorder : "transparent"}`,
-                borderRight: `1px solid ${T.border}`,              borderRadius: "6px 6px 0 0",                cursor: "pointer", flexShrink: 0,
-                color: isActive ? T.text : T.textDim,
-                fontSize: 12, userSelect: "none",
-                transition: "background .1s",
-              }}
-            >
-              {/* SVG file icon */}
-              <span
-                dangerouslySetInnerHTML={{ __html: fileIconData(tab.fileName).svg }}
-                style={{ flexShrink: 0, display: "flex", alignItems: "center", opacity: isActive ? 1 : 0.55 }}
-              />
-              <span style={{
-                maxWidth: 110, overflow: "hidden",
-                textOverflow: "ellipsis", whiteSpace: "nowrap",
-              }}>
-                {tab.fileName}
-              </span>
-              <span
-                onClick={(e) => closeTab(e, tab.id)}
-                title="Đóng"
+        <TabsList
+          className="h-[35px] w-full items-end justify-start gap-0 overflow-x-auto rounded-none p-0"
+          style={{
+            background: T.tabInactive,
+            borderBottom: `1px solid ${T.border}`,
+            scrollbarWidth: "none",
+            color: T.textDim,
+          }}
+        >
+          {state.tabs.map((tab) => {
+            const isActive = tab.id === state.activeTabId;
+            return (
+              <div
+                key={tab.id}
+                draggable
+                onDragStart={(e) => onTabDragStart(e, tab.id)}
+                onClick={(e) => e.stopPropagation()}
                 style={{
-                  color: T.textMuted, cursor: "pointer",
-                  fontSize: 15, lineHeight: 1,
-                  flexShrink: 0, padding: "0 2px",
-                  borderRadius: 2, opacity: 0.7,
+                  display: "flex", alignItems: "center", gap: 2,
+                  padding: "0 6px 0 10px", height: "100%",
+                  background: isActive ? T.tabActive : T.tabInactive,
+                  borderTop: `2px solid ${isActive ? T.tabBorder : "transparent"}`,
+                  borderRight: `1px solid ${T.border}`,
+                  borderRadius: "6px 6px 0 0",
+                  flexShrink: 0,
+                  color: isActive ? T.text : T.textDim,
+                  fontSize: 12, userSelect: "none",
+                  transition: "background .1s",
                 }}
               >
-                ×
-              </span>
-            </div>
-          );
-        })}
-      </div>
+                <TabsTrigger
+                  value={tab.id}
+                  className="h-full gap-1.5 rounded-none bg-transparent px-0 py-0 text-xs font-normal shadow-none hover:bg-transparent hover:text-inherit data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                  style={{ color: "inherit" }}
+                >
+                  {/* SVG file icon */}
+                  <span
+                    dangerouslySetInnerHTML={{ __html: fileIconData(tab.fileName).svg }}
+                    style={{ flexShrink: 0, display: "flex", alignItems: "center", opacity: isActive ? 1 : 0.55 }}
+                  />
+                  <span style={{
+                    maxWidth: 110, overflow: "hidden",
+                    textOverflow: "ellipsis", whiteSpace: "nowrap",
+                  }}>
+                    {tab.fileName}
+                  </span>
+                </TabsTrigger>
+                <SandboxIconButton
+                  onClick={(e) => closeTab(e, tab.id)}
+                  title="Đóng"
+                  aria-label={`Đóng ${tab.fileName}`}
+                  className="opacity-70"
+                  style={{ color: T.textMuted, fontSize: 15, lineHeight: 1, padding: "0 2px", borderRadius: 2 }}
+                >
+                  ×
+                </SandboxIconButton>
+              </div>
+            );
+          })}
+        </TabsList>
+      </Tabs>
 
       {/* ── Editor – key resets scroll on tab switch ──────────── */}
       <EditorPane

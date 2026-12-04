@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ChevronUp,
@@ -13,8 +13,10 @@ import {
   FileText,
   Lock,
   List,
-  X,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import type { PlayerChapter, PlayerLesson } from "@/types/course-player";
@@ -132,32 +134,36 @@ function TableOfContents({
     <div className="space-y-1">
       {sections.map((section) => (
         <div key={section.id}>
-          <button
+          <Button
+            type="button"
+            variant="ghost"
             onClick={() => onSectionClick(section.id)}
             className={cn(
-              "w-full text-left px-3 py-2 text-sm rounded-lg transition-colors",
+              "h-auto w-full justify-start whitespace-normal px-3 py-2 text-left text-sm",
               activeSection === section.id
-                ? "bg-primary-50 text-primary-600 font-medium dark:bg-primary-500/10 dark:text-primary-400"
-                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                ? "bg-primary-50 text-primary-600 hover:bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400 dark:hover:bg-primary-500/10"
+                : "font-normal text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             )}
           >
             {section.title}
-          </button>
+          </Button>
           {section.children && section.children.length > 0 && (
             <div className="ml-4 mt-1 space-y-1">
               {section.children.map((child) => (
-                <button
+                <Button
                   key={child.id}
+                  type="button"
+                  variant="ghost"
                   onClick={() => onSectionClick(child.id)}
                   className={cn(
-                    "w-full text-left px-3 py-1.5 text-sm rounded-lg transition-colors",
+                    "h-auto w-full justify-start whitespace-normal px-3 py-1.5 text-left text-sm",
                     activeSection === child.id
-                      ? "text-primary-600 font-medium dark:text-primary-400"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "text-primary-600 dark:text-primary-400"
+                      : "font-normal text-muted-foreground hover:text-foreground"
                   )}
                 >
                   • {child.title}
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -183,13 +189,16 @@ function LessonContentView({ content }: { content: LessonContentData }) {
       >
         {isTocCollapsed ? (
           // Collapsed state - just show expand button
-          <button
+          <Button
+            type="button"
+            variant="ghost"
             onClick={() => setIsTocCollapsed(false)}
-            className="w-full h-full flex items-start justify-center pt-4 hover:bg-muted/50 transition-colors"
+            className="h-full w-full items-start justify-center rounded-none pt-4 hover:bg-muted/50"
             title="Mở rộng mục lục"
+            aria-label="Mở rộng mục lục"
           >
             <ChevronDown className="w-4 h-4 text-muted-foreground rotate-[-90deg]" />
-          </button>
+          </Button>
         ) : (
           // Expanded state
           <div className="p-4">
@@ -197,13 +206,17 @@ function LessonContentView({ content }: { content: LessonContentData }) {
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 MỤC LỤC
               </p>
-              <button
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setIsTocCollapsed(true)}
-                className="p-1 hover:bg-muted rounded transition-colors"
+                className="h-6 w-6 rounded"
                 title="Thu gọn mục lục"
+                aria-label="Thu gọn mục lục"
               >
                 <ChevronDown className="w-3.5 h-3.5 text-muted-foreground rotate-90" />
-              </button>
+              </Button>
             </div>
             <TableOfContents
               sections={content.sections}
@@ -238,6 +251,206 @@ function LessonContentView({ content }: { content: LessonContentData }) {
   );
 }
 
+interface SidebarPanelProps {
+  chapters: PlayerChapter[];
+  currentLessonId: string;
+  courseSlug: string;
+  onSelectLesson?: (lessonId: string) => void;
+  lessonContent?: LessonContentData;
+  progressPct: number;
+  activeTab: SidebarTab;
+  onTabChange: (tab: SidebarTab) => void;
+  expandedChapters: string[];
+  onToggleChapter: (chapterId: string) => void;
+  /** Bấm một bài (điều hướng) — dùng để đóng ngăn kéo mobile. */
+  onNavigate?: () => void;
+}
+
+/** Thân sidebar (tab + nội dung), dùng chung cho cột desktop và ngăn kéo mobile. */
+function SidebarPanel({
+  chapters,
+  currentLessonId,
+  courseSlug,
+  onSelectLesson,
+  lessonContent,
+  progressPct,
+  activeTab,
+  onTabChange,
+  expandedChapters,
+  onToggleChapter,
+  onNavigate,
+}: SidebarPanelProps) {
+  const totalLessons = chapters.reduce((acc, ch) => acc + ch.lessons.length, 0);
+  const completedLessons = chapters.reduce(
+    (acc, ch) => acc + ch.lessons.filter((l) => l.completed).length,
+    0
+  );
+
+  return (
+    <Tabs
+      value={activeTab}
+      onValueChange={(v) => onTabChange(v as SidebarTab)}
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      {/* Tabs. Trong Sheet (mobile, có onNavigate) chừa chỗ bên phải cho nút đóng của Sheet. */}
+      <TabsList
+        className={cn(
+          "h-auto w-full shrink-0 justify-stretch rounded-none border-b border-border bg-transparent p-0",
+          onNavigate && "pr-12"
+        )}
+      >
+        <SidebarTabTrigger value="progress">Tiến trình bài học</SidebarTabTrigger>
+        <SidebarTabTrigger value="content">Nội dung bài học</SidebarTabTrigger>
+      </TabsList>
+
+      {/* Tab Content */}
+      <TabsContent value="content" className="mt-0 min-h-0 flex-1 flex flex-col data-[state=inactive]:hidden">
+        {lessonContent ? (
+          <LessonContentView content={lessonContent} />
+        ) : (
+          <div className="flex-1 flex items-center justify-center p-5">
+            <p className="text-sm text-muted-foreground text-center">
+              Chưa có nội dung bài học.
+            </p>
+          </div>
+        )}
+      </TabsContent>
+
+      <TabsContent value="progress" className="mt-0 min-h-0 flex-1 flex flex-col data-[state=inactive]:hidden">
+        {/* Progress header */}
+        <div className="p-5 border-b border-border shrink-0">
+          <h2 className="font-bold text-base text-foreground">Lộ trình học tập</h2>
+          <div className="mt-3 h-2 bg-muted rounded-full overflow-hidden">
+            <div
+              className="h-full bg-primary-500 rounded-full transition-all"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+          <div className="flex items-center justify-between mt-2">
+            <span className="text-xs text-muted-foreground">Tiến độ: {progressPct}%</span>
+            <span className="text-xs text-muted-foreground">
+              {completedLessons}/{totalLessons} bài học
+            </span>
+          </div>
+        </div>
+
+        {/* Chapter accordion list */}
+        <div className="flex-1 overflow-y-auto">
+          {chapters.map((chapter, chIdx) => {
+            const isExpanded = expandedChapters.includes(chapter.id);
+            const allLocked = chapter.lessons.every((l) => l.locked);
+
+            return (
+              <div key={chapter.id} className="border-b border-border last:border-0">
+                {/* Chapter header */}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => onToggleChapter(chapter.id)}
+                  aria-expanded={isExpanded}
+                  className="h-auto w-full justify-between whitespace-normal rounded-none px-5 py-4 text-left hover:bg-muted/50"
+                >
+                  <span className="text-sm font-semibold text-foreground">
+                    Chương {chIdx + 1}: {chapter.title}
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {allLocked && <Lock className="w-4 h-4 text-muted-foreground" />}
+                    {isExpanded ? (
+                      <ChevronUp className="w-4 h-4 text-muted-foreground" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                    )}
+                  </div>
+                </Button>
+
+                {/* Lessons */}
+                {isExpanded && (
+                  <div className="pb-2">
+                    {chapter.lessons.map((lesson, lIdx) => {
+                      const isCurrent = lesson.id === currentLessonId;
+
+                      const content = (
+                        <div
+                          className={cn(
+                            "flex items-center gap-3 px-5 py-3 transition-colors",
+                            isCurrent && "bg-primary-50 border-l-3 border-primary-500 dark:bg-primary-500/10",
+                            lesson.locked && "opacity-50"
+                          )}
+                        >
+                          <LessonStatusIcon lesson={lesson} index={lIdx} isCurrent={isCurrent} />
+                          <div className="flex-1 min-w-0">
+                            <p
+                              className={cn(
+                                "text-sm leading-tight",
+                                isCurrent ? "font-semibold text-primary-700 dark:text-primary-300" : "text-foreground",
+                                lesson.locked && "text-muted-foreground"
+                              )}
+                            >
+                              {isCurrent && <span className="inline-block w-2 h-2 rounded-full bg-green-400 mr-1.5 align-middle" />}
+                              Bài {chIdx + 1}.{lIdx + 1}: {lesson.title}
+                            </p>
+                            <div className="flex items-center gap-1 mt-0.5 text-xs text-muted-foreground">
+                              <Clock className="w-3 h-3" />
+                              <span>{lesson.duration}</span>
+                            </div>
+                          </div>
+                          {lesson.locked && <Lock className="w-4 h-4 text-gray-300 shrink-0" />}
+                        </div>
+                      );
+
+                      if (lesson.locked) {
+                        return <div key={lesson.id} className="cursor-not-allowed">{content}</div>;
+                      }
+
+                      // Demo mode: use callback instead of navigation
+                      if (onSelectLesson) {
+                        return (
+                          <div key={lesson.id}>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              onClick={() => onSelectLesson(lesson.id)}
+                              className="h-auto w-full justify-start whitespace-normal rounded-none p-0 text-left font-normal [&>div]:w-full"
+                            >
+                              {content}
+                            </Button>
+                            {isCurrent && <LessonSubItems chapter={chapter} currentLessonId={currentLessonId} />}
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div key={lesson.id}>
+                          <Link href={`/learn/${courseSlug}/${lesson.id}`} className="block" onClick={onNavigate}>
+                            {content}
+                          </Link>
+                          {/* Show sub-items (quiz/exercise) under current lesson */}
+                          {isCurrent && <LessonSubItems chapter={chapter} currentLessonId={currentLessonId} />}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function SidebarTabTrigger({ value, children }: { value: SidebarTab; children: ReactNode }) {
+  return (
+    <TabsTrigger
+      value={value}
+      className="-mb-px flex-1 rounded-none border-b-2 border-transparent bg-transparent py-3 text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=active]:border-primary-500 data-[state=active]:bg-transparent data-[state=active]:text-primary-600 data-[state=active]:shadow-none dark:data-[state=active]:text-primary-400"
+    >
+      {children}
+    </TabsTrigger>
+  );
+}
+
 /** Right sidebar — light theme with progress and chapter accordion */
 export function PlayerLessonSidebar({
   chapters,
@@ -250,18 +463,9 @@ export function PlayerLessonSidebar({
 }: PlayerLessonSidebarProps) {
   const [activeTab, setActiveTab] = useState<SidebarTab>("progress");
   // Sidebar 380px cố định chiếm gần hết viewport <1024px (H-10) — trên mobile
-  // ẩn mặc định, mở dạng overlay toàn màn hình qua nút nổi bên dưới.
+  // ẩn mặc định, mở dạng ngăn kéo toàn màn hình (Sheet) qua nút nổi bên dưới.
+  // Sheet lo Esc, bẫy focus và trả focus về nút mở (L-05).
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-
-  // Đóng overlay mobile bằng phím Esc, không chỉ nút X (L-05).
-  useEffect(() => {
-    if (!isMobileOpen) return;
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsMobileOpen(false);
-    };
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [isMobileOpen]);
 
   const currentChapterId = chapters.find((ch) =>
     ch.lessons.some((l) => l.id === currentLessonId)
@@ -279,201 +483,57 @@ export function PlayerLessonSidebar({
     );
   };
 
-  const totalLessons = chapters.reduce((acc, ch) => acc + ch.lessons.length, 0);
-  const completedLessons = chapters.reduce(
-    (acc, ch) => acc + ch.lessons.filter((l) => l.completed).length,
-    0
-  );
   // S-P0-4: KHÔNG tự tính `progressPct` từ completed/total ở đây nữa — dùng
   // thẳng số % server trả (xem docstring `serverProgressPct` ở trên).
   const progressPct = Math.round(serverProgressPct ?? 0);
 
+  const panelProps: SidebarPanelProps = {
+    chapters,
+    currentLessonId,
+    courseSlug,
+    onSelectLesson,
+    lessonContent,
+    progressPct,
+    activeTab,
+    onTabChange: setActiveTab,
+    expandedChapters,
+    onToggleChapter: toggleChapter,
+  };
+
   return (
     <>
       {/* Nút mở nội dung bài học trên mobile (H-10) — sidebar ẩn mặc định dưới lg */}
-      <button
-        type="button"
-        onClick={() => setIsMobileOpen(true)}
-        // left-4 (không phải right) để không đè lên FloatingButtons (AI/Sandbox FAB) ở góc phải.
-        className="lg:hidden fixed bottom-24 left-4 z-30 flex items-center gap-2 rounded-full bg-primary-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg"
-        aria-label="Mở nội dung bài học"
-      >
-        <List className="h-4 w-4" aria-hidden="true" />
-        Bài học
-      </button>
+      <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
+        <SheetTrigger asChild>
+          <Button
+            type="button"
+            // left-4 (không phải right) để không đè lên FloatingButtons (AI/Sandbox FAB) ở góc phải.
+            className="lg:hidden fixed bottom-24 left-4 z-30 h-auto gap-2 rounded-full px-4 py-2.5 text-sm shadow-lg"
+            aria-label="Mở nội dung bài học"
+          >
+            <List className="h-4 w-4" aria-hidden="true" />
+            Bài học
+          </Button>
+        </SheetTrigger>
+        <SheetContent
+          side="left"
+          className="flex w-full max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none lg:hidden"
+        >
+          <SheetTitle className="sr-only">Nội dung bài học</SheetTitle>
+          <SheetDescription className="sr-only">Lộ trình học tập và mục lục của bài đang học.</SheetDescription>
+          <SidebarPanel {...panelProps} onNavigate={() => setIsMobileOpen(false)} />
+        </SheetContent>
+      </Sheet>
 
+      {/* Desktop (≥lg): sidebar cố định 380px trong layout. */}
       <aside
         className={cn(
-          "bg-card border-l border-border overflow-hidden flex flex-col",
-          // Desktop (≥lg): sidebar cố định 380px trong layout.
-          "lg:static lg:flex lg:w-[380px] lg:shrink-0",
-          // Mobile (<lg): ẩn mặc định, mở thành overlay toàn màn hình.
-          isMobileOpen ? "fixed inset-0 z-40 flex w-full" : "hidden lg:flex",
+          "bg-card border-l border-border overflow-hidden flex-col",
+          "hidden lg:static lg:flex lg:w-[380px] lg:shrink-0",
           className
         )}
       >
-        <button
-          type="button"
-          onClick={() => setIsMobileOpen(false)}
-          className="lg:hidden absolute right-3 top-3 z-10 rounded-full bg-muted p-2 hover:bg-muted-foreground/20"
-          aria-label="Đóng nội dung bài học"
-        >
-          <X className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        </button>
-
-      {/* Tabs */}
-      <div className="flex border-b border-border shrink-0">
-        <button
-          onClick={() => setActiveTab("progress")}
-          className={cn(
-            "flex-1 py-3 text-sm font-medium text-center transition-colors border-b-2 -mb-px",
-            activeTab === "progress"
-              ? "border-primary-500 text-primary-600 dark:text-primary-400"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          )}
-        >
-          Tiến trình bài học
-        </button>
-        <button
-          onClick={() => setActiveTab("content")}
-          className={cn(
-            "flex-1 py-3 text-sm font-medium text-center transition-colors border-b-2 -mb-px",
-            activeTab === "content"
-              ? "border-primary-500 text-primary-600 dark:text-primary-400"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          )}
-        >
-          Nội dung bài học
-        </button>
-      </div>
-
-      {/* Tab Content */}
-      {activeTab === "content" && lessonContent ? (
-        <LessonContentView content={lessonContent} />
-      ) : activeTab === "content" ? (
-        <div className="flex-1 flex items-center justify-center p-5">
-          <p className="text-sm text-muted-foreground text-center">
-            Chưa có nội dung bài học.
-          </p>
-        </div>
-      ) : (
-        <>
-          {/* Progress header */}
-          <div className="p-5 border-b border-border shrink-0">
-            <h2 className="font-bold text-base text-foreground">Lộ trình học tập</h2>
-            <div className="mt-3 h-2 bg-muted rounded-full overflow-hidden">
-              <div
-                className="h-full bg-primary-500 rounded-full transition-all"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-            <div className="flex items-center justify-between mt-2">
-              <span className="text-xs text-muted-foreground">Tiến độ: {progressPct}%</span>
-              <span className="text-xs text-muted-foreground">
-                {completedLessons}/{totalLessons} bài học
-              </span>
-            </div>
-          </div>
-
-          {/* Chapter accordion list */}
-          <div className="flex-1 overflow-y-auto">
-        {chapters.map((chapter, chIdx) => {
-          const isExpanded = expandedChapters.includes(chapter.id);
-          const allLocked = chapter.lessons.every((l) => l.locked);
-
-          return (
-            <div key={chapter.id} className="border-b border-border last:border-0">
-              {/* Chapter header */}
-              <button
-                onClick={() => toggleChapter(chapter.id)}
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-muted/50 transition-colors"
-              >
-                <span className="text-sm font-semibold text-foreground">
-                  Chương {chIdx + 1}: {chapter.title}
-                </span>
-                <div className="flex items-center gap-2 shrink-0">
-                  {allLocked && <Lock className="w-4 h-4 text-muted-foreground" />}
-                  {isExpanded ? (
-                    <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                  )}
-                </div>
-              </button>
-
-              {/* Lessons */}
-              {isExpanded && (
-                <div className="pb-2">
-                  {chapter.lessons.map((lesson, lIdx) => {
-                    const isCurrent = lesson.id === currentLessonId;
-
-                    const content = (
-                      <div
-                        className={cn(
-                          "flex items-center gap-3 px-5 py-3 transition-colors",
-                          isCurrent && "bg-primary-50 border-l-3 border-primary-500 dark:bg-primary-500/10",
-                          lesson.locked && "opacity-50"
-                        )}
-                      >
-                        <LessonStatusIcon lesson={lesson} index={lIdx} isCurrent={isCurrent} />
-                        <div className="flex-1 min-w-0">
-                          <p
-                            className={cn(
-                              "text-sm leading-tight",
-                              isCurrent ? "font-semibold text-primary-700 dark:text-primary-300" : "text-foreground",
-                              lesson.locked && "text-muted-foreground"
-                            )}
-                          >
-                            {isCurrent && <span className="inline-block w-2 h-2 rounded-full bg-green-400 mr-1.5 align-middle" />}
-                            Bài {chIdx + 1}.{lIdx + 1}: {lesson.title}
-                          </p>
-                          <div className="flex items-center gap-1 mt-0.5 text-xs text-muted-foreground">
-                            <Clock className="w-3 h-3" />
-                            <span>{lesson.duration}</span>
-                          </div>
-                        </div>
-                        {lesson.locked && <Lock className="w-4 h-4 text-gray-300 shrink-0" />}
-                      </div>
-                    );
-
-                    if (lesson.locked) {
-                      return <div key={lesson.id} className="cursor-not-allowed">{content}</div>;
-                    }
-
-                    // Demo mode: use callback instead of navigation
-                    if (onSelectLesson) {
-                      return (
-                        <div key={lesson.id}>
-                          <button
-                            type="button"
-                            onClick={() => onSelectLesson(lesson.id)}
-                            className="block w-full text-left"
-                          >
-                            {content}
-                          </button>
-                          {isCurrent && <LessonSubItems chapter={chapter} currentLessonId={currentLessonId} />}
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <div key={lesson.id}>
-                        <Link href={`/learn/${courseSlug}/${lesson.id}`} className="block">
-                          {content}
-                        </Link>
-                        {/* Show sub-items (quiz/exercise) under current lesson */}
-                        {isCurrent && <LessonSubItems chapter={chapter} currentLessonId={currentLessonId} />}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
-          </div>
-        </>
-      )}
+        <SidebarPanel {...panelProps} />
       </aside>
     </>
   );

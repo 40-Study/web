@@ -1,6 +1,8 @@
 "use client";
 
-import { BookOpen, CheckCircle2, Clock, Loader2 } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import type { LessonProgressResponse } from "@/services/enrollment.service";
 import { sanitizeArticleHtml } from "@/lib/sanitize-html";
 import { useMarkLessonCompleted } from "@/components/player/non-video-lesson-content";
@@ -82,20 +84,21 @@ export function ArticleContentView({
       {!embedded && (
         <div className="flex flex-wrap items-center gap-3 pt-1">
           {isDone ? (
-            <span className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-green-700 bg-green-50 rounded-lg dark:text-green-300 dark:bg-green-500/10">
+            <Badge variant="success" className="gap-1.5 rounded-lg px-4 py-2 text-sm">
               <CheckCircle2 className="w-4 h-4" />
               Đã hoàn thành
-            </span>
+            </Badge>
           ) : (
-            <button
+            <Button
               type="button"
               onClick={() => markRead.mutate()}
-              disabled={markRead.isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-60"
+              isLoading={markRead.isPending}
+              loadingText="Đánh dấu đã đọc"
+              className="h-auto gap-1.5 px-4 py-2 text-sm"
             >
-              {markRead.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+              <CheckCircle2 className="w-4 h-4" />
               Đánh dấu đã đọc
-            </button>
+            </Button>
           )}
         </div>
       )}
