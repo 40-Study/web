@@ -24,55 +24,10 @@ import { orgAreaKeys } from "./use-org-area";
 
 export const orgSettingsKeys = {
   all: ["org-settings"] as const,
-  access: (userId: string, roleId: string, orgId: string) =>
-    [...orgSettingsKeys.all, "access", userId, roleId, orgId] as const,
   profile: (orgId: string) => [...orgSettingsKeys.all, "profile", orgId] as const,
   transfer: (userId: string, orgId: string) =>
     [...orgSettingsKeys.all, "transfer", userId, orgId] as const,
 };
-
-export const ORG_PROFILE_MANAGE = "ORG_PROFILE_MANAGE";
-
-export type OrgSettingsAccess = "loading" | "error" | "allowed" | "denied";
-
-/**
- * Cổng phần hồ sơ: có ORG_PROFILE_MANAGE trong tổ chức đang chọn không, đọc từ GET /auth/me/permissions. Phiên đang
- * kiểm, đang tải hay lỗi thì chưa mở (thất bại đóng). Khoá cache theo người dùng + vai + tổ chức. Backend vẫn tự kiểm.
- */
-export function useOrgSettingsAccess(orgId: string) {
-  const sessionStatus = useAuthStore((s) => s.sessionStatus);
-  const userId = useAuthStore((s) => s.user?.id) ?? "";
-  const roleId = useAuthStore((s) => s.activeUnifiedRole?.id ?? s.activeRole) ?? "";
-  const enabled = sessionStatus === "authenticated" && !!orgId;
-  const query = useQuery({
-    queryKey: orgSettingsKeys.access(userId, roleId, orgId),
-    queryFn: () => authService.getMyPermissions(),
-    enabled,
-    staleTime: 60_000,
-  });
-  const access: OrgSettingsAccess =
-    sessionStatus === "checking"
-      ? "loading"
-      : !enabled
-        ? "denied"
-        : query.data
-          ? query.data.includes(ORG_PROFILE_MANAGE)
-            ? "allowed"
-            : "denied"
-          : query.isError
-            ? "error"
-            : "loading";
-  return { access, refetch: query.refetch };
-}
-
-/**
- * Vai đang dùng là đúng vai Chủ tổ chức (theo TÊN vai như backend kiểm ORG_OWNER_ONLY). Ưu tiên `role_name` gốc của
- * activeUnifiedRole: Quản trị tổ chức có đủ quyền tổ chức nhưng không được chuyển quyền sở hữu.
- */
-export function useIsActiveOrgOwner(): boolean {
-  const roleName = useAuthStore((s) => s.activeUnifiedRole?.role_name ?? s.activeRole);
-  return normalizeRole(roleName) === "ORG_OWNER";
-}
 
 export function useOrgProfile(orgId: string, enabled: boolean) {
   return useQuery({

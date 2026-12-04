@@ -127,13 +127,17 @@ function signIn(
     isAuthenticated: true,
     user: { id: "u-1" } as never,
     activeRole: role,
-    activeUnifiedRole: {
-      id: `r-${role}`,
-      type: "organization",
-      role_name: role,
-      organization_id: "org-1",
-      display_name: role,
-    },
+    // Vai không gắn tổ chức (orgId null) thì là system role, như store thật (activeOrg suy từ activeUnifiedRole).
+    activeUnifiedRole:
+      opts.orgId === null
+        ? { id: `s-${role}`, type: "system", role_name: role, display_name: role }
+        : {
+            id: `r-${role}`,
+            type: "organization",
+            role_name: role,
+            organization_id: opts.orgId ?? "org-1",
+            display_name: role,
+          },
     activeOrg:
       opts.orgId === null ? null : ({ id: opts.orgId ?? "org-1", name: "Trung tâm A" } as never),
   });
@@ -178,7 +182,7 @@ describe("/org/settings — cổng trang", () => {
 
   it("không có quyền sửa hồ sơ: chỉ xem (GET /organizations/:id), không có mã quyền thô", async () => {
     permissions = ["ORG_MEMBERS_MANAGE"];
-    signIn({ role: "ORG_TEACHER" });
+    signIn({ role: "ORG_ACADEMIC" });
     renderPage();
     expect(await screen.findByText("Tokyo (GMT+9)")).toBeTruthy();
     expect(screen.getByText("Trung tâm A")).toBeTruthy();

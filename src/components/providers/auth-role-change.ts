@@ -13,14 +13,6 @@ const ROLE_CHANGE_REDIRECT_DELAY_MS = 1500;
  */
 const ORG_ADMIN_ROLE = "ORG_ADMIN";
 
-/**
- * TẠM THỜI (GD0 W0d): ROLE_HOME_ROUTES chưa có ORG_ADMIN nên đặt đích /org ở đây. Khi nhánh W0a (layout (org) theo quyền
- * + ROLE_HOME_ROUTES.ORG_ADMIN = "/org") vào main: xoá hàm này và gọi thẳng getRoleHomeRoute(role).
- */
-function homeAfterRoleChange(role: string | null): string {
-  return role === ORG_ADMIN_ROLE ? "/org" : getRoleHomeRoute(role);
-}
-
 export async function applyServerRoleChange(newRole: string | null): Promise<void> {
   const store = useAuthStore.getState();
   const previousRole = normalizeRole(store.activeUnifiedRole?.role_name ?? store.activeRole);
@@ -75,6 +67,6 @@ export async function applyServerRoleChange(newRole: string | null): Promise<voi
   // Tải lại trang (không router.push): layout/guard/menu của khu vực mới phải dựng lại từ đầu
   // với quyền mới, giống cách useSwitchRole đang làm.
   window.setTimeout(() => {
-    window.location.href = homeAfterRoleChange(finalRole);
+    window.location.href = getRoleHomeRoute(finalRole);
   }, ROLE_CHANGE_REDIRECT_DELAY_MS);
 }
