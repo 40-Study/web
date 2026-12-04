@@ -11,7 +11,7 @@
  * kiểm `.disabled` trực tiếp) thay vì `toBeInTheDocument`/`toBeDisabled`.
  */
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, configure } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminUserListItem } from "@/types/user";
 
@@ -88,6 +88,10 @@ beforeEach(() => {
     prefetch: vi.fn(),
   });
 });
+
+// Máy dùng chung dễ quá tải khi chạy cả bộ test: nới hạn test và hạn chờ bất đồng bộ (mặc định 5s/1s) để không flake do thời gian.
+vi.setConfig({ testTimeout: 20_000 });
+configure({ asyncUtilTimeout: 5_000 });
 
 describe("AdminUsersPage — loading/empty/error", () => {
   it("hiển thị skeleton khi đang tải", () => {

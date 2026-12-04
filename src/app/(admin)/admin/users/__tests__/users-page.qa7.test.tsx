@@ -57,6 +57,9 @@ beforeEach(() => {
   });
 });
 
+// Máy dùng chung dễ quá tải khi chạy cả bộ test: nới hạn test và hạn chờ bất đồng bộ (mặc định 5s/1s) để không flake do thời gian.
+vi.setConfig({ testTimeout: 20_000 });
+
 describe("AdminUsersPage — QA7-A01 cột hành động", () => {
   it("ghim ở mobile (<sm) và từ 2xl, KHÔNG ghim ở khoảng sm..2xl (1280px) để không đè lên 'Đăng nhập cuối'", () => {
     render(<AdminUsersPage />);

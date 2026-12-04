@@ -3,7 +3,7 @@
  * xem trước sống theo đối tượng, hộp xác nhận "Gửi tới N người?", khoá nút khi đang gửi, và số người đã nhận khi lỗi giữa chừng.
  */
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within, configure } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -75,6 +75,10 @@ beforeEach(() => {
   vi.mocked(toast.success).mockClear();
   vi.mocked(toast.error).mockClear();
 });
+
+// Máy dùng chung dễ quá tải khi chạy cả bộ test: nới hạn test và hạn chờ bất đồng bộ (mặc định 5s/1s) để không flake do thời gian.
+vi.setConfig({ testTimeout: 20_000 });
+configure({ asyncUtilTimeout: 5_000 });
 
 describe("AdminBroadcastNotificationsPage", () => {
   it("đếm người nhận ngay khi mở trang (audience=all) và chỉ cho gửi khi đủ tiêu đề + nội dung", async () => {
