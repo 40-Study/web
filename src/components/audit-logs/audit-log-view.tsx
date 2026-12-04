@@ -9,7 +9,7 @@ import { auditContextText, auditTargetText } from "@/lib/audit-log-target";
 import { QueryState } from "@/components/common/query-state";
 import { isUuid } from "@/lib/uuid";
 import { formatVnDateTime } from "@/lib/vn-datetime";
-import { lastPageToClampTo } from "@/app/(admin)/admin/_lib/clamp-page";
+import { lastPageToClampTo } from "@/lib/clamp-page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -112,6 +112,7 @@ export function AuditLogView({
 
   // Khoảng ngày ngược (Từ > Đến): nói rõ cho admin thay vì trả bảng rỗng "không có thao tác" (ADM-L8).
   const dateRangeError = from && to && from > to ? DATE_RANGE_ERROR : null;
+  const maskOutsiders = scope.kind === "org";
   const { data, isLoading, isError, error, refetch, isPlaceholderData } = useAuditLogs(
     {
       page,
@@ -232,8 +233,10 @@ export function AuditLogView({
                       {log.actor ? (
                         <div>
                           <p className="font-medium text-foreground">{log.actor.name}</p>
-                          {/* Nhật ký tổ chức che người ngoài tổ chức: email rỗng thì không dựng dòng trống. */}
-                          {log.actor.email && <p className="text-xs text-muted-foreground">{log.actor.email}</p>}
+                          {/* Nhật ký tổ chức che người ngoài tổ chức: email rỗng (hoặc actor_masked) thì không dựng dòng trống. */}
+                          {log.actor.email && !(maskOutsiders && log.actor_masked) && (
+                            <p className="text-xs text-muted-foreground">{log.actor.email}</p>
+                          )}
                         </div>
                       ) : (
                         <span className="text-muted-foreground dark:text-gray-400">Tài khoản không còn</span>
@@ -244,7 +247,7 @@ export function AuditLogView({
                     </TableCell>
                     <TableCell data-label={COL.target} className={`${CELL_CLASS} min-w-0 max-w-xs break-words [overflow-wrap:anywhere] text-muted-foreground dark:text-gray-300`}>
                       <div>
-                        <p>{auditTargetText(log)}</p>
+                        <p>{auditTargetText(log, { maskOutsiders })}</p>
                         {auditContextText(log) && <p className="text-xs text-muted-foreground">{auditContextText(log)}</p>}
                       </div>
                     </TableCell>
@@ -252,7 +255,7 @@ export function AuditLogView({
                       <Badge variant="success">{log.status_code}</Badge>
                     </TableCell>
                     <TableCell data-label={COL.ip} className={`${CELL_CLASS} text-muted-foreground`}>
-                      {log.ip ?? "—"}
+                      {maskOutsiders && log.actor_masked ? "—" : (log.ip ?? "—")}
                     </TableCell>
                     <TableCell className={CELL_CLASS}>
                       {log.metadata && (

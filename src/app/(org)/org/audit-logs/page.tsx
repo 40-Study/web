@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import Link from "next/link";
-import { ShieldOff } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Building2, ShieldOff } from "lucide-react";
 import { AuditLogView } from "@/components/audit-logs/audit-log-view";
 import { QueryState } from "@/components/common/query-state";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,17 @@ import { describeOrgAuditError } from "./_lib/org-audit-errors";
 export default function OrgAuditLogsPage() {
   const orgId = useActiveOrgId();
   const { access, refetch } = useOrgAuditAccess(orgId);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // Đổi tổ chức: bộ lọc trên URL (action, actor_id, ngày, trang) thuộc tổ chức cũ nên xoá hết. Bỏ qua lần render đầu để
+  // link chia sẻ có bộ lọc vẫn giữ nguyên.
+  const prevOrgId = useRef(orgId);
+  useEffect(() => {
+    if (prevOrgId.current === orgId) return;
+    prevOrgId.current = orgId;
+    router.replace(pathname, { scroll: false });
+  }, [orgId, pathname, router]);
 
   if (access === "loading") {
     return (
@@ -28,6 +40,15 @@ export default function OrgAuditLogsPage() {
           <Skeleton key={i} className="h-14 w-full" />
         ))}
       </div>
+    );
+  }
+  if (!orgId) {
+    return (
+      <EmptyState
+        icon={Building2}
+        title="Hãy chọn tổ chức để xem nhật ký"
+        description="Nhật ký hoạt động thuộc về từng tổ chức. Chọn tổ chức đang làm việc rồi quay lại trang này."
+      />
     );
   }
   if (access === "error") {
@@ -42,7 +63,7 @@ export default function OrgAuditLogsPage() {
       <EmptyState
         icon={ShieldOff}
         title="Bạn không có quyền xem nhật ký hoạt động"
-        description="Trang này cần quyền xem nhật ký (ORG_AUDIT_VIEW) trong tổ chức đang chọn."
+        description="Trang này cần quyền xem nhật ký hoạt động trong tổ chức đang chọn."
         action={
           <Button asChild variant="outline">
             <Link href="/org">Về trang tổng quan</Link>
@@ -55,12 +76,13 @@ export default function OrgAuditLogsPage() {
     // useSearchParams cần Suspense boundary khi Next prerender trang client.
     <Suspense fallback={null}>
       <AuditLogView
-        // Đổi tổ chức thì dựng lại từ đầu (ô lọc, dòng đang mở chi tiết không mang sang tổ chức khác).
+        // Đổi tổ chức thì dựng lại từ đầu: ô nhập ID người thao tác và dòng đang mở chi tiết không mang sang tổ chức
+        // khác (bộ lọc trên URL được effect phía trên xoá).
         key={orgId}
         scope={{ kind: "org", orgId }}
         title="Nhật ký hoạt động"
         description="Theo dõi các thay đổi trong tổ chức: hồ sơ tổ chức, vai trò và phân quyền thành viên."
-        emptyDescription="Không có thao tác nào của tổ chức khớp bộ lọc hiện tại."
+        emptyDescription="Nhật ký ghi lại thay đổi hồ sơ tổ chức, vai trò và vai trò của thành viên kể từ khi tính năng ra mắt; thao tác trước đó không có ở đây. Hiện không có thao tác nào khớp bộ lọc."
         describeError={describeOrgAuditError}
         plainFilters
       />

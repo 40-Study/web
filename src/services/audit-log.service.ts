@@ -29,6 +29,10 @@ export interface AuditLogItem {
   /** null khi không ghi được, hoặc nhật ký tổ chức che người thực hiện ngoài tổ chức. */
   ip: string | null;
   metadata: Record<string, unknown> | null;
+  /** Nhật ký tổ chức (backend B0d, tuỳ chọn): người thực hiện ngoài tổ chức đã bị che. */
+  actor_masked?: boolean;
+  /** Nhật ký tổ chức (backend B0d, tuỳ chọn): tên đối tượng ngoài tổ chức đã bị bỏ. */
+  target_masked?: boolean;
 }
 
 export interface AuditLogList {

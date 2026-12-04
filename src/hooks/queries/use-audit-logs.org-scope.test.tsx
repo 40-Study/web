@@ -3,7 +3,7 @@
  * GET /organizations/:id/audit-logs với khoá riêng theo tổ chức, và không gọi khi chưa có tổ chức đang chọn.
  */
 
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -63,12 +63,18 @@ describe("useAuditLogs / useAuditLogActions theo scope", () => {
     expect(queryClient.getQueryData(auditLogKeys.list(params))).toBeUndefined();
   });
 
-  it("scope tổ chức mà chưa có tổ chức đang chọn: không gọi API", () => {
+  it("scope tổ chức mà chưa có tổ chức đang chọn: không gọi API", async () => {
     const { wrapper } = setup();
     const scope = { kind: "org" as const, orgId: "" };
-    renderHook(() => ({ list: useAuditLogs({ page: 1 }, { scope }), actions: useAuditLogActions(scope) }), {
-      wrapper,
+    const { result } = renderHook(
+      () => ({ list: useAuditLogs({ page: 1 }, { scope }), actions: useAuditLogActions(scope) }),
+      { wrapper }
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
     });
+    expect(result.current.list.fetchStatus).toBe("idle");
+    expect(result.current.actions.fetchStatus).toBe("idle");
     expect(mockApi.get).not.toHaveBeenCalled();
   });
 });
