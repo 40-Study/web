@@ -45,3 +45,15 @@ describe("getOrgRoleLabel (QA3-16)", () => {
     expect(getOrgRoleLabel("__")).toBe("__");
   });
 });
+
+describe("GD0: nhãn vai quản lý tổ chức", () => {
+  it.each([
+    ["ORG_ADMIN", "Quản trị tổ chức"],
+    ["ORG_ACADEMIC", "Giáo vụ"],
+    ["ORG_ACCOUNTANT", "Kế toán"],
+  ])("%s -> %s (cả nhãn vai đang dùng lẫn nhãn vai trong tổ chức)", (code, label) => {
+    expect(getSystemRoleLabel(code)).toBe(label);
+    expect(getOrgRoleLabel(code)).toBe(label);
+  });
+});
+

@@ -11,9 +11,12 @@ import {
   ROLE_SCOPED_PATTERNS,
   ROLE_SCOPED_ROUTES,
   canAccessStudentOnlyRoute,
+  getRoleHomeRoute,
   getRoleRestrictedNotice,
   getRoleRestrictedRedirect,
+  isAdminAreaRole,
   isRouteAllowedForRole,
+  resolveNavRole,
   resolveRoleAwareHref,
   type NavRole,
 } from "./routes";
@@ -177,3 +180,22 @@ describe("isRouteAllowedForRole — ma trận role x route (ROLE_SCOPED_ROUTES)"
     expect(getRoleRestrictedRedirect("/settings/family", "TEACHER")).toBe("/teacher/schedule");
   });
 });
+
+describe("GD0: vai quản lý tổ chức (quản trị, giáo vụ, kế toán)", () => {
+  it.each(["ORG_OWNER", "ORG_ADMIN", "ORG_ACADEMIC", "ORG_ACCOUNTANT"])("%s về /org và là vai quản trị, không phải học viên", (role) => {
+    expect(getRoleHomeRoute(role)).toBe("/org");
+    expect(resolveNavRole(true, role)).toBe("ADMIN");
+    expect(isAdminAreaRole(role)).toBe(true);
+  });
+
+  it("vai học/dạy giữ nguyên", () => {
+    expect(resolveNavRole(true, "STUDENT")).toBe("STUDENT");
+    expect(resolveNavRole(true, "TEACHER")).toBe("STUDENT");
+    expect(resolveNavRole(true, "ORG_TEACHER")).toBe("STUDENT");
+    expect(resolveNavRole(true, "PARENT")).toBe("PARENT");
+    expect(resolveNavRole(true, "SYSTEM_ADMIN")).toBe("ADMIN");
+    expect(isAdminAreaRole("ORG_TEACHER")).toBe(false);
+    expect(isAdminAreaRole(null)).toBe(false);
+  });
+});
+
