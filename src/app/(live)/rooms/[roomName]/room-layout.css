@@ -6,8 +6,6 @@
  */
 
 .rl-root {
-  /* Khung xếp chồng riêng: mọi z-index nội bộ (bảng nổi 200+, toast 1000) nằm dưới hộp thoại/menu shadcn render qua portal vào <body>. */
-  isolation: isolate;
   --rl-header-h: 3rem;
   --rl-touch: 2.75rem; /* 44px: cỡ chạm tối thiểu cho mọi nút */
   height: 100dvh;

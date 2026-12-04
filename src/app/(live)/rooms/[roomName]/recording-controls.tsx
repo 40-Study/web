@@ -73,8 +73,8 @@ function RecordButton({ sessionId, onOpenList }: { sessionId: string; onOpenList
 
 /**
  * Panel "Bản ghi buổi học" (review #156): hộp thoại thật của shadcn (Dialog) — bắt focus, Esc đóng, đóng thì trả focus về
- * nút mở. Dialog render qua portal vào <body> nên mang class `dark` (phòng học luôn là giao diện tối); phòng có khung xếp
- * chồng riêng (`.rl-root { isolation: isolate }`) nên lớp phủ của Dialog luôn nằm trên mọi bảng nổi của phòng.
+ * nút mở. Dialog render qua portal vào <body> nên mang class `dark` (phòng học luôn là giao diện tối); các lớp z-index của Dialog (1100)
+ * và menu/select (1200) cao hơn mọi bảng nổi của phòng (tối đa ~1000).
  */
 function RecordingsPanel({
   open,
