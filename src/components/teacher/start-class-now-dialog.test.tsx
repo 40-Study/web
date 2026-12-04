@@ -112,13 +112,13 @@ describe("StartClassNowDialog", () => {
     await waitFor(() => expect((submitButton() as HTMLButtonElement).disabled).toBe(false));
   });
 
-  it("keeps the dialog open with the LiveKit reason when the room cannot start, and allows a retry", async () => {
+  it("keeps the dialog open with a retry hint when the room cannot open (503 ERR_ROOM_NOT_OPEN), and allows a retry", async () => {
     mocks.start.mockRejectedValueOnce(
-      new ApiError(503, "ERR_LIVE_UNAVAILABLE", "fail", undefined, { reason: "LIVEKIT_UNREACHABLE" })
+      new ApiError(503, "ERR_ROOM_NOT_OPEN", "room not open")
     );
     renderDialog({ fixedClassId: "c1" });
     fireEvent.click(submitButton());
-    expect((await screen.findByRole("alert")).textContent).toContain("LiveKit");
+    expect((await screen.findByRole("alert")).textContent).toContain("thử lại sau ít giây");
     expect(mocks.push).not.toHaveBeenCalled();
     mocks.start.mockResolvedValueOnce({ session_id: "s1", livestream_id: "live-5" });
     fireEvent.click(submitButton());

@@ -7,7 +7,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ search: "", courseId: undefined as string | undefined, panelTab: "", noClass: false, status: "active", replace: vi.fn() }));
+const state = vi.hoisted(() => ({ search: "", courseId: undefined as string | undefined, panelTab: "", noClass: false, status: "active", teacherRole: undefined as string | undefined, replace: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ classId: "class-1" }),
@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: state.replace }),
 }));
 vi.mock("@/hooks/queries/use-class-manage", () => ({
-  useClassById: () => ({ data: state.noClass ? undefined : { id: "class-1", name: "Lớp React K5", course_id: state.courseId, status: state.status } }),
+  useClassById: () => ({ data: state.noClass ? undefined : { id: "class-1", name: "Lớp React K5", course_id: state.courseId, status: state.status, teacher_role: state.teacherRole } }),
 }));
 // Panel có test riêng; ở đây chỉ kiểm cách trang nối prop: tab từ URL, link điểm danh, nội dung hai tab Bài tập/Bản ghi.
 vi.mock("@/components/classes/class-manage-panel", async (importOriginal) => {
@@ -58,6 +58,7 @@ beforeEach(() => {
   state.courseId = "course-9";
   state.noClass = false;
   state.status = "active";
+  state.teacherRole = undefined;
   state.replace.mockClear();
 });
 
@@ -159,6 +160,12 @@ describe("nút Dạy ngay trên trang lớp", () => {
 
   it("ẩn với lớp lưu trữ (chỉ đọc)", () => {
     state.status = "archived";
+    renderWithQuery();
+    expect(screen.queryByRole("button", { name: "Dạy ngay" })).toBeNull();
+  });
+
+  it("ẩn với người chỉ dạy thay (không mở được phòng của lớp)", () => {
+    state.teacherRole = "substitute";
     renderWithQuery();
     expect(screen.queryByRole("button", { name: "Dạy ngay" })).toBeNull();
   });

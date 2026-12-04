@@ -9,6 +9,7 @@ import { ClassLiveRecordings } from "@/components/meet/class-live-recordings";
 import { useClassById } from "@/hooks/queries/use-class-manage";
 import { StartClassNowButton } from "@/components/teacher/start-class-now-button";
 import { isClassArchived } from "@/lib/class-status";
+import { isSubstituteOnlyClass } from "@/lib/class-teacher-role";
 
 /**
  * Quản lý một lớp của giảng viên: kích hoạt, gán/gỡ giảng viên, ghi danh/gỡ học viên, lịch học, bài tập, bản ghi.
@@ -45,8 +46,8 @@ export default function TeacherClassManagePage() {
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {backLabel}
         </Link>
-        {/* Lớp lưu trữ chỉ đọc: backend từ chối mọi thao tác ghi nên không mời bấm. */}
-        {cls && !isClassArchived(cls.status) && (
+        {/* Lớp lưu trữ chỉ đọc và người chỉ dạy thay không mở được phòng: backend từ chối nên không mời bấm. */}
+        {cls && !isClassArchived(cls.status) && !isSubstituteOnlyClass(cls) && (
           <StartClassNowButton classId={classId} classLabel={cls.name} className="min-h-[44px] sm:min-h-0" />
         )}
       </div>
