@@ -2,6 +2,7 @@
  * Tab "Xin phép vắng" (backend #164): chọn buổi + lý do rồi gửi đúng body, mã lỗi 409 hiện tiếng Việt, huỷ đơn chờ.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ request: vi.fn(), get: vi.fn(), post: vi.fn() }));
@@ -43,7 +44,8 @@ beforeEach(() => {
 async function fillAndSubmit() {
   renderWithProviders(<ChildAbsenceTab childId="c1" />);
   const form = within(await screen.findByRole("form", { name: "Gửi đơn xin phép vắng" }));
-  fireEvent.change(form.getByLabelText("Buổi học"), { target: { value: "s2" } });
+  await userEvent.click(form.getByLabelText("Buổi học"));
+  await userEvent.click(screen.getByRole("option", { name: /Toán 9A/ }));
   fireEvent.change(form.getByLabelText("Lý do"), { target: { value: "  Con bị sốt  " } });
   fireEvent.click(form.getByRole("button", { name: "Gửi đơn" }));
 }
@@ -83,7 +85,8 @@ describe("ChildAbsenceTab", () => {
   it("lý do trống thì không gửi được", async () => {
     renderWithProviders(<ChildAbsenceTab childId="c1" />);
     const form = within(await screen.findByRole("form", { name: "Gửi đơn xin phép vắng" }));
-    fireEvent.change(form.getByLabelText("Buổi học"), { target: { value: "s2" } });
+    await userEvent.click(form.getByLabelText("Buổi học"));
+    await userEvent.click(screen.getByRole("option", { name: /Toán 9A/ }));
     fireEvent.change(form.getByLabelText("Lý do"), { target: { value: "   " } });
     expect((form.getByRole("button", { name: "Gửi đơn" }) as HTMLButtonElement).disabled).toBe(true);
   });

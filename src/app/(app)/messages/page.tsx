@@ -68,11 +68,12 @@ function ConversationItem({
   const timeLabel = conversationTimeLabel(conversation.last_message_at);
 
   return (
-    <button
+    <Button
+      variant="ghost"
       onClick={onClick}
       className={cn(
-        "w-full flex items-center gap-3 p-3 rounded-lg text-left transition-colors",
-        isSelected ? "bg-primary/10" : "hover:bg-muted/50"
+        "h-auto w-full justify-start gap-3 whitespace-normal p-3 text-left font-normal",
+        isSelected ? "bg-primary/10 hover:bg-primary/10" : "hover:bg-muted/50"
       )}
     >
       <div className="relative">
@@ -100,7 +101,7 @@ function ConversationItem({
           )}
         </div>
       </div>
-    </button>
+    </Button>
   );
 }
 
@@ -272,14 +273,18 @@ function MessagesContent() {
                     `button` và trình đọc màn hình không còn đọc nó là nút bấm
                     (cart làm đúng như vậy).
                   */
-                  <div
+                  <Badge
                     role="alert"
-                    className="mb-1 w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                    className="mb-1 block w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-normal text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
                   >
-                    <button onClick={() => refetchConversations()} className="w-full text-left">
+                    <Button
+                      variant="ghost"
+                      onClick={() => refetchConversations()}
+                      className="h-auto w-full justify-start whitespace-normal p-0 text-left text-xs font-normal text-inherit hover:bg-transparent"
+                    >
                       Không làm mới được danh sách — bấm để thử lại.
-                    </button>
-                  </div>
+                    </Button>
+                  </Badge>
                 )}
                 {visibleConversations.map((conv) => (
                   <ConversationItem

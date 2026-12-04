@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getNotificationHref } from "@/lib/notification-route";
 import { ForteXLogoIcon } from "@/components/landing/fortex-logo-icon";
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { Bell, FileText, Settings, LogOut, Menu, X, Ticket, ChevronDown, Check, UserCircle, Coins, Users, Receipt, Heart, GraduationCap, Presentation, Building2, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 import { siteConfig } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AuthModal } from "@/components/auth/auth-modal";
 import { GlobalSearch } from "@/components/layout/global-search";
@@ -81,9 +83,6 @@ export function Header() {
     isOpen: false,
     mode: "login",
   });
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const notificationRef = useRef<HTMLDivElement>(null);
-  const mobileMenuRef = useRef<HTMLDivElement>(null);
 
   const { isAuthenticated, user, activeRole, activeUnifiedRole, roles, sessionStatus } = useAuthStore();
   // UX-A-02: lúc còn kiểm phiên (SSR, chưa hydrate, đang gọi /auth/me) chưa biết là khách hay đã đăng
@@ -147,23 +146,29 @@ export function Header() {
     ...commonMenuItems,
   ];
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      const target = event.target as Node;
-      const isInDesktopDropdown = dropdownRef.current?.contains(target);
-      const isInNotification = notificationRef.current?.contains(target);
-      const isInMobileMenu = mobileMenuRef.current?.contains(target);
-
-      if (!isInDesktopDropdown && !isInNotification && !isInMobileMenu) {
-        setIsDropdownOpen(false);
-        setIsNotificationOpen(false);
-        setIsMobileMenuOpen(false);
-      }
+  // Ba khung (thông báo, menu tài khoản, menu di động) không mở cùng lúc: mở khung nào thì đóng hai khung còn lại.
+  // Esc và click ngoài do Popover tự xử lý.
+  const onNotificationOpenChange = (open: boolean) => {
+    if (open) {
+      setIsDropdownOpen(false);
+      setIsMobileMenuOpen(false);
     }
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    setIsNotificationOpen(open);
+  };
+  const onAccountOpenChange = (open: boolean) => {
+    if (open) {
+      setIsNotificationOpen(false);
+      setIsMobileMenuOpen(false);
+    }
+    setIsDropdownOpen(open);
+  };
+  const onMobileMenuOpenChange = (open: boolean) => {
+    if (open) {
+      setIsDropdownOpen(false);
+      setIsNotificationOpen(false);
+    }
+    setIsMobileMenuOpen(open);
+  };
 
   const openLogin = () => {
     setIsMobileMenuOpen(false);
@@ -200,10 +205,16 @@ export function Header() {
           <div className="flex items-center justify-end gap-3 lg:gap-4">
           {/* Coin balance */}
           {isAuthenticated && canUseCoinWallet(activeRole) && (
-            <Link href="/coins" className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 dark:bg-amber-900/30 dark:hover:bg-amber-900/50 transition-colors">
-              <Coins className="h-4 w-4 text-amber-500" />
-              <span className="text-xs font-bold text-amber-700 dark:text-amber-300">{coinBalance.toLocaleString("vi-VN")}</span>
-            </Link>
+            <Button
+              asChild
+              variant="ghost"
+              className="hidden h-auto gap-1.5 rounded-full bg-amber-50 px-2.5 py-1.5 hover:bg-amber-100 dark:bg-amber-900/30 dark:hover:bg-amber-900/50 md:flex"
+            >
+              <Link href="/coins">
+                <Coins className="h-4 w-4 text-amber-500" />
+                <span className="text-xs font-bold text-amber-700 dark:text-amber-300">{coinBalance.toLocaleString("vi-VN")}</span>
+              </Link>
+            </Button>
           )}
 
           {/* Cart - only show for students */}
@@ -218,46 +229,52 @@ export function Header() {
               neo vào chuông (chuông cách mép phải ~64px nên w-96 tràn trái 23–28px ở 360–414px). Từ sm giữ nguyên:
               neo vào chuông, w-96, căn phải. */}
           {isAuthenticated && (
-            <div className="sm:relative" ref={notificationRef}>
-              <button
-                className="relative p-2 text-muted-foreground hover:bg-muted rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                onClick={() => {
-                  setIsDropdownOpen(false);
-                  setIsMobileMenuOpen(false);
-                  setIsNotificationOpen((v) => !v);
-                }}
-                aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : "Thông báo"}
-                aria-expanded={isNotificationOpen}
-                aria-haspopup="dialog"
-              >
-                <Bell className="w-5 h-5" aria-hidden="true" />
-                {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-0.5 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center leading-none">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </button>
+            <Popover open={isNotificationOpen} onOpenChange={onNotificationOpenChange}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="relative h-9 w-9 rounded-full text-muted-foreground hover:bg-muted"
+                  aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : "Thông báo"}
+                >
+                  <Bell className="w-5 h-5" aria-hidden="true" />
+                  {unreadCount > 0 && (
+                    <Badge className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center bg-primary px-0.5 py-0 text-[10px] font-bold leading-none text-primary-foreground">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </Badge>
+                  )}
+                </Button>
+              </PopoverTrigger>
 
-              {isNotificationOpen && (
-                <div role="dialog" aria-label="Danh sách thông báo" className="absolute inset-x-2 top-full mt-1 ml-auto max-w-96 sm:inset-x-auto sm:right-0 sm:top-12 sm:mt-0 sm:ml-0 sm:w-96 sm:max-w-[90vw] bg-popover rounded-2xl overflow-hidden z-50 shadow-raised border border-border">
+              <PopoverContent
+                align="end"
+                sideOffset={8}
+                collisionPadding={8}
+                aria-label="Danh sách thông báo"
+                className="w-96 max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl p-0"
+              >
+                <div>
                   <div className="px-5 py-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Bell className="w-5 h-5 text-foreground" />
                       <p className="font-medium text-foreground">Thông báo</p>
                       {unreadCount > 0 && (
-                        <span className="px-2 py-0.5 bg-muted text-foreground text-xs font-medium rounded-full">
+                        <Badge className="px-2 py-0.5 bg-muted text-foreground text-xs font-medium rounded-full">
                           {unreadCount} mới
-                        </span>
+                        </Badge>
                       )}
                     </div>
                     {unreadCount > 0 && (
-                      <button
-                        className="text-xs text-foreground hover:text-muted-foreground font-medium disabled:opacity-50"
+                      <Button
+                        type="button"
+                        variant="link"
+                        className="h-auto p-0 text-xs font-medium text-foreground hover:text-muted-foreground"
                         onClick={() => markAllReadMutation.mutate()}
                         disabled={markAllReadMutation.isPending}
                       >
                         Đọc tất cả
-                      </button>
+                      </Button>
                     )}
                   </div>
                   <div className="max-h-96 overflow-y-auto">
@@ -282,13 +299,14 @@ export function Header() {
                     ) : notifications.length === 0 && notifError ? (
                       <div role="alert" className="py-10 text-center">
                         <p className="text-sm text-muted-foreground">Không tải được thông báo</p>
-                        <button
+                        <Button
                           type="button"
-                          className="mt-2 text-sm font-medium text-primary-600 hover:text-primary-700"
+                          variant="link"
+                          className="mt-2 h-auto p-0 text-sm"
                           onClick={() => void refetchNotifications()}
                         >
                           Thử lại
-                        </button>
+                        </Button>
                       </div>
                     ) : notifications.length === 0 ? (
                       <div className="py-12 text-center">
@@ -299,9 +317,11 @@ export function Header() {
                       </div>
                     ) : (
                       notifications.map((item) => (
-                        <button
+                        <Button
                           key={item.id}
-                          className={`w-full text-left px-5 py-4 hover:bg-muted transition-colors border-b border-border last:border-0 ${!item.is_read ? "bg-primary-50/50 dark:bg-primary-900/20" : ""}`}
+                          type="button"
+                          variant="ghost"
+                          className={`h-auto w-full justify-start whitespace-normal rounded-none border-b border-border px-5 py-4 text-left font-normal last:border-0 active:scale-100 ${!item.is_read ? "bg-primary-50/50 dark:bg-primary-900/20" : ""}`}
                           onClick={() => {
                             if (!item.is_read) markReadMutation.mutate(item.id);
                             setIsNotificationOpen(false);
@@ -309,7 +329,7 @@ export function Header() {
                             if (href) router.push(href);
                           }}
                         >
-                          <div className="flex items-start gap-3">
+                          <div className="flex w-full items-start gap-3">
                             <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${!item.is_read ? "bg-primary-500" : "bg-transparent"}`} />
                             <div className="flex-1 min-w-0">
                               <p className={`text-sm leading-snug ${!item.is_read ? "text-foreground font-medium" : "text-foreground"}`}>
@@ -321,7 +341,7 @@ export function Header() {
                               <p className="text-xs text-muted-foreground mt-1.5">{timeAgo(item.created_at)}</p>
                             </div>
                           </div>
-                        </button>
+                        </Button>
                       ))
                     )}
                   </div>
@@ -337,31 +357,36 @@ export function Header() {
                     </div>
                   )}
                 </div>
-              )}
-            </div>
+              </PopoverContent>
+            </Popover>
           )}
 
-          <div className="hidden sm:flex items-center gap-2" ref={dropdownRef}>
+          <div className="hidden sm:flex items-center gap-2">
             {isAuthenticated ? (
               <>
-                <Link href={primaryNav.href}>
-                  <Button variant="outline" className="font-medium text-sm">
-                    {primaryNav.label}
-                  </Button>
-                </Link>
+                <Button asChild variant="outline" className="font-medium text-sm">
+                  <Link href={primaryNav.href}>{primaryNav.label}</Link>
+                </Button>
 
-                <button
-                  onClick={() => setIsDropdownOpen((v) => !v)}
-                  className="flex items-center gap-2 p-1 rounded-full hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  aria-label={`Menu tài khoản của ${user?.name || "bạn"}`}
-                  aria-expanded={isDropdownOpen}
-                  aria-haspopup="menu"
-                >
-                  <Avatar fallback={user?.name || "TK"} size="sm" />
-                </button>
+                <Popover open={isDropdownOpen} onOpenChange={onAccountOpenChange}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-auto gap-2 rounded-full p-1 hover:bg-muted"
+                      aria-label={`Menu tài khoản của ${user?.name || "bạn"}`}
+                    >
+                      <Avatar fallback={user?.name || "TK"} size="sm" />
+                    </Button>
+                  </PopoverTrigger>
 
-                {isDropdownOpen && (
-                  <div className="absolute right-4 top-14 w-72 bg-popover rounded-2xl py-2 z-50 shadow-raised border border-border">
+                  <PopoverContent
+                    align="end"
+                    sideOffset={8}
+                    collisionPadding={8}
+                    aria-label="Menu tài khoản"
+                    className="w-72 rounded-2xl p-0 py-2"
+                  >
                     <div className="px-4 py-3 border-b">
                       <p className="font-semibold text-foreground">{user?.name || "Tài khoản"}</p>
                       <p className="text-sm text-muted-foreground">{user?.email || ""}</p>
@@ -370,9 +395,12 @@ export function Header() {
                     {/* Role Switcher */}
                     {canSwitchRole && (
                       <div className="border-b">
-                        <button
+                        <Button
+                          type="button"
+                          variant="ghost"
                           onClick={() => setShowRoleSwitcher((v) => !v)}
-                          className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-muted transition-colors"
+                          aria-expanded={showRoleSwitcher}
+                          className="h-auto w-full justify-between rounded-none px-4 py-2.5 font-normal active:scale-100"
                         >
                           <div className="flex items-center gap-2.5">
                             <Users className="w-4 h-4 text-muted-foreground" />
@@ -386,7 +414,7 @@ export function Header() {
                             )}
                             <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${showRoleSwitcher ? "rotate-180" : ""}`} />
                           </div>
-                        </button>
+                        </Button>
                         {showRoleSwitcher && (
                           <div className="px-2 pb-2 space-y-1">
                             <p className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">
@@ -396,8 +424,10 @@ export function Header() {
                               const isActive = activeUnifiedRole?.id === role.id;
                               const config = getRoleDisplay(role.role_name);
                               return (
-                                <button
+                                <Button
                                   key={role.id}
+                                  type="button"
+                                  variant="ghost"
                                   disabled={isActive || switchRoleMutation.isPending}
                                   onClick={() => {
                                     switchRoleMutation.mutate({
@@ -408,10 +438,10 @@ export function Header() {
                                     setShowRoleSwitcher(false);
                                     setIsDropdownOpen(false);
                                   }}
-                                  className={`w-full flex items-center gap-3 px-2 py-2 rounded-xl text-left transition-all ${
+                                  className={`h-auto w-full justify-start gap-3 whitespace-normal rounded-xl px-2 py-2 text-left font-normal active:scale-100 ${
                                     isActive
                                       ? "bg-primary-50 ring-1 ring-primary-200 dark:bg-primary-900/30 dark:ring-primary-800"
-                                      : "hover:bg-muted"
+                                      : ""
                                   } disabled:opacity-60`}
                                 >
                                   <span className={`w-9 h-9 rounded-full flex items-center justify-center ${ROLE_BADGE_CLASS}`}>
@@ -430,7 +460,7 @@ export function Header() {
                                       <Check className="w-3 h-3 text-white" />
                                     </div>
                                   )}
-                                </button>
+                                </Button>
                               );
                             })}
                           </div>
@@ -464,8 +494,10 @@ export function Header() {
                     </div>
 
                     <div className="border-t pt-2">
-                      <button
-                        className="flex items-center gap-3 px-4 py-2.5 w-full hover:bg-muted transition-colors text-red-600 dark:text-red-400 disabled:opacity-60"
+                      <Button
+                        type="button"
+                        variant="destructiveGhost"
+                        className="h-auto w-full justify-start gap-3 rounded-none px-4 py-2.5 font-normal active:scale-100 disabled:opacity-60"
                         onClick={() => {
                           setIsDropdownOpen(false);
                           logoutMutation.mutate();
@@ -474,10 +506,10 @@ export function Header() {
                       >
                         <LogOut className="w-5 h-5" />
                         <span className="text-sm">Đăng xuất</span>
-                      </button>
+                      </Button>
                     </div>
-                  </div>
-                )}
+                  </PopoverContent>
+                </Popover>
               </>
             ) : isSessionPending ? (
               <div role="status" aria-label="Đang kiểm tra đăng nhập" className="flex items-center gap-2">
@@ -496,28 +528,36 @@ export function Header() {
             )}
           </div>
 
-          <div className="relative sm:hidden" ref={mobileMenuRef}>
-            <button
-              className="p-2 text-muted-foreground rounded-lg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={isMobileMenuOpen ? "Đóng menu" : "Mở menu"} aria-expanded={isMobileMenuOpen}
-              onClick={() => {
-                setIsDropdownOpen(false);
-                setIsNotificationOpen(false);
-                setIsMobileMenuOpen((v) => !v);
-              }}
-            >
-              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
+          <div className="sm:hidden">
+          <Popover open={isMobileMenuOpen} onOpenChange={onMobileMenuOpenChange}>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 text-muted-foreground hover:bg-muted"
+                aria-label={isMobileMenuOpen ? "Đóng menu" : "Mở menu"}
+              >
+                {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </Button>
+            </PopoverTrigger>
 
-            {isMobileMenuOpen && (
-              <div className="absolute right-0 top-12 w-64 bg-popover rounded-2xl shadow-raised border border-border py-2 z-50">
+            <PopoverContent
+              align="end"
+              sideOffset={8}
+              collisionPadding={8}
+              aria-label="Menu"
+              className="w-64 rounded-2xl p-0 py-2"
+            >
+              <>
                 {isAuthenticated ? (
                   <>
                     <div className="px-3 pt-3">
-                      <Link href={primaryNav.href} onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="outline" className="w-full justify-start font-medium">
+                      <Button asChild variant="outline" className="w-full justify-start font-medium">
+                        <Link href={primaryNav.href} onClick={() => setIsMobileMenuOpen(false)}>
                           {primaryNav.label}
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     </div>
 
                     <div className="px-4 py-3 border-b">
@@ -548,8 +588,10 @@ export function Header() {
                     </div>
 
                     <div className="border-t pt-2">
-                      <button
-                        className="flex items-center gap-3 px-4 py-2.5 w-full hover:bg-muted transition-colors text-red-600 dark:text-red-400 disabled:opacity-60"
+                      <Button
+                        type="button"
+                        variant="destructiveGhost"
+                        className="h-auto w-full justify-start gap-3 rounded-none px-4 py-2.5 font-normal active:scale-100 disabled:opacity-60"
                         onClick={() => {
                           setIsMobileMenuOpen(false);
                           logoutMutation.mutate();
@@ -558,7 +600,7 @@ export function Header() {
                       >
                         <LogOut className="w-5 h-5" />
                         <span className="text-sm">Đăng xuất</span>
-                      </button>
+                      </Button>
                     </div>
                   </>
                 ) : isSessionPending ? (
@@ -575,8 +617,9 @@ export function Header() {
                     </Button>
                   </div>
                 )}
-              </div>
-            )}
+              </>
+            </PopoverContent>
+          </Popover>
           </div>
           </div>
         </div>

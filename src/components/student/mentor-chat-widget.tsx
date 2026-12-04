@@ -22,13 +22,15 @@ export function MentorChatWidget() {
     <div className="fixed bottom-6 right-6 z-50">
       {open && (
         <div className="mb-3 w-80 rounded-2xl border bg-card p-5 text-center shadow-xl">
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => setOpen(false)}
-            className="absolute right-3 top-3 rounded-full p-1 text-muted-foreground hover:bg-muted"
+            className="absolute right-3 top-3 h-6 w-6 rounded-full p-1 text-muted-foreground"
             aria-label="Đóng"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
           <Sparkles className="mx-auto mb-2 h-8 w-8 text-primary-500" />
           <p className="text-sm font-medium text-foreground">Trợ lý AI đang được phát triển</p>
           <p className="mt-1 text-xs text-muted-foreground">

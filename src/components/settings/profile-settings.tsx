@@ -157,13 +157,16 @@ export function ProfileSettings() {
                 fallback={displayName}
                 className="w-20 h-20 ring-4 ring-border"
               />
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                aria-label="Đổi ảnh đại diện"
+                className="absolute inset-0 h-auto w-auto rounded-full bg-black/40 opacity-0 transition-opacity hover:bg-black/40 focus-visible:opacity-100 group-hover:opacity-100"
               >
                 <Camera className="h-5 w-5 text-white" />
-              </button>
+              </Button>
+              {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được nút Đổi ảnh đại diện (Button) kích hoạt */}
               <input
                 type="file"
                 ref={fileInputRef}
@@ -178,13 +181,14 @@ export function ProfileSettings() {
               {profileData?.username && (
                 <p className="text-sm text-primary-600 dark:text-primary-400">@{profileData.username}</p>
               )}
-              <button
+              <Button
                 type="button"
+                variant="link"
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-2 text-sm font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
+                className="mt-2 h-auto p-0 text-sm"
               >
                 Thay đổi ảnh đại diện
-              </button>
+              </Button>
               {avatarError && <p className="text-xs text-red-700 mt-1">{avatarError}</p>}
             </div>
           </div>

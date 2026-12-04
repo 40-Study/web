@@ -6,6 +6,7 @@
  */
 import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export interface MentionItem {
     id: string;
@@ -63,12 +64,13 @@ const TiptapMentionList = forwardRef<MentionListRef, MentionListProps>(
         return (
             <div className="z-50 max-h-48 w-56 overflow-y-auto rounded-lg border border-border bg-background shadow-md">
                 {items.map((item, index) => (
-                    <button
+                    <Button
                         key={item.id}
                         type="button"
+                        variant="ghost"
                         onClick={() => selectItem(index)}
                         className={cn(
-                            "flex w-full items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-accent",
+                            "h-auto w-full justify-start gap-2 rounded-none px-3 py-2 text-sm font-normal hover:bg-accent",
                             index === selectedIndex && "bg-accent"
                         )}
                     >
@@ -81,7 +83,7 @@ const TiptapMentionList = forwardRef<MentionListRef, MentionListProps>(
                             />
                         )}
                         <span className="truncate font-medium">{item.label}</span>
-                    </button>
+                    </Button>
                 ))}
             </div>
         );

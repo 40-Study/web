@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
 import { useMyRoles, useSwitchRole } from "@/hooks/queries/use-auth";
 import { getSystemRoleLabel } from "@/lib/role-labels";
@@ -35,9 +36,10 @@ export function RoleSwitchList({ onSwitch, className }: RoleSwitchListProps) {
         const isActive = activeUnifiedRole?.id === role.id;
         const orgName = role.organization_name?.trim();
         return (
-          <button
+          <Button
             key={role.id}
             type="button"
+            variant="ghost"
             disabled={isActive || switchRole.isPending}
             aria-pressed={isActive}
             onClick={() => {
@@ -49,8 +51,8 @@ export function RoleSwitchList({ onSwitch, className }: RoleSwitchListProps) {
               onSwitch?.();
             }}
             className={cn(
-              "flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors disabled:opacity-60",
-              isActive ? "bg-primary-50 dark:bg-primary-900/30" : "hover:bg-muted"
+              "h-auto min-h-[44px] w-full justify-start gap-3 whitespace-normal rounded-xl px-3 py-2 text-left text-sm font-normal active:scale-100 disabled:opacity-60",
+              isActive && "bg-primary-50 dark:bg-primary-900/30"
             )}
           >
             <span className="min-w-0 flex-1">
@@ -58,7 +60,7 @@ export function RoleSwitchList({ onSwitch, className }: RoleSwitchListProps) {
               {orgName && <span className="block truncate text-xs text-muted-foreground">{orgName}</span>}
             </span>
             {isActive && <Check className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" aria-label="Đang dùng" />}
-          </button>
+          </Button>
         );
       })}
     </div>

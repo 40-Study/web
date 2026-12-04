@@ -13,6 +13,8 @@ import type { ForumPost } from "@/types/discussion";
 import { discussionCategoryLabel } from "./discussion-categories";
 import { formatVnDate } from "@/lib/vn-datetime";
 import { getInitials } from "@/lib/initials";
+import { Button } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
 
 interface DiscussionPostCardProps {
   post: ForumPost;
@@ -91,19 +93,18 @@ export function DiscussionPostCard({ post, onVote, delay = 0 }: DiscussionPostCa
         {/* Actions */}
         {/* S7-08: mỗi nút >= 32px (WCAG 2.2 AA tối thiểu 24px), 44px dưới 640px. */}
         <div className="flex items-center gap-2 mt-4 pt-4 border-t border-slate-50">
-          <button
-            type="button"
-            onClick={() => onVote(post.id, hasVoted)}
+          <Toggle
+            pressed={hasVoted}
+            onPressedChange={() => onVote(post.id, hasVoted)}
             aria-label={`${hasVoted ? "Bỏ thích" : "Thích"} bài viết (${post.upvote_count})`}
-            aria-pressed={hasVoted}
             className={cn(
-              "inline-flex min-h-8 min-w-8 items-center justify-center gap-1.5 text-sm max-sm:min-h-11 transition-colors",
-              hasVoted ? "text-rose-500" : "text-muted-foreground hover:text-rose-400"
+              "h-auto min-h-8 min-w-8 gap-1.5 px-0 text-sm font-normal hover:bg-transparent max-sm:min-h-11 data-[state=on]:bg-transparent",
+              hasVoted ? "text-rose-500 hover:text-rose-500" : "text-muted-foreground hover:text-rose-400"
             )}
           >
             <Heart className={cn("w-4 h-4", hasVoted && "fill-rose-500")} aria-hidden="true" />
             <span>{post.upvote_count}</span>
-          </button>
+          </Toggle>
 
           <Link
             href={`/discussions/${post.slug}`}
@@ -114,14 +115,15 @@ export function DiscussionPostCard({ post, onVote, delay = 0 }: DiscussionPostCa
             <span>{post.reply_count}</span>
           </Link>
 
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => void handleShare()}
-            className="inline-flex min-h-8 min-w-8 items-center justify-center gap-1.5 text-sm max-sm:min-h-11 text-muted-foreground hover:text-slate-600 transition-colors ml-auto"
+            className="ml-auto h-auto min-h-8 min-w-8 gap-1.5 px-0 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-slate-600 max-sm:min-h-11"
           >
             <Share2 className="w-4 h-4" />
             <span>Chia sẻ</span>
-          </button>
+          </Button>
         </div>
       </div>
     </ScrollReveal>

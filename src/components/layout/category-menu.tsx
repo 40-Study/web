@@ -6,15 +6,17 @@
  * Nguồn dữ liệu: `useCategories` (src/hooks/use-courses.ts) — cùng hook mà các
  * pill lọc danh mục ở trang /courses đang dùng; không gọi API mới.
  *
- * Hành vi: mở/đóng bằng nút, đóng bằng Esc + click ngoài; aria-expanded,
+ * Hành vi: Popover — mở/đóng bằng nút, đóng bằng Esc + click ngoài; aria-expanded,
  * aria-haspopup; focus ring trên nút. Mỗi mục là một link điều hướng tới
  * /courses?category=<slug>; có mục "Tất cả khoá học" ở cuối.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { LayoutGrid, BookOpen, LayoutList, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useCategories } from "@/hooks/use-courses";
 import type { Category } from "@/types/course";
 
@@ -66,55 +68,34 @@ function CategoryTile({
 
 export function CategoryMenu({ onAfterNavigate }: { onAfterNavigate?: () => void }) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
   const { data: categories = [], isLoading } = useCategories();
-
-  // Đóng bằng Esc + click ngoài
-  useEffect(() => {
-    if (!open) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    function onClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("mousedown", onClickOutside);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("mousedown", onClickOutside);
-    };
-  }, [open]);
 
   const close = () => setOpen(false);
 
   return (
-    <div ref={containerRef} className="relative flex-shrink-0">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        aria-label="Danh mục khoá học"
-        className={cn(
-          "flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium transition-colors",
-          "bg-primary-50 text-primary-700 hover:bg-primary-100 dark:bg-primary-500/10 dark:text-primary-300 dark:hover:bg-primary-500/15",
-          "dark:bg-primary-900/40 dark:text-primary-300 dark:hover:bg-primary-900/60",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        )}
-      >
-        <LayoutGrid className="w-4 h-4" aria-hidden="true" />
-        Danh mục
-      </button>
-
-      {open && (
-        <div
-          role="menu"
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
           aria-label="Danh mục khoá học"
-          className="absolute left-0 top-full mt-2 w-[26rem] bg-popover rounded-2xl shadow-raised border border-border z-50 p-2"
+          className={cn(
+            "h-8 flex-shrink-0 gap-1.5 rounded-full px-3 text-sm",
+            "bg-primary-50 text-primary-700 hover:bg-primary-100 dark:bg-primary-500/10 dark:text-primary-300 dark:hover:bg-primary-500/15",
+            "dark:bg-primary-900/40 dark:text-primary-300 dark:hover:bg-primary-900/60"
+          )}
         >
+          <LayoutGrid className="w-4 h-4" aria-hidden="true" />
+          Danh mục
+        </Button>
+      </PopoverTrigger>
+
+      <PopoverContent
+        align="start"
+        sideOffset={8}
+        aria-label="Danh mục khoá học"
+        className="w-[26rem] max-w-[calc(100vw-1rem)] rounded-2xl p-2"
+      >
           {isLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -148,8 +129,7 @@ export function CategoryMenu({ onAfterNavigate }: { onAfterNavigate?: () => void
               <span className="text-sm font-semibold text-foreground">Tất cả khoá học</span>
             </Link>
           </div>
-        </div>
-      )}
-    </div>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Users, Eye, Clock } from "lucide-react";
@@ -40,20 +41,26 @@ export function CourseCarousel({ title, subtitle, courses }: CourseCarouselProps
         </div>
 
         <div className="flex gap-2">
-          <button
+          <Button
+            variant="outline"
+            size="icon"
             onClick={handlePrev}
             disabled={scrollIndex === 0}
-            className="w-8 h-8 rounded-lg border border-border flex items-center justify-center hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            aria-label="Khoá học trước"
+            className="h-8 w-8"
           >
             <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
             onClick={handleNext}
             disabled={scrollIndex >= maxIndex}
-            className="w-8 h-8 rounded-lg border border-border flex items-center justify-center hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            aria-label="Khoá học tiếp theo"
+            className="h-8 w-8"
           >
             <ChevronRight className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
       </div>
 

@@ -30,9 +30,9 @@ describe("ContestQuestion — không lộ đáp án", () => {
     expect(html).not.toContain("GIAI_THICH_BI_MAT");
     expect(html).not.toContain("DAP_AN_BI_MAT");
     expect(html).not.toMatch(/is_correct|correct_answer|Đáp án đúng/i);
-    const radios = screen.getAllByRole("radio") as HTMLInputElement[];
+    const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(2);
-    expect(radios.every((r) => !r.checked)).toBe(true);
+    expect(radios.every((r) => r.getAttribute("aria-checked") === "false")).toBe(true);
   });
 
   it("chọn đáp án gọi onChange với id đáp án", () => {

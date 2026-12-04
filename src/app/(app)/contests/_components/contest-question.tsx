@@ -6,10 +6,14 @@
  * hiện (có test kiểm).
  */
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { InlineCodeText } from "@/components/player/inline-code-text";
 import { formatContestScore } from "@/lib/contest/contest-format";
 import { toggleAnswer, type ContestAnswerDraft } from "@/lib/contest/contest-answers";
 import type { ContestAttemptQuestion } from "@/types/contest";
+import { Label } from "@/components/ui/label";
 
 const TYPE_HINT: Record<ContestAttemptQuestion["question_type"], string> = {
   single_choice: "Chọn một đáp án",
@@ -24,6 +28,30 @@ interface ContestQuestionProps {
   draft: ContestAnswerDraft | undefined;
   disabled?: boolean;
   onChange: (draft: ContestAnswerDraft) => void;
+}
+
+/** Một đáp án (radio) chọn qua RadioGroup, nhiều đáp án (checkbox) chỉ cần khung bọc. */
+function OptionList({
+  isMulti,
+  name,
+  label,
+  selectedId,
+  onPick,
+  children,
+}: {
+  isMulti: boolean;
+  name: string;
+  label: string;
+  selectedId: string;
+  onPick: (id: string) => void;
+  children: React.ReactNode;
+}) {
+  if (isMulti) return <div className="space-y-2">{children}</div>;
+  return (
+    <RadioGroup name={name} aria-label={label} value={selectedId} onValueChange={onPick}>
+      {children}
+    </RadioGroup>
+  );
 }
 
 export function ContestQuestion({ index, question, draft, disabled, onChange }: ContestQuestionProps) {
@@ -50,43 +78,40 @@ export function ContestQuestion({ index, question, draft, disabled, onChange }: 
       )}
 
       {question.question_type === "fill_blank" ? (
-        <label className="block">
+        <Label className="block">
           <span className="sr-only">Câu trả lời câu {index + 1}</span>
-          <input
+          <Input
             type="text"
             value={draft?.text ?? ""}
             onChange={(e) => onChange({ selected: [], text: e.target.value })}
             maxLength={500}
             placeholder="Nhập câu trả lời…"
-            className="w-full rounded-lg border border-input px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
           />
-        </label>
+        </Label>
       ) : (
-        <div className="space-y-2">
+        <OptionList isMulti={isMulti} name={inputName} label={`Câu ${index + 1}`} selectedId={draft?.selected[0] ?? ""} onPick={(id) => onChange(toggleAnswer(question, draft, id))}>
           {options.map((opt) => {
             const checked = draft?.selected.includes(opt.id) ?? false;
             return (
-              <label
+              <Label
                 key={opt.id}
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm transition",
+                  "flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm font-normal leading-normal transition",
                   checked ? "border-primary-500 bg-primary-50 dark:bg-primary-500/10" : "border-border hover:bg-muted/50"
                 )}
               >
-                <input
-                  type={isMulti ? "checkbox" : "radio"}
-                  name={inputName}
-                  checked={checked}
-                  onChange={() => onChange(toggleAnswer(question, draft, opt.id))}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-primary-600"
-                />
+                {isMulti ? (
+                  <Checkbox checked={checked} onCheckedChange={() => onChange(toggleAnswer(question, draft, opt.id))} className="mt-0.5" />
+                ) : (
+                  <RadioGroupItem value={opt.id} className="mt-0.5" />
+                )}
                 <span className="min-w-0 break-words text-foreground">
                   <InlineCodeText text={opt.answer_text} />
                 </span>
-              </label>
+              </Label>
             );
           })}
-        </div>
+        </OptionList>
       )}
     </fieldset>
   );

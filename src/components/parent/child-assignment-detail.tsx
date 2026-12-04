@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, Loader2, Paperclip } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useChildAssignmentDetail } from "@/hooks/queries/use-parent-dashboard";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { submissionVerdictLabel } from "@/lib/live-submission-verdict";
@@ -34,14 +35,15 @@ export function ChildAssignmentDetail({
   const { data, isLoading, isError, refetch } = useChildAssignmentDetail(childId, assignmentId);
 
   const back = (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       onClick={onBack}
-      className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary-600 dark:text-gray-400"
+      className="mb-3 h-auto gap-1 p-0 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-primary-600 dark:text-gray-400"
     >
       <ArrowLeft className="h-4 w-4" aria-hidden />
       Danh sách bài tập
-    </button>
+    </Button>
   );
 
   if (isLoading) {

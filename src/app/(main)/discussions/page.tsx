@@ -94,12 +94,11 @@ function DiscussionsPageContent() {
           ) : !isSessionPending ? (
             <div className="bg-card rounded-2xl border border-border/70 shadow-sm p-5 mb-6 flex items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">Đăng nhập để bắt đầu một cuộc thảo luận.</p>
-              <Link
-                href={loginHref("/discussions")}
-                className="shrink-0 rounded-xl bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
-              >
-                Đăng nhập để đăng bài
-              </Link>
+              <Button asChild size="sm" className="shrink-0">
+                <Link href={loginHref("/discussions")}>
+                  Đăng nhập để đăng bài
+                </Link>
+              </Button>
             </div>
           ) : null}
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Monitor, Moon, Sun, Check } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { FONT_SIZE_DEFAULT, FONT_SIZE_MAX, FONT_SIZE_MIN } from "@/lib/appearance-storage";
@@ -92,16 +93,17 @@ export function AppearanceSettings({
             const Icon = theme.icon;
             const isActive = currentTheme === theme.id;
             return (
-              <button
+              <Button
                 key={theme.id}
                 type="button"
+                variant="ghost"
                 aria-pressed={isActive}
                 onClick={() => handleThemeChange(theme.id)}
                 className={cn(
-                  "relative p-4 rounded-2xl border-2 transition-all duration-200",
+                  "relative block h-auto whitespace-normal rounded-2xl border-2 p-4 text-left text-base font-normal",
                   isActive
-                    ? "border-primary-500 bg-primary-50 shadow-md shadow-primary-100 dark:bg-primary-500/10"
-                    : "border-border hover:border-border hover:shadow-sm"
+                    ? "border-primary-500 bg-primary-50 shadow-md shadow-primary-100 hover:bg-primary-50 dark:bg-primary-500/10 dark:hover:bg-primary-500/10"
+                    : "border-border bg-transparent hover:border-border hover:bg-transparent hover:shadow-sm"
                 )}
               >
                 {isActive && (
@@ -115,7 +117,7 @@ export function AppearanceSettings({
                   <Icon className={cn("h-6 w-6", theme.iconColor)} />
                 </div>
                 <p className="text-sm font-medium text-foreground">{theme.label}</p>
-              </button>
+              </Button>
             );
           })}
         </div>

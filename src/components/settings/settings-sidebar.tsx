@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useLogout } from "@/hooks/queries/use-auth";
 import {
@@ -71,14 +72,15 @@ export function SettingsSidebar({
             const isActive = activeSection === item.id;
 
             return (
-              <button
+              <Button
                 key={item.id}
+                variant="ghost"
                 onClick={() => onSectionChange(item.id)}
                 className={cn(
-                  "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all duration-200",
+                  "h-auto w-full justify-start gap-3 whitespace-normal rounded-xl px-4 py-3 text-left text-base font-normal",
                   isActive
-                    ? "bg-primary-50 text-primary-700 shadow-sm dark:bg-primary-500/10 dark:text-primary-300"
-                    : "text-muted-foreground hover:bg-muted/50"
+                    ? "bg-primary-50 text-primary-700 shadow-sm hover:bg-primary-50 hover:text-primary-700 dark:bg-primary-500/10 dark:text-primary-300 dark:hover:bg-primary-500/10 dark:hover:text-primary-300"
+                    : "text-muted-foreground hover:bg-muted/50 hover:text-muted-foreground"
                 )}
               >
                 <div
@@ -100,7 +102,7 @@ export function SettingsSidebar({
                     {item.description}
                   </p>
                 </div>
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -130,16 +132,17 @@ export function SettingsSidebar({
             </div>
             Trợ giúp & Hỗ trợ
           </Link>
-          <button
+          <Button
+            variant="ghost"
             onClick={() => logoutMutation.mutate()}
             disabled={logoutMutation.isPending}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-red-700 hover:bg-red-50 transition-colors disabled:opacity-60"
+            className="h-auto w-full justify-start gap-3 rounded-xl px-4 py-3 text-sm font-normal text-red-700 hover:bg-red-50 hover:text-red-700"
           >
             <div className="p-2 bg-red-50 rounded-lg dark:bg-red-500/10">
               <LogOut className="h-4 w-4" />
             </div>
             Đăng xuất
-          </button>
+          </Button>
         </div>
       </div>
     </nav>

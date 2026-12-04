@@ -9,6 +9,7 @@ import { formatVnDateTime } from "@/lib/vn-datetime";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { RISK_META, reportSourceText } from "./child-analytics-format";
+import { Badge } from "@/components/ui/badge";
 
 const ITEMS: { key: "attendance" | "attitude" | "focus" | "progress_vs_goal"; label: string }[] = [
   { key: "attendance", label: "Chuyên cần" },
@@ -59,9 +60,9 @@ export function ChildAiReportCard({ childId, period }: { childId: string; period
         {/* Refetch nền lỗi mà còn báo cáo cũ: giữ báo cáo + báo "Thử lại" (Q10 #148 H1). */}
         {isError && <StaleDataNotice resourceLabel="báo cáo nhận xét" onRetry={() => refetch()} />}
         {risk && (
-          <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", risk.className)}>
+          <Badge className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", risk.className)}>
             {risk.label}
-          </span>
+          </Badge>
         )}
         <p className="text-sm text-foreground dark:text-gray-200">{data.summary}</p>
         <div className="grid gap-2 sm:grid-cols-2">

@@ -3,8 +3,13 @@
 import Link from "next/link";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { pickableClasses, seatsLabel, type ClassPickStatus } from "@/lib/class-selection";
 import type { OpenClass } from "@/services/open-class.service";
+
+const NO_CLASS_VALUE = "__none__";
 
 interface CartItemClassPickerProps {
   courseId: string;
@@ -64,35 +69,38 @@ export function CartItemClassPicker({
 
   return (
     <div className="mt-3 sm:pl-9">
-      <label htmlFor={selectId} className="mb-1 block text-sm font-medium text-foreground/85">
+      <Label htmlFor={selectId} className="mb-1 block text-sm font-medium text-foreground/85">
         Lớp học
-      </label>
-      <select
-        id={selectId}
+      </Label>
+      <Select
         value={pickedClassId ?? ""}
         disabled={disabled}
-        aria-label={`Lớp học của ${courseTitle}`}
-        aria-invalid={blocking || undefined}
-        aria-describedby={blocking ? warningId : undefined}
-        onChange={(event) => onChange(event.target.value || null)}
-        className={cn(
-          "h-10 w-full max-w-md rounded-lg border bg-card px-3 text-sm text-foreground",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-60",
-          blocking ? "border-amber-600" : "border-gray-300"
-        )}
+        onValueChange={(value) => onChange(value === NO_CLASS_VALUE ? null : value)}
       >
-        <option value="">Chọn lớp…</option>
-        {pickedMissing && pickedClassId && (
-          <option value={pickedClassId} disabled>
-            {pickedClassName ?? "Lớp đã chọn"} (không còn mở)
-          </option>
-        )}
-        {classes.map((c) => (
-          <option key={c.id} value={c.id} disabled={c.is_full && c.id !== pickedClassId}>
-            {c.name} · {seatsLabel(c)}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger
+          id={selectId}
+          aria-label={`Lớp học của ${courseTitle}`}
+          aria-invalid={blocking || undefined}
+          aria-describedby={blocking ? warningId : undefined}
+          className={cn("max-w-md", blocking && "border-amber-600")}
+        >
+          <SelectValue placeholder="Chọn lớp…" />
+        </SelectTrigger>
+        <SelectContent>
+          {/* Radix không cho mục có value rỗng: dùng giá trị riêng để người dùng vẫn bỏ được lớp đã chọn. */}
+          <SelectItem value={NO_CLASS_VALUE}>Chọn lớp…</SelectItem>
+          {pickedMissing && pickedClassId && (
+            <SelectItem value={pickedClassId} disabled>
+              {pickedClassName ?? "Lớp đã chọn"} (không còn mở)
+            </SelectItem>
+          )}
+          {classes.map((c) => (
+            <SelectItem key={c.id} value={c.id} disabled={c.is_full && c.id !== pickedClassId}>
+              {c.name} · {seatsLabel(c)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {blocking && (
         // Không role="status": mỗi dòng một vùng live làm trình đọc màn hình đọc dồn khi giỏ tải xong. Giỏ hàng có MỘT vùng live
         // chung (cart-class-hint) cho mọi dòng đang chặn; ở đây chỉ gắn với ô chọn qua aria-describedby.
@@ -101,9 +109,9 @@ export function CartItemClassPicker({
             ? `Lớp ${pickedClassName ?? "đã chọn"} đã hết chỗ hoặc không còn mở. ${hasAlternative ? "Chọn lớp khác để thanh toán." : ""}`
             : "Chọn lớp để thanh toán."}
           {status === "invalid" && !hasAlternative && (
-            <button type="button" className="ml-1 font-medium underline" onClick={() => onChange(null)}>
+            <Button type="button" variant="link" className="ml-1 h-auto p-0 text-sm font-medium underline" onClick={() => onChange(null)}>
               Bỏ lớp đã chọn
-            </button>
+            </Button>
           )}
         </p>
       )}

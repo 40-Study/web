@@ -14,6 +14,7 @@ import { formatVnDate } from "@/lib/vn-datetime";
 import { useMyGrades } from "@/hooks/queries/use-grades";
 import { groupGradesByClass, scoreTone, type ScoreTone } from "@/lib/my-grades";
 import { formatScoreOutOf } from "@/lib/format-score-vi";
+import { Button } from "@/components/ui/button";
 
 const TONE_CLASSES: Record<ScoreTone, string> = {
   good: "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300",
@@ -51,13 +52,15 @@ export default function MyGradesPage() {
       ) : error && groups.length === 0 ? (
         <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
           <p className="text-sm text-red-700">{getErrorMessage(error, "Không tải được điểm của bạn")}</p>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => refetch()}
-            className="mt-3 rounded-lg bg-card px-3 py-1.5 text-sm font-medium text-red-700 border border-red-200 hover:bg-red-100 dark:text-red-300 dark:border-red-500/30 dark:hover:bg-red-500/15"
+            className="mt-3 border-red-200 text-red-700 hover:bg-red-100 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/15"
           >
             Thử lại
-          </button>
+          </Button>
         </div>
       ) : groups.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center">

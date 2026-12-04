@@ -19,6 +19,11 @@ import {
 import { ContestLeaderboard } from "./contest-leaderboard";
 import { contestKeys } from "@/hooks/queries/use-contests";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { contestCodeService } from "@/services/contest-code.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { MonacoSourceEditor } from "@/components/code-workspace/monaco-source-editor";
@@ -28,6 +33,13 @@ import {
 } from "@/components/code-workspace/code-judge-result";
 import { getErrorMessage } from "@/lib/error-messages";
 import type { ContestCodeResult, ContestCodeSession, ContestDetail } from "@/types/contest";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+// Kiểu chi tiết (padding, viền dưới, màu tab đang chọn) do workbench.css quyết định qua selector button/[aria-selected];
+// ở đây chỉ gỡ nền, chiều cao và bo góc mặc định của primitive để không đè lên.
+const CODE_TAB_CLASS =
+  "h-auto rounded-none bg-transparent shadow-none hover:bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none";
+const CODE_PILL_CLASS = "h-auto justify-start whitespace-normal rounded-md px-2.5 py-[7px] text-[11px] font-normal";
 
 const LANGS = [
   { id: "python", name: "Python 3" },
@@ -266,48 +278,40 @@ export function ContestCodePlayer({
           </Button>
         )}
         {ended && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+          <Badge className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Đã hoàn thành
-          </span>
+          </Badge>
         )}
       </header>
-      <nav className="code-contest-nav" role="tablist" aria-label="Nội dung cuộc thi code">
-        <button
-          role="tab"
-          aria-selected={activeTab === "problems"}
-          onClick={() => setActiveTab("problems")}
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as typeof activeTab)}
+      >
+        <TabsList
+          aria-label="Nội dung cuộc thi code"
+          className="code-contest-nav h-auto w-full justify-start gap-[22px] rounded-none bg-card px-6 py-0"
         >
-          <Code2 className="h-3.5 w-3.5" />
-          Đề bài
-        </button>
-        <button
-          role="tab"
-          aria-selected={activeTab === "submissions"}
-          onClick={() => setActiveTab("submissions")}
-        >
-          <History className="h-3.5 w-3.5" />
-          Bài nộp của tôi <span className="text-[10px]">{data.submissions.length}</span>
-        </button>
-        <button
-          role="tab"
-          aria-selected={activeTab === "leaderboard"}
-          onClick={() => setActiveTab("leaderboard")}
-        >
-          <Trophy className="h-3.5 w-3.5" />
-          Bảng xếp hạng
-        </button>
-        {(ended || readOnly) && (
-          <button
-            role="tab"
-            aria-selected={activeTab === "summary"}
-            onClick={() => setActiveTab("summary")}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            Kết quả của tôi
-          </button>
-        )}
-      </nav>
+          <TabsTrigger value="problems" className={CODE_TAB_CLASS}>
+            <Code2 className="h-3.5 w-3.5" />
+            Đề bài
+          </TabsTrigger>
+          <TabsTrigger value="submissions" className={CODE_TAB_CLASS}>
+            <History className="h-3.5 w-3.5" />
+            Bài nộp của tôi <span className="text-[10px]">{data.submissions.length}</span>
+          </TabsTrigger>
+          <TabsTrigger value="leaderboard" className={CODE_TAB_CLASS}>
+            <Trophy className="h-3.5 w-3.5" />
+            Bảng xếp hạng
+          </TabsTrigger>
+          {(ended || readOnly) && (
+            <TabsTrigger value="summary" className={CODE_TAB_CLASS}>
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Kết quả của tôi
+            </TabsTrigger>
+          )}
+        </TabsList>
+      </Tabs>
       <div className="code-contest-content">
         {error && (
           <p
@@ -393,50 +397,51 @@ export function ContestCodePlayer({
               </p>
             </div>
             <div className="overflow-x-auto">
-              <table className="code-history-table">
-                <thead>
-                  <tr>
-                    <th>BÀI</th>
-                    <th>NGÔN NGỮ</th>
-                    <th>KẾT QUẢ</th>
-                    <th>ĐIỂM</th>
-                    <th>THỜI GIAN</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="code-history-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="h-auto">BÀI</TableHead>
+                    <TableHead className="h-auto">NGÔN NGỮ</TableHead>
+                    <TableHead className="h-auto">KẾT QUẢ</TableHead>
+                    <TableHead className="h-auto">ĐIỂM</TableHead>
+                    <TableHead className="h-auto">THỜI GIAN</TableHead>
+                    <TableHead className="h-auto" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {data.submissions.map((submission) => (
-                    <tr key={submission.id}>
-                      <td>
+                    <TableRow key={submission.id}>
+                      <TableCell>
                         {data.problems.find((item) => item.id === submission.problem_id)?.title}
-                      </td>
-                      <td>{submission.language}</td>
-                      <td
+                      </TableCell>
+                      <TableCell>{submission.language}</TableCell>
+                      <TableCell
                         className={
                           submission.status === "ACCEPTED" ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"
                         }
                       >
                         {CODE_VERDICT_LABELS[submission.status] ?? submission.status}
-                      </td>
-                      <td className="font-semibold">
+                      </TableCell>
+                      <TableCell className="font-semibold">
                         {submission.score}/{submission.max_score}
-                      </td>
-                      <td>{submission.execution_time_ms} ms</td>
-                      <td>
-                        <button
-                          className="text-emerald-700 hover:underline dark:text-emerald-300"
+                      </TableCell>
+                      <TableCell>{submission.execution_time_ms} ms</TableCell>
+                      <TableCell>
+                        <Button
+                          variant="link"
+                          className="h-auto p-0 text-[length:inherit] font-normal text-emerald-700 dark:text-emerald-300"
                           onClick={() => {
                             setResult(submission);
                             setConsoleTab("result");
                           }}
                         >
                           Chi tiết
-                        </button>
-                      </td>
-                    </tr>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
             {result?.id && (
               <div className="border-t p-5">
@@ -459,8 +464,10 @@ export function ContestCodePlayer({
             <section className="code-problem-panel" aria-label="Đề bài lập trình">
               <nav className="code-problem-tabs" aria-label="Danh sách bài lập trình">
                 {data.problems.map((item, index) => (
-                  <button
+                  <Button
                     key={item.id}
+                    variant="ghost"
+                    className={CODE_PILL_CLASS}
                     aria-pressed={problem?.id === item.id}
                     disabled={!!busy}
                     onClick={() => {
@@ -474,7 +481,7 @@ export function ContestCodePlayer({
                       (submission) =>
                         submission.problem_id === item.id && submission.score >= item.points
                     ) && <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />}
-                  </button>
+                  </Button>
                 ))}
               </nav>
               {problem && (
@@ -519,30 +526,30 @@ export function ContestCodePlayer({
                   <Code2 className="h-3.5 w-3.5" />
                   Trình soạn thảo
                 </span>
-                <label>
-                  <span className="sr-only">Ngôn ngữ lập trình</span>
-                  <select
-                    aria-label="Ngôn ngữ lập trình"
-                    value={language}
-                    disabled={!!busy}
-                    onChange={(event) => setLanguage(event.target.value)}
-                  >
+                <Select value={language} onValueChange={setLanguage} disabled={!!busy}>
+                  <SelectTrigger aria-label="Ngôn ngữ lập trình" className="h-8 w-auto min-w-[125px] rounded-md text-[11px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
                     {LANGS.map((item) => (
-                      <option key={item.id} value={item.id}>
+                      <SelectItem key={item.id} value={item.id}>
                         {item.name}
-                      </option>
+                      </SelectItem>
                     ))}
-                  </select>
-                </label>
+                  </SelectContent>
+                </Select>
                 {canCode && (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
                     title="Chèn mẫu đọc stdin khi mã đang trống"
                     aria-label="Chèn mẫu đọc stdin"
                     disabled={!!code.trim() || !!busy}
                     onClick={() => saveCode(STARTERS[language])}
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 )}
               </div>
               <MonacoSourceEditor
@@ -584,39 +591,40 @@ export function ContestCodePlayer({
                   Nộp bài
                 </Button>
               </div>
-              <div className="code-panel-tabs" role="tablist" aria-label="Bảng điều khiển code">
-                <button
-                  role="tab"
-                  aria-selected={consoleTab === "input"}
-                  onClick={() => setConsoleTab("input")}
+              <Tabs
+                value={consoleTab}
+                onValueChange={(value) => setConsoleTab(value as typeof consoleTab)}
+                className="code-panel-root"
+              >
+                <TabsList
+                  aria-label="Bảng điều khiển code"
+                  className="code-panel-tabs h-auto w-full justify-start gap-5 rounded-none bg-muted px-4 py-0"
                 >
-                  <Terminal className="h-3.5 w-3.5" />
-                  Đầu vào tuỳ chỉnh
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={consoleTab === "result"}
-                  onClick={() => setConsoleTab("result")}
-                >
-                  <FileText className="h-3.5 w-3.5" />
-                  Kết quả
-                  {result && (
-                    <span
-                      className={result.status === "ACCEPTED" ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}
-                    >
-                      ●
-                    </span>
-                  )}
-                </button>
-              </div>
+                  <TabsTrigger value="input" className={CODE_TAB_CLASS}>
+                    <Terminal className="h-3.5 w-3.5" />
+                    Đầu vào tuỳ chỉnh
+                  </TabsTrigger>
+                  <TabsTrigger value="result" className={CODE_TAB_CLASS}>
+                    <FileText className="h-3.5 w-3.5" />
+                    Kết quả
+                    {result && (
+                      <span
+                        className={result.status === "ACCEPTED" ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}
+                      >
+                        ●
+                      </span>
+                    )}
+                  </TabsTrigger>
+                </TabsList>
               <div className="code-panel-body">
                 {consoleTab === "input" ? (
-                  <textarea
+                  <Textarea
                     aria-label="Đầu vào chạy thử"
                     value={stdin}
                     disabled={!!busy}
                     onChange={(event) => setStdin(event.target.value)}
                     rows={3}
+                    className="resize-y bg-muted font-mono text-xs"
                   />
                 ) : busy ? (
                   <p role="status" className="code-panel-empty">
@@ -628,33 +636,21 @@ export function ContestCodePlayer({
                   <p className="code-panel-empty">Chạy thử hoặc nộp bài để xem kết quả tại đây.</p>
                 )}
               </div>
+              </Tabs>
             </section>
           </div>
         )}
       </div>
-      {confirm && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Kết thúc bài thi code"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-        >
-          <div className="max-w-md space-y-4 rounded-xl bg-card p-6 shadow-xl">
-            <h2 className="font-semibold">Kết thúc bài thi?</h2>
-            <p className="text-sm text-muted-foreground">
-              Giữ điểm cao nhất của mỗi bài đã nộp. Sau khi kết thúc, bạn không thể nộp thêm.
-            </p>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" disabled={!!busy} onClick={() => setConfirm(false)}>
-                Tiếp tục làm
-              </Button>
-              <Button disabled={!!busy} onClick={() => void startOrFinish(true)}>
-                Xác nhận kết thúc
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title="Kết thúc bài thi?"
+        description="Giữ điểm cao nhất của mỗi bài đã nộp. Sau khi kết thúc, bạn không thể nộp thêm."
+        confirmLabel="Xác nhận kết thúc"
+        cancelLabel="Tiếp tục làm"
+        pending={!!busy}
+        onConfirm={() => void startOrFinish(true)}
+      />
     </div>
   );
 }

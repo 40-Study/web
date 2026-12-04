@@ -71,10 +71,10 @@ export function StudentLiveSessionCard({
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="truncate text-base font-semibold text-foreground">{session.title}</h2>
           {isLive && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-500/15 dark:text-red-300">
+            <Badge className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-500/15 dark:text-red-300">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" aria-hidden="true" />
               {LIVE_STATUS_LABEL.live}
-            </span>
+            </Badge>
           )}
         </div>
         {className && <p className="text-sm font-medium text-foreground/80">{className}</p>}

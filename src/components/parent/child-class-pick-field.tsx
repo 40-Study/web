@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { RadioGroup } from "@/components/ui/radio-group";
 import { Loader2 } from "lucide-react";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ClassCard } from "@/components/course/class-picker/class-card";
@@ -33,28 +35,27 @@ export function ChildClassPickField({
     body = (
       <p className="text-sm text-red-700 dark:text-red-400">
         Chưa tải được danh sách lớp.{" "}
-        <button type="button" className="font-medium underline" onClick={() => query.refetch()}>
+        <Button type="button" variant="link" className="h-auto p-0 text-[length:inherit] font-medium underline" onClick={() => query.refetch()}>
           Thử lại
-        </button>
+        </Button>
       </p>
     );
   } else if (classes.length === 0) {
     body = <p className="text-sm text-amber-900 dark:text-amber-300">Khoá học hiện chưa có lớp nào còn chỗ.</p>;
   } else {
     body = (
-      <div className="space-y-2" role="radiogroup" aria-label="Lớp học">
+      <RadioGroup
+        name={groupName}
+        value={value ?? ""}
+        onValueChange={onChange}
+        required
+        aria-label="Lớp học"
+        className="gap-2"
+      >
         {classes.map((c) => (
-          <ClassCard
-            key={c.id}
-            openClass={c}
-            selectable
-            selected={c.id === value}
-            groupName={groupName}
-            required
-            onSelect={() => onChange(c.id)}
-          />
+          <ClassCard key={c.id} openClass={c} selectable selected={c.id === value} />
         ))}
-      </div>
+      </RadioGroup>
     );
   }
   return (

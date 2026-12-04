@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import { TEACHER_MENU_ITEMS } from "./teacher-menu";
@@ -82,29 +83,31 @@ export function Sidebar() {
               const isActive = isActiveHref(item.href);
               const Icon = item.icon;
               return (
-                <Link
+                <Button
                   key={item.href}
-                  href={item.href}
-                  title={item.label}
-                  aria-label={isExpanded ? undefined : item.label}
-                  aria-current={isActive ? "page" : undefined}
-                  className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <div className={cn(
-                    "flex items-center gap-3 h-10 px-3 rounded-lg transition-colors w-full",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                  asChild
+                  variant="ghost"
+                  className={cn(
+                    "h-10 w-full justify-start gap-3 px-3 font-normal",
                     !isExpanded && "justify-center px-0",
                     isActive
-                      ? "bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
+                      ? "bg-primary-50 text-primary-700 hover:bg-primary-50 hover:text-primary-700 dark:bg-primary-900/30 dark:text-primary-300 dark:hover:bg-primary-900/30"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}>
+                  )}
+                >
+                  <Link
+                    href={item.href}
+                    title={item.label}
+                    aria-label={isExpanded ? undefined : item.label}
+                    aria-current={isActive ? "page" : undefined}
+                  >
                     <span className="relative shrink-0">
                       <Icon className="w-5 h-5" aria-hidden="true" />
                       <StudentMenuBadgeView badge={item.badge} />
                     </span>
                     {isExpanded && <span className="text-sm font-medium truncate">{item.label}</span>}
-                  </div>
-                </Link>
+                  </Link>
+                </Button>
               );
             })}
             </div>
@@ -115,21 +118,22 @@ export function Sidebar() {
       </nav>
 
       {/* Toggle button - centered vertically on the right edge */}
-      <button
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
         onClick={toggle}
         className={cn(
           "absolute top-1/2 -translate-y-1/2 -right-3 z-50",
-          "w-6 h-6 rounded-full bg-card border border-border shadow-xs",
-          "flex items-center justify-center",
-          "hover:bg-muted transition-colors",
+          "h-6 w-6 rounded-full bg-card shadow-xs",
+          "hover:bg-muted",
           "text-muted-foreground hover:text-foreground",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
         )}
         title={isExpanded ? "Thu gọn" : "Mở rộng"}
         aria-label={isExpanded ? "Thu gọn menu" : "Mở rộng menu"}
       >
         {isExpanded ? <ChevronLeft className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-      </button>
+      </Button>
 
     </aside>
   );

@@ -14,6 +14,7 @@ import {
 } from "@/components/certificate/certificate-qr-code";
 import { useCertificate } from "@/hooks/queries/use-certificates";
 import { SITE_URL } from "@/lib/seo";
+import { Button } from "@/components/ui/button";
 
 export default function CertificateDetailPage() {
   const params = useParams();
@@ -52,12 +53,11 @@ export default function CertificateDetailPage() {
         <p className="text-sm text-muted-foreground">
           Không tìm thấy chứng chỉ này hoặc bạn không có quyền xem.
         </p>
-        <Link
-          href="/certificates"
-          className="mt-4 inline-block rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted/50"
-        >
-          Về danh sách chứng chỉ
-        </Link>
+        <Button asChild variant="outline" size="sm" className="mt-4">
+          <Link href="/certificates">
+            Về danh sách chứng chỉ
+          </Link>
+        </Button>
       </div>
     );
   }
@@ -73,13 +73,9 @@ export default function CertificateDetailPage() {
         </Link>
 
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={copyVerifyLink}
-            className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted/50"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={copyVerifyLink}>
             {copied ? "Đã sao chép" : "Copy link xác minh"}
-          </button>
+          </Button>
           <DownloadCertificateQrButton value={verifyUrl} certificateNumber={certificate.certificate_number} />
           <CertificatePrintButton />
         </div>

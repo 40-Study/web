@@ -3,6 +3,7 @@
  * dòng có lớp chọn được mà chưa chọn thì cảnh báo và CHẶN thanh toán.
  */
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CartPage from "./page";
 import { makeOpenClass } from "@/test/open-class-fixture";
@@ -56,19 +57,20 @@ describe("CartPage — chọn lớp", () => {
     state.cart = cartOf([item("c1", { class_id: "k1", class_name: "Lớp tối" })]);
     state.byCourse = { c1: entry([makeOpenClass({ id: "k1", name: "Lớp tối" })]) };
     render(<CartPage />);
-    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("k1");
+    expect(screen.getByRole("combobox").textContent).toContain("Lớp tối");
     expect(payButton().disabled).toBe(false);
     expect(payButton().closest("a")?.getAttribute("href")).toContain("/checkout");
     expect(screen.queryByTestId("cart-class-hint")).toBeNull();
   });
 
-  it("đổi lớp ở ô chọn gọi PUT /cart/:courseId/class (mutation) với classId mới", () => {
+  it("đổi lớp ở ô chọn gọi PUT /cart/:courseId/class (mutation) với classId mới", async () => {
     state.cart = cartOf([item("c1", { class_id: "k1", class_name: "Lớp tối" })]);
     state.byCourse = {
       c1: entry([makeOpenClass({ id: "k1", name: "Lớp tối" }), makeOpenClass({ id: "k3", name: "Lớp cuối tuần" })]),
     };
     render(<CartPage />);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "k3" } });
+    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.click(screen.getByRole("option", { name: /Lớp cuối tuần/ }));
     expect(mutate).toHaveBeenCalledWith({ courseId: "c1", classId: "k3" });
   });
 

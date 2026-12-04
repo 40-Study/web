@@ -1,5 +1,6 @@
 /** Cài đặt nhóm: validate khớp backend, chỉ gửi field đã đổi, đổi slug thì chuyển trang, xoá nhóm phải gõ tên. */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/test-utils/query-wrapper";
 
@@ -13,6 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() } }));
 
 import { groupService, type Group } from "@/services/group.service";
+import { PRIVACY_DESCRIPTIONS } from "./group-labels";
 import { GroupSettingsForm, buildGroupUpdate, validateGroupSettings } from "./group-settings-form";
 
 const group = (over: Partial<Group> = {}): Group => ({
@@ -112,10 +114,12 @@ describe("GroupSettingsForm", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it("có thể chọn quyền riêng tư Bí mật (SECRET)", () => {
+  it("có thể chọn quyền riêng tư Bí mật (SECRET)", async () => {
     renderWithQuery(<GroupSettingsForm group={group()} />);
-    const select = screen.getByLabelText("Quyền riêng tư") as HTMLSelectElement;
-    expect(Array.from(select.options).map((o) => o.value)).toEqual(["PUBLIC", "PRIVATE", "SECRET"]);
+    await userEvent.click(screen.getByLabelText("Quyền riêng tư"));
+    const options = screen.getAllByRole("option");
+    expect(options).toHaveLength(3);
+    expect(options.map((o) => o.textContent)).toEqual(Object.values(PRIVACY_DESCRIPTIONS));
   });
 
   it("xoá nhóm: nút xác nhận khoá tới khi gõ đúng tên nhóm, rồi gọi delete và về /groups", async () => {

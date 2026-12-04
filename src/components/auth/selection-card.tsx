@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface SelectionCardProps {
   selected?: boolean;
@@ -24,16 +25,18 @@ export function SelectionCard({
   ariaLabel,
 }: SelectionCardProps) {
   return (
-    <button
+    // ui-primitives-ignore: thẻ chọn một dạng radio có nội dung phong phú; RadioGroupItem của shadcn cố định phần con (chấm tròn), không chứa được avatar/tiêu đề
+    <Button
       type="button"
+      variant="ghost"
       role="radio"
       aria-checked={selected}
       aria-label={ariaLabel ?? title}
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-4 rounded-xl border-2 px-5 py-4 text-left transition-all",
+        "h-auto w-full justify-start gap-4 whitespace-normal rounded-xl border-2 px-5 py-4 text-left font-normal",
         selected
-          ? "border-primary bg-primary/10"
+          ? "border-primary bg-primary/10 hover:bg-primary/10"
           : "border-border bg-card hover:border-muted-foreground hover:bg-muted",
         className
       )}
@@ -53,6 +56,6 @@ export function SelectionCard({
         <p className="text-sm font-semibold text-foreground">{title}</p>
         <p className="text-xs text-muted-foreground">{subtitle}</p>
       </div>
-    </button>
+    </Button>
   );
 }

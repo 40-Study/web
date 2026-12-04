@@ -2,8 +2,10 @@
 
 import { FileText, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { formatFileSize } from "@/lib/chat-attachment";
 import type { PendingAttachment } from "./use-chat-attachment-uploads";
+import { Progress } from "@/components/ui/progress";
 
 /** Danh sách tệp đang đính kèm trong ô soạn: ảnh xem trước hoặc chip tệp, thanh tiến độ, nút gỡ. */
 export function ComposerAttachments({
@@ -35,16 +37,11 @@ export function ComposerAttachments({
               {it.file.name}
             </p>
             {it.status === "uploading" && (
-              <div
-                role="progressbar"
+              <Progress
+                value={it.progress}
                 aria-label={`Đang tải ${it.file.name}`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={it.progress}
-                className="h-1 overflow-hidden rounded bg-muted"
-              >
-                <div className="h-full bg-primary transition-all" style={{ width: `${it.progress}%` }} />
-              </div>
+                className="h-1 rounded bg-muted"
+              />
             )}
             {it.status === "done" && <p className="text-muted-foreground">{formatFileSize(it.file.size)}</p>}
             {it.status === "error" && (
@@ -54,14 +51,16 @@ export function ComposerAttachments({
             )}
           </div>
           {it.status === "uploading" && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />}
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={() => onRemove(it.localId)}
             aria-label={`Gỡ ${it.file.name}`}
-            className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border bg-background shadow-sm hover:bg-muted"
+            className="absolute -right-2 -top-2 h-6 w-6 rounded-full bg-background p-0 shadow-sm hover:bg-muted"
           >
             <X className="h-3 w-3" />
-          </button>
+          </Button>
         </li>
       ))}
     </ul>

@@ -4,6 +4,10 @@ import { useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { OptionSelect } from "@/components/common/option-select";
 import { Category, CourseFilters } from "@/types/course";
 import { PriceRangeSlider } from "./price-range-slider";
 
@@ -129,9 +133,9 @@ export function CourseFiltersComponent({
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
           Bộ lọc
           {activeFilterCount > 0 && (
-            <span className="min-w-[20px] rounded-full bg-primary-600 px-1.5 py-0.5 text-center text-xs text-white">
+            <Badge className="min-w-[20px] rounded-full bg-primary-600 px-1.5 py-0.5 text-center text-xs text-white">
               {activeFilterCount}
-            </span>
+            </Badge>
           )}
         </Button>
       </div>
@@ -155,18 +159,16 @@ export function CourseFiltersComponent({
               <p className="text-label mb-2">Trình độ</p>
               <div className="space-y-2">
                 {LEVELS.map((level) => (
-                  <label
+                  <Label
                     key={level.value}
-                    className="flex items-center gap-2 cursor-pointer"
+                    className="flex cursor-pointer items-center gap-2 text-sm font-normal"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={filters.levels?.includes(level.value) || false}
-                      onChange={() => handleLevelToggle(level.value)}
-                      className="rounded border-input"
+                      onCheckedChange={() => handleLevelToggle(level.value)}
                     />
-                    <span className="text-sm">{level.label}</span>
-                  </label>
+                    <span>{level.label}</span>
+                  </Label>
                 ))}
               </div>
             </div>
@@ -188,21 +190,13 @@ export function CourseFiltersComponent({
 
             {/* Sort Filter */}
             <div>
-              <label htmlFor="course-sort" className="text-label mb-2 block">Sắp xếp theo</label>
-              <select
+              <Label htmlFor="course-sort" className="text-label mb-2 block leading-normal">Sắp xếp theo</Label>
+              <OptionSelect
                 id="course-sort"
                 value={filters.sortBy || "popular"}
-                onChange={(e) =>
-                  handleSortChange(e.target.value as CourseFilters["sortBy"])
-                }
-                className="w-full h-10 rounded-lg border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(value) => handleSortChange(value as CourseFilters["sortBy"])}
+                options={SORT_OPTIONS}
+              />
             </div>
           </div>
         </div>

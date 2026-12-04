@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Building2, LogOut, Settings } from "lucide-react";
 
 import { RoleGuard } from "@/components/guards";
@@ -11,6 +11,8 @@ import { RoleSwitchList } from "@/components/layout/role-switch-list";
 import { OrgAreaGate } from "@/components/org/org-area-gate";
 import { PlatformFeeLockGuard } from "@/components/platform-fee/platform-fee-lock-guard";
 import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useLogout } from "@/hooks/queries/use-auth";
 import { orgMenu, type OrgMenuItem } from "@/lib/org-menu";
 import { normalizeRole } from "@/lib/routes";
@@ -27,15 +29,6 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
   const { user, activeOrg, sessionStatus, activeRole } = useAuthStore();
   const logoutMutation = useLogout();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const profileMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const onClickOutside = (event: MouseEvent) => {
-      if (!profileMenuRef.current?.contains(event.target as Node)) setIsProfileOpen(false);
-    };
-    document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
-  }, []);
 
   const isActive = (item: OrgMenuItem) =>
     item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -61,20 +54,22 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
           </div>
           <nav className="space-y-2 p-3" aria-label="Menu tổ chức">
             {orgMenu.map((item) => (
-              <Link
+              <Button
                 key={item.href}
-                href={item.href}
-                aria-current={isActive(item) ? "page" : undefined}
+                asChild
+                variant="ghost"
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  "h-auto w-full justify-start gap-3 px-3 py-2 text-sm",
                   isActive(item)
-                    ? "bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "bg-primary-50 text-primary-700 hover:bg-primary-50 dark:bg-primary-900/30 dark:text-primary-300"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <item.icon className="h-5 w-5" aria-hidden="true" />
-                {item.label}
-              </Link>
+                <Link href={item.href} aria-current={isActive(item) ? "page" : undefined}>
+                  <item.icon className="h-5 w-5" aria-hidden="true" />
+                  {item.label}
+                </Link>
+              </Button>
             ))}
           </nav>
         </aside>
@@ -90,45 +85,33 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <CommandPalette items={orgMenu} areaLabel="khu quản lý tổ chức" />
-                <div className="relative" ref={profileMenuRef}>
-                  <button
-                    onClick={() => setIsProfileOpen((v) => !v)}
-                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    aria-haspopup="menu"
-                    aria-expanded={isProfileOpen}
-                  >
-                    <Avatar src={user?.avatar} fallback={user?.name || "TC"} size="sm" />
-                    <span className="hidden text-sm font-medium md:inline">{user?.name || "Chủ tổ chức"}</span>
-                  </button>
-                  {isProfileOpen && (
-                    <div className="absolute right-0 top-11 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-popover py-2 shadow-raised" role="menu">
-                      {/* QA-C-05: chuyển tổ chức/vai (vd về Quản trị hệ thống, Giảng viên) ngay trong khu /org. Tự ẩn khi
-                          chỉ có một vai. */}
-                      <RoleSwitchList onSwitch={() => setIsProfileOpen(false)} className="mb-1 border-b border-border px-2 pb-2" />
-                      <Link
-                        href="/settings"
-                        onClick={() => setIsProfileOpen(false)}
-                        className="flex w-full items-center gap-2 px-4 py-2 text-sm hover:bg-muted"
-                        role="menuitem"
-                      >
+                <DropdownMenu open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="h-auto gap-2 px-2 py-1.5 font-normal">
+                      <Avatar src={user?.avatar} fallback={user?.name || "TC"} size="sm" />
+                      <span className="hidden text-sm font-medium md:inline">{user?.name || "Chủ tổ chức"}</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-2rem)] rounded-2xl py-2">
+                    {/* QA-C-05: chuyển tổ chức/vai (vd về Quản trị hệ thống, Giảng viên) ngay trong khu /org. Tự ẩn khi
+                        chỉ có một vai. */}
+                    <RoleSwitchList onSwitch={() => setIsProfileOpen(false)} className="mb-1 border-b border-border px-2 pb-2" />
+                    <DropdownMenuItem asChild className="px-4 py-2">
+                      <Link href="/settings">
                         <Settings className="h-4 w-4" aria-hidden="true" />
                         Tài khoản
                       </Link>
-                      <button
-                        onClick={() => {
-                          setIsProfileOpen(false);
-                          logoutMutation.mutate();
-                        }}
-                        disabled={logoutMutation.isPending}
-                        className="flex w-full items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950/40"
-                        role="menuitem"
-                      >
-                        <LogOut className="h-4 w-4" aria-hidden="true" />
-                        Đăng xuất
-                      </button>
-                    </div>
-                  )}
-                </div>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={logoutMutation.isPending}
+                      onSelect={() => logoutMutation.mutate()}
+                      className="px-4 py-2 text-red-600 focus:bg-red-50 focus:text-red-600 dark:text-red-400 dark:focus:bg-red-950/40 dark:focus:text-red-400"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      Đăng xuất
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
             <nav className="flex gap-2 overflow-x-auto border-t border-border px-4 py-2 md:hidden" aria-label="Menu tổ chức">

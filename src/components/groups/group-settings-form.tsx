@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { OptionSelect } from "@/components/common/option-select";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { useDeleteGroup, useUpdateGroup } from "@/hooks/queries/use-groups";
 import type { CreateGroupDTO, Group } from "@/services/group.service";
@@ -118,18 +119,12 @@ export function GroupSettingsForm({ group }: { group: Group }) {
 
         <div className="space-y-2">
           <Label htmlFor="group-privacy">Quyền riêng tư</Label>
-          <select
+          <OptionSelect
             id="group-privacy"
-            className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
             value={values.privacy}
-            onChange={(e) => setValues({ ...values, privacy: e.target.value })}
-          >
-            {Object.entries(PRIVACY_DESCRIPTIONS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+            onValueChange={(privacy) => setValues({ ...values, privacy })}
+            options={Object.entries(PRIVACY_DESCRIPTIONS).map(([value, label]) => ({ value, label }))}
+          />
         </div>
 
         <div className="space-y-2">

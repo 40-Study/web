@@ -16,6 +16,8 @@ import {
     Paperclip,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface ToolbarButtonProps {
     onClick: () => void;
@@ -27,26 +29,28 @@ interface ToolbarButtonProps {
 
 function ToolbarButton({ onClick, active, disabled, title, children }: ToolbarButtonProps) {
     return (
-        <button
-            type="button"
-            onMouseDown={(e) => {
-                e.preventDefault();
-                onClick();
-            }}
-            disabled={disabled}
-            className={cn(
-                "group relative flex h-8 w-8 items-center justify-center rounded text-sm transition-colors",
-                "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-                "disabled:pointer-events-none disabled:opacity-40",
-                active && "bg-primary/15 text-primary ring-1 ring-primary/30"
-            )}
-        >
-            {children}
-            {/* Custom tooltip */}
-            <span className="pointer-events-none absolute -bottom-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-[11px] text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 z-50">
-                {title}
-            </span>
-        </button>
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={title}
+                    onMouseDown={(e) => {
+                        e.preventDefault();
+                        onClick();
+                    }}
+                    disabled={disabled}
+                    className={cn(
+                        "h-8 w-8 rounded text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-40",
+                        active && "bg-primary/15 text-primary ring-1 ring-primary/30"
+                    )}
+                >
+                    {children}
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">{title}</TooltipContent>
+        </Tooltip>
     );
 }
 
@@ -95,6 +99,7 @@ export function TiptapToolbar({ editor, onImageUpload, onFileUpload }: TiptapToo
     };
 
     return (
+        <TooltipProvider delayDuration={300}>
         <div className="flex flex-wrap items-center gap-0.5 border-b border-border bg-muted/30 p-1.5">
             {/* Undo / Redo */}
             <ToolbarButton onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} title="Hoàn tác">
@@ -182,5 +187,6 @@ export function TiptapToolbar({ editor, onImageUpload, onFileUpload }: TiptapToo
                 <Table className="h-4 w-4" />
             </ToolbarButton>
         </div>
+        </TooltipProvider>
     );
 }

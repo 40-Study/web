@@ -8,6 +8,6 @@ export function focusClassPicker(): void {
   const section = document.getElementById(CLASS_PICKER_SECTION_ID);
   if (!section) return;
   section.scrollIntoView?.({ behavior: "smooth", block: "start" });
-  const firstRadio = section.querySelector<HTMLInputElement>('input[type="radio"]:not(:disabled)');
+  const firstRadio = section.querySelector<HTMLElement>('[role="radio"]:not(:disabled)');
   (firstRadio ?? section).focus({ preventScroll: true });
 }

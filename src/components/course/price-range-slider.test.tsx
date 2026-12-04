@@ -28,5 +28,7 @@ describe("PriceRangeSlider", () => {
     expect(container.textContent).toContain("2tr");
     expect(container.textContent).not.toMatch(/\.0tr/);
     expect(screen.getAllByRole("slider").length).toBe(2);
+    expect(screen.getByRole("slider", { name: "Giá tối thiểu" }).getAttribute("aria-valuenow")).toBe("0");
+    expect(screen.getByRole("slider", { name: "Giá tối đa" }).getAttribute("aria-valuenow")).toBe("2000000");
   });
 });

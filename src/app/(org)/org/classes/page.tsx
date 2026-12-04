@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useActiveOrgId, useOrgClasses } from "@/hooks/queries/use-org-area";
 import { CLASS_STATUS_LABELS, getClassStatusLabel, getClassStatusVariant } from "@/lib/class-status";
 import { cn } from "@/lib/utils";
+import { Toggle } from "@/components/ui/toggle";
 
 const PAGE_SIZE = 20;
 const STATUS_FILTERS = [{ value: "", label: "Tất cả" }, ...Object.entries(CLASS_STATUS_LABELS).map(([value, label]) => ({ value, label }))];
@@ -60,23 +61,19 @@ function OrgClassesList() {
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái">
         {STATUS_FILTERS.map((f) => (
-          <button
+          <Toggle
             key={f.value || "all"}
-            type="button"
-            aria-pressed={status === f.value}
-            onClick={() => {
+            pressed={status === f.value}
+            onPressedChange={() => {
               setStatus(f.value);
               setPage(1);
               // QA6-A12: chip phải sống qua tải lại và chia sẻ được link (trang tổng quan đã link bằng ?status=).
               router.replace(f.value ? `${pathname}?status=${encodeURIComponent(f.value)}` : pathname, { scroll: false });
             }}
-            className={cn(
-              "rounded-full border px-3 py-1 text-sm transition-colors",
-              status === f.value ? "border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300" : "border-border text-muted-foreground hover:text-foreground"
-            )}
+            className="h-auto min-w-0 rounded-full border border-border px-3 py-1 font-normal text-muted-foreground hover:text-foreground data-[state=on]:border-primary-600 data-[state=on]:bg-primary-50 data-[state=on]:text-primary-700 dark:data-[state=on]:bg-primary-500/10 dark:data-[state=on]:text-primary-300"
           >
             {f.label}
-          </button>
+          </Toggle>
         ))}
       </div>
 

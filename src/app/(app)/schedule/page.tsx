@@ -166,12 +166,16 @@ function FullEventDialog({
               />
               <p className="text-sm text-muted-foreground mt-1">{dateLabel}</p>
             </div>
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Đóng"
               onClick={() => onOpenChange(false)}
-              className="p-1.5 rounded-full hover:bg-black/10 transition-colors"
+              className="h-8 w-8 rounded-full hover:bg-black/10"
             >
               <X className="h-5 w-5 text-muted-foreground" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -181,12 +185,14 @@ function FullEventDialog({
           <div className="flex items-center gap-3">
             <Clock className="h-5 w-5 text-muted-foreground shrink-0" />
             <div className="flex items-center gap-2 flex-1">
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={e => setSelectedDate(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+              <div className="min-w-0 flex-1">
+                <Input
+                  type="date"
+                  value={selectedDate}
+                  onChange={e => setSelectedDate(e.target.value)}
+                  className="h-9 px-3"
+                />
+              </div>
               <div className="w-24 shrink-0">
                 <TimeInput24h
                   aria-label="Giờ bắt đầu"
@@ -260,18 +266,19 @@ function FullEventDialog({
             <BookOpen className="h-5 w-5 text-muted-foreground shrink-0" />
             <div className="flex flex-wrap gap-2">
               {EVENT_COLORS.map((c, i) => (
-                <button
+                <Button
                   key={i}
                   type="button"
+                  variant="outline"
                   onClick={() => setColorIdx(i)}
                   className={cn(
-                    "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all",
+                    "h-auto gap-1.5 rounded-full px-2.5 py-1 text-xs shadow-none",
                     c.bg, c.text, c.border, "border",
                     colorIdx === i && "ring-2 ring-offset-1 ring-muted-foreground/60"
                   )}
                 >
                   {c.name}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { OptionSelect } from "@/components/common/option-select";
 import { QueryState } from "@/components/common/query-state";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import {
@@ -95,23 +96,18 @@ export function MemberList({ group, viewerId, manage = false }: MemberListProps)
                 {canAct && (
                   <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
                     {roles.length > 0 && (
-                      <select
+                      <OptionSelect
                         aria-label={`Đổi vai trò của ${memberDisplayName(member)}`}
-                        className="h-9 rounded-lg border border-border bg-background px-2 text-sm"
+                        className="h-9 w-auto"
+                        // Ô hành động: luôn hiện placeholder, chọn vai trò nào thì áp dụng ngay.
                         value=""
+                        placeholder="Đổi vai trò…"
                         disabled={updateRole.isPending}
-                        onChange={(e) => {
-                          if (e.target.value)
-                            updateRole.mutate({ groupId: group.id, userId: member.user_id, role: e.target.value });
+                        onValueChange={(role) => {
+                          if (role) updateRole.mutate({ groupId: group.id, userId: member.user_id, role });
                         }}
-                      >
-                        <option value="">Đổi vai trò…</option>
-                        {roles.map((r) => (
-                          <option key={r} value={r}>
-                            {roleLabel(r)}
-                          </option>
-                        ))}
-                      </select>
+                        options={roles.map((r) => ({ value: r, label: roleLabel(r) }))}
+                      />
                     )}
                     <Button variant="outline" size="sm" onClick={() => setPending({ kind: "remove", member })}>
                       <UserMinus className="mr-1.5 h-4 w-4" aria-hidden="true" />

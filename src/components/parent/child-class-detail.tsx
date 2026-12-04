@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useChildClass } from "@/hooks/queries/use-parent-dashboard";
 import { formatVnDate, formatVnDateTime } from "@/lib/vn-datetime";
@@ -36,14 +37,15 @@ export function ChildClassDetail({
   const { data, isLoading, isError, refetch } = useChildClass(childId, classId);
 
   const back = (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       onClick={onBack}
-      className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary-600 dark:text-gray-400"
+      className="mb-3 h-auto gap-1 p-0 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-primary-600 dark:text-gray-400"
     >
       <ArrowLeft className="h-4 w-4" aria-hidden />
       Danh sách lớp
-    </button>
+    </Button>
   );
 
   if (isLoading) {

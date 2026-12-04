@@ -29,6 +29,7 @@ import { formatVnDate } from "@/lib/vn-datetime";
 import { getInitials } from "@/lib/initials";
 import { QueryState } from "@/components/common/query-state";
 import { isResourceUnavailableError, isInvalidResourceIdError } from "@/components/common/resource-unavailable";
+import { Button } from "@/components/ui/button";
 
 interface PageProps {
   params: { slug: string };
@@ -198,16 +199,17 @@ export default function DiscussionDetailPage({ params }: PageProps) {
 
         {/* Actions */}
         <div className="flex items-center gap-4 pt-4 border-t border-border">
-          <button
+          <Button
+            variant="ghost"
             onClick={handlePostVote}
             className={cn(
-              "flex items-center gap-1.5 text-sm transition-colors",
-              hasVoted ? "text-rose-500" : "text-muted-foreground hover:text-rose-400"
+              "h-auto gap-1.5 p-0 text-sm font-normal hover:bg-transparent",
+              hasVoted ? "text-rose-500 hover:text-rose-500" : "text-muted-foreground hover:text-rose-400"
             )}
           >
             <Heart className={cn("w-4 h-4", hasVoted && "fill-rose-500")} />
             <span>{post.upvote_count}</span>
-          </button>
+          </Button>
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <MessageSquare className="w-4 h-4" />
             <span>{post.reply_count} bình luận</span>
@@ -234,13 +236,9 @@ export default function DiscussionDetailPage({ params }: PageProps) {
             minHeight={100}
           />
           <div className="flex justify-end mt-3">
-            <button
-              onClick={handleCommentSubmit}
-              disabled={!commentContent.trim() || addComment.isPending}
-              className="text-sm font-medium px-4 py-2 rounded-xl bg-primary-500 text-white hover:bg-primary-600 disabled:opacity-50 transition-colors"
-            >
+            <Button onClick={handleCommentSubmit} disabled={!commentContent.trim() || addComment.isPending}>
               {addComment.isPending ? "Đang gửi..." : "Gửi bình luận"}
-            </button>
+            </Button>
           </div>
         </div>
       )}

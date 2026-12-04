@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/safe-image";
+import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import type { EnrolledCourse } from "@/types/course";
 import { formatProgressPercent } from "@/lib/format-progress-percent";
@@ -23,9 +24,9 @@ export function OtherCoursesSidebar({ courses, maxItems = 3 }: OtherCoursesSideb
         <h3 className="text-xs font-bold text-foreground uppercase tracking-wide">
           Đang học khác
         </h3>
-        <span className="text-xs font-semibold px-2 py-0.5 bg-muted text-muted-foreground rounded-full">
+        <Badge className="text-xs font-semibold px-2 py-0.5 bg-muted text-muted-foreground rounded-full">
           {String(courses.length).padStart(2, "0")}
-        </span>
+        </Badge>
       </div>
 
       {/* Course list */}

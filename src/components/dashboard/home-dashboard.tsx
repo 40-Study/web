@@ -28,7 +28,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -59,6 +61,7 @@ import {
 import { formatVnDate } from "@/lib/vn-datetime";
 import { staleQueries } from "@/components/common/stale-queries";
 import { RetryButton } from "@/components/common/retry-button";
+import { Label } from "@/components/ui/label";
 
 /**
  * Nguồn mà khối "Hôm nay" tự báo lỗi trên trang chủ: chỉ các query trang không tải. Thời khoá biểu và bài tập đã nằm
@@ -364,9 +367,9 @@ export function HomeDashboard() {
                       Mỗi bước nhỏ đều là một sự tiến bộ.
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-pill bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+                  <Badge className="shrink-0 rounded-pill bg-muted px-2.5 py-1 text-xs text-muted-foreground">
                     7 ngày qua
-                  </span>
+                  </Badge>
                 </div>
                 <div
                   className="mt-5 flex h-32 items-end gap-3 border-b border-border pb-2"
@@ -648,39 +651,40 @@ export function HomeDashboard() {
       </header>
       {stale.isStale && <StaleDataNotice resourceLabel="trang chủ" onRetry={stale.retry} className="mb-0" />}
       <div className="flex flex-wrap gap-2" aria-label="Tóm tắt học tập">
-        <span className="inline-flex items-center gap-2 rounded-pill border border-border bg-card px-3 py-1.5 text-xs">
+        <Badge className="inline-flex items-center gap-2 rounded-pill border border-border bg-card px-3 py-1.5 text-xs">
           <BookOpen className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
           {enrolled.isLoading || (enrolled.isError && enrolled.data === undefined)
             ? "Khoá học của bạn"
             : `${courses.filter((course) => course.progress < 100).length} khoá đang học`}
-        </span>
-        <span className="inline-flex items-center gap-2 rounded-pill border border-border bg-card px-3 py-1.5 text-xs">
+        </Badge>
+        <Badge className="inline-flex items-center gap-2 rounded-pill border border-border bg-card px-3 py-1.5 text-xs">
           <CalendarDays className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
           {schedule.isLoading || (schedule.isError && schedule.data === undefined)
             ? "Lịch học hôm nay"
             : `${todayClasses.length} buổi học hôm nay`}
-        </span>
-        <span className="inline-flex items-center gap-2 rounded-pill border border-border bg-card px-3 py-1.5 text-xs">
+        </Badge>
+        <Badge className="inline-flex items-center gap-2 rounded-pill border border-border bg-card px-3 py-1.5 text-xs">
           <Flame className="h-3.5 w-3.5 text-streak dark:text-streak-light" aria-hidden="true" />
           {profile.isLoading || (profile.isError && profile.data === undefined)
             ? "Chuỗi ngày học"
             : `${stats?.current_streak || 0} ngày liên tiếp`}
-        </span>
+        </Badge>
       </div>
       <section
         aria-label="Các widget học tập"
         className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5"
       >
         {layout.map(renderWidget)}
-        <button
+        <Button
+          variant="ghost"
           onClick={openCustomization}
-          className="flex min-h-28 items-center justify-center gap-3 rounded-2xl border border-dashed border-input bg-card/50 p-5 text-sm text-muted-foreground transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:col-span-12"
+          className="h-auto min-h-28 justify-center gap-3 rounded-2xl border border-dashed border-input bg-card/50 p-5 text-sm font-normal text-muted-foreground hover:border-primary hover:bg-primary/5 hover:text-primary lg:col-span-12"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-pill bg-primary/10 text-primary">
             <Plus className="h-5 w-5" aria-hidden="true" />
           </span>
           Thêm và sắp xếp widget
-        </button>
+        </Button>
       </section>
       <Dialog open={customizing} onOpenChange={setCustomizing}>
         <DialogContent className="max-w-2xl">
@@ -702,16 +706,15 @@ export function HomeDashboard() {
                     selected ? "border-primary/30 bg-primary/5" : "border-border"
                   )}
                 >
-                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-                    <input
-                      type="checkbox"
+                  <Label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                    <Checkbox
                       checked={selected}
-                      onChange={() =>
+                      onCheckedChange={() =>
                         setDraft((items) =>
                           selected ? items.filter((item) => item !== id) : [...items, id]
                         )
                       }
-                      className="h-4 w-4 shrink-0 accent-primary"
+                      className="shrink-0"
                     />
                     <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     <span>
@@ -720,7 +723,7 @@ export function HomeDashboard() {
                         {widget.description}
                       </span>
                     </span>
-                  </label>
+                  </Label>
                   {selected && (
                     <div className="flex shrink-0">
                       <Button

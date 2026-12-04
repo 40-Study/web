@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Trophy, Clock, ChevronDown } from "lucide-react";
+import { Trophy, Clock } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { QueryState } from "@/components/common/query-state";
@@ -21,6 +21,7 @@ import { useLeaderboard, useMyClassBoards, useMyRank } from "@/hooks/queries/use
 import type { LeaderboardEntryDTO, PeriodType } from "@/services/leaderboard.service";
 import { leaderboardEntryKey, leaderboardEntryName, secondsUntilWeeklyReset } from "@/lib/leaderboard-display";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 
 /**
  * Map period của backend sang lựa chọn hiển thị trên UI
@@ -71,7 +72,6 @@ function formatTimeRemaining(seconds: number): string {
 export default function LeaderboardPage() {
   // null = giải của chính người dùng (theo XP tích luỹ); chọn trong dropdown thì xem giải khác.
   const [pickedLeague, setPickedLeague] = useState<LeagueType | null>(null);
-  const [isLeagueDropdownOpen, setIsLeagueDropdownOpen] = useState(false);
   const [periodType, setPeriodType] = useState<PeriodType>("weekly");
   // "" = bảng toàn hệ thống; có giá trị = bảng riêng của lớp đó (?class_id=).
   const [classId, setClassId] = useState("");
@@ -195,51 +195,32 @@ export default function LeaderboardPage() {
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
         {/* League dropdown */}
         <div className="relative flex-1">
-          <button
-            onClick={() => setIsLeagueDropdownOpen(!isLeagueDropdownOpen)}
-            aria-expanded={isLeagueDropdownOpen}
-            aria-haspopup="listbox"
-            className="w-full flex items-center justify-between p-4 bg-card border border-border rounded-2xl hover:border-border transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <span className="text-3xl">{currentLeague.icon}</span>
-              <div className="text-left">
-                <p className="font-semibold text-foreground">
-                  Giải {currentLeague.name}
-                </p>
-                <p className="text-sm text-muted-foreground">Chọn giải để xem</p>
+          <Select value={selectedLeague} onValueChange={(value) => setPickedLeague(value as LeagueType)}>
+            <SelectTrigger
+              aria-label="Chọn giải để xem"
+              className="h-auto w-full rounded-2xl bg-card p-4 text-base"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-3xl">{currentLeague.icon}</span>
+                <div className="text-left">
+                  <p className="font-semibold text-foreground">
+                    Giải {currentLeague.name}
+                  </p>
+                  <p className="text-sm text-muted-foreground">Chọn giải để xem</p>
+                </div>
               </div>
-            </div>
-            <ChevronDown
-              className={cn(
-                "h-5 w-5 text-muted-foreground transition-transform",
-                isLeagueDropdownOpen && "rotate-180"
-              )}
-            />
-          </button>
-
-          {isLeagueDropdownOpen && (
-            <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-border rounded-2xl shadow-xl z-10 overflow-hidden">
+            </SelectTrigger>
+            <SelectContent className="rounded-2xl">
               {LEAGUES.map((league) => (
-                <button
-                  key={league.id}
-                  onClick={() => {
-                    setPickedLeague(league.id);
-                    setIsLeagueDropdownOpen(false);
-                  }}
-                  className={cn(
-                    "w-full flex items-center gap-3 p-3 hover:bg-muted/50 transition-colors",
-                    league.id === selectedLeague && "bg-muted/50"
-                  )}
-                >
-                  <span className="text-2xl">{league.icon}</span>
-                  <span className="font-medium text-foreground">
-                    {league.name}
+                <SelectItem key={league.id} value={league.id} textValue={league.name} className="p-3 pl-8">
+                  <span className="flex items-center gap-3">
+                    <span className="text-2xl">{league.icon}</span>
+                    <span className="font-medium text-foreground">{league.name}</span>
                   </span>
-                </button>
+                </SelectItem>
               ))}
-            </div>
-          )}
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Timer: chỉ có nghĩa với bảng tuần; đồng hồ duy nhất của trang (banner không lặp lại) */}

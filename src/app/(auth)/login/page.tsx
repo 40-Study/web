@@ -20,6 +20,7 @@ import { showComingSoon } from "@/lib/toast-helpers";
 import { useLogin } from "@/hooks/queries/use-auth";
 import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 import { getDeviceInfo, startOAuthFlow } from "@/services/auth.service";
+import { Label } from "@/components/ui/label";
 
 export default function LoginPage() {
   const loginMutation = useLogin();
@@ -164,7 +165,7 @@ export default function LoginPage() {
         <div className="flex items-center justify-between">
           <div className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground">
             <Checkbox id="remember-me" checked={rememberMe} onCheckedChange={(checked) => setRememberMe(checked === true)} />
-            <label htmlFor="remember-me" className="cursor-pointer">Nhớ mật khẩu</label>
+            <Label htmlFor="remember-me" className="cursor-pointer font-normal leading-normal">Nhớ mật khẩu</Label>
           </div>
           <Link
             href={AUTH_ROUTES.FORGOT_PASSWORD}

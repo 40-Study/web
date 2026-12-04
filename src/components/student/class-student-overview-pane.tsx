@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useMemo } from "react";
 import Link from "next/link";
 import { CalendarClock, ClipboardList, GraduationCap, Radio, User, UserCheck } from "lucide-react";
@@ -24,17 +25,18 @@ interface Props {
 /** Ô số liệu bấm được: mở tab chi tiết. Chưa tải được thì "—", không hiện số 0 giả. */
 function Stat({ icon: Icon, label, value, onClick }: { icon: typeof Radio; label: string; value: string; onClick: () => void }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
       onClick={onClick}
-      className="flex min-h-[44px] flex-col items-start gap-1 rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:border-primary-700"
+      className="h-auto min-h-[44px] flex-col items-start justify-start gap-1 whitespace-normal rounded-xl p-4 text-left text-base font-normal shadow-none hover:border-primary-300 hover:bg-card dark:hover:border-primary-700"
     >
       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Icon className="h-4 w-4" aria-hidden="true" />
         {label}
       </span>
       <span className="text-lg font-semibold tabular-nums text-foreground">{value}</span>
-    </button>
+    </Button>
   );
 }
 

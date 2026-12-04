@@ -319,14 +319,16 @@ export function AccountSettings({
           <DialogTitle className="sr-only">{SWITCH_ROLE_LABEL}</DialogTitle>
           {/* Current user header */}
           <div className="relative p-5 pr-12 bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-xl">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={() => setSwitchAccountOpen(false)}
               aria-label="Đóng hộp thoại"
-              className="absolute right-3 top-3 rounded-full p-1.5 text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="absolute right-3 top-3 h-7 w-7 rounded-full p-1.5 text-white hover:bg-white/20 hover:text-white focus-visible:ring-white focus-visible:ring-offset-0"
             >
               <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </Button>
             <div className="flex items-center gap-3">
               {displayAvatar ? (
                 <img src={displayAvatar} alt="" className="w-14 h-14 rounded-full border-2 border-white/30" />
@@ -350,13 +352,14 @@ export function AccountSettings({
                 const config = getRoleConfig(role.role_name, isOrgRole(role));
                 const isActive = role.role_name === activeRole && role.organization_id === activeOrg?.id;
                 return (
-                  <button
+                  <Button
                     key={`${role.role_name}-${role.organization_id || idx}`}
+                    variant="ghost"
                     onClick={() => handleSwitchRole(role)}
                     disabled={isLoading}
                     className={cn(
-                      "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors",
-                      isActive ? "bg-indigo-50 dark:bg-indigo-500/10" : "hover:bg-muted/50"
+                      "h-auto w-full justify-start gap-3 whitespace-normal rounded-xl px-3 py-2.5 text-left text-base font-normal",
+                      isActive ? "bg-indigo-50 hover:bg-indigo-50 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/10" : "hover:bg-muted/50"
                     )}
                   >
                     <span className={cn("w-10 h-10 rounded-full flex items-center justify-center text-lg", config.bgColor)}>
@@ -371,7 +374,7 @@ export function AccountSettings({
                       )}
                     </div>
                     {isActive && <Check className="h-5 w-5 text-indigo-600 shrink-0 dark:text-indigo-400" />}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -384,26 +387,28 @@ export function AccountSettings({
           {/* Actions */}
           <div className="p-2 border-t border-border space-y-1">
             {onAddAccount && (
-              <button
+              <Button
+                variant="ghost"
                 onClick={() => { setSwitchAccountOpen(false); onAddAccount(); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-muted/50 transition-colors"
+                className="h-auto w-full justify-start gap-3 whitespace-normal rounded-xl px-3 py-2.5 text-left text-base font-normal hover:bg-muted/50"
               >
                 <span className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
                   <Plus className="h-5 w-5 text-muted-foreground" />
                 </span>
                 <span className="font-medium text-foreground">Thêm tài khoản khác</span>
-              </button>
+              </Button>
             )}
             {onLogout && (
-              <button
+              <Button
+                variant="ghost"
                 onClick={() => { setSwitchAccountOpen(false); onLogout(); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-red-50 transition-colors group dark:hover:bg-red-500/10"
+                className="group h-auto w-full justify-start gap-3 whitespace-normal rounded-xl px-3 py-2.5 text-left text-base font-normal hover:bg-red-50 dark:hover:bg-red-500/10"
               >
                 <span className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center group-hover:bg-red-100 dark:bg-red-500/10 dark:group-hover:bg-red-500/15">
                   <LogOut className="h-5 w-5 text-red-500" />
                 </span>
                 <span className="font-medium text-red-600 dark:text-red-400">Đăng xuất</span>
-              </button>
+              </Button>
             )}
           </div>
         </DialogContent>

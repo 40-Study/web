@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -213,9 +214,9 @@ function LessonContentsPanel({
               )}
               <div>
                 <span className="text-sm">{content.title}</span>
-                <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                <Badge className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                   {getContentTypeLabel(content.type)}
-                </span>
+                </Badge>
               </div>
             </div>
 
@@ -300,9 +301,9 @@ function ExpandableLessonRow({
               {lesson.title}
             </span>
             {lesson.type !== "video" && (
-              <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs">
+              <Badge className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs">
                 {getLessonTypeLabel(lesson.type)}
-              </span>
+              </Badge>
             )}
           </div>
         </div>
@@ -507,9 +508,12 @@ export function CourseSyllabus({
               className={cn(idx !== 0 && "border-t")}
             >
               {/* Section Header */}
-              <button
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={() => toggleSection(section.id.toString())}
-                className="w-full px-4 py-3 flex items-center justify-between hover:bg-muted/50 transition-colors"
+                aria-expanded={isExpanded}
+                className="h-auto w-full justify-between whitespace-normal rounded-none px-4 py-3 text-base font-normal hover:bg-muted/50 active:scale-100"
               >
                 <div className="flex items-center gap-3">
                   <ChevronRight
@@ -533,7 +537,7 @@ export function CourseSyllabus({
                     {completedCount}/{section.lessons.length}
                   </span>
                 )}
-              </button>
+              </Button>
 
               {/* Lessons */}
               {isExpanded && (

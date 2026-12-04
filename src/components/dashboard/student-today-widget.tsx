@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { CalendarCheck, ChevronDown } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RetryButton } from "@/components/common/retry-button";
@@ -162,18 +162,19 @@ export function StudentTodayWidget({ showEmpty = false, reportSources = [], coll
     <div className="space-y-2">
       {notices}
       {collapsibleOnMobile && (
-        <button
+        <Button
           type="button"
+          variant="outline"
           aria-expanded={expanded}
           aria-controls={panelId}
           onClick={() => setExpanded((v) => !v)}
-          className="flex min-h-[44px] w-full items-center gap-2 rounded-xl border bg-card px-4 py-2 text-left text-sm shadow-xs sm:hidden"
+          className="h-auto min-h-[44px] w-full justify-start gap-2 rounded-xl px-4 py-2 text-left text-sm font-normal sm:hidden"
         >
           <CalendarCheck className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
           <span className="font-semibold text-foreground">Hôm nay</span>
           <span className="min-w-0 flex-1 truncate text-muted-foreground">{todaySummary(items)}</span>
           <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-180")} aria-hidden="true" />
-        </button>
+        </Button>
       )}
       <div id={panelId} className={collapsibleOnMobile && !expanded ? "hidden sm:block" : undefined}>
       <TodaySessions

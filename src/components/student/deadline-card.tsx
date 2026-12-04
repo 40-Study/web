@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Calendar, Clock, FileText } from "lucide-react";
 import type { DeadlineTask } from "@/types/student-dashboard";
+import { Badge } from "@/components/ui/badge";
 
 interface DeadlineCardProps {
   task: DeadlineTask;
@@ -13,9 +14,9 @@ export function DeadlineCard({ task }: DeadlineCardProps) {
     <div className="bg-card rounded-2xl p-6 shadow-sm h-full flex flex-col">
       {/* Badge */}
       <div className="flex items-center justify-between mb-4">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-100 text-red-600 text-xs font-semibold rounded-full dark:bg-red-500/15 dark:text-red-400">
+        <Badge className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-100 text-red-600 text-xs font-semibold rounded-full dark:bg-red-500/15 dark:text-red-400">
           SẮP ĐẾN HẠN
-        </span>
+        </Badge>
         <FileText className="w-5 h-5 text-muted-foreground" />
       </div>
 

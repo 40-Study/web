@@ -32,9 +32,9 @@ export function BuyForChildButton({ childId, slug, title }: { childId: string; s
       {open && course.isError && (
         <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
           Chưa tải được thông tin khoá học.{" "}
-          <button type="button" className="underline" onClick={() => course.refetch()}>
+          <Button type="button" variant="link" className="h-auto p-0 text-[length:inherit] font-normal underline" onClick={() => course.refetch()}>
             Thử lại
-          </button>
+          </Button>
         </p>
       )}
       {course.data && (

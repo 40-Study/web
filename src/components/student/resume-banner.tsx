@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { ProgressBar } from "@/components/ui/progress-bar";
+import { Badge } from "@/components/ui/badge";
 import type { CurrentCourse } from "@/types/student-dashboard";
 import { formatProgressPercent } from "@/lib/format-progress-percent";
 
@@ -16,9 +17,9 @@ export function ResumeBanner({ course }: ResumeBannerProps) {
       <div className="flex gap-8">
         {/* Left: Course Info */}
         <div className="flex-1">
-          <span className="inline-block px-3 py-1 bg-primary-100 text-primary-700 text-xs font-semibold rounded-full mb-4 dark:bg-primary-500/15 dark:text-primary-300">
+          <Badge className="inline-block px-3 py-1 bg-primary-100 text-primary-700 text-xs font-semibold rounded-full mb-4 dark:bg-primary-500/15 dark:text-primary-300">
             KHOÁ HỌC ĐANG HỌC
-          </span>
+          </Badge>
 
           <h2 className="text-2xl font-bold text-foreground mb-2">
             {course.title}{" "}

@@ -32,9 +32,13 @@ import { classConflictMessage, conflictClassName, isClassConflictError } from "@
 import { isNoOpenClassError, noOpenClassCourseId, NO_OPEN_CLASS_MESSAGE } from "@/lib/course-delivery-mode";
 import { ORDER_STATUS_LABEL, type Order, type OrderStatus } from "@/services/order.service";
 import { MyOrderCard } from "./_components/my-order-card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const PAGE_SIZE = 10;
 const STATUS_FILTERS: OrderStatus[] = ["pending", "processing", "completed", "cancelled", "refunded", "expired"];
+
+// Radix Select không nhận value rỗng nên "tất cả" dùng giá trị riêng, ánh xạ về "" ở state.
+const ALL_STATUSES = "__all__";
 
 export default function MyOrdersPage() {
   const router = useRouter();
@@ -185,22 +189,25 @@ export default function MyOrdersPage() {
         </p>
       </div>
 
-      <select
-        aria-label="Lọc theo trạng thái"
-        value={status}
-        onChange={(e) => {
-          setStatus(e.target.value as OrderStatus | "");
+      <Select
+        value={status || ALL_STATUSES}
+        onValueChange={(value) => {
+          setStatus(value === ALL_STATUSES ? "" : (value as OrderStatus));
           setPage(1);
         }}
-        className="h-10 w-full rounded-lg border border-border px-3 text-sm sm:w-64 dark:bg-gray-900"
       >
-        <option value="">Tất cả trạng thái</option>
-        {STATUS_FILTERS.map((s) => (
-          <option key={s} value={s}>
-            {ORDER_STATUS_LABEL[s]}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger aria-label="Lọc theo trạng thái" className="w-full sm:w-64">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL_STATUSES}>Tất cả trạng thái</SelectItem>
+          {STATUS_FILTERS.map((s) => (
+            <SelectItem key={s} value={s}>
+              {ORDER_STATUS_LABEL[s]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
 
       <QueryState
         hasData={data !== undefined}

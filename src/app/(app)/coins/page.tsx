@@ -48,6 +48,7 @@ import { coinBonusLabel } from "@/lib/coin-package-label";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 function formatNumber(n: number) {
   return new Intl.NumberFormat("vi-VN").format(n);
@@ -351,10 +352,11 @@ export default function CoinsPage() {
                 </p>
                 <div className="coin-package-grid">
                   {packages.data?.map((pkg) => (
-                    <button
+                    <Button
                       key={pkg.id}
                       type="button"
-                      className="coin-package-choice"
+                      variant="ghost"
+                      className="coin-package-choice block h-auto w-full whitespace-normal text-base font-normal hover:bg-white"
                       aria-pressed={selected?.id === pkg.id}
                       disabled={purchaseCoins.isPending}
                       onClick={() => setSelectedID(pkg.id)}
@@ -380,7 +382,7 @@ export default function CoinsPage() {
                           </span>
                         )}
                       </div>
-                    </button>
+                    </Button>
                   ))}
                 </div>
                 {packages.data?.length === 0 && (
@@ -454,27 +456,27 @@ export default function CoinsPage() {
             onRetry={() => purchases.refetch()}
           >
             <div className="commerce-panel overflow-x-auto">
-              <table className="commerce-table">
-                <thead>
-                  <tr>
-                    <th>ĐƠN NẠP XU</th>
-                    <th>SỐ TIỀN</th>
-                    <th>TRẠNG THÁI</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="commerce-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="h-auto">ĐƠN NẠP XU</TableHead>
+                    <TableHead className="h-auto">SỐ TIỀN</TableHead>
+                    <TableHead className="h-auto">TRẠNG THÁI</TableHead>
+                    <TableHead className="h-auto" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {purchases.data?.purchases.map((item) => (
-                    <tr key={item.id}>
-                      <td>
+                    <TableRow key={item.id}>
+                      <TableCell>
                         <strong>{formatNumber(item.coin_amount + item.bonus_amount)} xu</strong>
                         <p className="coin-ref">
                           {formatVnDateTime(item.created_at)}
                         </p>
                         <p className="coin-ref">{item.payment_reference}</p>
-                      </td>
-                      <td className="whitespace-nowrap">{formatNumber(Number(item.price))} ₫</td>
-                      <td>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">{formatNumber(Number(item.price))} ₫</TableCell>
+                      <TableCell>
                         <Badge
                           variant={
                             item.status === "COMPLETED"
@@ -486,8 +488,8 @@ export default function CoinsPage() {
                         >
                           {statusLabel[item.status]}
                         </Badge>
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         {item.status === "PENDING" && (
                           <Button
                             size="sm"
@@ -497,11 +499,11 @@ export default function CoinsPage() {
                             Tiếp tục thanh toán
                           </Button>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
               {!purchases.data?.purchases.length && (
                 <p className="p-10 text-center text-sm text-muted-foreground">Bạn chưa có đơn nạp xu.</p>
               )}

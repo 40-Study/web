@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 import { Play, ShoppingCart, Clock, BookOpen, Award, Infinity, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { VoucherInput } from "@/components/checkout/voucher-input";
 import { CheckoutModal } from "@/components/checkout/checkout-modal";
 import { OrderPaymentDialog } from "@/components/checkout/order-payment-dialog";
@@ -396,12 +397,14 @@ export function CourseDetailSidebar({
               </div>
             </div>
             {courseHasTrial && !isEnrolled && !isParent && (
-              <button
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={onTrial}
-                className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-4 py-1.5 text-xs font-medium text-white backdrop-blur-sm hover:bg-black/75 transition-colors"
+                className="absolute bottom-3 left-1/2 h-auto -translate-x-1/2 rounded-full bg-black/60 px-4 py-1.5 text-xs text-white backdrop-blur-sm hover:bg-black/75 hover:text-white"
               >
                 Xem thử miễn phí
-              </button>
+              </Button>
             )}
           </div>
 
@@ -418,9 +421,9 @@ export function CourseDetailSidebar({
                       <span className="text-base text-muted-foreground line-through">
                         {formatCurrency(course.originalPrice)}
                       </span>
-                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600 dark:bg-red-500/15 dark:text-red-400">
+                      <Badge className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600 dark:bg-red-500/15 dark:text-red-400">
                         -{discountPct}%
-                      </span>
+                      </Badge>
                     </>
                   )}
                 </div>

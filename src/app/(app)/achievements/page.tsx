@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import { QueryState } from "@/components/common/query-state";
 import { cn } from "@/lib/utils";
 import { useMyAchievements } from "@/hooks/queries/use-achievements";
@@ -187,19 +188,12 @@ function ProfileBanner({
             <span className="text-gray-400 text-xs">ĐIỂM KINH NGHIỆM</span>
             <span className="text-white ml-2 font-semibold">{totalXp.toLocaleString("vi-VN")} XP</span>
           </div>
-          <div
-            className="w-full sm:w-64 h-2 bg-slate-700 rounded-full overflow-hidden"
-            role="progressbar"
+          <Progress
+            value={progressPercent}
             aria-label={`Tiến độ cấp ${displayLevel}`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progressPercent}
-          >
-            <div
-              className="h-full bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full transition-all"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
+            className="w-full sm:w-64 h-2 bg-slate-700"
+            indicatorClassName="bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full"
+          />
           <p className="mt-1 text-xs text-gray-400 sm:text-right">Đã đạt {progressPercent}% để lên cấp {displayLevel + 1}</p>
         </div>
       </div>
@@ -312,9 +306,9 @@ function RadarChart({ skills }: { skills: SkillData[] }) {
 
       {/* Labels */}
       {points.map((p, i) => (
-        <div
+        <Badge
           key={i}
-          className="absolute text-xs font-medium text-foreground bg-card px-2 py-1 rounded-full border border-border"
+          className="absolute border border-border bg-card px-2 py-1 text-xs font-medium text-foreground"
           style={{
             left: `${(p.labelX / 240) * 100}%`,
             top: `${(p.labelY / 240) * 100}%`,
@@ -322,7 +316,7 @@ function RadarChart({ skills }: { skills: SkillData[] }) {
           }}
         >
           {p.name}
-        </div>
+        </Badge>
       ))}
     </div>
   );

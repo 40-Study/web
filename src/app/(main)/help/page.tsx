@@ -22,11 +22,12 @@ function FAQItem({ faq }: { faq: FAQ }) {
 
   return (
     <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-      <button
+      <Button
         type="button"
+        variant="ghost"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="w-full flex items-center justify-between px-5 py-4 text-left"
+        className="h-auto w-full justify-between whitespace-normal rounded-none px-5 py-4 text-left font-normal"
       >
         <span className="font-medium text-foreground text-sm pr-4">{faq.question}</span>
         {open ? (
@@ -34,7 +35,7 @@ function FAQItem({ faq }: { faq: FAQ }) {
         ) : (
           <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
         )}
-      </button>
+      </Button>
       {open && (
         <p className="px-5 pb-4 text-sm text-muted-foreground leading-relaxed">{faq.answer}</p>
       )}
