@@ -92,3 +92,23 @@ describe("auditTargetText: target_name (C4)", () => {
     expect(auditTargetText(log({ metadata: { target_user_name: "Nhãn cũ" } }))).toBe("Người dùng: Nhãn cũ");
   });
 });
+
+describe("auditTargetText — maskOutsiders (nhật ký tổ chức, GD0 W0b)", () => {
+  it("mặc định (trang quản trị) không che: người dùng thiếu tên vẫn hiện ID", () => {
+    expect(auditTargetText(log({}))).toBe("Người dùng: 52ed9bd3-0000-4000-8000-000000000000");
+  });
+
+  it("người dùng thiếu tên (backend đã bỏ) thành 'Người ngoài tổ chức'; có tên thì giữ tên", () => {
+    expect(auditTargetText(log({}), { maskOutsiders: true })).toBe("Người dùng: Người ngoài tổ chức");
+    expect(auditTargetText(log({ metadata: orgMeta }), { maskOutsiders: true })).toBe("Người dùng: Đặng Bá Quân");
+  });
+
+  it("đối tượng không phải người dùng thiếu tên vẫn rơi về ID; cờ target_masked thì luôn che", () => {
+    expect(auditTargetText(log({ target_type: "org_role", target_id: "r1" }), { maskOutsiders: true })).toBe(
+      "Vai trò tổ chức: r1"
+    );
+    expect(
+      auditTargetText(log({ metadata: orgMeta, target_masked: true }), { maskOutsiders: true })
+    ).toBe("Người dùng: Người ngoài tổ chức");
+  });
+});
