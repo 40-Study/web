@@ -94,7 +94,7 @@ export function StudioComposer({
       className={cn(
         "relative w-full rounded-2xl border bg-card p-3 shadow-sm transition-shadow",
         "focus-within:border-primary/50 focus-within:shadow-md focus-within:ring-2 focus-within:ring-primary/20",
-        !compact && "sm:p-4"
+        !compact && "sm:p-4 [@media(min-height:1100px)]:p-5"
       )}
       onSubmit={(e) => {
         e.preventDefault();
@@ -167,7 +167,7 @@ export function StudioComposer({
         className={cn(
           "block min-h-0 border-0 bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground shadow-none outline-none hover:border-0 focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0 disabled:opacity-60",
           "focus:outline-none focus-visible:outline-none",
-          compact ? "max-h-40" : "max-h-64 sm:text-base"
+          compact ? "max-h-40" : "max-h-64 min-h-20 sm:text-base [@media(min-height:900px)]:min-h-24 [@media(min-height:1100px)]:min-h-32 [@media(min-height:1100px)]:text-lg"
         )}
         placeholder={
           compact

@@ -4,8 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { useSidebarStore, useAuthStore } from "@/stores";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useAuthStore } from "@/stores";
 import { Avatar } from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useTeacherSidebarCollapsed } from "./use-teacher-sidebar-collapsed";
 import { TEACHER_MENU_ITEMS } from "./teacher-menu";
 import { TeacherMenuBadgeView } from "./teacher-nav-badges";
 import { Button } from "@/components/ui/button";
@@ -17,17 +20,20 @@ interface TeacherSidebarProps {
 const menuItems = TEACHER_MENU_ITEMS;
 
 export function TeacherSidebar({ className }: TeacherSidebarProps) {
-    const { isCollapsed, toggle } = useSidebarStore();
     const { user } = useAuthStore();
     const pathname = usePathname();
+    const [isCollapsed, toggle] = useTeacherSidebarCollapsed(pathname);
+    const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
+    const toggleLabel = isCollapsed ? "Mở rộng menu" : "Thu gọn menu";
 
     return (
+        <TooltipProvider delayDuration={150}>
         <aside
             role="complementary"
             aria-label="Thanh điều hướng giáo viên"
             className={cn(
                 "hidden lg:flex h-[calc(100dvh-4rem)] flex-col border-r bg-background transition-all duration-300 motion-reduce:transition-none sticky top-16",
-                isCollapsed ? "w-16" : "w-64",
+                isCollapsed ? "w-14" : "w-64",
                 className
             )}
         >
@@ -41,9 +47,8 @@ export function TeacherSidebar({ className }: TeacherSidebarProps) {
                         pathname === item.href ||
                         (item.href !== "/teacher/schedule" && pathname.startsWith(item.href));
 
-                    return (
+                    const button = (
                         <Button
-                            key={item.href}
                             asChild
                             variant="ghost"
                             className={cn(
@@ -57,7 +62,6 @@ export function TeacherSidebar({ className }: TeacherSidebarProps) {
                             <Link
                                 href={item.href}
                                 aria-current={isActive ? "page" : undefined}
-                                title={isCollapsed ? item.label : undefined}
                             >
                                 {/* Thu gọn: nhãn cho trình đọc màn hình, đứng trước số việc của badge. */}
                                 {isCollapsed && <span className="sr-only">{item.label}</span>}
@@ -70,11 +74,41 @@ export function TeacherSidebar({ className }: TeacherSidebarProps) {
                             </Link>
                         </Button>
                     );
+
+                    // Thu gọn: nhãn hiện ở tooltip (cả khi lấy nét bằng bàn phím); mở rộng thì nhãn đã nằm trong dòng.
+                    return isCollapsed ? (
+                        <Tooltip key={item.href}>
+                            <TooltipTrigger asChild>{button}</TooltipTrigger>
+                            <TooltipContent side="right">{item.label}</TooltipContent>
+                        </Tooltip>
+                    ) : (
+                        <React.Fragment key={item.href}>{button}</React.Fragment>
+                    );
                 })}
             </nav>
 
+            {/* Thu gọn thành thanh biểu tượng / mở rộng lại; ghi nhớ theo từng phạm vi (Studio và các trang khác). */}
+            <div className={cn("shrink-0 border-t p-2", isCollapsed && "flex justify-center")}>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={toggle}
+                            aria-label={toggleLabel}
+                            aria-expanded={!isCollapsed}
+                            className={cn("h-9 w-9 text-muted-foreground hover:text-foreground", !isCollapsed && "ml-auto")}
+                        >
+                            <ToggleIcon className="h-5 w-5" aria-hidden="true" />
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">{toggleLabel}</TooltipContent>
+                </Tooltip>
+            </div>
+
             {/* User Profile at Bottom */}
-            <div className="mt-auto border-t p-3 shrink-0">
+            <div className="border-t p-3 shrink-0">
                 <div className={cn(
                     "flex items-center gap-3 rounded-lg p-2 hover:bg-muted transition-colors",
                     isCollapsed && "justify-center"
@@ -97,5 +131,6 @@ export function TeacherSidebar({ className }: TeacherSidebarProps) {
                 </div>
             </div>
         </aside>
+        </TooltipProvider>
     );
 }

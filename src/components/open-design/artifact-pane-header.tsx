@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { BookmarkPlus, Eye, FilePenLine, Loader2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { KIND_META, type DesignProject, type TeachingArtifact } from "@/lib/open-design/project";
+import { normalizeRole } from "@/lib/routes";
+import { useAuthStore } from "@/stores/auth.store";
 import { KindIcon } from "./kind-icon";
 import { ArtifactPaneMenu } from "./artifact-pane-menu";
 
@@ -40,6 +43,9 @@ export function ArtifactPaneHeader({
   saving: boolean;
   onClose?: () => void;
 }) {
+  const isAdmin = useAuthStore((s) => normalizeRole(s.activeRole) === "SYSTEM_ADMIN");
+  // Bản đã lưu vào bài giảng nằm ở tin nhắn trợ lý mới nhất có bản nháp.
+  const saved = [...project.messages].reverse().find((m) => m.role === "assistant" && m.hasArtifact !== false)?.saved;
   return (
     <header className="shrink-0 border-b">
       <div className="flex items-center gap-2 px-3 pb-1 pt-2.5">
@@ -49,9 +55,28 @@ export function ArtifactPaneHeader({
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold leading-snug" title={draft.title}>
           {draft.title}
         </h2>
-        <Badge variant="outline" className="shrink-0 font-normal text-muted-foreground">
-          Bản nháp
-        </Badge>
+        {saved ? (
+          <Badge
+            variant="success"
+            className="shrink-0 font-medium"
+            title={`${saved.course_title} › ${saved.lesson_title}`}
+          >
+            Đã lưu vào bài giảng
+          </Badge>
+        ) : (
+          <Badge variant="outline" className="shrink-0 font-normal text-muted-foreground">
+            Bản nháp
+          </Badge>
+        )}
+        {/* Trang sửa khoá học thuộc khu giảng viên, quản trị viên không vào được. */}
+        {saved && !isAdmin && (
+          <Link
+            className="shrink-0 text-xs font-medium text-primary hover:underline max-sm:hidden"
+            href={`/teacher/courses/${saved.course_id}/edit`}
+          >
+            Mở khoá học
+          </Link>
+        )}
         {menu.dirty && (
           <Badge variant="warning" role="status" className="shrink-0 font-medium">
             Chưa lưu

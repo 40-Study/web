@@ -1,5 +1,6 @@
 import { BottomNav } from "./bottom-nav";
 import { Header } from "./header";
+import { TeacherMain } from "./teacher-main";
 import { TeacherSidebar } from "./teacher-sidebar";
 import { PlatformFeeLockGuard } from "@/components/platform-fee/platform-fee-lock-guard";
 
@@ -15,22 +16,12 @@ export function TeacherFrame({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1 pt-16">
         <TeacherSidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          {/*
-            P2 QA 260927 teacher: pb-20 (80px) không đủ khoảng đệm cho BottomNav thật
-            (nav cao ~90px + bottom-4 16px cách đáy màn hình ≈ 106px, đo trực tiếp trên
-            /teacher/courses/create ở 390px — nút "Tiếp tục" cuối form chỉ còn cách nav 6px,
-            và dropdown "Danh mục" mở ra còn cao hơn nữa nên bị đè). Tăng lên pb-32 (128px)
-            để có khoảng dư an toàn trên mọi trang teacher dùng layout này.
-          */}
-          {/* --app-main-h: chiều cao còn lại cho trang lấp đầy màn hình (h-app-main) = 100dvh - header - đệm của main - banner phí sàn (khi hiện). */}
-          <main
-            id="main-content"
-            className="p-4 md:p-6 pb-32 md:pb-6 w-full flex-1 [--app-main-h:calc(100dvh-13rem-var(--app-banner-h,0px))] md:[--app-main-h:calc(100dvh-7rem-var(--app-banner-h,0px))]"
-          >
+          {/* Đệm dưới (pb-32 ở mobile) chừa chỗ cho BottomNav thật (cao ~90px + cách đáy 16px); chi tiết trong TeacherMain. */}
+          <TeacherMain>
             {/* Phí sàn: banner nhắc hạn / khoá, và chuyển về trang Phí sàn khi hết hạn. */}
             <PlatformFeeLockGuard feeHref="/teacher/platform-fee" />
             {children}
-          </main>
+          </TeacherMain>
           <BottomNav role="teacher" />
         </div>
       </div>

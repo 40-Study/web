@@ -28,7 +28,6 @@ function Harness({ initialOpen = true }: { initialOpen?: boolean }) {
         composer={<div>ô nhập</div>}
         panelOpen={open}
         onOpenResult={() => setOpen(true)}
-        save={{ saving: false, disabled: false, onSave: () => {}, onChoose: () => {} }}
       />
       <StudioResultPanel open={open} onClose={() => setOpen(false)} userID="u1">
         <ArtifactPane

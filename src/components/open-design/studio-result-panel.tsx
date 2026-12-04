@@ -102,7 +102,7 @@ export function StudioResultPanel({
       ref={aside}
       aria-label="Kết quả của AI"
       style={{ width }}
-      className="relative ml-3 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-card border bg-card shadow-card"
+      className="relative flex min-h-0 shrink-0 flex-col overflow-hidden border-l bg-card"
     >
       {/* ui-primitives-ignore: tay nắm kéo đổi độ rộng (separator tương tác), chưa có primitive */}
       <div

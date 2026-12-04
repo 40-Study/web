@@ -7,8 +7,8 @@ export const PANEL_MAX = 1400;
 export const PANEL_DEFAULT = 560;
 /** Bề rộng tối thiểu còn lại cho cột hội thoại khi kéo rộng panel. */
 export const CHAT_MIN = 360;
-/** Khoảng cách giữa cột hội thoại và panel (ml-3 của panel), nằm ngoài CHAT_MIN. */
-export const PANEL_GAP = 12;
+/** Khoảng cách giữa cột hội thoại và panel, nằm ngoài CHAT_MIN. Panel liền sát hội thoại (chỉ có viền) nên bằng 0. */
+export const PANEL_GAP = 0;
 
 const storageKey = (userID?: string) => `fortex.studio.result-panel-width.${userID ?? "anonymous"}`;
 
@@ -35,7 +35,7 @@ const PANEL_CHROME_HEIGHT = 340;
 /** Panel không chiếm quá phần này của vùng làm việc khi tự chọn độ rộng. */
 const AUTO_WIDTH_SHARE = 0.6;
 /** Bề rộng cột hội thoại thoải mái (720px + lề) mà lựa chọn tự động phải chừa lại, kể cả khoảng cách với panel. */
-const CHAT_COMFORT = 760 + 12;
+const CHAT_COMFORT = 760 + PANEL_GAP;
 
 /**
  * Độ rộng mặc định theo chiều cao có sẵn: slide 16:9 lớn dần cùng màn hình cao thay vì để trống phía dưới. Không bao giờ

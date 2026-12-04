@@ -828,14 +828,10 @@ export function OpenDesignWorkspace() {
     />
   );
   return (
-    // Lấp đầy vùng nội dung của khung (h-app-main), cuộn bên trong; không dùng chiều cao pixel cố định.
-    <div className="teaching-tools relative flex h-app-main min-h-[28rem] flex-col gap-4 lg:min-h-[36rem]">
+    // Tràn sát mép vùng nội dung của khung (TeacherMain bỏ đệm ở /teacher/ai), cao đúng h-app-main, cuộn bên trong.
+    <div className="teaching-tools relative flex h-app-main min-h-[28rem] flex-col lg:min-h-[36rem]">
       <StudioToolbar
-        subtitle={
-          hasChat && project?.title
-            ? project.title
-            : "Tạo slide, trắc nghiệm, dàn ý, bài đọc và bài tập từ tài liệu của bạn."
-        }
+        subtitle={hasChat && project?.title ? project.title : ""}
         configured={!!status.data?.configured}
         locked={locked}
         canCreate={!!project}
@@ -849,13 +845,13 @@ export function OpenDesignWorkspace() {
       {storageWarning && (
         <p
           role="alert"
-          className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+          className="mx-3 mt-3 shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
         >
           {storageWarning}
         </p>
       )}
       {(hasBackup || mainUnreadable) && (
-        <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+        <div className="mx-3 mt-3 flex shrink-0 flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
           <span>
             {hasBackup
               ? "Trình duyệt đang giữ bản sao lưu của bản lưu cũ."
@@ -910,18 +906,6 @@ export function OpenDesignWorkspace() {
               composer={composer}
               panelOpen={panelOpen && !!draft}
               onOpenResult={openResultPanel}
-              save={{
-                fallbackTarget: latestTarget?.course_id ? latestTarget : undefined,
-                saving,
-                disabled: locked || !validDraft,
-                onSave: (target) =>
-                  setPendingSave({
-                    lessonID: target.lesson_id,
-                    lessonTitle: target.lesson_title,
-                    courseTitle: target.course_title,
-                  }),
-                onChoose: () => setPicker("save"),
-              }}
             />
           </div>
           <StudioResultPanel open={panelOpen && !!draft && !!project} onClose={closeResultPanel} userID={userID}>
