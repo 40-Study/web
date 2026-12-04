@@ -29,4 +29,32 @@ describe("IncomingLinkRequestsCard", () => {
     expect(note).toContain("kể cả khi trước đây bạn từng tắt quyền của người này");
     expect(note).toContain("bạn có thể tắt từng quyền");
   });
+
+  it("hiện ngày sinh phụ huynh khai và nói rõ luật dưới 18 tuổi", async () => {
+    mockApi.get.mockResolvedValue(envelope([
+      {
+        id: "r-2", status: "pending", relationship: "parent", student_email: "con@demo.com", created_at: "2026-12-01T09:00:00+07:00",
+        student_date_of_birth: "2011-05-20",
+        parent: { id: "p-1", username: "me", full_name: "Mẹ Lan", email: "me@demo.com" },
+      },
+    ]));
+    renderWithProviders(<IncomingLinkRequestsCard />);
+
+    const dob = await screen.findByTestId("link-request-dob");
+    expect(dob.textContent).toContain("20/05/2011");
+    expect(screen.getByTestId("link-permissions-default-note").textContent).toContain("Nếu bạn dưới 18 tuổi");
+  });
+
+  it("yêu cầu cũ không có ngày sinh thì không hiện dòng ngày sinh", async () => {
+    mockApi.get.mockResolvedValue(envelope([
+      {
+        id: "r-3", status: "pending", relationship: "parent", student_email: "con@demo.com", created_at: "2026-12-01T09:00:00+07:00",
+        parent: { id: "p-1", username: "me", full_name: "Mẹ Lan", email: "me@demo.com" },
+      },
+    ]));
+    renderWithProviders(<IncomingLinkRequestsCard />);
+
+    await screen.findByRole("button", { name: "Xác nhận" });
+    expect(screen.queryByTestId("link-request-dob")).toBeNull();
+  });
 });

@@ -9,6 +9,12 @@ import { FamilyLoadError } from "./family-load-error";
 const relationshipLabel = (value: string) =>
   RELATIONSHIP_OPTIONS.find((o) => o.value === value)?.label ?? value;
 
+/** "2011-05-20" -> "20/05/2011". Ngày lịch, không qua Date để khỏi lệch múi giờ. */
+export function formatBirthDate(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return y && m && d ? `${d}/${m}/${y}` : iso;
+}
+
 /**
  * Học sinh xem yêu cầu liên kết do phụ huynh gửi và tự quyết định (Q4). Chỉ khi bấm "Xác nhận"
  * phụ huynh mới xem được tiến độ; không hiện gì khi không có yêu cầu đang chờ.
@@ -33,8 +39,9 @@ export function IncomingLinkRequestsCard({ className }: { className?: string }) 
           Khi bạn xác nhận, người này xem được tiến độ học tập, điểm số và điểm danh của bạn. Chỉ xác nhận nếu đúng là phụ huynh của bạn.
         </p>
         <p className="text-sm text-muted-foreground mb-4" data-testid="link-permissions-default-note">
-          Cả ba quyền xem đều được bật sẵn khi liên kết, kể cả khi trước đây bạn từng tắt quyền của người này. Sau khi
-          xác nhận, bạn có thể tắt từng quyền ở mục &ldquo;Phụ huynh đang liên kết&rdquo;.
+          Cả ba quyền xem đều được bật sẵn khi liên kết, kể cả khi trước đây bạn từng tắt quyền của người này. Nếu bạn
+          từ 18 tuổi trở lên, sau khi xác nhận bạn có thể tắt từng quyền ở mục &ldquo;Phụ huynh đang liên kết&rdquo;.
+          Nếu bạn dưới 18 tuổi, phụ huynh quản lý liên kết: bạn không tắt được quyền xem và không tự huỷ được liên kết.
         </p>
         <ul className="space-y-3">
           {requests.map((r) => {
@@ -46,6 +53,13 @@ export function IncomingLinkRequestsCard({ className }: { className?: string }) 
                   <span className="text-muted-foreground">({r.parent?.email})</span> muốn liên kết với bạn với vai trò{" "}
                   <span className="font-medium">{relationshipLabel(r.relationship)}</span>.
                 </p>
+                {r.student_date_of_birth && (
+                  <p className="mt-2 text-sm text-foreground" data-testid="link-request-dob">
+                    Ngày sinh của bạn theo phụ huynh khai:{" "}
+                    <span className="font-medium">{formatBirthDate(r.student_date_of_birth)}</span>. Khi xác nhận, ngày
+                    sinh này thay cho ngày sinh trong hồ sơ của bạn. Nếu sai, hãy từ chối và nhờ phụ huynh gửi lại.
+                  </p>
+                )}
                 {r.message && <p className="mt-2 text-sm italic text-muted-foreground">&ldquo;{r.message}&rdquo;</p>}
                 <div className="mt-3 flex gap-2">
                   <Button

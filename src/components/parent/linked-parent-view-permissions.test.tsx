@@ -152,4 +152,36 @@ describe("LinkedParentViewPermissions", () => {
     expect(mockApi.patch).toHaveBeenCalledTimes(1);
     expect(isOn("Xem tiến độ học - Mẹ Lan")).toBe(true);
   });
+
+  it("học sinh dưới 18 (managed_by_parent): quyền đang bật bị khoá, quyền đang tắt vẫn bật được, ẩn nút huỷ", async () => {
+    mockApi.get.mockResolvedValue(envelope([{ ...me, managed_by_parent: true }]));
+    mockApi.patch.mockResolvedValue(envelope({ ...me, managed_by_parent: true, can_view_attendance: true }));
+    renderList();
+    await screen.findByRole("group", { name: "Quyền xem của Mẹ Lan" });
+
+    expect(toggle("Xem tiến độ học - Mẹ Lan").disabled).toBe(true);
+    expect(toggle("Xem điểm số - Mẹ Lan").disabled).toBe(true);
+    fireEvent.click(toggle("Xem tiến độ học - Mẹ Lan"));
+    expect(mockApi.patch).not.toHaveBeenCalled();
+
+    expect(toggle("Xem chuyên cần - Mẹ Lan").disabled).toBe(false);
+    fireEvent.click(toggle("Xem chuyên cần - Mẹ Lan"));
+    await waitFor(() =>
+      expect(mockApi.patch).toHaveBeenCalledWith("/family/parents/p-1/permissions", { can_view_attendance: true }),
+    );
+
+    expect(screen.queryByRole("button", { name: "Huỷ liên kết" })).toBeNull();
+    expect(screen.getByTestId("managed-by-parent-unlink-note")).toBeTruthy();
+    expect(screen.getByTestId("managed-by-parent-note")).toBeTruthy();
+  });
+
+  it("từ 18 tuổi: không khoá, vẫn có nút huỷ liên kết", async () => {
+    mockApi.get.mockResolvedValue(envelope([{ ...bo, managed_by_parent: false }]));
+    renderList();
+    await screen.findByRole("group", { name: "Quyền xem của Bố Hùng" });
+
+    expect(toggle("Xem điểm số - Bố Hùng").disabled).toBe(false);
+    expect(screen.getByRole("button", { name: "Huỷ liên kết" })).toBeTruthy();
+    expect(screen.queryByTestId("managed-by-parent-note")).toBeNull();
+  });
 });
