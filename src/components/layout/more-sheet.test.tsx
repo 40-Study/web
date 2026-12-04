@@ -27,7 +27,8 @@ describe("getOverflowItems", () => {
 
   it("bản giảng viên = getOverflowItems trên TEACHER_MENU_ITEMS", () => {
     const tabs = ["/teacher/schedule", "/teacher/classes"];
-    expect(getTeacherOverflowItems(tabs)).toEqual(getOverflowItems(TEACHER_MENU_ITEMS, tabs));
+    // Bản giảng viên gắn thêm badge (ReactNode) cho mục có `badgeKey`; danh sách mục giữ nguyên.
+    expect(getTeacherOverflowItems(tabs).map((i) => i.href)).toEqual(getOverflowItems(TEACHER_MENU_ITEMS, tabs).map((i) => i.href));
   });
 });
 

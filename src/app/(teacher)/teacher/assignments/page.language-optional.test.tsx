@@ -56,7 +56,7 @@ vi.mock("@/components/ui/select", () => {
 });
 
 // eslint-disable-next-line import/first
-import TeacherAssignmentsPage from "./page";
+import { AssignmentTreeView as TeacherAssignmentsPage } from "./assignment-tree-view";
 
 const createButton = () => screen.getByRole("button", { name: /Tạo bài tập cho buổi học này/ }) as HTMLButtonElement;
 

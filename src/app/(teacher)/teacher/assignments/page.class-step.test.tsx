@@ -65,7 +65,7 @@ vi.mock("@/components/editor", () => ({
 }));
 
 // eslint-disable-next-line import/first
-import TeacherAssignmentsPage from "./page";
+import { AssignmentTreeView as TeacherAssignmentsPage } from "./assignment-tree-view";
 
 const cls = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
   id, name, course_id: "c1", can_manage: true, teacher_role: "primary", ...extra,

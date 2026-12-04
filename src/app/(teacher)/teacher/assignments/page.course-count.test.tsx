@@ -36,7 +36,7 @@ vi.mock("@/hooks/queries/use-assignments", () => ({
 vi.mock("@/components/editor", () => ({ TiptapEditor: () => <div /> }));
 
 // eslint-disable-next-line import/first
-import TeacherAssignmentsPage from "./page";
+import { AssignmentTreeView as TeacherAssignmentsPage } from "./assignment-tree-view";
 
 describe("/teacher/assignments — số khoá học trên tiêu đề (Q7-T06)", () => {
   it("đếm đúng số khoá đang hiện: 2 đã xuất bản, rồi 5 khi mở nhóm chưa xuất bản", () => {

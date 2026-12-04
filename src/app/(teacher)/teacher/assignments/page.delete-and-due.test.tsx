@@ -42,7 +42,7 @@ vi.mock("@/hooks/queries/use-assignments", () => ({
 vi.mock("@/components/editor", () => ({ TiptapEditor: () => null }));
 
 // eslint-disable-next-line import/first
-import TeacherAssignmentsPage from "./page";
+import { AssignmentTreeView as TeacherAssignmentsPage } from "./assignment-tree-view";
 
 function openSession() {
   render(<TeacherAssignmentsPage />);
