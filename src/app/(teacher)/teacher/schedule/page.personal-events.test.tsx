@@ -50,7 +50,8 @@ vi.mock("@/components/schedule/week-calendar-grid", () => ({
   },
 }));
 vi.mock("@/components/schedule/personal-event-dialog", () => ({
-  PersonalEventDialog: ({ event }: { event: PersonalEvent | null }) => (event ? <div role="dialog">sửa: {event.title}</div> : null),
+  PersonalEventDialog: ({ open, event, defaultHour }: { open: boolean; event?: PersonalEvent | null; defaultHour?: number }) =>
+    open ? <div role="dialog">{event ? `sửa: ${event.title}` : `thêm mới lúc ${defaultHour}h`}</div> : null,
 }));
 
 import TeacherSchedulePage from "./page";
@@ -85,5 +86,11 @@ describe("/teacher/schedule — việc riêng", () => {
     expect(alert.textContent).toContain("Chưa tải được đầy đủ lịch");
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
     expect(personalState.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("nút 'Thêm việc riêng' mở hộp thêm mới (không phải form buổi học) với giờ tròn kế tiếp", () => {
+    renderWithProviders(<TeacherSchedulePage />);
+    fireEvent.click(screen.getByRole("button", { name: /Thêm việc riêng/ }));
+    expect(screen.getByRole("dialog").textContent).toMatch(/^thêm mới lúc \d+h$/);
   });
 });

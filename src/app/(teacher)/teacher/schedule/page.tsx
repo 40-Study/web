@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { format } from "date-fns";
-import { CalendarCheck, Clock, Plus } from "lucide-react";
+import { CalendarCheck, CalendarPlus, Clock, Plus } from "lucide-react";
 import { LiveSessionLaunch } from "@/components/teacher/live-session-launch";
 import { StartClassNowButton } from "@/components/teacher/start-class-now-button";
 import { TeacherPageHeader } from "@/components/teacher/teacher-page-header";
@@ -97,7 +97,8 @@ export default function TeacherSchedulePage() {
   const { events: personalEvents, find: findPersonal, isError: personalError, data: personalData, refetch: refetchPersonal } = usePersonalScheduleEvents(range);
   // Như trang học viên: chỉ báo khi chưa có dữ liệu nào; lỗi làm mới nền mà còn cache thì giữ lịch đang xem.
   const personalFailed = personalError && personalData === undefined;
-  const [personalEvent, setPersonalEvent] = useState<PersonalEvent | null>(null);
+  // `event` null = thêm việc riêng mới (nút "Thêm việc riêng"); có giá trị = xem/sửa/xoá việc vừa bấm trên lịch.
+  const [personalDialog, setPersonalDialog] = useState<{ open: boolean; event: PersonalEvent | null; date: Date; hour: number }>({ open: false, event: null, date: new Date(), hour: 9 });
   const calendarEvents = useMemo(() => [...events, ...personalEvents], [events, personalEvents]);
   // Khối "Hôm nay" + đơn vắng chờ duyệt ở màn đầu (chỉ đọc total).
   const today = useTeacherScheduleToday(liveEvents, source);
@@ -135,7 +136,7 @@ export default function TeacherSchedulePage() {
   }, []);
 
   const handleEventClick = useCallback((event: ScheduleEvent) => {
-    if (isPersonalScheduleEvent(event)) { setPersonalEvent(findPersonal(event) ?? null); return; }
+    if (isPersonalScheduleEvent(event)) { setPersonalDialog((current) => ({ ...current, open: true, event: findPersonal(event) ?? null })); return; }
     if (teacherScheduleClickTarget(event) === "detail") { setDetail(event); return; }
     setEditingEvent(event);
     setDefaultDate(undefined);
@@ -174,6 +175,12 @@ export default function TeacherSchedulePage() {
     [deleteLiveSession]
   );
 
+  // Việc riêng (nhắc việc, họp, ...) không phải buổi học: hộp thoại riêng, mặc định giờ tròn kế tiếp hôm nay.
+  const openNewPersonalEvent = () => {
+    const now = new Date();
+    setPersonalDialog({ open: true, event: null, date: now, hour: Math.min(now.getHours() + 1, 23) });
+  };
+
   const openNewSession = () => {
     setEditingEvent(null);
     const next = new Date();
@@ -197,6 +204,10 @@ export default function TeacherSchedulePage() {
             <Button variant="outline" onClick={openNewSession} className="min-h-[44px] gap-1 sm:min-h-0">
               <Plus className="h-4 w-4" aria-hidden="true" />
               Thêm buổi học lẻ / buổi bù
+            </Button>
+            <Button variant="outline" onClick={openNewPersonalEvent} className="min-h-[44px] gap-1 sm:min-h-0">
+              <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+              Thêm việc riêng
             </Button>
           </div>
         }
@@ -240,7 +251,7 @@ export default function TeacherSchedulePage() {
       />
       </div>
 
-      <PersonalEventDialog open={!!personalEvent} onOpenChange={(open) => { if (!open) setPersonalEvent(null); }} event={personalEvent} />
+      <PersonalEventDialog open={personalDialog.open} onOpenChange={(open) => setPersonalDialog((current) => ({ ...current, open }))} event={personalDialog.event} defaultDate={personalDialog.date} defaultHour={personalDialog.hour} />
       <ScheduleEventDetailDialog
         event={detail}
         open={!!detail}
