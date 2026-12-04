@@ -108,7 +108,7 @@ export function buildOperation(action: AiChatAction, text: string): Operation {
     case "cancel_class_session": {
       const missing = !classId ? MISSING("lớp học") : undefined;
       const reason = str(p.cancel_reason) || str(p.reason);
-      const when = describeSlot(p.session_date, p.session_time) || describeSlot(slot.date, slot.start, slot.end);
+      const when = describeSlot(p.session_date, p.start_time, p.end_time) || describeSlot(slot.date, slot.start, slot.end);
       return {
         ...base,
         title: label || "Huỷ buổi học",
@@ -130,6 +130,7 @@ export function buildOperation(action: AiChatAction, text: string): Operation {
         successText: "Đã gia hạn bài tập",
         lines: [
           ...(str(p.assignment_title) ? [`Bài tập: ${str(p.assignment_title)}`] : []),
+          ...(str(p.previous_end_time) ? [`Hạn cũ: ${describeRange(p.previous_end_time)}`] : []),
           `Hạn mới: ${describeRange(due)}`,
           "Áp dụng cho cả lớp",
         ],
@@ -140,13 +141,12 @@ export function buildOperation(action: AiChatAction, text: string): Operation {
     }
     case "create_leave_request": {
       const reason = text.trim();
-      const when = describeSlot(p.session_date, p.session_time) || describeSlot(slot.date, slot.start, slot.end);
       return {
         ...base,
         title: label || "Xin nghỉ dạy",
         confirmLabel: "Gửi đơn xin nghỉ",
         successText: "Đã gửi đơn xin nghỉ",
-        lines: [...classPart(p), ...(when ? [`Buổi học: ${when}`] : [])],
+        lines: classPart(p),
         missing: !action.target_id ? MISSING("buổi học") : undefined,
         run: () => teacherLeaveRequestService.create({ session_id: action.target_id, reason }),
       };

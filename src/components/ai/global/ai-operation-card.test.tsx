@@ -41,7 +41,7 @@ const cancel: AiChatAction = {
   kind: "cancel_class_session",
   target_id: "sess-2",
   label: "Huỷ buổi học ngày 16",
-  payload: { class_id: "class-1", class_name: "React K12", session_date: "2026-12-16", session_time: "18:00", cancel_reason: "Giáo viên bận" },
+  payload: { class_id: "class-1", class_name: "React K12", session_id: "sess-2", session_date: "2026-12-16", start_time: "18:00", end_time: "20:00", cancel_reason: "Giáo viên bận" },
 };
 
 function Harness({ actions, onStatus = vi.fn() }: { actions: AiChatAction[]; onStatus?: (i: number, s: ChatActionStatus) => boolean | void }) {
@@ -85,11 +85,11 @@ describe("thẻ ghi dữ liệu: chỉ thực hiện sau khi xác nhận", () =>
 
   it("huỷ buổi học: kiểu nguy hiểm, bấm một lần chưa gọi API, hộp xác nhận nêu giờ buổi học", async () => {
     render(<Harness actions={[cancel]} />);
-    expect(screen.getByText(/Buổi học: Thứ tư, 16\/12\/2026 · 18:00/)).toBeTruthy();
+    expect(screen.getByText(/Buổi học: Thứ tư, 16\/12\/2026 · 18:00–20:00/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Huỷ buổi học" }));
     expect(cancelSession).not.toHaveBeenCalled();
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/Thứ tư, 16\/12\/2026 · 18:00/)).toBeTruthy();
+    expect(within(dialog).getByText(/Thứ tư, 16\/12\/2026 · 18:00–20:00/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Giữ buổi học" }));
     expect(cancelSession).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Huỷ buổi học" }));
@@ -98,7 +98,8 @@ describe("thẻ ghi dữ liệu: chỉ thực hiện sau khi xác nhận", () =>
   });
 
   it("gia hạn bài tập: cả lớp, gọi cập nhật bài tập với hạn mới (không có bulk-extend)", async () => {
-    render(<Harness actions={[{ kind: "extend_assignment_deadline", target_id: "as-1", label: "Gia hạn", payload: { end_time: "2026-12-20T23:59:00+07:00" } }]} />);
+    render(<Harness actions={[{ kind: "extend_assignment_deadline", target_id: "as-1", label: "Gia hạn", payload: { assignment_id: "as-1", end_time: "2026-12-20T23:59:00+07:00", previous_end_time: "2026-12-18T23:59:00+07:00" } }]} />);
+    expect(screen.getByText(/Hạn cũ: Thứ sáu, 18\/12\/2026/)).toBeTruthy();
     expect(screen.getByText("Áp dụng cho cả lớp")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận gia hạn" }));
     await waitFor(() => expect(updateAssignment).toHaveBeenCalledWith("as-1", { end_time: "2026-12-20T23:59:00+07:00" }));
@@ -123,7 +124,7 @@ describe("thẻ ghi dữ liệu: chỉ thực hiện sau khi xác nhận", () =>
   });
 
   it("ghi chú đánh giá của phụ huynh: gửi nội dung đã sửa cho đúng đánh giá của con", async () => {
-    render(<Harness actions={[{ kind: "add_evaluation_note", target_id: "ev-1", label: "Ghi chú", text: "Con hơi mệt hôm đó", payload: { child_id: "kid-1" } }]} />);
+    render(<Harness actions={[{ kind: "add_evaluation_note", target_id: "ev-1", label: "Ghi chú", text: "Con hơi mệt hôm đó", payload: { child_id: "kid-1", evaluation_id: "ev-1", note: "Con hơi mệt hôm đó" } }]} />);
     fireEvent.click(screen.getByRole("button", { name: "Lưu ghi chú" }));
     await waitFor(() => expect(saveNote).toHaveBeenCalledWith("kid-1", "ev-1", "Con hơi mệt hôm đó"));
   });
