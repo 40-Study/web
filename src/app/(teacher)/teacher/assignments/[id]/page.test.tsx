@@ -41,7 +41,13 @@ vi.mock("@/services/assignment-manage.service", async (orig) => ({
   },
 }));
 
+vi.mock("@/services/assignment.service", async (orig) => ({
+  ...(await orig<typeof import("@/services/assignment.service")>()),
+  assignmentService: { getById: vi.fn() },
+}));
+
 import { assignmentManageService as svc } from "@/services/assignment-manage.service";
+import { assignmentService } from "@/services/assignment.service";
 import TeacherAssignmentDetailPage from "./page";
 
 const m = vi.mocked(svc);
@@ -60,17 +66,35 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.listExtensionRequests.mockResolvedValue([]);
   m.getRoster.mockResolvedValue(roster([]));
+  vi.mocked(assignmentService.getById).mockResolvedValue({
+    id: "a1",
+    allow_late_submission: false,
+    max_late_days: 0,
+    grace_period_minutes: 15,
+  } as never);
+});
+
+describe("Chi tiết bài — Cho 0 điểm theo luật nộp muộn", () => {
+  it("quá hạn nhưng bài cho nộp muộn không giới hạn: ẩn Cho 0 điểm và giải thích", async () => {
+    vi.mocked(assignmentService.getById).mockResolvedValue({ id: "a1", allow_late_submission: true, max_late_days: 0, grace_period_minutes: 15 } as never);
+    m.getRoster.mockResolvedValue(roster([rosterRow({ state: "not_submitted", latest_submission: undefined })]));
+    setup("tab=missing", { assignment: { ...stats().assignment, status: "past_due", end_time: inDays(-2) } });
+    expect(await screen.findByText(/cho nộp muộn không giới hạn ngày/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Cho 0 điểm tất cả" })).toBeNull();
+  });
 });
 
 describe("Chi tiết bài — tab", () => {
   it("mặc định Tổng quan; 5 tab; đổi tab ghi lên URL", async () => {
+    // Số trên nút Chấm nhanh = chờ chốt + cần chấm tay (tự luận), lấy từ counts của roster.
+    m.getRoster.mockResolvedValue(roster([], { counts: { awaiting_finalization: 9, needs_manual_grading: 2 } }));
     setup();
     expect(await screen.findByRole("heading", { level: 1, name: "Two Pointers cơ bản" })).toBeTruthy();
     const tabs = screen.getAllByRole("tab").map((t) => t.textContent?.replace(/\d+/g, "").trim());
     expect(tabs).toEqual(["Tổng quan", "Bài nộp", "Chưa nộp", "Gia hạn", "Cài đặt"]);
     expect(screen.getByRole("tab", { name: "Tổng quan" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("đã nộp (24/30)")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Chấm nhanh (9)" }).getAttribute("href")).toBe("/teacher/assignments/a1/grade");
+    expect((await screen.findByRole("link", { name: "Chấm nhanh (11)" })).getAttribute("href")).toBe("/teacher/assignments/a1/grade");
     clickTab(screen.getByRole("tab", { name: /Chưa nộp/ }));
     expect(nav.replace).toHaveBeenCalledWith("/teacher/assignments/a1?tab=missing", { scroll: false });
   });
@@ -111,7 +135,7 @@ describe("Chi tiết bài — tab", () => {
     );
     m.remind.mockResolvedValue({ reminded: ["s1"], skipped: [], cooldown_hours: 24 });
     m.undoZeroGrades.mockResolvedValue({ affected: ["s2"], skipped: [] });
-    setup("tab=missing", { assignment: { ...stats().assignment, status: "past_due" } });
+    setup("tab=missing", { assignment: { ...stats().assignment, status: "past_due", end_time: inDays(-2) } });
     expect(await screen.findByRole("link", { name: "Trần Hải Long" })).toBeTruthy();
     expect(m.getRoster).toHaveBeenCalledWith("a1", { state: "not_submitted", page: 1, page_size: 50 });
     expect(screen.getByText(/Đã nhắc 03\/12, 10:00/)).toBeTruthy();

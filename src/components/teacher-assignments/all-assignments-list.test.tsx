@@ -92,5 +92,10 @@ describe("AllAssignmentsList", () => {
     const today = dueRangeParams("today", now);
     expect(new Date(today.due_from!).getTime()).toBeLessThanOrEqual(now.getTime());
     expect(new Date(today.due_to!).getTime()).toBeGreaterThan(now.getTime());
+    // "Hôm nay" theo giờ Việt Nam: 23:30 UTC ngày 3 là 06:30 sáng ngày 4 ở VN.
+    expect(dueRangeParams("today", new Date("2026-12-03T23:30:00Z"))).toEqual({
+      due_from: "2026-12-03T17:00:00.000Z",
+      due_to: "2026-12-04T16:59:59.999Z",
+    });
   });
 });

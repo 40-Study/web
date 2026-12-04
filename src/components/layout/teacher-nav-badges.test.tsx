@@ -36,9 +36,16 @@ describe("AssignmentTodoNavBadge", () => {
   it("giảng viên: hiện badge_count (không cộng sắp hạn / nháp)", async () => {
     useAuthStore.setState({ activeRole: "TEACHER", roles: [] });
     getTodoCount.mockResolvedValue(count(4));
-    renderWithProviders(<AssignmentTodoNavBadge />);
-    expect(await screen.findByRole("status", { name: "4 việc bài tập cần xử lý" })).toBeTruthy();
-    expect(screen.getByText("4")).toBeTruthy();
+    // Số nằm trong tên link menu ("Bài tập, 4 việc cần xử lý"); con số hiển thị ẩn với trình đọc màn hình.
+    renderWithProviders(
+      <a href="/teacher/assignments">
+        Bài tập
+        <AssignmentTodoNavBadge />
+      </a>
+    );
+    expect(await screen.findByRole("link", { name: "Bài tập, 4 việc cần xử lý" })).toBeTruthy();
+    expect(screen.getByTestId("assignment-todo-badge").getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByTestId("assignment-todo-badge").textContent).toBe("4");
     expect(getTodoCount).toHaveBeenCalledWith("me");
   });
 
@@ -51,7 +58,7 @@ describe("AssignmentTodoNavBadge", () => {
     getTodoCount.mockResolvedValue(count(0));
     renderWithProviders(<AssignmentTodoNavBadge />);
     await waitFor(() => expect(getTodoCount).toHaveBeenCalledTimes(2));
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByTestId("assignment-todo-badge")).toBeNull();
   });
 
   it("vai khác giảng viên: không gọi API", async () => {
@@ -59,7 +66,7 @@ describe("AssignmentTodoNavBadge", () => {
     renderWithProviders(<AssignmentTodoNavBadge />);
     await new Promise((r) => setTimeout(r, 20));
     expect(getTodoCount).not.toHaveBeenCalled();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByTestId("assignment-todo-badge")).toBeNull();
   });
 
   it("menu giảng viên gắn badge vào mục Quản lý bài tập; làm mới mỗi 60 giây", () => {

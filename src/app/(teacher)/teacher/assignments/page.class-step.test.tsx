@@ -133,6 +133,23 @@ describe("/teacher/assignments — bước chọn lớp", () => {
     expect(screen.queryByText("Buổi của lớp A")).toBeNull();
   });
 
+  it("trang cha ghi lại URL (đổi tab / phạm vi) không đặt lại khoá đang chọn", () => {
+    const { rerender } = render(<TeacherAssignmentsPage />);
+    fireEvent.click(screen.getByRole("button", { name: /Khoá 2/ }));
+    expect(screen.getByRole("button", { name: /Lớp khoá khác/ })).toBeTruthy();
+    params = new URLSearchParams("courseId=c1&tab=all&view=tree&scope=org");
+    rerender(<TeacherAssignmentsPage />);
+    expect(screen.getByRole("button", { name: /Lớp khoá khác/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Lớp A/ })).toBeNull();
+  });
+
+  it("link chỉ có ?classId= (từ chi tiết bài): suy ra khoá của lớp và chọn sẵn lớp", () => {
+    params = new URLSearchParams("tab=all&view=tree&classId=cl-other");
+    render(<TeacherAssignmentsPage />);
+    expect(screen.getByRole("button", { name: /Lớp khoá khác/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("button", { name: /Lớp A/ })).toBeNull();
+  });
+
   it("classId không thuộc khoá thì bỏ qua, không chọn sẵn lớp nào", () => {
     params = new URLSearchParams("courseId=c1&classId=cl-other");
     render(<TeacherAssignmentsPage />);

@@ -62,6 +62,15 @@ describe("/teacher/assignments", () => {
     expect(screen.getByText("Cây Khoá → Lớp → Buổi")).toBeTruthy();
   });
 
+  it("link cũ rồi đổi tab / cách xem bằng tay: ghi giá trị tường minh, bỏ tham số link cũ (không bị khoá ở cây)", () => {
+    nav.search = "courseId=c1&classId=k1&lessonId=l1";
+    renderWithProviders(<TeacherAssignmentsPage />);
+    clickTab(screen.getByRole("tab", { name: /Việc cần làm/ }));
+    expect(nav.replace).toHaveBeenLastCalledWith("/teacher/assignments?tab=todo", { scroll: false });
+    fireEvent.click(screen.getByRole("radio", { name: "Danh sách" }));
+    expect(nav.replace).toHaveBeenLastCalledWith("/teacher/assignments?tab=all&view=list", { scroll: false });
+  });
+
   it("'Tạo bài tập' mở nơi tạo bài (Khoá → Lớp → Buổi)", () => {
     nav.search = "";
     renderWithProviders(<TeacherAssignmentsPage />);
@@ -92,5 +101,17 @@ describe("/teacher/assignments", () => {
     expect(await screen.findByLabelText("30 việc")).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Của tôi" }));
     expect(nav.replace).toHaveBeenCalledWith("/teacher/assignments", { scroll: false });
+  });
+
+  it("Khoá → Lớp → Buổi luôn là lớp của mình: ẩn nút phạm vi", () => {
+    useAuthStore.setState({
+      activeRole: "TEACHER",
+      activeUnifiedRole: { id: "r1", type: "organization", role_name: "TEACHER", organization_id: "o1", display_name: "Giảng viên" },
+      roles: [{ id: "r2", type: "organization", role_name: "ORG_OWNER", organization_id: "o1", display_name: "Chủ tổ chức" }],
+    });
+    nav.search = "tab=all&view=tree&scope=org";
+    renderWithProviders(<TeacherAssignmentsPage />);
+    expect(screen.getByText("Cây Khoá → Lớp → Buổi")).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "Toàn tổ chức" })).toBeNull();
   });
 });

@@ -8,7 +8,7 @@ import { renderWithProviders } from "@/test/utils";
 import { assignmentItem, todo } from "@/test/assignment-manage-fixtures";
 import { BusinessApiError } from "@/services/business-request";
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), promise: vi.fn() } }));
 vi.mock("@/services/assignment-manage.service", async (orig) => ({
   ...(await orig<typeof import("@/services/assignment-manage.service")>()),
   assignmentManageService: {
@@ -21,6 +21,7 @@ vi.mock("@/services/assignment-manage.service", async (orig) => ({
     finalizeGrades: vi.fn(),
     regrade: vi.fn(),
     extend: vi.fn(),
+    publish: vi.fn(),
   },
 }));
 
@@ -164,9 +165,30 @@ describe("TodoView — thao tác tại dòng", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Cho 0 điểm" }));
     await waitFor(() => expect(m.zeroGrades).toHaveBeenCalledWith("a2", {}));
     expect(await screen.findByText(/Đã cho 0 điểm 2 học viên \(chưa chốt\)\. Bỏ qua 1: 1 đang có gia hạn riêng\./)).toBeTruthy();
+    expect(screen.getByText(/Có thể hoàn tác ở tab “Chưa nộp”/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Hoàn tác" }));
     await waitFor(() => expect(m.undoZeroGrades).toHaveBeenCalledWith("a2", ["s1", "s2"]));
     expect(await screen.findByText("Đã hoàn tác điểm 0 của 2 học viên.")).toBeTruthy();
+  });
+
+  it("hoàn tác từ toast vẫn chạy khi dòng đã biến mất; báo cả học viên bị bỏ qua", async () => {
+    m.zeroGrades.mockResolvedValue({ affected: ["s1", "s2"], skipped: [] });
+    m.undoZeroGrades.mockResolvedValue({ affected: ["s1"], skipped: [{ student_id: "s2", reason: "grade_final" }] });
+    const { unmount } = renderTodo();
+    fireEvent.click(await screen.findByRole("button", { name: "Cho 0 điểm học viên chưa nộp Đệ quy cơ bản" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cho 0 điểm" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    const [, options] = vi.mocked(toast.success).mock.calls[0] as unknown as [string, { duration: number; action: { onClick: () => void } }];
+    expect(options.duration).toBe(10_000);
+
+    unmount();
+    options.action.onClick();
+    await waitFor(() => expect(m.undoZeroGrades).toHaveBeenCalledWith("a2", ["s1", "s2"]));
+    const [promise, messages] = vi.mocked(toast.promise).mock.calls[0] as unknown as [
+      Promise<unknown>,
+      { success: (r: unknown) => string },
+    ];
+    expect(messages.success(await promise)).toBe("Đã hoàn tác điểm 0 của 1 học viên. Bỏ qua 1: 1 điểm đã chốt.");
   });
 
   it("cho 0 điểm khi chưa hết hạn: ASSIGNMENT_NOT_OVERDUE", async () => {
@@ -201,8 +223,37 @@ describe("TodoView — thao tác tại dòng", () => {
     expect(m.finalizeGrades).toHaveBeenCalledTimes(1);
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Chốt điểm 2 học viên" }));
-    await waitFor(() => expect(m.finalizeGrades).toHaveBeenLastCalledWith("a1", { mode: "accepted", dry_run: false }));
+    // Ghi đúng những học viên vừa xem trước.
+    await waitFor(() =>
+      expect(m.finalizeGrades).toHaveBeenLastCalledWith("a1", { mode: "accepted", student_ids: ["s1", "s2"], dry_run: false })
+    );
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("Đã chốt điểm 2 học viên")));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("bài nháp: Giao ngay có xác nhận rồi gọi publish; sắp hạn nhắc theo số học viên; bài kẹt có Chấm tay", async () => {
+    m.getTodo.mockResolvedValue(
+      todo({
+        badge_count: 1,
+        unpublished: { count: 1, items: [assignmentItem({ id: "d1", title: "Bản nháp DP", status: "draft", is_published: false })] },
+        due_soon: { count: 1, items: [assignmentItem({ id: "a3", title: "Sắp hạn", not_submitted_count: 4 })] },
+        stuck_submissions: { count: 1, items: [assignmentItem({ id: "a4", title: "Bài kẹt", judge_error_count: 1 })] },
+      })
+    );
+    m.publish.mockResolvedValue({} as never);
+    renderTodo();
+    expect(await screen.findByRole("button", { name: "Nhắc 4 học viên chưa nộp Sắp hạn" })).toBeTruthy();
+    expect(screen.getByText("Nhắc 4 học viên")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Chấm tay bài nộp Bài kẹt" }).getAttribute("href")).toBe("/teacher/assignments/a4/submissions");
+    expect(screen.getByRole("link", { name: /Mở Bản nháp DP ở Khoá → Lớp → Buổi/ }).getAttribute("href")).toBe(
+      "/teacher/assignments?tab=all&view=tree&classId=c1"
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Giao ngay Bản nháp DP" }));
+    const dialog = await screen.findByRole("alertdialog").catch(() => screen.findByRole("dialog"));
+    expect(m.publish).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Giao ngay" }));
+    await waitFor(() => expect(m.publish).toHaveBeenCalledWith("d1"));
+    expect(await screen.findByText("Đã giao “Bản nháp DP”.")).toBeTruthy();
   });
 });
