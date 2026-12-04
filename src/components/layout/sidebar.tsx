@@ -100,9 +100,11 @@ export function Sidebar() {
                   <Link
                     href={item.href}
                     title={item.label}
-                    aria-label={isExpanded ? undefined : item.label}
+                    aria-label={isExpanded || item.teacherBadge ? undefined : item.label}
                     aria-current={isActive ? "page" : undefined}
                   >
+                    {/* Có badge: tên link = nhãn + số việc (aria-label sẽ che mất phần số). */}
+                    {!isExpanded && item.teacherBadge && <span className="sr-only">{item.label}</span>}
                     <span className="relative shrink-0">
                       <Icon className="w-5 h-5" aria-hidden="true" />
                       <StudentMenuBadgeView badge={item.badge} />

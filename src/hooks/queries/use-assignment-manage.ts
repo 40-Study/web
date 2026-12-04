@@ -5,7 +5,7 @@
  * danh sách, chi tiết) vì một thao tác đổi số liệu ở nhiều nơi.
  */
 
-import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   assignmentManageService,
   type DuplicateAssignmentInput,
@@ -47,13 +47,12 @@ export function useIsTeacherRole(): boolean {
 }
 
 /**
- * Có được bật "Toàn tổ chức" (`scope=org`) không. Backend chỉ cho chủ (`ORG_OWNER` active) của tổ chức ĐANG CHỌN trong token
- * và tự kiểm lại trong DB, nên đây chỉ là điều kiện hiện nút: vai đang dùng là ORG_OWNER, hoặc vai đang dùng thuộc một tổ
- * chức mà người dùng cũng là chủ (giảng viên kiêm chủ trung tâm). Sai thì backend trả 403 và trang quay về "Của tôi".
+ * Có được bật "Toàn tổ chức" (`scope=org`) không. Khu /teacher chỉ cho vai TEACHER nên điều kiện là: vai đang dùng thuộc một
+ * tổ chức mà người dùng cũng là chủ (`ORG_OWNER`) — tổ chức đó là `active_org_id` trong token. Đây chỉ là điều kiện hiện nút:
+ * backend kiểm lại trong DB và trả 403 nếu sai, lúc đó trang quay về "Của tôi".
  */
 export function useCanUseOrgScope(): boolean {
-  const { activeRole, activeUnifiedRole, roles } = useAuthStore();
-  if (normalizeRole(activeRole) === "ORG_OWNER") return true;
+  const { activeUnifiedRole, roles } = useAuthStore();
   const orgId = activeUnifiedRole?.organization_id;
   if (!orgId) return false;
   return (roles ?? []).some((r) => r.organization_id === orgId && normalizeRole(r.role_name) === "ORG_OWNER");
@@ -66,12 +65,16 @@ export function useTeacherTodo(scope: ManageScope) {
   });
 }
 
-export function useTeacherTodoCount(enabled: boolean, scope: ManageScope = "me") {
+/**
+ * `poll`: chỉ badge menu làm mới định kỳ; nơi khác đọc cùng khoá cache (không thêm một bộ đếm giờ thứ hai cho cùng dữ liệu).
+ */
+export function useTeacherTodoCount(enabled: boolean, scope: ManageScope = "me", options: { poll?: boolean } = {}) {
+  const poll = options.poll ?? true;
   return useQuery({
     queryKey: assignmentManageKeys.todoCount(scope),
     queryFn: () => assignmentManageService.getTodoCount(scope),
     enabled,
-    refetchInterval: enabled ? TODO_COUNT_REFETCH_MS : false,
+    refetchInterval: enabled && poll ? TODO_COUNT_REFETCH_MS : false,
     staleTime: 30_000,
   });
 }
@@ -98,6 +101,27 @@ export function useAssignmentRoster(id: string, state: RosterStateFilter = "all"
     queryFn: () => assignmentManageService.getRoster(id, { state, page, page_size: pageSize }),
     enabled: !!id,
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Số bài còn phải chấm của một bài = chờ chốt + cần chấm tay (tự luận), lấy từ `counts` của roster (trang 1 dòng). Thống kê
+ * (`/stats`) chỉ có số chờ chốt nên bài tự luận sẽ hiện 0 nếu chỉ đọc từ đó.
+ */
+export function useGradingQueueCount(id: string): number | undefined {
+  const { data } = useAssignmentRoster(id, "awaiting_finalization", 1, 1);
+  if (!data) return undefined;
+  return (data.counts.awaiting_finalization ?? 0) + (data.counts.needs_manual_grading ?? 0);
+}
+
+/** Hàng chờ chấm nhanh: roster theo đúng trạng thái đang lọc, nạp thêm từng trang. */
+export function useAssignmentRosterPages(id: string, state: RosterStateFilter, pageSize = 50) {
+  return useInfiniteQuery({
+    queryKey: [...assignmentManageKeys.all, "roster", id, state, "pages", pageSize] as const,
+    queryFn: ({ pageParam }) => assignmentManageService.getRoster(id, { state, page: pageParam, page_size: pageSize }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page * last.page_size < last.total ? last.page + 1 : undefined),
+    enabled: !!id,
   });
 }
 
@@ -177,6 +201,21 @@ export function useZeroGrades() {
   });
 }
 
+/**
+ * Hoàn tác "Cho 0 điểm" từ nút trong toast: gọi thẳng service (không qua useMutation của dòng), vì sau khi cho 0 dòng việc
+ * cần làm có thể biến mất khi danh sách tải lại — callback của mutation gắn với component đã gỡ sẽ không chạy nữa.
+ */
+export function useUndoZeroGradesNow() {
+  const qc = useQueryClient();
+  return async (assignmentId: string, studentIds: string[]) => {
+    const result = await assignmentManageService.undoZeroGrades(assignmentId, studentIds);
+    qc.invalidateQueries({ queryKey: assignmentManageKeys.all });
+    qc.invalidateQueries({ queryKey: assignmentKeys.detail(assignmentId) });
+    qc.invalidateQueries({ queryKey: gradeKeys.all });
+    return result;
+  };
+}
+
 export function useUndoZeroGrades() {
   const invalidate = useInvalidateManage();
   const invalidateGrades = useInvalidateGrades();
@@ -249,43 +288,98 @@ export function useDecideExtension() {
   });
 }
 
+/** Điểm nhập theo thang 10 → thang của bản ghi điểm (cột sổ điểm có thể dùng thang khác), làm tròn 2 chữ số như backend. */
+export function rescaleFromTen(scoreOnTen: number, max: number | undefined | null): number {
+  const m = max && max > 0 ? max : GRADE_MAX_SCORE;
+  return Math.round(((scoreOnTen * m) / 10) * 100) / 100;
+}
+
+export interface SaveFinalGradeInput {
+  assignmentId: string;
+  assignmentTitle: string;
+  assignmentType: string;
+  classId: string;
+  studentId: string;
+  /** Điểm đã có (từ roster) hoặc vừa tạo ở lần lưu trước mà bước chốt lỗi: khi có thì chỉ PUT, không POST lần nữa. */
+  gradeId?: string;
+  gradeMaxScore?: number;
+  /** Điểm giảng viên nhập, LUÔN theo thang 10. */
+  scoreOnTen: number;
+  /** undefined = không đổi nhận xét (không gửi trường này). */
+  feedback?: string;
+  /** Giữ nguyên điểm máy chấm gợi ý, không nhận xét, chưa có điểm: chốt qua finalize-grades (cùng luật chốt hàng loạt). */
+  useFinalize?: boolean;
+  /** Gọi ngay khi POST tạo điểm thành công (trước bước chốt) để lần thử lại dùng PUT. */
+  onCreated?: (gradeId: string, maxScore: number) => void;
+}
+
 /**
- * Chấm nhanh (A4): lưu điểm + nhận xét rồi chốt (`is_final=true`) trong sổ điểm lớp. Chưa có điểm thì tạo điểm gắn bài
- * (cùng tên "Bài tập: <tên>" và loại như chốt hàng loạt) rồi chốt; đã có điểm (nhập tay, 0 tự động) thì sửa và chốt.
- * Gọi thẳng service để chỉ có MỘT toast do màn hình hiện (hook sổ điểm cũ tự toast ở mỗi bước).
+ * Chấm nhanh (A4): lưu điểm + nhận xét rồi chốt (`is_final=true`) trong sổ điểm lớp. Gọi thẳng service để chỉ có MỘT toast do
+ * màn hình hiện. Sau khi lưu chỉ làm mới roster / thống kê của bài, việc cần làm, badge và sổ điểm của đúng lớp đó.
  */
 export function useSaveFinalGrade() {
-  const invalidate = useInvalidateManage();
-  const invalidateGrades = useInvalidateGrades();
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: {
-      assignmentId: string;
-      assignmentTitle: string;
-      assignmentType: string;
-      classId: string;
-      studentId: string;
-      gradeId?: string;
-      score: number;
-      maxScore?: number;
-      feedback: string;
-    }) => {
+    mutationFn: async (v: SaveFinalGradeInput) => {
+      if (v.useFinalize && !v.gradeId) {
+        const r = await assignmentManageService.finalizeGrades(v.assignmentId, {
+          mode: "auto_graded",
+          student_ids: [v.studentId],
+          dry_run: false,
+        });
+        if (r.finalized === 0) {
+          const reason = r.skipped[0]?.reason;
+          throw new Error(`Chưa chốt được điểm${reason ? ` (${FINALIZE_SKIP_TEXT[reason] ?? reason})` : ""}. Hãy nhập điểm rồi lưu lại.`);
+        }
+        return;
+      }
+      const feedback = v.feedback !== undefined ? { feedback: v.feedback } : {};
       if (v.gradeId) {
-        return gradeService.updateGrade(v.gradeId, { score: v.score, feedback: v.feedback, is_final: true });
+        await gradeService.updateGrade(v.gradeId, { score: rescaleFromTen(v.scoreOnTen, v.gradeMaxScore), is_final: true, ...feedback });
+        return;
       }
       const created = await gradeService.createGrade(v.classId, {
         student_id: v.studentId,
         grade_type: v.assignmentType === "project" ? "project" : "assignment",
         title: gradeTitleFor(v.assignmentTitle),
-        score: v.score,
-        max_score: v.maxScore ?? GRADE_MAX_SCORE,
+        score: v.scoreOnTen,
+        max_score: GRADE_MAX_SCORE,
         assignment_id: v.assignmentId,
         ...(v.feedback ? { feedback: v.feedback } : {}),
       });
-      return gradeService.updateGrade(created.id, { is_final: true });
+      const max = created.max_score && created.max_score > 0 ? created.max_score : GRADE_MAX_SCORE;
+      v.onCreated?.(created.id, max);
+      // Điểm gắn vào cột có thang khác 10: đổi điểm sang thang của cột rồi mới chốt.
+      await gradeService.updateGrade(
+        created.id,
+        max === GRADE_MAX_SCORE ? { is_final: true } : { score: rescaleFromTen(v.scoreOnTen, max), is_final: true }
+      );
     },
     onSettled: (_d, _e, v) => {
-      invalidate(v.assignmentId);
-      invalidateGrades();
+      qc.invalidateQueries({ queryKey: [...assignmentManageKeys.all, "roster", v.assignmentId] });
+      qc.invalidateQueries({ queryKey: assignmentManageKeys.stats(v.assignmentId) });
+      qc.invalidateQueries({ queryKey: [...assignmentManageKeys.all, "todo"] });
+      qc.invalidateQueries({ queryKey: [...assignmentManageKeys.all, "todo-count"] });
+      qc.invalidateQueries({ queryKey: [...assignmentManageKeys.all, "list"] });
+      qc.invalidateQueries({ queryKey: gradeKeys.book(v.classId) });
+      qc.invalidateQueries({ queryKey: [...gradeKeys.all, "student", v.classId] });
     },
+  });
+}
+
+const FINALIZE_SKIP_TEXT: Record<string, string> = {
+  not_auto_graded: "bài cần chấm tay",
+  not_graded_yet: "bài đang chấm hoặc lỗi chấm",
+  already_final: "đã chốt từ trước",
+  departed: "học viên đã rời lớp",
+  column_conflict: "trùng cột sổ điểm",
+  column_ambiguous: "nhiều cột sổ điểm cùng tên",
+};
+
+export function usePublishDraft() {
+  const invalidate = useInvalidateManage();
+  return useMutation({
+    mutationFn: (assignmentId: string) => assignmentManageService.publish(assignmentId),
+    onSuccess: (_d, id) => invalidate(id),
   });
 }

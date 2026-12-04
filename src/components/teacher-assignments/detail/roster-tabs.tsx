@@ -20,8 +20,16 @@ import { formatScoreOutOf } from "@/lib/format-score-vi";
 import { submissionVerdictLabel } from "@/lib/live-submission-verdict";
 import { useAssignmentRoster, useUndoZeroGrades } from "@/hooks/queries/use-assignment-manage";
 import type { RosterRow, RosterStateFilter, TeacherAssignmentRef } from "@/services/assignment-manage.service";
-import { ActionStatus, FinalizeDialog, RemindAction, ZeroGradesAction } from "../assignment-actions";
-import { ROSTER_STATE_LABEL, formatShortDateTime, quickGradeHref, studentHref } from "../assignment-manage-format";
+import { ActionStatus, FinalizeDialog, RemindAction, ZeroGradesAction, summarizeSkips } from "../assignment-actions";
+import {
+  ROSTER_STATE_LABEL,
+  formatMachineScore,
+  formatShortDateTime,
+  quickGradeHref,
+  studentHref,
+  submissionWindowClosed,
+} from "../assignment-manage-format";
+import type { AssignmentResponseDTO } from "@/services/assignment.service";
 
 const ROSTER_PAGE_SIZE = 50;
 
@@ -143,7 +151,7 @@ export function SubmissionsTab({ assignment }: { assignment: TeacherAssignmentRe
                 <TableHead>Học viên</TableHead>
                 <TableHead>Nộp lúc</TableHead>
                 <TableHead>Kết quả</TableHead>
-                <TableHead className="text-right">Máy chấm</TableHead>
+                <TableHead className="text-right">Máy chấm (thang 10)</TableHead>
                 <TableHead>Điểm sổ</TableHead>
                 <TableHead className="text-right">Thao tác</TableHead>
               </TableRow>
@@ -180,7 +188,7 @@ export function SubmissionsTab({ assignment }: { assignment: TeacherAssignmentRe
                       )}
                       {sub?.regrading && <span className="block text-xs text-muted-foreground">đang chấm lại</span>}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{sub ? `${sub.score}/100` : "—"}</TableCell>
+                    <TableCell className="text-right tabular-nums">{sub ? formatMachineScore(sub.score) : "—"}</TableCell>
                     <TableCell className="text-sm">
                       {row.grade ? (
                         <>
@@ -258,7 +266,11 @@ function UndoZeroButton({ assignmentId, row }: { assignmentId: string; row: Rost
             onSuccess: (r) =>
               r.affected.length > 0
                 ? toast.success(`Đã hoàn tác điểm 0 của ${row.student_name}.`)
-                : toast.info("Không có điểm 0 tự động nào để hoàn tác (có thể đã chốt)."),
+                : toast.info(
+                    r.skipped.length > 0
+                      ? `Không hoàn tác được: ${summarizeSkips(r.skipped)}.`
+                      : "Không có điểm 0 tự động nào để hoàn tác (có thể đã chốt)."
+                  ),
             onError: (e) => toast.error(getErrorMessage(e, "Không hoàn tác được điểm 0")),
           }
         )
@@ -269,12 +281,12 @@ function UndoZeroButton({ assignmentId, row }: { assignmentId: string; row: Rost
   );
 }
 
-export function MissingTab({ assignment }: { assignment: TeacherAssignmentRef }) {
+export function MissingTab({ assignment, detail }: { assignment: TeacherAssignmentRef; detail?: AssignmentResponseDTO | null }) {
   const [page, setPage] = useState(1);
   const { data, isLoading, error } = useAssignmentRoster(assignment.id, "not_submitted", page);
   const rows = useMemo(() => data?.items ?? [], [data]);
   const selection = useSelection(rows);
-  const windowClosed = assignment.status === "past_due" || assignment.status === "closed";
+  const windowClosed = submissionWindowClosed(assignment, detail);
   const published = assignment.status !== "draft" && assignment.status !== "scheduled";
   const chosen = selection.selectedIds;
 
@@ -307,7 +319,11 @@ export function MissingTab({ assignment }: { assignment: TeacherAssignmentRef })
       </div>
       <p className="text-xs text-muted-foreground">
         Nhắc nộp gửi thông báo trong app cho học viên (không gửi phụ huynh); mỗi học viên được nhắc tối đa 1 lần mỗi 24 giờ.
-        {!windowClosed && published && " Cho 0 điểm dùng được khi bài đã hết nhận bài."}
+        {!windowClosed &&
+          published &&
+          (detail?.allow_late_submission && !(detail.max_late_days > 0)
+            ? " Bài cho nộp muộn không giới hạn ngày nên chỉ cho 0 điểm được sau khi đóng nhận bài (tab Cài đặt)."
+            : " Cho 0 điểm dùng được khi bài đã hết nhận bài (kể cả thời gian ân hạn / nộp muộn).")}
       </p>
 
       <RosterState isLoading={isLoading} error={error} empty={rows.length === 0} emptyText="Mọi học viên đã nộp bài." />

@@ -59,6 +59,8 @@ export function TeacherSidebar({ className }: TeacherSidebarProps) {
                                 aria-current={isActive ? "page" : undefined}
                                 title={isCollapsed ? item.label : undefined}
                             >
+                                {/* Thu gọn: nhãn cho trình đọc màn hình, đứng trước số việc của badge. */}
+                                {isCollapsed && <span className="sr-only">{item.label}</span>}
                                 <span className="relative shrink-0">
                                     <item.icon className="h-5 w-5" aria-hidden="true" />
                                     {isCollapsed && <TeacherMenuBadgeView badge={item.badgeKey} collapsed />}

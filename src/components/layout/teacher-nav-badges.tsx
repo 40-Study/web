@@ -12,7 +12,7 @@ const INLINE_BADGE_CLASS =
 /**
  * Số việc bài tập cần giảng viên xử lý (GET /teacher/assignments/todo/count, `badge_count` cá nhân): gia hạn chờ duyệt + bài
  * chờ chốt + bài quá hạn còn người chưa nộp + bài có bài nộp kẹt / lỗi chấm. Không tính sắp hạn, nháp. Chỉ hỏi API khi vai
- * đang dùng là giảng viên; làm mới mỗi phút. Không có việc thì không hiện gì.
+ * đang dùng là giảng viên; làm mới mỗi phút (bộ đếm giờ duy nhất cho dữ liệu này). Không có việc thì không hiện gì.
  */
 export function AssignmentTodoNavBadge({ collapsed = false }: { collapsed?: boolean }) {
   const isTeacher = useIsTeacherRole();
@@ -20,14 +20,14 @@ export function AssignmentTodoNavBadge({ collapsed = false }: { collapsed?: bool
   const count = isTeacher ? data?.badge_count ?? 0 : 0;
   if (count <= 0) return null;
   const text = count > 99 ? "99+" : String(count);
+  // Số hiển thị ẩn với trình đọc màn hình; câu đầy đủ nằm trong tên của link menu (", 5 việc cần xử lý").
   return (
-    <span
-      role="status"
-      aria-label={`${count} việc bài tập cần xử lý`}
-      className={collapsed ? CORNER_BADGE_CLASS : INLINE_BADGE_CLASS}
-    >
-      {text}
-    </span>
+    <>
+      <span className="sr-only">{`, ${count} việc cần xử lý`}</span>
+      <span aria-hidden="true" data-testid="assignment-todo-badge" className={collapsed ? CORNER_BADGE_CLASS : INLINE_BADGE_CLASS}>
+        {text}
+      </span>
+    </>
   );
 }
 

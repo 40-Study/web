@@ -380,6 +380,9 @@ export const assignmentManageService = {
   duplicate: (id: string, body: DuplicateAssignmentInput) =>
     businessRequest<DuplicateAssignmentResult>({ method: "POST", url: `/assignments/${id}/duplicate`, data: compact({ ...body }) }),
 
+  /** "Giao ngay" bản nháp: POST /assignments/:id/publish không cần body (bài theo lớp không gắn buổi). */
+  publish: (id: string) => businessRequest<AssignmentResponseDTO>({ method: "POST", url: `/assignments/${id}/publish`, data: {} }),
+
   regrade: (id: string) => businessRequest<RegradeResult>({ method: "POST", url: `/assignments/${id}/regrade`, data: {} }),
 
   listExtensionRequests: (id: string, status?: ExtensionStatus) =>

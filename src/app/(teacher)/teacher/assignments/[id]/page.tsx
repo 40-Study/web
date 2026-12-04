@@ -17,7 +17,8 @@ import {
   isResourceUnavailableError,
   unavailableStatus,
 } from "@/components/common/resource-unavailable";
-import { useAssignmentExtensionRequests, useAssignmentStats } from "@/hooks/queries/use-assignment-manage";
+import { useAssignmentExtensionRequests, useAssignmentStats, useGradingQueueCount } from "@/hooks/queries/use-assignment-manage";
+import { useAssignment } from "@/hooks/queries/use-assignments";
 import { OverviewTab } from "@/components/teacher-assignments/detail/overview-tab";
 import { MissingTab, SubmissionsTab } from "@/components/teacher-assignments/detail/roster-tabs";
 import { ExtensionsTab } from "@/components/teacher-assignments/detail/extensions-tab";
@@ -26,6 +27,7 @@ import {
   KIND_LABEL,
   STATUS_LABEL,
   TYPE_LABEL,
+  draftEditHref,
   formatShortDateTime,
   quickGradeHref,
 } from "@/components/teacher-assignments/assignment-manage-format";
@@ -43,6 +45,9 @@ export default function TeacherAssignmentDetailPage() {
 
   const { data: stats, isLoading, error, refetch } = useAssignmentStats(id);
   const extensions = useAssignmentExtensionRequests(id, !!stats);
+  const queueCount = useGradingQueueCount(id);
+  // Luật nộp muộn (ân hạn, cho nộp muộn, số ngày) chỉ có ở API bài tập cũ: dùng để biết đã hết cửa sổ nộp chưa.
+  const { data: detail } = useAssignment(id);
 
   const setTab = (next: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -100,11 +105,17 @@ export default function TeacherAssignmentDetailPage() {
           <h1 className="text-2xl font-bold">{a.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{meta.join(" · ")}</p>
         </div>
-        {stats.awaiting_finalization_count > 0 && (
-          <Button asChild>
-            <Link href={quickGradeHref(a.id)}>Chấm nhanh ({stats.awaiting_finalization_count})</Link>
+        <div className="flex flex-wrap gap-2">
+          {/* Chưa có màn sửa đề riêng: mở luồng Khoá → Lớp → Buổi với lớp của bài chọn sẵn (công bố / xoá ở đó). */}
+          <Button variant="outline" asChild>
+            <Link href={draftEditHref(a.class_id)}>Mở ở Khoá → Lớp → Buổi</Link>
           </Button>
-        )}
+          {(queueCount ?? 0) > 0 && (
+            <Button asChild>
+              <Link href={quickGradeHref(a.id)}>Chấm nhanh ({queueCount})</Link>
+            </Button>
+          )}
+        </div>
       </header>
 
       <Tabs value={tab} onValueChange={setTab}>
@@ -130,7 +141,7 @@ export default function TeacherAssignmentDetailPage() {
           {tab === "submissions" && <SubmissionsTab assignment={a} />}
         </TabsContent>
         <TabsContent value="missing" className="pt-4">
-          {tab === "missing" && <MissingTab assignment={a} />}
+          {tab === "missing" && <MissingTab assignment={a} detail={detail} />}
         </TabsContent>
         <TabsContent value="extensions" className="pt-4">
           <ExtensionsTab

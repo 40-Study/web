@@ -30,6 +30,7 @@ import {
   formatShortDateTime,
   quickGradeHref,
   timeLeftLabel,
+  vnTodayRange,
 } from "./assignment-manage-format";
 
 export const LIST_PAGE_SIZE = 20;
@@ -72,9 +73,9 @@ const SORT_OPTIONS: OptionSelectItem[] = [
 export function dueRangeParams(range: DueRange, now: Date = new Date()): { due_from?: string; due_to?: string } {
   const day = 86_400_000;
   if (range === "today") {
-    const start = new Date(now);
-    start.setHours(0, 0, 0, 0);
-    return { due_from: start.toISOString(), due_to: new Date(start.getTime() + day - 1).toISOString() };
+    // "Hôm nay" theo giờ Việt Nam, không theo múi giờ của máy.
+    const { from, to } = vnTodayRange(now);
+    return { due_from: from, due_to: to };
   }
   if (range === "next7") return { due_from: now.toISOString(), due_to: new Date(now.getTime() + 7 * day).toISOString() };
   if (range === "past7") return { due_from: new Date(now.getTime() - 7 * day).toISOString(), due_to: now.toISOString() };

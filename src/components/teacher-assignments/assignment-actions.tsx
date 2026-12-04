@@ -8,7 +8,7 @@
  * biến mất còn dòng này thì không). Thao tác xoá-dữ-liệu (cho 0 điểm) luôn có hộp xác nhận.
  */
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,13 +32,14 @@ import {
   useFinalizeAssignmentGrades,
   useRegradeAssignment,
   useRemindAssignment,
-  useUndoZeroGrades,
+  useUndoZeroGradesNow,
   useZeroGrades,
 } from "@/hooks/queries/use-assignment-manage";
-import type { FinalizeMode, FinalizeResult, RemindResult } from "@/services/assignment-manage.service";
+import type { FinalizeMode, FinalizeResult, RemindResult, ZeroGradesResult } from "@/services/assignment-manage.service";
 import {
   cooldownUntil,
   errorCode,
+  formatMachineScore,
   formatShortDateTime,
   fromDateTimeLocalValue,
   skipReasonLabel,
@@ -161,28 +162,41 @@ export function ZeroGradesAction({
   disabled,
 }: ZeroGradesActionProps) {
   const zero = useZeroGrades();
-  const undo = useUndoZeroGrades();
+  const undoNow = useUndoZeroGradesNow();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [undoIds, setUndoIds] = useState<string[]>([]);
+  const [undoing, setUndoing] = useState(false);
+  // Component có thể đã gỡ khi người dùng bấm "Hoàn tác" trong toast: chỉ cập nhật state khi còn gắn.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
-  const runUndo = (ids: string[]) =>
-    undo.mutate(
-      { assignmentId, studentIds: ids },
-      {
-        onSuccess: (result) => {
-          const message = `Đã hoàn tác điểm 0 của ${result.affected.length} học viên.`;
-          toast.success(message);
-          setStatus(message);
-          setUndoIds([]);
-        },
-        onError: (error) => {
-          const message = getErrorMessage(error, "Không hoàn tác được điểm 0");
-          toast.error(message);
-          setStatus(message);
-        },
-      }
-    );
+  const runUndo = (ids: string[]) => {
+    setUndoing(true);
+    const pending = undoNow(assignmentId, ids);
+    toast.promise(pending, {
+      loading: "Đang hoàn tác điểm 0…",
+      success: (r) => describeUndoResult(r),
+      error: (error) => getErrorMessage(error, "Không hoàn tác được điểm 0"),
+    });
+    pending
+      .then((r) => {
+        if (!mountedRef.current) return;
+        setStatus(describeUndoResult(r));
+        setUndoIds([]);
+      })
+      .catch((error) => {
+        if (mountedRef.current) setStatus(getErrorMessage(error, "Không hoàn tác được điểm 0"));
+      })
+      .finally(() => {
+        if (mountedRef.current) setUndoing(false);
+      });
+  };
 
   const confirm = () =>
     zero.mutate(
@@ -193,11 +207,16 @@ export function ZeroGradesAction({
           const affected = result.affected.length;
           const skipped = result.skipped.length;
           const message =
-            `Đã cho 0 điểm ${affected} học viên (chưa chốt).` + (skipped > 0 ? ` Bỏ qua ${skipped}: ${summarizeSkips(result.skipped)}.` : "");
+            `Đã cho 0 điểm ${affected} học viên (chưa chốt).` +
+            (skipped > 0 ? ` Bỏ qua ${skipped}: ${summarizeSkips(result.skipped)}.` : "") +
+            (affected > 0 ? " Có thể hoàn tác ở tab “Chưa nộp” của bài tới khi chốt điểm." : "");
           setStatus(message);
           setUndoIds(result.affected);
           if (affected > 0) {
-            toast.success(message, { action: { label: "Hoàn tác", onClick: () => runUndo(result.affected) } });
+            toast.success(message, {
+              duration: UNDO_TOAST_MS,
+              action: { label: "Hoàn tác", onClick: () => runUndo(result.affected) },
+            });
           } else {
             toast.info(message);
           }
@@ -219,7 +238,7 @@ export function ZeroGradesAction({
       </Button>
       <ActionStatus message={status}>
         {undoIds.length > 0 && (
-          <Button size="sm" variant="link" className="ml-1 h-auto p-0" onClick={() => runUndo(undoIds)} disabled={undo.isPending}>
+          <Button size="sm" variant="link" className="ml-1 h-auto p-0" onClick={() => runUndo(undoIds)} disabled={undoing}>
             Hoàn tác
           </Button>
         )}
@@ -228,13 +247,23 @@ export function ZeroGradesAction({
         open={open}
         onOpenChange={(next) => !zero.isPending && setOpen(next)}
         title="Cho 0 điểm?"
-        description={`${who} của “${assignmentTitle}” sẽ nhận điểm 0 trong sổ điểm (chưa chốt). Học viên có gia hạn riêng còn hiệu lực được bỏ qua. Bạn có thể hoàn tác tới khi chốt điểm.`}
+        description={`${who} của “${assignmentTitle}” sẽ nhận điểm 0 trong sổ điểm (chưa chốt). Học viên có gia hạn riêng còn hiệu lực được bỏ qua. Bài còn trong thời gian nộp muộn thì chưa cho 0 được (đóng nhận bài ở tab Cài đặt trước). Bạn có thể hoàn tác tới khi chốt điểm.`}
         confirmLabel="Cho 0 điểm"
         destructive
         pending={zero.isPending}
         onConfirm={confirm}
       />
     </span>
+  );
+}
+
+const UNDO_TOAST_MS = 10_000;
+
+/** "Đã hoàn tác điểm 0 của 2 học viên. Bỏ qua 1: điểm đã chốt." */
+export function describeUndoResult(result: ZeroGradesResult): string {
+  const skipped = result.skipped.length;
+  return (
+    `Đã hoàn tác điểm 0 của ${result.affected.length} học viên.` + (skipped > 0 ? ` Bỏ qua ${skipped}: ${summarizeSkips(result.skipped)}.` : "")
   );
 }
 
@@ -291,7 +320,8 @@ export function FinalizeDialog({ open, onOpenChange, assignmentId, assignmentTit
 
   const confirm = () =>
     commit.mutate(
-      { assignmentId, mode, studentIds, dryRun: false },
+      // Chốt đúng những học viên vừa xem trước (dữ liệu có thể đổi giữa hai lần gọi).
+      { assignmentId, mode, studentIds: (result?.items ?? []).map((i) => i.student_id), dryRun: false },
       {
         onSuccess: (r) => {
           const message =
@@ -352,7 +382,7 @@ export function FinalizeDialog({ open, onOpenChange, assignmentId, assignmentTit
                   <TableHeader>
                     <TableRow>
                       <TableHead>Học viên</TableHead>
-                      <TableHead className="text-right">Máy chấm</TableHead>
+                      <TableHead className="text-right">Máy chấm (thang 10)</TableHead>
                       <TableHead className="text-right">Điểm chốt</TableHead>
                       <TableHead>Ghi chú</TableHead>
                     </TableRow>
@@ -361,7 +391,7 @@ export function FinalizeDialog({ open, onOpenChange, assignmentId, assignmentTit
                     {items.map((item) => (
                       <TableRow key={item.student_id}>
                         <TableCell>{item.student_name}</TableCell>
-                        <TableCell className="text-right tabular-nums">{item.auto_score}/100</TableCell>
+                        <TableCell className="text-right tabular-nums">{formatMachineScore(item.auto_score)}</TableCell>
                         <TableCell className="text-right tabular-nums">{formatScoreOutOf(item.score, item.max_score)}</TableCell>
                         <TableCell className="text-muted-foreground">{FINALIZE_ACTION_LABEL[item.action] ?? item.action}</TableCell>
                       </TableRow>
@@ -404,11 +434,15 @@ interface ExtendFormProps {
   assignmentId: string;
   currentEnd?: string | null;
   onDone?: (message: string) => void;
+  onPendingChange?: (pending: boolean) => void;
   submitLabel?: string;
 }
 
-export function ExtendForm({ assignmentId, currentEnd, onDone, submitLabel = "Áp dụng" }: ExtendFormProps) {
+export function ExtendForm({ assignmentId, currentEnd, onDone, onPendingChange, submitLabel = "Áp dụng" }: ExtendFormProps) {
   const extend = useExtendAssignment();
+  useEffect(() => {
+    onPendingChange?.(extend.isPending);
+  }, [extend.isPending, onPendingChange]);
   const [value, setValue] = useState(() => toDateTimeLocalValue(currentEnd));
   const [error, setError] = useState<string | undefined>();
   const [status, setStatus] = useState<string | null>(null);
@@ -472,8 +506,9 @@ export function ExtendDialog({
   currentEnd?: string | null;
   onDone?: (message: string) => void;
 }) {
+  const [pending, setPending] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Gia hạn chung</DialogTitle>
@@ -482,6 +517,7 @@ export function ExtendDialog({
         <ExtendForm
           assignmentId={assignmentId}
           currentEnd={currentEnd}
+          onPendingChange={setPending}
           onDone={(message) => {
             onDone?.(message);
             onOpenChange(false);

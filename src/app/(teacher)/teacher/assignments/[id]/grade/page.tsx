@@ -11,7 +11,7 @@ import {
   isResourceUnavailableError,
   unavailableStatus,
 } from "@/components/common/resource-unavailable";
-import { useAssignmentStats } from "@/hooks/queries/use-assignment-manage";
+import { useAssignmentStats, useGradingQueueCount } from "@/hooks/queries/use-assignment-manage";
 import { QuickGrade } from "@/components/teacher-assignments/quick-grade";
 import { assignmentHref } from "@/components/teacher-assignments/assignment-manage-format";
 
@@ -19,6 +19,7 @@ export default function TeacherQuickGradePage() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const { data: stats, isLoading, error, refetch } = useAssignmentStats(id);
+  const queueCount = useGradingQueueCount(id);
 
   if (isLoading) {
     return (
@@ -59,7 +60,8 @@ export default function TeacherQuickGradePage() {
         <h1 className="text-2xl font-bold">Chấm nhanh</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {a.title}
-          {a.class_name ? ` · ${a.class_name}` : ""} · còn {stats.awaiting_finalization_count} bài chờ chốt
+          {a.class_name ? ` · ${a.class_name}` : ""}
+          {queueCount !== undefined && ` · còn ${queueCount} bài cần chấm hoặc chờ chốt`}
         </p>
       </header>
       <QuickGrade assignment={a} initialStudentId={searchParams.get("student")} />

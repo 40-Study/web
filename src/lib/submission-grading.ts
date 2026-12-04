@@ -126,3 +126,12 @@ export function submissionText(sub: Pick<SubmissionResponseDTO, "language" | "co
 export function gradeTitleFor(assignmentTitle: string): string {
   return `Bài tập: ${assignmentTitle}`;
 }
+
+/**
+ * Điểm máy chấm (thang 100, đã trừ phạt nộp muộn) → thang 10 để giảng viên thấy cùng một thang ở mọi màn (chủ dự án chốt
+ * 04/12). `Math.round(v) / 10`: điểm máy chấm là số nguyên nên kết quả trùng với điểm backend ghi khi chốt (×10/100, làm
+ * tròn 2 chữ số); điểm trung bình (số lẻ) được làm tròn 1 chữ số thập phân — cùng cách với hồ sơ học viên.
+ */
+export function machineScoreToTen(score100: number): number {
+  return Math.round(Math.min(100, Math.max(0, score100))) / 10;
+}

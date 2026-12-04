@@ -4,6 +4,7 @@
 
 import { submissionVerdictLabel } from "@/lib/live-submission-verdict";
 import { formatScoreVi } from "@/lib/format-score-vi";
+import { machineScoreToTen } from "@/lib/submission-grading";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { AssignmentStats } from "@/services/assignment-manage.service";
 
@@ -29,8 +30,8 @@ export function OverviewTab({ stats }: { stats: AssignmentStats }) {
           <Figure value={`${formatScoreVi(stats.submit_rate)}%`} label={`đã nộp (${stats.submitted_count}/${stats.student_count})`} />
           <Figure value={`${formatScoreVi(stats.accepted_rate)}%`} label={`Accepted (${stats.accepted_count}/${stats.graded_count} bài đã chấm)`} />
           <Figure
-            value={stats.average_score != null ? formatScoreVi(stats.average_score) : "—"}
-            label="điểm máy chấm trung bình (/100)"
+            value={stats.average_score != null ? `${formatScoreVi(machineScoreToTen(stats.average_score))}/10` : "—"}
+            label="điểm máy chấm trung bình (thang 10)"
           />
           <Figure value={stats.awaiting_finalization_count} label="chờ chốt điểm" />
           <Figure value={stats.finalized_count} label="đã chốt" />
@@ -61,13 +62,13 @@ export function OverviewTab({ stats }: { stats: AssignmentStats }) {
       <div className="grid gap-8 lg:grid-cols-2">
         <section aria-labelledby="overview-distribution">
           <h2 id="overview-distribution" className="border-b pb-2 text-base font-semibold">
-            Phân bố điểm máy chấm
+            Phân bố điểm máy chấm (thang 10)
           </h2>
           {stats.graded_count === 0 ? (
             <p className="py-3 text-sm text-muted-foreground">Chưa có bài nào được chấm tự động.</p>
           ) : (
             <Table className="mt-2 text-sm">
-              <TableCaption className="sr-only">Số học viên theo khoảng điểm (thang 100), bài nộp mới nhất</TableCaption>
+              <TableCaption className="sr-only">Số học viên theo khoảng điểm máy chấm (thang 10), bài nộp mới nhất</TableCaption>
               <TableHeader className="sr-only">
                 <TableRow>
                   <TableHead scope="col">Khoảng điểm</TableHead>
@@ -78,7 +79,7 @@ export function OverviewTab({ stats }: { stats: AssignmentStats }) {
                 {stats.score_distribution.map((b) => (
                   <TableRow key={b.from} className="border-0 hover:bg-transparent">
                     <TableHead scope="row" className="h-auto w-20 py-1 pl-0 pr-3 font-normal tabular-nums">
-                      {b.from}–{b.to}
+                      {formatScoreVi(b.from / 10)}–{formatScoreVi(Math.min(10, (b.from + 10) / 10))}
                     </TableHead>
                     <TableCell className="py-1">
                       <span className="flex items-center gap-2">

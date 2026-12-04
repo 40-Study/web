@@ -12,7 +12,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/error-messages";
-import { useTeacherTodo } from "@/hooks/queries/use-assignment-manage";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { usePublishDraft, useTeacherTodo } from "@/hooks/queries/use-assignment-manage";
 import type { ManageScope, TeacherAssignmentItem, TeacherTodo, TodoExtensionItem } from "@/services/assignment-manage.service";
 import {
   ActionStatus,
@@ -27,10 +29,12 @@ import {
   STATUS_LABEL,
   assignmentHref,
   assignmentMeta,
+  draftEditHref,
   errorCode,
   formatShortDateTime,
   quickGradeHref,
   studentHref,
+  submissionsPageHref,
   timeLeftLabel,
 } from "./assignment-manage-format";
 
@@ -357,6 +361,11 @@ function StuckSection({ bucket }: { bucket: TeacherTodo["stuck_submissions"] }) 
         >
           {a.kind === "code" && <RegradeAction assignmentId={a.id} assignmentTitle={a.title} />}
           <Button size="sm" variant="ghost" asChild>
+            <Link href={submissionsPageHref(a.id)} aria-label={`Chấm tay bài nộp ${a.title}`}>
+              Chấm tay
+            </Link>
+          </Button>
+          <Button size="sm" variant="ghost" asChild>
             <Link href={assignmentHref(a.id, "submissions")} aria-label={`Xem bài nộp ${a.title}`}>
               Xem bài
             </Link>
@@ -383,7 +392,7 @@ function DueSoonSection({ bucket }: { bucket: TeacherTodo["due_soon"] }) {
           {a.not_submitted_count > 0 && (
             <RemindAction
               assignmentId={a.id}
-              label={`Nhắc ${a.not_submitted_count} HS`}
+              label={`Nhắc ${a.not_submitted_count} học viên`}
               ariaLabel={`Nhắc ${a.not_submitted_count} học viên chưa nộp ${a.title}`}
             />
           )}
@@ -395,6 +404,48 @@ function DueSoonSection({ bucket }: { bucket: TeacherTodo["due_soon"] }) {
 }
 
 // ─── Nháp / hẹn giờ ────────────────────────────────────────────────────────
+
+/** "Giao ngay" một bản nháp: POST /assignments/:id/publish (bài theo lớp, không cần buổi). Có xác nhận vì học viên được báo. */
+function PublishDraftAction({ a }: { a: TeacherAssignmentItem }) {
+  const publish = usePublishDraft();
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)} disabled={publish.isPending} aria-label={`Giao ngay ${a.title}`}>
+        Giao ngay
+      </Button>
+      <ActionStatus message={status} />
+      <ConfirmDialog
+        open={open}
+        onOpenChange={(next) => !publish.isPending && setOpen(next)}
+        title="Giao bài ngay?"
+        description={`“${a.title}” sẽ được giao cho ${a.class_name ?? "lớp"} và học viên nhận thông báo.`}
+        confirmLabel="Giao ngay"
+        pending={publish.isPending}
+        onConfirm={() =>
+          publish.mutate(a.id, {
+            onSuccess: () => {
+              setOpen(false);
+              const message = `Đã giao “${a.title}”.`;
+              toast.success(message);
+              setStatus(message);
+            },
+            onError: (error) => {
+              setOpen(false);
+              const message =
+                errorCode(error) === "ERR_DUE_DATE_IN_PAST"
+                  ? "Hạn nộp của bản nháp đã qua. Hãy sửa hạn nộp rồi giao lại."
+                  : getErrorMessage(error, "Không giao được bài");
+              toast.error(message);
+              setStatus(message);
+            },
+          })
+        }
+      />
+    </span>
+  );
+}
 
 function UnpublishedSection({ bucket }: { bucket: TeacherTodo["unpublished"] }) {
   if (bucket.count === 0) return null;
@@ -410,9 +461,10 @@ function UnpublishedSection({ bucket }: { bucket: TeacherTodo["unpublished"] }) 
             a.end_time ? `hạn ${formatShortDateTime(a.end_time)}` : "chưa có hạn nộp"
           )}
         >
+          {a.status === "draft" && <PublishDraftAction a={a} />}
           <Button size="sm" variant="ghost" asChild>
-            <Link href={assignmentHref(a.id, "settings")} aria-label={`Mở cài đặt ${a.title}`}>
-              Mở
+            <Link href={draftEditHref(a.class_id)} aria-label={`Mở ${a.title} ở Khoá → Lớp → Buổi (công bố, xoá)`}>
+              Mở ở Khoá → Lớp → Buổi
             </Link>
           </Button>
         </Row>

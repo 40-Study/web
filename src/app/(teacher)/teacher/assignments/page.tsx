@@ -33,11 +33,17 @@ export default function TeacherAssignmentsPage() {
   const view: AllView = searchParams.get("view") === "tree" || (!searchParams.get("view") && legacyTree) ? "tree" : "list";
   const scope: ManageScope = canUseOrg && searchParams.get("scope") === "org" ? "org" : "me";
 
-  const { data: count } = useTeacherTodoCount(true, scope);
+  // Đọc cùng khoá cache với badge menu; chỉ badge làm mới định kỳ.
+  const { data: count } = useTeacherTodoCount(true, scope, { poll: false });
   const todoCount = scope === "org" ? count?.org_badge_count ?? undefined : count?.badge_count;
 
   const update = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams.toString());
+    // Đổi tab / cách xem bằng tay: ghi giá trị tường minh và bỏ tham số của link cũ, nếu không link cũ sẽ khoá trang ở
+    // Khoá → Lớp → Buổi (tab/view suy ra từ courseId/classId khi không có tham số).
+    if ("tab" in patch || "view" in patch) {
+      for (const k of ["courseId", "classId", "lessonId"]) next.delete(k);
+    }
     for (const [k, v] of Object.entries(patch)) {
       if (v === null) next.delete(k);
       else next.set(k, v);
@@ -52,15 +58,20 @@ export default function TeacherAssignmentsPage() {
         title="Bài tập"
         description={
           tab === "todo"
-            ? "Những việc cần bạn xử lý, sắp theo mức gấp."
-            : scope === "org"
+            ? scope === "org"
+              ? "Những việc cần xử lý ở các lớp trong tổ chức, sắp theo mức gấp."
+              : "Những việc cần bạn xử lý, sắp theo mức gấp."
+            : view === "tree"
+              ? "Giao bài theo Khoá → Lớp → Buổi ở các lớp của bạn."
+              : scope === "org"
               ? "Mọi bài tập của các lớp trong tổ chức."
               : "Mọi bài tập bạn đã giao, ở mọi lớp."
         }
         className="mb-2"
         actions={
           <>
-            {canUseOrg && (
+            {/* Khoá → Lớp → Buổi luôn là các lớp của chính bạn: ẩn phạm vi để không gây hiểu nhầm. */}
+            {canUseOrg && !(tab === "all" && view === "tree") && (
               <ToggleGroup
                 type="single"
                 value={scope}
@@ -80,7 +91,7 @@ export default function TeacherAssignmentsPage() {
         }
       />
 
-      <Tabs value={tab} onValueChange={(v) => update({ tab: v === "all" ? "all" : null })}>
+      <Tabs value={tab} onValueChange={(v) => update({ tab: v === "all" ? "all" : "todo" })}>
         <TabsList>
           <TabsTrigger value="todo">
             Việc cần làm
@@ -94,14 +105,14 @@ export default function TeacherAssignmentsPage() {
         </TabsList>
 
         <TabsContent value="todo" className="pt-4">
-          <TodoView scope={scope} onShowAll={() => update({ tab: "all" })} onScopeForbidden={() => update({ scope: null })} />
+          <TodoView scope={scope} onShowAll={() => update({ tab: "all", view: "list" })} onScopeForbidden={() => update({ scope: null })} />
         </TabsContent>
 
         <TabsContent value="all" className="space-y-4 pt-4">
           <ToggleGroup
             type="single"
             value={view}
-            onValueChange={(v) => v && update({ view: v === "tree" ? "tree" : null })}
+            onValueChange={(v) => v && update({ tab: "all", view: v === "tree" ? "tree" : "list" })}
             aria-label="Cách xem"
             variant="outline"
             className="justify-start"
