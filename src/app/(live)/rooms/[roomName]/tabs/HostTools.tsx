@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 
 // Unified color palette (same as ExercisePanel and SharedBoardPanel)
 const COLORS = {
@@ -268,64 +269,105 @@ function TimerDigitBox({ value, label }: { value: string; label: string }) {
 }
 
 // ===== SIMPLE DIGIT INPUT (for setup) =====
-function DigitInput({ value, label, onIncrement, onDecrement }: {
+/** Giữ lại tối đa 2 chữ số, bỏ mọi ký tự không phải số. */
+export function sanitizeTimerDigits(raw: string): string {
+  return raw.replace(/\D/g, '').slice(0, 2);
+}
+
+/** Đổi chuỗi người dùng nhập thành số trong khoảng 0-59 (rỗng → 0). */
+export function clampTimerPart(raw: string): number {
+  const n = parseInt(sanitizeTimerDigits(raw), 10);
+  if (Number.isNaN(n)) return 0;
+  return Math.max(0, Math.min(59, n));
+}
+
+const timerArrowStyle: React.CSSProperties = {
+  background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px',
+};
+
+function DigitInput({ value, label, onChange, onEnter }: {
   value: number;
+  /** "phút" | "giây" — dùng cho aria-label */
   label: string;
-  onIncrement: () => void;
-  onDecrement: () => void;
+  onChange: (value: number) => void;
+  /** Enter: nhận giá trị vừa chốt (state cha chưa kịp cập nhật) */
+  onEnter?: (committed: number) => void;
 }) {
+  // Chuỗi đang gõ dở; null = không focus, hiển thị theo value
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const commit = () => {
+    if (draft !== null) onChange(clampTimerPart(draft));
+    setDraft(null);
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
-        type="button" aria-label={`Tăng ${label}`} onClick={onIncrement}
-        style={{
-          background: 'transparent', border: 'none', color: COLORS.textDim,
-          cursor: 'pointer', padding: '4px',
-        }}
+      <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
+        type="button" aria-label={`Tăng ${label}`} onClick={() => onChange(Math.min(59, value + 1))}
+        style={timerArrowStyle}
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 8l-6 6h12z"/>
-        </svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8l-6 6h12z"/></svg>
       </Button>
-      <div style={{
-        background: COLORS.surfaceHigh,
-        borderRadius: '6px',
-        padding: '12px 14px',
-        minWidth: '52px',
-        textAlign: 'center',
-      }}>
-        <span style={{
-          fontSize: '1.8rem',
-          fontWeight: 500,
+      <Input
+        type="text"
+        className="h-auto"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        maxLength={2}
+        autoComplete="off"
+        aria-label={`Số ${label}`}
+        value={draft ?? value.toString().padStart(2, '0')}
+        onFocus={(e) => { setDraft(value.toString().padStart(2, '0')); e.currentTarget.select(); }}
+        onChange={(e) => setDraft(sanitizeTimerDigits(e.target.value))}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const next = draft !== null ? clampTimerPart(draft) : value;
+            onChange(next);
+            setDraft(null);
+            onEnter?.(next);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            const next = Math.min(59, clampTimerPart(draft ?? String(value)) + 1);
+            onChange(next);
+            setDraft(next.toString().padStart(2, '0'));
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            const next = Math.max(0, clampTimerPart(draft ?? String(value)) - 1);
+            onChange(next);
+            setDraft(next.toString().padStart(2, '0'));
+          }
+        }}
+        style={{
+          fontSize: '48px',
+          fontWeight: 200,
           color: COLORS.text,
           fontFamily: "var(--font-ui)",
-        }}>
-          {value.toString().padStart(2, '0')}
-        </span>
-      </div>
-      <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
-        type="button" aria-label={`Giảm ${label}`} onClick={onDecrement}
-        style={{
-          background: 'transparent', border: 'none', color: COLORS.textDim,
-          cursor: 'pointer', padding: '4px',
+          width: '64px',
+          textAlign: 'center',
+          lineHeight: 1,
+          background: 'transparent',
+          border: 'none',
+          borderRadius: '6px',
+          outline: 'none',
+          padding: 0,
+          caretColor: COLORS.primary,
+          boxShadow: draft !== null ? `0 0 0 1px ${COLORS.border}` : 'none',
         }}
+      />
+      <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
+        type="button" aria-label={`Giảm ${label}`} onClick={() => onChange(Math.max(0, value - 1))}
+        style={timerArrowStyle}
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 16l6-6H6z"/>
-        </svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 16l6-6H6z"/></svg>
       </Button>
-      <span style={{
-        fontSize: '0.5rem',
-        color: COLORS.textDim,
-        marginTop: '4px',
-        textTransform: 'uppercase',
-        letterSpacing: '1px',
-      }}>
-        {label}
-      </span>
     </div>
   );
 }
+
+const TIMER_PRESET_MINUTES = [1, 3, 5, 10] as const;
 
 // ===== MINIMIZED TIMER (Dynamic Island style) =====
 export function MinimizedTimer({
@@ -415,10 +457,11 @@ export function TimerModal({
   const [dragging, setDragging] = useState(false);
   const dragOffset = useRef({ x: 0, y: 0 });
 
-  const handleStart = () => {
-    const total = minutes * 60 + seconds;
+  const startWith = (m: number, s: number) => {
+    const total = m * 60 + s;
     if (total > 0) onStart?.(total);
   };
+  const handleStart = () => startWith(minutes, seconds);
 
   const isLow = timeLeft <= 10 && timeLeft > 0;
   const isFinished = isRunning && timeLeft === 0;
@@ -544,47 +587,32 @@ export function TimerModal({
         {!timerActive && isHost ? (
           // ===== SETUP =====
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            {/* Time picker */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0', marginBottom: '16px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" type="button" aria-label="Tăng phút" onClick={() => setMinutes(m => Math.min(59, m + 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8l-6 6h12z"/></svg>
-                </Button>
-                <span style={{
-                  fontSize: '48px',
-                  fontWeight: 200,
-                  color: COLORS.text,
-                  fontFamily: "var(--font-ui)",
-                  width: '64px',
-                  textAlign: 'center',
-                  lineHeight: 1,
-                }}>
-                  {minutes.toString().padStart(2, '0')}
-                </span>
-                <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" type="button" aria-label="Giảm phút" onClick={() => setMinutes(m => Math.max(0, m - 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 16l6-6H6z"/></svg>
-                </Button>
-              </div>
+            {/* Time picker: gõ trực tiếp hoặc dùng nút +/- */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0', marginBottom: '12px' }}>
+              <DigitInput value={minutes} label="phút" onChange={setMinutes} onEnter={(m) => startWith(m, seconds)} />
               <span style={{ fontSize: '48px', fontWeight: 200, color: COLORS.border, fontFamily: "var(--font-ui)" }}>:</span>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" type="button" aria-label="Tăng giây" onClick={() => setSeconds(s => Math.min(59, s + 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8l-6 6h12z"/></svg>
-                </Button>
-                <span style={{
-                  fontSize: '48px',
-                  fontWeight: 200,
-                  color: COLORS.text,
-                  fontFamily: "var(--font-ui)",
-                  width: '64px',
-                  textAlign: 'center',
-                  lineHeight: 1,
-                }}>
-                  {seconds.toString().padStart(2, '0')}
-                </span>
-                <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" type="button" aria-label="Giảm giây" onClick={() => setSeconds(s => Math.max(0, s - 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 16l6-6H6z"/></svg>
-                </Button>
-              </div>
+              <DigitInput value={seconds} label="giây" onChange={setSeconds} onEnter={(s) => startWith(minutes, s)} />
+            </div>
+            {/* Mốc nhanh */}
+            <div style={{ display: 'flex', gap: '6px', marginBottom: '16px' }}>
+              {TIMER_PRESET_MINUTES.map((m) => {
+                const active = minutes === m && seconds === 0;
+                return (
+                  <Button key={m} variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
+                    type="button" aria-label={`Đặt ${m} phút`} aria-pressed={active}
+                    onClick={() => { setMinutes(m); setSeconds(0); }}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      border: `1px solid ${active ? COLORS.primary : COLORS.border}`,
+                      background: active ? `${COLORS.primary}26` : 'transparent',
+                      color: active ? COLORS.primary : COLORS.textMuted,
+                      fontSize: '12px',
+                      cursor: 'pointer',
+                    }}
+                  >{m}p</Button>
+                );
+              })}
             </div>
             {/* Start button */}
             <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
