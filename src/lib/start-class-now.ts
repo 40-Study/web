@@ -72,7 +72,9 @@ const NEUTRAL_OVERLAP =
 export function startClassNowErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 409) {
     if (error.code === "ERR_START_NOW_CLASS_OVERLAP") {
-      return `${liveStartErrorMessage(error).message} Hãy chọn thời lượng ngắn hơn (ví dụ 30 phút).`;
+      const message = liveStartErrorMessage(error).message;
+      // Câu của backend thường đã kết thúc bằng gợi ý này: không lặp lại.
+      return /ngắn hơn/.test(message) ? message : `${message} Hãy chọn thời lượng ngắn hơn (ví dụ 30 phút).`;
     }
     if (!CONTRACT_CODE_MESSAGES[error.code]) return NEUTRAL_OVERLAP;
   }

@@ -136,6 +136,10 @@ describe("StartClassNowDialog", () => {
     mocks.start.mockRejectedValueOnce(new ApiError(409, "ERR_START_NOW_CLASS_OVERLAP", "Lớp đang có buổi khác vào giờ này."));
     fireEvent.click(submitButton());
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("thời lượng ngắn hơn"));
+    // Backend đã có sẵn gợi ý trong câu: không nối thêm lần hai.
+    mocks.start.mockRejectedValueOnce(new ApiError(409, "ERR_START_NOW_CLASS_OVERLAP", "Trùng buổi 19:00. Hãy chọn thời lượng ngắn hơn."));
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Trùng buổi 19:00. Hãy chọn thời lượng ngắn hơn."));
   });
 
   it("goes to join_url from the backend, also when the running session is returned", async () => {
