@@ -67,7 +67,7 @@ export function ChildAbsenceForm({ childId }: { childId: string }) {
       {(schedule.isError || timetable.isError) && (
         <StaleDataNotice resourceLabel="lịch học của con" onRetry={() => Promise.all([schedule.refetch(), timetable.refetch()])} />
       )}
-      <h2 className="font-semibold text-foreground dark:text-gray-100">Xin phép vắng</h2>
+      <h2 className="text-base font-semibold text-foreground">Xin phép vắng</h2>
       {options.length === 0 ? (
         <p className="text-sm text-muted-foreground dark:text-gray-400">Con chưa có buổi học nào sắp tới để xin phép (chỉ xin được trước giờ học).</p>
       ) : (

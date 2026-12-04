@@ -78,3 +78,5 @@ Khung ứng dụng (`TeacherFrame`, `AppShellLayout`) đặt biến CSS `--app-m
 Mọi trang trong khu đã đăng nhập (học viên, phụ huynh, giảng viên, admin) dùng chung: `PageHeader` (`@/components/common/page-header`) cho tiêu đề, mô tả mờ và nút bên phải, và lớp `page-shell` (globals.css) cho lề: `px-4 sm:px-6 py-6`, rộng `max-w-6xl`. Thêm `page-shell-narrow` (3xl) cho form và danh sách một cột, `page-shell-wide` (1600px) cho lịch, bảng và dashboard. Trang trong khung giảng viên (đã có đệm riêng) thêm `page-shell-flush` để không đệm đôi. Không tự dựng `<h1>` hay đặt `mx-auto max-w-* px-*` riêng cho từng trang.
 
 Thẻ nội dung dùng `Card`; nếu phải dựng bằng thẻ ngữ nghĩa khác (`section`, `form`, `ul`) thì dùng đúng bộ lớp của `Card`: `rounded-2xl border border-border bg-card shadow-card`. Hàng nhỏ lồng bên trong một thẻ giữ `rounded-xl` để bo nhỏ hơn thẻ chứa.
+
+Tiêu đề của thẻ/khối trong trang là `<h2 className="text-base font-semibold text-foreground">` (không dùng `text-lg`/`text-xl` hay `dark:text-gray-*`). Tên của một đối tượng (khoá học, lớp, đơn), tiêu đề hộp thoại, trạng thái lỗi/rỗng và banner không thuộc quy tắc này.

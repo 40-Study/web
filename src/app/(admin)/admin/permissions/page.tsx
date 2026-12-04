@@ -132,7 +132,7 @@ export default function AdminPermissionsPage() {
           <Can permission={PERMISSIONS.MANAGE_ROLES}>
             {form && (
               <form ref={formRef} onSubmit={onSubmit} className="scroll-mt-4 rounded-2xl border bg-card p-4 shadow-card">
-                <h2 className="text-base font-semibold text-foreground dark:text-gray-100">Sửa mô tả quyền</h2>
+                <h2 className="text-base font-semibold text-foreground">Sửa mô tả quyền</h2>
                 <div className="mt-3 space-y-2">
                   <Textarea
                     placeholder="Mô tả"

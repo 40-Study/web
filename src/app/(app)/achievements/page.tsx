@@ -526,7 +526,7 @@ export default function AchievementsPage() {
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
                 <Trophy className="w-6 h-6 text-yellow-500" />
-                <h2 className="text-xl font-bold text-foreground">Bộ sưu tập Huy hiệu</h2>
+                <h2 className="text-base font-semibold text-foreground">Bộ sưu tập Huy hiệu</h2>
               </div>
               <Button variant="outline" className="rounded-full gap-1">
                 Xem tất cả
@@ -565,7 +565,7 @@ export default function AchievementsPage() {
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
                 <Flame className="w-6 h-6 text-orange-500" />
-                <h2 className="text-xl font-bold text-foreground">Tần suất học tập</h2>
+                <h2 className="text-base font-semibold text-foreground">Tần suất học tập</h2>
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <span>ÍT</span>
@@ -590,7 +590,7 @@ export default function AchievementsPage() {
           <div className="bg-card rounded-2xl border border-border p-6">
             <div className="flex items-center gap-3 mb-6">
               <Zap className="w-6 h-6 text-indigo-500" />
-              <h2 className="text-xl font-bold text-foreground">Phân tích Năng lực</h2>
+              <h2 className="text-base font-semibold text-foreground">Phân tích Năng lực</h2>
             </div>
 
             <div className="relative h-64">

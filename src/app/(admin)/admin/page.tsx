@@ -168,7 +168,7 @@ export default function AdminIndexPage() {
         {/* QA6-A04: cột `auto` giãn theo tên tổ chức dài trong "Hoạt động gần đây" (597px ở 390); cần cột `minmax(0,…)` + `min-w-0`. */}
         <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="min-w-0 rounded-2xl border bg-card p-5 shadow-card">
-            <h2 className="text-lg font-semibold text-foreground dark:text-gray-100">Vai trò có nhiều người dùng nhất</h2>
+            <h2 className="text-base font-semibold text-foreground">Vai trò có nhiều người dùng nhất</h2>
             <div className="mt-4 space-y-3">
               {topRoles.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Chưa có dữ liệu vai trò</p>
@@ -194,7 +194,7 @@ export default function AdminIndexPage() {
 
           <Can permission={PERMISSIONS.SYSTEM_SETTINGS_MANAGE}>
             <div className="min-w-0 rounded-2xl border bg-card p-5 shadow-card">
-              <h2 className="text-lg font-semibold text-foreground dark:text-gray-100">Hoạt động gần đây</h2>
+              <h2 className="text-base font-semibold text-foreground">Hoạt động gần đây</h2>
               <RecentActivity />
             </div>
           </Can>

@@ -95,7 +95,7 @@ function ParentFamilyView() {
 
       {/* Danh sách con đã liên kết */}
       <div className="max-w-4xl mx-auto px-6 pt-8 pb-12">
-        <h2 className="text-xl font-semibold text-foreground mb-4">Danh sách con</h2>
+        <h2 className="text-base font-semibold text-foreground mb-4">Danh sách con</h2>
         <LinkedChildrenList />
       </div>
     </div>

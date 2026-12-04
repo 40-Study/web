@@ -157,7 +157,7 @@ export default function MyAbsenceRequestsPage() {
         onCancel={flow.dismiss}
       />
 
-      <h2 className="mt-8 font-semibold text-foreground">Đơn của bạn</h2>
+      <h2 className="text-base font-semibold mt-8 text-foreground">Đơn của bạn</h2>
       {list.isError && list.data && <StaleDataNotice resourceLabel="đơn xin nghỉ" onRetry={() => list.refetch()} />}
       {list.isLoading ? (
         <div className="flex justify-center py-6">

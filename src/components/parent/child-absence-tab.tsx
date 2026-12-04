@@ -41,7 +41,7 @@ export function ChildAbsenceTab({ childId }: { childId: string }) {
       <ChildAbsenceForm childId={childId} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold text-foreground dark:text-gray-100">Đơn đã gửi</h2>
+        <h2 className="text-base font-semibold text-foreground">Đơn đã gửi</h2>
         <div className="flex items-center gap-2">
           <Label htmlFor="child-absence-status-filter" className="text-sm font-normal text-foreground/85 dark:text-gray-300">
             Trạng thái

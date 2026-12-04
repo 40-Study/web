@@ -106,7 +106,7 @@ export default function WalletPage() {
         </section>
       </QueryState>
 
-      <h2 className="mb-2 mt-8 text-base font-semibold text-foreground dark:text-gray-100">Lịch sử thanh toán</h2>
+      <h2 className="text-base font-semibold mb-2 mt-8 text-foreground">Lịch sử thanh toán</h2>
       <QueryState
         showStaleNotice={false}
         hasData={transactions.data !== undefined}

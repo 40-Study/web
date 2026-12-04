@@ -118,7 +118,7 @@ function Widget({
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
           </span>
-          <h2 className="text-sm font-semibold text-foreground">{widget.title}</h2>
+          <h2 className="text-base font-semibold text-foreground">{widget.title}</h2>
         </div>
         {href && (
           <Link

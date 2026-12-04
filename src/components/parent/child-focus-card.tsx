@@ -19,7 +19,7 @@ export function ChildFocusCard({ childId, period }: { childId: string; period: I
   const { data, isLoading, isError, error, refetch } = useChildFocus(childId, period);
 
   const heading = (
-    <h2 id="child-focus-heading" className="text-base font-semibold text-foreground dark:text-gray-100">
+    <h2 id="child-focus-heading" className="text-base font-semibold text-foreground">
       Mức tập trung khi học
     </h2>
   );

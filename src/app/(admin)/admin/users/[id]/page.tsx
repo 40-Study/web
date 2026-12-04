@@ -200,7 +200,7 @@ export default function AdminUserDetailPage() {
 
             <div className="space-y-4">
               <div className="rounded-2xl border bg-card p-4 shadow-card">
-                <h2 className="text-base font-semibold text-foreground dark:text-gray-100">Vai trò hệ thống</h2>
+                <h2 className="text-base font-semibold text-foreground">Vai trò hệ thống</h2>
 
                 <div className="mt-3 space-y-2">
                   {user.system_roles.length === 0 ? (
@@ -274,7 +274,7 @@ export default function AdminUserDetailPage() {
               </div>
 
               <div className="rounded-2xl border bg-card p-4 shadow-card">
-                <h2 className="text-base font-semibold text-foreground dark:text-gray-100">Tổ chức</h2>
+                <h2 className="text-base font-semibold text-foreground">Tổ chức</h2>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Thêm, đổi hoặc gỡ vai trò trong tổ chức ở trang Quản lý tổ chức.
                 </p>

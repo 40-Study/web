@@ -99,7 +99,7 @@ function AdminContestActionsPanel({ contest }: { contest: ContestManage }) {
           tabIndex={-1}
           className="scroll-mt-24 space-y-3 rounded-2xl border bg-card p-4"
         >
-          <h2 className="font-semibold">Cơ cấu giải (gắn voucher)</h2>
+          <h2 className="text-base font-semibold text-foreground">Cơ cấu giải (gắn voucher)</h2>
           {vouchers.isError && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
               {contestErrorMessage(vouchers.error, "Không tải được danh sách voucher.")}
@@ -268,7 +268,7 @@ export default function AdminContestDetailPage() {
             {/* key: dữ liệu mới từ server (sau duyệt/sửa giải) reset bản nháp giải trong panel. */}
             <AdminContestActionsPanel key={contest.updated_at} contest={contest} />
             <section className="space-y-3">
-              <h2 className="text-lg font-semibold">Người tham gia</h2>
+              <h2 className="text-base font-semibold text-foreground">Người tham gia</h2>
               <ParticipantsTable contestId={contest.id} phase={contest.phase} />
             </section>
           </>
