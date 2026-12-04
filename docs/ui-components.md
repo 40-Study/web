@@ -64,3 +64,7 @@ Mọi primitive lấy nguồn shadcn new-york (Tabs, Checkbox, Switch, Table ngu
 ## Tầng z-index của overlay
 
 Hộp thoại/ngăn kéo (`Dialog`, `AlertDialog`, `Sheet`: overlay + content) cùng tầng `z-[1100]`, nằm trên các panel nổi của phòng live (bộ đếm z-index bắt đầu từ 200, tối đa khoảng 1000). Popup (`Select`, `DropdownMenu`, `Popover`, `Tooltip`) ở `z-[1200]` để luôn nằm trên hộp thoại chứa chúng; toast (sonner) cao hơn cả hai. Cần tầng khác thì đổi cả hai: `className` cho content và `overlayClassName` cho lớp nền mờ.
+
+## Panel ẩn và class display
+
+Radix ẩn panel không hoạt động bằng thuộc tính `hidden` (chỉ khi `forceMount`) hoặc gỡ khỏi DOM. Thuộc tính `hidden` chỉ là `display:none` của trình duyệt nên class display của chỗ gọi (`flex`, `grid`) đè được và panel ẩn vẫn chiếm chỗ. `TabsContent` vì vậy luôn mang `data-[state=inactive]:hidden`. Primitive mới có nội dung ẩn bằng `data-state` (Collapsible, Accordion, v.v.) phải thêm class tương ứng ngay trong primitive. Hiện trong `components/ui` chỉ `TabsContent` ẩn nội dung kiểu này; Collapsible/Accordion chưa có.

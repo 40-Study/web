@@ -43,7 +43,9 @@ const TabsContent = React.forwardRef<
   <TabsPrimitive.Content
     ref={ref}
     className={cn(
-      "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      // data-[state=inactive]:hidden: Radix chỉ gắn thuộc tính `hidden` (display:none của UA) khi forceMount; class display (flex/grid) của
+      // chỗ gọi sẽ đè nó và panel ẩn vẫn chiếm chỗ.
+      "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=inactive]:hidden",
       className
     )}
     {...props}
