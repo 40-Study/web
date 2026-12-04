@@ -47,7 +47,7 @@ export function AbsenceRequestReviewCard({ request: r }: { request: AbsenceReque
         </span>
       </div>
       <p className="mt-2 whitespace-pre-line text-foreground dark:text-gray-200">Lý do: {r.reason}</p>
-      {r.absence_stats && (
+      {r.status === "pending" && r.absence_stats && (
         <div className="mt-2" data-testid="absence-stats">
           <p className="text-muted-foreground dark:text-gray-400">{absenceStatsSummary(r.absence_stats)}</p>
           {r.absence_stats.warnings.length > 0 && (

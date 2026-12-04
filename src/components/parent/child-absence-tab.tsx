@@ -87,7 +87,8 @@ export function ChildAbsenceTab({ childId }: { childId: string }) {
               {r.review_note && (
                 <p className="mt-1 text-foreground/85 dark:text-gray-300">Giảng viên ghi chú: {r.review_note}</p>
               )}
-              {r.status === "pending" && (
+              {/* Đơn con tự gửi: phụ huynh chỉ được báo, không huỷ (backend 403 ERR_ABSENCE_NOT_REQUESTER). */}
+              {r.status === "pending" && !isStudentRequested(r) && (
                 <Button
                   size="sm"
                   variant="outline"

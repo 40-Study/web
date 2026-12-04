@@ -17,8 +17,10 @@ export interface NotificationTarget {
 /**
  * Trả `null` khi loại thông báo không thuộc nhóm bạn bè/nhóm hoặc thiếu dữ liệu để dựng đường dẫn.
  * `role` = vai đang dùng (đã chuẩn hoá, vd. "TEACHER"); chỉ cần cho các loại chung mà đích tuỳ vai.
+ * `userId` = id người đang đăng nhập: thông báo về đơn xin nghỉ có `data.child_id` trùng id này là đơn của CHÍNH mình (học
+ * sinh), khác thì là của con (phụ huynh) — không đoán theo vai.
  */
-export function getNotificationHref(n: NotificationTarget, role?: string | null): string | null {
+export function getNotificationHref(n: NotificationTarget, role?: string | null, userId?: string | null): string | null {
   // G27: con vắng/muộn/thành tích -> trang của con (id đọc từ data.child_id hoặc reference_id "user").
   if (isChildNotificationType(n.notification_type)) return childNotificationHref(n);
   if (n.notification_type === "lesson_reminder") {
@@ -66,9 +68,11 @@ export function getNotificationHref(n: NotificationTarget, role?: string | null)
     case "absence_request_approved":
     case "absence_request_rejected":
     case "child_absence_requested": {
-      if (role === "STUDENT" && n.notification_type !== "child_absence_requested") return "/my-absence-requests";
-      const childId = n.data?.child_id;
-      return typeof childId === "string" && childId ? `/parent/children/${childId}?tab=absence` : "/settings/family";
+      const childId = typeof n.data?.child_id === "string" ? n.data.child_id : "";
+      if (childId && userId && childId === userId) return "/my-absence-requests";
+      if (childId) return `/parent/children/${childId}?tab=absence`;
+      // Thông báo cũ không có data: học sinh không có trang Gia đình để chọn con.
+      return role === "STUDENT" && n.notification_type !== "child_absence_requested" ? "/my-absence-requests" : "/settings/family";
     }
     case "friend_request":
       return "/friends?tab=requests";

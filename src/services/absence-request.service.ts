@@ -88,7 +88,10 @@ export interface AbsenceRequest {
   reviewed_by?: string | null;
   reviewed_at?: string | null;
   created_at: string;
+  /** Chỉ có ở đơn pending. */
   absence_stats?: AbsenceStats | null;
+  /** Chỉ có ở phản hồi duyệt: false = điểm danh đã có mặt/đi muộn/có phép nên giữ nguyên. */
+  attendance_updated?: boolean;
 }
 
 /** Đơn do học sinh tự gửi (backend cũ không có requester_role = phụ huynh gửi). */
@@ -172,7 +175,7 @@ const ABSENCE_ERROR_MESSAGES: Record<string, string> = {
   ERR_VALIDATION: "Nội dung chưa hợp lệ: lý do bắt buộc, lý do và ghi chú không quá 1000 ký tự.",
   ERR_SESSION_ALREADY_STARTED: "Buổi học đã bắt đầu hoặc đã diễn ra, chỉ xin phép được trước giờ học.",
   ERR_ABSENCE_CONFIRM_REQUIRED: "Cần xác nhận cảnh báo nghỉ nhiều trước khi gửi đơn.",
-  ERR_ABSENCE_NOT_REQUESTER: "Đơn này do phụ huynh gửi, chỉ phụ huynh huỷ được.",
+  ERR_ABSENCE_NOT_REQUESTER: "Chỉ người gửi đơn mới huỷ được đơn này.",
   NOT_STUDENT: "Chức năng này chỉ dành cho tài khoản học sinh.",
 };
 

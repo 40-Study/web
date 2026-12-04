@@ -305,7 +305,7 @@ export function Header() {
                           onClick={() => {
                             if (!item.is_read) markReadMutation.mutate(item.id);
                             setIsNotificationOpen(false);
-                            const href = getNotificationHref(item, normalizedRole);
+                            const href = getNotificationHref(item, normalizedRole, user?.id);
                             if (href) router.push(href);
                           }}
                         >

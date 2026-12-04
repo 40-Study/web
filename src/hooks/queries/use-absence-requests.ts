@@ -102,7 +102,13 @@ export function useReviewAbsenceRequest() {
     mutationFn: ({ requestId, decision, note }: { requestId: string; decision: "approve" | "reject"; note?: string; sessionId: string }) =>
       absenceRequestService.review(requestId, decision, note),
     onSuccess: (data, { decision, sessionId }) => {
-      toast.success(decision === "approve" ? "Đã cho phép vắng. Điểm danh buổi này đã ghi \"Có phép\"." : "Đã từ chối đơn.");
+      toast.success(
+        decision === "reject"
+          ? "Đã từ chối đơn."
+          : data.attendance_updated === false
+            ? "Đã cho phép vắng. Điểm danh giữ nguyên vì học sinh đã có điểm danh có mặt/đi muộn."
+            : "Đã cho phép vắng. Điểm danh buổi này đã ghi \"Có phép\"."
+      );
       // Duyệt: backend đổi/tạo dòng điểm danh `excused` của con trong buổi đó. Làm mới bảng điểm danh của buổi (trang
       // điểm danh lớp) và điểm danh phía phụ huynh nếu cùng phiên trình duyệt có cache.
       if (decision === "approve") {

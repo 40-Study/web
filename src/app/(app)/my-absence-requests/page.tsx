@@ -58,7 +58,13 @@ export default function MyAbsenceRequestsPage() {
     },
   });
 
-  const options = useMemo(() => requestableAbsenceSessions(undefined, timetable.data?.entries), [timetable.data]);
+  // Buổi đã có đơn chờ duyệt/đã cho phép (của mình hoặc phụ huynh gửi) không hiện lại: gửi nữa chỉ nhận 409 trùng đơn.
+  const options = useMemo(() => {
+    const taken = new Set(
+      (list.data?.items ?? []).filter((r) => r.status === "pending" || r.status === "approved").map((r) => r.session_id)
+    );
+    return requestableAbsenceSessions(undefined, timetable.data?.entries).filter((o) => !taken.has(o.id));
+  }, [timetable.data, list.data]);
   const trimmed = reason.trim();
   const busy = create.isPending || flow.checking;
   const canSubmit = !!sessionId && !!trimmed && reason.length <= ABSENCE_REASON_MAX && !busy;
@@ -82,7 +88,7 @@ export default function MyAbsenceRequestsPage() {
         )}
         {timetable.isLoading ? (
           <div className="flex justify-center py-4">
-            <Loader2 className="h-5 w-5 animate-spin" aria-label="Đang tải buổi học" />
+            <Loader2 className="h-5 w-5 animate-spin" role="status" aria-label="Đang tải buổi học" />
           </div>
         ) : timetable.isError && !timetable.data ? (
           <QueryState isError error={timetable.error} onRetry={() => timetable.refetch()}>
@@ -128,10 +134,17 @@ export default function MyAbsenceRequestsPage() {
             {absenceErrorMessage(flow.error, "Chưa gửi được đơn, vui lòng thử lại.")}
           </p>
         )}
-        <Button type="submit" disabled={!canSubmit}>
-          {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+        <Button type="submit" disabled={!canSubmit} aria-busy={busy}>
+          {busy ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Send className="mr-2 h-4 w-4" aria-hidden="true" />
+          )}
           Gửi đơn
         </Button>
+        <span role="status" aria-live="polite" className="sr-only">
+          {busy ? "Đang gửi đơn…" : ""}
+        </span>
       </form>
 
       <AbsenceWarningDialog
@@ -146,7 +159,7 @@ export default function MyAbsenceRequestsPage() {
       {list.isError && list.data && <StaleDataNotice resourceLabel="đơn xin nghỉ" onRetry={() => list.refetch()} />}
       {list.isLoading ? (
         <div className="flex justify-center py-6">
-          <Loader2 className="h-5 w-5 animate-spin" aria-label="Đang tải" />
+          <Loader2 className="h-5 w-5 animate-spin" role="status" aria-label="Đang tải đơn xin nghỉ" />
         </div>
       ) : list.isError && !list.data ? (
         <QueryState isError error={list.error} onRetry={() => list.refetch()}>
