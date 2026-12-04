@@ -118,6 +118,12 @@ describe("getNotificationHref — thông báo của giảng viên (Q4-T12)", () 
     const ref = { reference_type: "absence_request", reference_id: "r1" };
     expect(getNotificationHref({ notification_type: "absence_request_created", ...ref }, "TEACHER")).toBe("/teacher/absence-requests");
     expect(getNotificationHref({ notification_type: "absence_request_approved", ...ref }, "PARENT")).toBe("/settings/family");
+    // Đơn của CHÍNH mình (data.child_id = id người đăng nhập) -> trang Xin nghỉ, không đoán theo vai; con của mình -> tab của con.
+    expect(getNotificationHref({ notification_type: "absence_request_approved", ...ref, data: { child_id: "c1" } }, "STUDENT", "c1")).toBe("/my-absence-requests");
+    expect(getNotificationHref({ notification_type: "absence_request_approved", ...ref, data: { child_id: "c1" } }, "PARENT", "c1")).toBe("/my-absence-requests");
+    expect(getNotificationHref({ notification_type: "absence_request_approved", ...ref, data: { child_id: "c1" } }, "STUDENT", "p1")).toBe("/parent/children/c1?tab=absence");
+    expect(getNotificationHref({ notification_type: "absence_request_rejected", ...ref }, "STUDENT")).toBe("/my-absence-requests");
+    expect(getNotificationHref({ notification_type: "child_absence_requested", ...ref, data: { child_id: "c1" } }, "PARENT")).toBe("/parent/children/c1?tab=absence");
     expect(getNotificationHref({ notification_type: "absence_request_rejected", ...ref }, "PARENT")).toBe("/settings/family");
     expect(
       getNotificationHref({ notification_type: "absence_request_approved", ...ref, data: { child_id: "c1" } }, "PARENT"),

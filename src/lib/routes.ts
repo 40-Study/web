@@ -127,6 +127,8 @@ export const ROLE_SCOPED_ROUTES: RoleScopedRoute[] = [
   { href: "/livestream", roles: ["STUDENT"], realStudentOnly: true },
   { href: "/my-grades", roles: ["STUDENT"], realStudentOnly: true },
   { href: "/my-attendance", roles: ["STUDENT"], realStudentOnly: true, teacherFallback: "/teacher/classes" },
+  // Học sinh tự xin nghỉ (backend /student/absence-requests chỉ nhận vai học sinh); giảng viên về trang duyệt đơn.
+  { href: "/my-absence-requests", roles: ["STUDENT"], realStudentOnly: true, teacherFallback: "/teacher/absence-requests" },
   { href: "/certificates", roles: ["STUDENT"], realStudentOnly: true },
   { href: "/groups", roles: ["STUDENT"], realStudentOnly: true },
   { href: "/coins", roles: ["STUDENT"], realStudentOnly: true },

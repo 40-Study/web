@@ -6,40 +6,46 @@ import { Button } from "@/components/ui/button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { useChildSchedule, useChildTimetable } from "@/hooks/queries/use-parent-dashboard";
 import { useCreateAbsenceRequest } from "@/hooks/queries/use-absence-requests";
-import { ABSENCE_REASON_MAX, absenceErrorMessage } from "@/services/absence-request.service";
+import { ABSENCE_REASON_MAX, absenceErrorMessage, absenceRequestService } from "@/services/absence-request.service";
+import { AbsenceWarningDialog } from "@/components/absence/absence-warning-dialog";
+import { useAbsenceSubmit } from "@/components/absence/use-absence-submit";
 import { ChildSectionError } from "./child-section-error";
-import { absenceSessionLabel, buildAbsenceSessionOptions } from "./child-absence-sessions";
+import { absenceSessionLabel, requestableAbsenceSessions } from "./child-absence-sessions";
 
-/** Form "Xin phép vắng": chọn một buổi sắp tới / vừa diễn ra trong tuần của con, nhập lý do, gửi. */
+/**
+ * Form "Xin phép vắng": chọn một buổi CHƯA bắt đầu của con, nhập lý do, gửi. Trước khi gửi xem cảnh báo nghỉ nhiều; có cảnh
+ * báo thì hỏi xác nhận (không chặn).
+ */
 export function ChildAbsenceForm({ childId }: { childId: string }) {
   const schedule = useChildSchedule(childId);
   const timetable = useChildTimetable(childId);
   const create = useCreateAbsenceRequest(childId);
   const [sessionId, setSessionId] = useState("");
   const [reason, setReason] = useState("");
+  const flow = useAbsenceSubmit({
+    preview: (id) => absenceRequestService.previewForChild(childId, id),
+    create: (body) => create.mutateAsync(body),
+    onCreated: () => {
+      setSessionId("");
+      setReason("");
+    },
+  });
 
   const options = useMemo(
-    () => buildAbsenceSessionOptions(schedule.data?.upcoming_sessions, timetable.data?.entries),
+    () => requestableAbsenceSessions(schedule.data?.upcoming_sessions, timetable.data?.entries),
     [schedule.data, timetable.data]
   );
   const loading = schedule.isLoading || timetable.isLoading;
   const loadFailed = schedule.isError && timetable.isError;
   const trimmed = reason.trim();
   const tooLong = reason.length > ABSENCE_REASON_MAX;
-  const canSubmit = !!sessionId && !!trimmed && !tooLong && !create.isPending;
+  const busy = create.isPending || flow.checking;
+  const canSubmit = !!sessionId && !!trimmed && !tooLong && !busy;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
-    create.mutate(
-      { session_id: sessionId, reason: trimmed },
-      {
-        onSuccess: () => {
-          setSessionId("");
-          setReason("");
-        },
-      }
-    );
+    void flow.submit({ session_id: sessionId, reason: trimmed });
   };
 
   if (loading) {
@@ -60,7 +66,7 @@ export function ChildAbsenceForm({ childId }: { childId: string }) {
       )}
       <h2 className="font-semibold text-foreground dark:text-gray-100">Xin phép vắng</h2>
       {options.length === 0 ? (
-        <p className="text-sm text-muted-foreground dark:text-gray-400">Con chưa có buổi học nào sắp tới để xin phép.</p>
+        <p className="text-sm text-muted-foreground dark:text-gray-400">Con chưa có buổi học nào sắp tới để xin phép (chỉ xin được trước giờ học).</p>
       ) : (
         <label className="block text-sm text-foreground/85 dark:text-gray-300">
           Buổi học
@@ -92,15 +98,22 @@ export function ChildAbsenceForm({ childId }: { childId: string }) {
       <p className="text-right text-xs text-muted-foreground dark:text-gray-400">
         {reason.length}/{ABSENCE_REASON_MAX}
       </p>
-      {create.error && (
+      {!!flow.error && (
         <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-          {absenceErrorMessage(create.error, "Chưa gửi được đơn, vui lòng thử lại.")}
+          {absenceErrorMessage(flow.error, "Chưa gửi được đơn, vui lòng thử lại.")}
         </p>
       )}
       <Button type="submit" disabled={!canSubmit}>
-        {create.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+        {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
         Gửi đơn
       </Button>
+      <AbsenceWarningDialog
+        stats={flow.warningStats}
+        subject="con"
+        pending={create.isPending}
+        onConfirm={() => void flow.confirm()}
+        onCancel={flow.dismiss}
+      />
     </form>
   );
 }

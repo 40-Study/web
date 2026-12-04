@@ -30,6 +30,7 @@ function timeAgo(dateStr: string): string {
 export default function NotificationsPage() {
   const router = useRouter();
   const role = normalizeRole(useAuthStore((s) => s.activeRole));
+  const userId = useAuthStore((s) => s.user?.id);
   const [page, setPage] = useState(1);
   const { data, isLoading, isError, error, refetch } = useNotifications(page);
   const markReadMutation = useMarkNotificationRead();
@@ -85,7 +86,7 @@ export default function NotificationsPage() {
                 onClick={() => {
                   if (!item.is_read) markReadMutation.mutate(item.id);
                   // Thông báo bạn bè/nhóm mở thẳng màn liên quan (lib/notification-route).
-                  const href = getNotificationHref(item, role);
+                  const href = getNotificationHref(item, role, userId);
                   if (href) router.push(href);
                 }}
               >

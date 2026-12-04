@@ -76,6 +76,7 @@ const PROTECTED_ROUTE_PREFIXES = [
   // Danh sách buổi livestream của học viên (A-08).
   "/livestream",
   "/messages",
+  "/my-absence-requests",
   "/my-assignments",
   "/my-attendance",
   "/my-classes",

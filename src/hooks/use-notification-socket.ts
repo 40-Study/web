@@ -29,6 +29,7 @@ interface NotificationPayload {
   notification_type: string;
   reference_type?: string;
   reference_id?: string;
+  data?: Record<string, unknown> | null;
   created_at: string;
 }
 
@@ -38,16 +39,18 @@ export function useNotificationSocket() {
   const reconnectAttemptsRef = useRef(0);
   const maxReconnectAttempts = 5;
 
-  const { isAuthenticated, activeRole } = useAuthStore();
+  const { isAuthenticated, activeRole, user } = useAuthStore();
   // Đọc vai qua ref: đổi vai không được dựng lại callback (kéo theo kết nối lại WebSocket).
   const roleRef = useRef(activeRole);
   roleRef.current = activeRole;
+  const userIdRef = useRef(user?.id);
+  userIdRef.current = user?.id;
   const queryClient = useQueryClient();
 
   const handleNotification = useCallback(
     (payload: NotificationPayload) => {
       // Thông báo bạn bè/nhóm có đích riêng (lib/notification-route); loại cũ dùng reference_type.
-      const href = getNotificationHref(payload, normalizeRole(roleRef.current));
+      const href = getNotificationHref(payload, normalizeRole(roleRef.current), userIdRef.current);
       // Hộp thanh toán của chính khoản này đang mở hoặc vừa hiện màn thành công (rồi tự đóng): không bật thêm toast trùng.
       const shownInDialog =
         payload.notification_type === "payment_success" && isPaymentShownInDialog(payload.reference_id);
