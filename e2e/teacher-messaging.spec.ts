@@ -144,7 +144,7 @@ test.describe("nhắn tin giáo viên", () => {
     const ctx = await browser.newContext({ storageState: teacherSession });
     try {
       const teacher = await ctx.newPage();
-      await teacher.goto("/teacher/students");
+      await teacher.goto("/teacher/students?view=list");
       await teacher.getByRole("button", { name: `Nhắn tin cho ${STUDENT6.name}` }).first().click();
 
       await expect(teacher).toHaveURL(/\/messages\?conversation=/);
