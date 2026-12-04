@@ -595,6 +595,7 @@ export function OpenDesignWorkspace() {
           : made.kind === "quiz"
             ? `Đã tạo ${made.questions.length} câu hỏi, kèm đáp án đúng và giải thích. Mở Preview để làm thử, Chỉnh sửa để đổi đáp án, hoặc lưu vào bài giảng.`
             : `Đã soạn ${KIND_META[made.kind].label.toLocaleLowerCase("vi")} (${artifactSummary(made)}). Hãy xem trước, chỉnh sửa hoặc nhờ AI sửa tiếp; nội dung chỉ vào bài giảng khi bạn bấm lưu và xác nhận.`;
+      // Thẻ kết quả đã nói điều đã tạo; dòng tóm tắt chỉ thay khi AI không trả lời bằng chữ.
       saveVersion(result.artifact, submitted, fitReply(result.message, summary), {
         steps: finalizedSteps,
         durationMs: result.durationMs,

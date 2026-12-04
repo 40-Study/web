@@ -26,7 +26,6 @@ const USER = "u-teacher";
 const CORRUPT = '[{"bad":1}]';
 const BACKED_UP = /Bản gốc đã được sao lưu/;
 const NOT_BACKED_UP = /chưa sao lưu được/;
-const SLIDE_SUMMARY = "Đã tạo 1 slide. Bạn có thể trình chiếu, chỉnh sửa, tải PowerPoint hoặc lưu vào bài giảng.";
 
 describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
   let storageSpy: ReturnType<typeof vi.spyOn> | undefined;
@@ -96,7 +95,7 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
     expect(localStorage.getItem(projectBackupStorageKey(USER))).toBeNull();
   }, 20_000);
 
-  it("cắt phần lời nhắn AI dài, giữ nguyên dòng tóm tắt cuối", async () => {
+  it("cắt lời nhắn AI quá dài, không ghép thêm dòng tóm tắt của web", async () => {
     localStorage.removeItem(projectStorageKey(USER));
     vi.mocked(openDesignService.generate).mockResolvedValueOnce({
       message: "x".repeat(MESSAGE_TEXT_MAX + 500),
@@ -119,9 +118,45 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
       const stored = JSON.parse(localStorage.getItem(projectStorageKey(USER)) ?? "[]");
       const reply = stored[0]?.messages?.find((m: { role: string }) => m.role === "assistant");
       expect(reply?.text.length).toBeLessThanOrEqual(MESSAGE_TEXT_MAX);
-      expect(reply?.text.endsWith(`…\n\n${SLIDE_SUMMARY}`)).toBe(true);
+      expect(reply?.text.endsWith("…")).toBe(true);
+      expect(reply?.text).not.toContain("Đã tạo 1 slide");
     });
     expect(screen.queryByText(/Chưa lưu được trên trình duyệt/)).toBeNull();
+  }, 20_000);
+
+  async function sendAndReadReply(message: string) {
+    localStorage.removeItem(projectStorageKey(USER));
+    vi.mocked(openDesignService.generate).mockResolvedValueOnce({
+      message,
+      artifact: {
+        kind: "slides",
+        title: "Bài 1",
+        slides: [{ title: "Mở đầu", subtitle: "", bullets: ["ý 1"], notes: "", layout: "cover" }],
+      },
+      thinking: "",
+      steps: [],
+      saveTarget: undefined,
+      durationMs: 1,
+    } as never);
+    renderWithQuery(<OpenDesignWorkspace />);
+    fireEvent.change(await screen.findByPlaceholderText(/Mô tả ý tưởng/), { target: { value: "Soạn một slide" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Gửi tin nhắn" }));
+    return waitFor(() => {
+      const stored = JSON.parse(localStorage.getItem(projectStorageKey(USER)) ?? "[]");
+      const reply = stored[0]?.messages?.find((m: { role: string }) => m.role === "assistant");
+      expect(reply).toBeTruthy();
+      return reply.text as string;
+    });
+  }
+
+  it("lượt tạo slide: tin nhắn chỉ là lời AI, không có dòng 'Đã tạo N slide' do web ghép thêm", async () => {
+    const text = await sendAndReadReply("Đã soạn 1 slide mở đầu. Bạn muốn thêm ví dụ không?");
+    expect(text).toBe("Đã soạn 1 slide mở đầu. Bạn muốn thêm ví dụ không?");
+  }, 20_000);
+
+  it("AI không nói gì: dùng dòng tóm tắt của web thay cho tin nhắn trống", async () => {
+    const text = await sendAndReadReply("  ");
+    expect(text).toContain("Đã tạo 1 slide.");
   }, 20_000);
 
   it("tải nguyên văn bản sao lưu; huỷ xác nhận thì giữ nguyên bản sao lưu", async () => {
