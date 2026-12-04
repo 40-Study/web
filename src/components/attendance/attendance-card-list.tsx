@@ -1,8 +1,9 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { AttendanceStatus } from "@/services/session.service";
-import { ATTENDANCE_STATUSES, ATTENDANCE_STATUS_META } from "./attendance-status-badge";
+import { ATTENDANCE_STATUSES, ATTENDANCE_STATUS_META, statusToggleClass } from "./attendance-status-badge";
 import type { AttendanceRow } from "./use-attendance-draft";
 
 /** hh:mm từ ISO timestamp; rỗng nếu không có (cùng định dạng cột Check-in của AttendanceTable) */
@@ -45,19 +46,17 @@ export function AttendanceCardList({
             {ATTENDANCE_STATUSES.map((status) => {
               const meta = ATTENDANCE_STATUS_META[status];
               return (
-                <button
+                <Button
                   key={status}
                   type="button"
+                  variant="outline"
                   disabled={disabled}
                   onClick={() => onStatusChange(row.studentId, status)}
                   aria-pressed={row.status === status}
-                  className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50",
-                    row.status === status ? meta.button : "border-border bg-card text-muted-foreground hover:bg-muted"
-                  )}
+                  className={statusToggleClass(status, row.status === status, "py-1.5")}
                 >
                   {meta.label}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -67,14 +66,14 @@ export function AttendanceCardList({
               {row.lateMinutes ? <span className="ml-1 text-amber-600 dark:text-amber-400">(trễ {row.lateMinutes}′)</span> : null}
             </p>
           )}
-          <input
+          <Input
             type="text"
             value={row.note ?? ""}
             disabled={disabled}
             onChange={(e) => onNoteChange(row.studentId, e.target.value)}
             placeholder="Ghi chú…"
             aria-label={`Ghi chú cho ${row.name}`}
-            className="w-full rounded-md border border-border px-2.5 py-1.5 text-sm outline-none focus:border-primary-500 disabled:bg-muted/50"
+            className="h-auto px-2.5 py-1.5 text-sm"
           />
         </li>
       ))}

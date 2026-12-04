@@ -169,7 +169,7 @@ export function ClassOverviewTab({
             <ul className="space-y-3">
               {todos.map((t) => (
                 <li key={t.key} className="flex items-center gap-3 text-sm">
-                  <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-50 px-1.5 text-xs font-semibold text-amber-700 dark:bg-amber-900 dark:text-amber-300">{t.count}</span>
+                  <Badge variant="warning" className="h-6 min-w-6 font-semibold">{t.count}</Badge>
                   <span className="flex-1">{t.label}</span>
                   {t.href && <Link href={t.href} className="font-medium text-primary-600 hover:underline">{t.cta}</Link>}
                 </li>

@@ -52,7 +52,7 @@ describe("QuizQuestionsEditor", () => {
     renderWithProviders(<QuizQuestionsEditor quizId="q1" />);
     expect(await screen.findByDisplayValue("1 + 1 = ?")).toBeTruthy();
     expect(mockApi.get).toHaveBeenCalledWith("/quizzes/q1/questions");
-    expect((screen.getByLabelText("Chọn phương án B làm đáp án đúng của câu 1") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("radio", { name: "Chọn phương án B làm đáp án đúng của câu 1" }).getAttribute("aria-checked")).toBe("true");
     expect((screen.getByRole("button", { name: "Lưu câu 1" }) as HTMLButtonElement).disabled).toBe(true);
   });
 

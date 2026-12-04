@@ -87,7 +87,7 @@ describe("AI Studio: xem trước và sửa dàn ý, bài đọc, bài tập l�
 
   it("sửa tay: đổi kết quả mong đợi và đánh dấu test ẩn cập nhật đúng bản nháp", () => {
     render(<Harness initial={exerciseArtifact} />);
-    fireEvent.click(screen.getByRole("button", { name: /Chỉnh sửa/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Chỉnh sửa/ }));
     fireEvent.change(screen.getByLabelText("Kết quả mong đợi test 1"), { target: { value: "7" } });
     fireEvent.click(screen.getByRole("button", { name: /Thêm test/ }));
     const draft = JSON.parse(screen.getByTestId("draft").textContent ?? "{}");

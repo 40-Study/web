@@ -71,7 +71,7 @@ describe("AI Studio: chỉnh từng khối và trang", () => {
     fireEvent.input(title);
     fireEvent.keyDown(title, { key: "Escape" });
     expect(JSON.parse(screen.getByTestId("draft").textContent!).slides[0].title).toBe("Trang đầu");
-    fireEvent.click(screen.getByRole("button", { name: "Xem trước" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Xem trước" }));
     expect(screen.queryByRole("textbox", { name: "Sửa tiêu đề trên slide" })).toBeNull();
   });
   it("thêm rồi xoá trang cuối giữ trang được chọn hợp lệ và không xoá trang cuối cùng", () => {

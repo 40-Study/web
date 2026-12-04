@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Eye, Pencil, Plus, Sparkles, Trash2, X, Paperclip } from "lucide-react";
+import { Check, Eye, Pencil, Plus, Sparkles, Trash2, Paperclip } from "lucide-react";
+import { Badge, BadgeRemoveButton } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,6 +11,7 @@ import { openDesignService } from "@/services/open-design.service";
 import { BUILTIN_SKILLS } from "@/lib/open-design/skills";
 import { cn } from "@/lib/utils";
 import { choiceQuestionError, pruneBlankOptions } from "@/lib/add-content-validation";
+import { Label } from "@/components/ui/label";
 
 export interface LessonQuizQuestion {
   id: string;
@@ -179,11 +181,12 @@ export function LessonQuizBuilder({
             disabled={busy}
             rows={3}
           />
+          {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được nút Tài liệu mở */}
           <input
             ref={fileRef}
             type="file"
             accept=".pdf,.docx,.pptx,.txt,.md"
-            hidden
+            className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void upload(f);
@@ -202,31 +205,30 @@ export function LessonQuizBuilder({
               Tài liệu
             </Button>
             {source && (
-              <span className="flex items-center gap-1 text-xs">
+              <Badge variant="outline" className="gap-1">
                 {source.name}
-                <button
-                  type="button"
+                <BadgeRemoveButton
                   aria-label="Gỡ tài liệu tạo trắc nghiệm"
                   disabled={busy}
                   onClick={() => setSource(null)}
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
+                />
+              </Badge>
             )}
-            <label className="ml-auto flex items-center gap-2 text-sm">
+            <Label className="ml-auto flex items-center gap-2 text-sm">
               Số câu
-              <input
-                aria-label="Số câu AI"
-                type="number"
-                className="w-14 rounded border bg-background p-1"
-                min={1}
-                max={30}
-                value={count}
-                disabled={busy}
-                onChange={(e) => setCount(Number(e.target.value))}
-              />
-            </label>
+              <div className="w-16">
+                <Input
+                  aria-label="Số câu AI"
+                  type="number"
+                  className="h-8 px-2 text-sm"
+                  min={1}
+                  max={30}
+                  value={count}
+                  disabled={busy}
+                  onChange={(e) => setCount(Number(e.target.value))}
+                />
+              </div>
+            </Label>
             {busy ? (
               <Button
                 type="button"
@@ -353,14 +355,13 @@ export function LessonQuizBuilder({
                       q.correctId === o.id && "border-primary bg-primary/5"
                     )}
                   >
-                    <button
+                    <Button
                       type="button"
+                      variant={q.correctId === o.id ? "default" : "outline"}
+                      size="icon"
                       aria-label={`Chọn phương án ${String.fromCharCode(65 + j)} làm đáp án đúng của câu ${i + 1}`}
                       aria-pressed={q.correctId === o.id}
-                      className={cn(
-                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm",
-                        q.correctId === o.id && "bg-primary text-primary-foreground"
-                      )}
+                      className="h-8 w-8 shrink-0 rounded-full text-sm shadow-none"
                       onClick={() => update(q.id, { correctId: o.id })}
                     >
                       {q.correctId === o.id ? (
@@ -368,7 +369,7 @@ export function LessonQuizBuilder({
                       ) : (
                         String.fromCharCode(65 + j)
                       )}
-                    </button>
+                    </Button>
                     <Input
                       aria-label={`Phương án ${String.fromCharCode(65 + j)} câu ${i + 1}`}
                       placeholder={j < 2 ? "Phương án..." : "Phương án (không bắt buộc)"}

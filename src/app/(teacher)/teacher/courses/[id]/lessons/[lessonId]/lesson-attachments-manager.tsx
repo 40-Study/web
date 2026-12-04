@@ -69,6 +69,7 @@ export function LessonAttachmentsManager({ lessonId, readOnly }: { lessonId: str
         </div>
         {!readOnly && (
           <>
+            {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được nút Tải tài liệu lên mở */}
             <input
               ref={inputRef}
               type="file"

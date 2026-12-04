@@ -20,7 +20,8 @@ describe("WeekCalendarGrid — tooltip và popover '+N'", () => {
     render(<WeekCalendarGrid events={[EVENT]} renderEventTooltip={() => <div>Tooltip của buổi</div>} />);
     const card = (await screen.findAllByText("Lớp tối"))[0];
     fireEvent.mouseEnter(card.closest(".relative") as HTMLElement);
-    expect(screen.getByText("Tooltip của buổi")).toBeTruthy();
+    // Radix Tooltip dựng thêm một bản ẩn (role=tooltip) cho trình đọc màn hình nên có thể có nhiều hơn một phần tử.
+    expect(screen.getAllByText("Tooltip của buổi").length).toBeGreaterThan(0);
 
     // FullCalendar gắn popover vào trong lịch; jsdom không có bố cục để bấm "+N" thật nên gắn phần tử giống hệt.
     const popover = document.createElement("div");
@@ -38,6 +39,7 @@ describe("WeekCalendarGrid — tooltip và popover '+N'", () => {
       await new Promise((r) => setTimeout(r, 0));
     });
     fireEvent.mouseEnter(card.closest(".relative") as HTMLElement);
-    expect(screen.getByText("Tooltip của buổi")).toBeTruthy();
+    // Radix Tooltip dựng thêm một bản ẩn (role=tooltip) cho trình đọc màn hình nên có thể có nhiều hơn một phần tử.
+    expect(screen.getAllByText("Tooltip của buổi").length).toBeGreaterThan(0);
   });
 });

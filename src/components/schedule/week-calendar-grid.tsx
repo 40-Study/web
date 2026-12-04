@@ -6,7 +6,6 @@
  */
 
 import { useRef, useMemo, useState, useCallback, useEffect } from "react";
-import { createPortal } from "react-dom";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import dayGridPlugin from "@fullcalendar/daygrid";
@@ -23,6 +22,10 @@ import type {
 import { Bell, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { addDays, addMonths, format, isSameDay, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
 import { vi } from "date-fns/locale";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { clampEndToStartDay, toVnWallClock } from "@/lib/teacher-schedule-events";
 import type { ClassSessionRoom } from "@/lib/class-session-room";
 import { defaultCalendarView } from "@/lib/calendar-view";
@@ -34,6 +37,10 @@ import CalendarEventCard, { getEventColor } from "./calendar-event-card";
 import ScheduleQuickCreatePopover, {
   type QuickCreateData,
 } from "./schedule-quick-create-popover";
+import { Label } from "@/components/ui/label";
+
+/** Nút mũi tên/điều hướng tròn nhỏ của thanh lịch. */
+const CALENDAR_ICON_BUTTON = "h-[30px] w-[30px] shrink-0 rounded-full";
 
 // ─── Public types ────────────────────────────────────────────────────────────
 
@@ -314,14 +321,17 @@ export default function WeekCalendarGrid({
   }, [scrollTarget, visibleRange, view]);
   const changeViewTo = (next: string) => {
     const api = calendarRef.current?.getApi();
+    if (next !== AGENDA_VIEW) {
+      // Đổi chế độ thì cho phép cuộn lại tới buổi sớm nhất của khoảng mới. Đặt TRƯỚC setView để effect cuộn (chạy
+      // ngay sau khi view đổi, kể cả khi React xử lý đồng bộ) thấy cờ đã được xoá.
+      appliedScrollRef.current = "";
+    }
     setView(next);
     if (next === AGENDA_VIEW) {
       api?.changeView("timeGridWeek");
       return;
     }
     api?.changeView(next);
-    // Đổi chế độ thì cho phép cuộn lại tới buổi sớm nhất của khoảng mới.
-    appliedScrollRef.current = "";
     // Lưới vừa hiện lại sau khi ẩn ở chế độ danh sách: đo lại kích thước.
     requestAnimationFrame(() => calendarRef.current?.getApi().updateSize());
   };
@@ -458,35 +468,40 @@ export default function WeekCalendarGrid({
     <div className="school-calendar" ref={rootRef}>
       <div className="calendar-toolbar">
         <div className="calendar-heading"><CalendarDays className="h-5 w-5 text-blue-600" /><Heading>{heading}</Heading></div>
-        <button className="calendar-today" onClick={() => navigate(toVnWallClock(new Date()))}>Hôm nay</button>
+        <Button variant="outline" size="sm" className="h-auto px-3 py-2 text-xs" onClick={() => navigate(toVnWallClock(new Date()))}>Hôm nay</Button>
         <div className="flex items-center">
-          <button className="calendar-icon" aria-label="Khoảng trước" onClick={() => calendarRef.current?.getApi().prev()}><ChevronLeft className="h-4 w-4" /></button>
-          <button className="calendar-icon" aria-label="Khoảng tiếp theo" onClick={() => calendarRef.current?.getApi().next()}><ChevronRight className="h-4 w-4" /></button>
+          <Button variant="ghost" size="icon" className={CALENDAR_ICON_BUTTON} aria-label="Khoảng trước" onClick={() => calendarRef.current?.getApi().prev()}><ChevronLeft className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className={CALENDAR_ICON_BUTTON} aria-label="Khoảng tiếp theo" onClick={() => calendarRef.current?.getApi().next()}><ChevronRight className="h-4 w-4" /></Button>
         </div>
         <h2 className="calendar-title" aria-live="polite">{title}</h2>
-        <select aria-label="Chế độ xem lịch" className="calendar-view" value={view} onChange={event => changeViewTo(event.target.value)}>
-          {agendaView && <option value={AGENDA_VIEW}>Danh sách</option>}
-          <option value="dayGridMonth">Tháng</option><option value="timeGridWeek">Tuần</option><option value="timeGridDay">Ngày</option>
-        </select>
+        <Select value={view} onValueChange={changeViewTo}>
+          <SelectTrigger aria-label="Chế độ xem lịch" className="h-auto w-auto min-w-[7rem] px-3 py-2 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {agendaView && <SelectItem value={AGENDA_VIEW}>Danh sách</SelectItem>}
+            <SelectItem value="dayGridMonth">Tháng</SelectItem><SelectItem value="timeGridWeek">Tuần</SelectItem><SelectItem value="timeGridDay">Ngày</SelectItem>
+          </SelectContent>
+        </Select>
         {headerActions}
       </div>
       <div className="calendar-layout">
         <aside className="calendar-rail" aria-label="Điều hướng lịch">
           <div className="mini-calendar-heading">
             <span>{format(month, "MMMM yyyy", { locale: vi })}</span>
-            <button className="calendar-icon" aria-label="Tháng trước" onClick={() => setMonth(addMonths(month, -1))}><ChevronLeft className="h-3.5 w-3.5" /></button>
-            <button className="calendar-icon" aria-label="Tháng sau" onClick={() => setMonth(addMonths(month, 1))}><ChevronRight className="h-3.5 w-3.5" /></button>
+            <Button variant="ghost" size="icon" className={CALENDAR_ICON_BUTTON} aria-label="Tháng trước" onClick={() => setMonth(addMonths(month, -1))}><ChevronLeft className="h-3.5 w-3.5" /></Button>
+            <Button variant="ghost" size="icon" className={CALENDAR_ICON_BUTTON} aria-label="Tháng sau" onClick={() => setMonth(addMonths(month, 1))}><ChevronRight className="h-3.5 w-3.5" /></Button>
           </div>
           <div className="mini-calendar-days">
             {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map(day => <span key={day}>{day}</span>)}
             {Array.from({ length: 42 }, (_, index) => {
               const day = addDays(miniStart, index);
-              return <button key={day.toISOString()} aria-label={format(day, "dd/MM/yyyy")} aria-pressed={isSameDay(day, focusDate)} data-outside={!isSameMonth(day, month)} data-today={isSameDay(day, toVnWallClock(new Date()))} onClick={() => navigate(day)}>{day.getDate()}</button>;
+              return <Button key={day.toISOString()} variant="ghost" size="icon" className="p-0 text-[10px] font-normal" aria-label={format(day, "dd/MM/yyyy")} aria-pressed={isSameDay(day, focusDate)} data-outside={!isSameMonth(day, month)} data-today={isSameDay(day, toVnWallClock(new Date()))} onClick={() => navigate(day)}>{day.getDate()}</Button>;
             })}
           </div>
           <p className="calendar-rail-label">{railLabel}</p>
           {SCHEDULE_KINDS.filter(item => !OPTIONAL_SCHEDULE_KINDS.includes(item.key) || events.some(event => event.kind === item.key)).map(item => (
-            <label className="calendar-filter" key={item.key}><input type="checkbox" style={{ accentColor: item.color }} checked={!hiddenKinds.includes(item.key)} onChange={() => setHiddenKinds(current => current.includes(item.key) ? current.filter(key => key !== item.key) : [...current, item.key])} />{item.label}</label>
+            <Label className="calendar-filter" key={item.key}><Checkbox className="h-3.5 w-3.5 data-[state=checked]:border-[var(--kind-color)] data-[state=checked]:bg-[var(--kind-color)]" style={{ "--kind-color": item.color } as React.CSSProperties} checked={!hiddenKinds.includes(item.key)} onCheckedChange={() => setHiddenKinds(current => current.includes(item.key) ? current.filter(key => key !== item.key) : [...current, item.key])} />{item.label}</Label>
           ))}
           <div className="calendar-reminder-note"><Bell className="h-4 w-4 shrink-0" /><p>Nhắc trước 15 phút và khi đến giờ.<br /><span>Giáo viên · Học sinh · Phụ huynh</span></p></div>
           {selectable && <p className="calendar-rail-help">{selectionHelp}</p>}
@@ -611,12 +626,12 @@ function StatCard({ icon, label, value }: { icon?: React.ReactNode; label: strin
 }
 
 /**
- * Tooltip wrapper — renders tooltip via portal to escape FullCalendar's
- * stacking context and overlay above other events.
+ * Tooltip wrapper — Radix Tooltip (portaled) nên thoát khỏi stacking context của FullCalendar và nằm trên các
+ * sự kiện khác. Mở/đóng do trang điều khiển (hover thẻ hoặc hover chính tooltip; ẩn khi popover "+N" mở).
  */
 function TooltipWrapper({
-  ev,
   isHovered,
+  ev,
   onMouseEnter,
   onMouseLeave,
   tooltip,
@@ -627,55 +642,32 @@ function TooltipWrapper({
   onMouseLeave: () => void;
   tooltip: React.ReactNode;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ top: 0, left: 0 });
-
-  useEffect(() => {
-    if (isHovered && containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      const tooltipWidth = 288; // w-72 = 18rem = 288px
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-
-      let left = rect.right + 8;
-      let top = rect.top;
-
-      // If overflows right, show on left side
-      if (left + tooltipWidth > vw - 16) {
-        left = rect.left - tooltipWidth - 8;
-      }
-      // Keep within viewport vertically
-      if (top + 200 > vh) {
-        top = vh - 216;
-      }
-      if (top < 8) top = 8;
-
-      setPos({ top, left: Math.max(8, left) });
-    }
-  }, [isHovered]);
-
   return (
-    <div
-      ref={containerRef}
-      className="relative w-full h-full p-0"
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-    >
-      <div className="w-full h-full overflow-hidden">
-        <CalendarEventCard event={ev} />
-      </div>
-      {isHovered &&
-        createPortal(
+    <TooltipProvider delayDuration={0}>
+      <Tooltip open={isHovered}>
+        <TooltipTrigger asChild>
           <div
-            style={{ top: pos.top, left: pos.left }}
-            className="fixed z-[9999]"
+            className="relative w-full h-full p-0"
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
           >
-            {tooltip}
-          </div>,
-          document.body
-        )}
-    </div>
+            <div className="w-full h-full overflow-hidden">
+              <CalendarEventCard event={ev} />
+            </div>
+          </div>
+        </TooltipTrigger>
+        <TooltipContent
+          side="right"
+          align="start"
+          sideOffset={8}
+          collisionPadding={8}
+          className="overflow-visible rounded-none bg-transparent p-0 text-foreground"
+          onMouseEnter={onMouseEnter}
+          onMouseLeave={onMouseLeave}
+        >
+          {tooltip}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

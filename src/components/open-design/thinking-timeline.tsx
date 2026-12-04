@@ -16,6 +16,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ThinkingStep } from "@/lib/open-design/project";
 import { formatDuration } from "@/lib/open-design/thinking";
@@ -133,13 +134,14 @@ function StepRow({ step, last }: { step: ThinkingStep; last: boolean }) {
         )}
         {step.output && step.event_type === "tool" && (
           <>
-            <button
+            <Button
               type="button"
-              className="mt-1 text-xs text-primary hover:underline"
+              variant="link"
+              className="mt-1 h-auto p-0 text-xs"
               onClick={() => setOpen(!open)}
             >
               {open ? "Ẩn kết quả" : "Xem kết quả tool"}
-            </button>
+            </Button>
             {open && (
               <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-muted px-2.5 py-2 text-xs leading-relaxed">
                 {step.output}
@@ -192,9 +194,10 @@ export function ThinkingTimeline({
         running && "border-primary/35 ring-4 ring-primary/5"
       )}
     >
-      <button
+      <Button
         type="button"
-        className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        variant="ghost"
+        className="h-auto w-full justify-start gap-2 rounded-none px-3 py-2.5 text-left text-sm font-normal text-foreground hover:bg-muted/60 focus-visible:ring-inset focus-visible:ring-offset-0"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
@@ -224,7 +227,7 @@ export function ThinkingTimeline({
             expanded && "rotate-180"
           )}
         />
-      </button>
+      </Button>
       {expanded && (
         <ol className="list-none border-t px-3 pb-3 pt-1">
           {visible.length === 0 && (

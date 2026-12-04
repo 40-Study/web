@@ -12,6 +12,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RetryButton } from "@/components/common/retry-button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   useLivestreamAnalytics,
@@ -24,6 +25,7 @@ import { formatDurationVi } from "@/lib/format-duration-vi";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { QuizAnalyticsSection } from "./quiz-analytics-section";
 import { RewindHeatmapSection } from "./rewind-heatmap-section";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -95,24 +97,19 @@ export default function TeacherAnalyticsPage() {
       </div>
 
       {/* G9: ba góc nhìn. Mục quiz/video chỉ gắn (và chỉ tải dữ liệu) khi được chọn. */}
-      <div role="tablist" aria-label="Loại thống kê" className="flex flex-wrap gap-2 border-b pb-2 dark:border-gray-800">
-        {VIEWS.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            role="tab"
-            aria-selected={view === v.id}
-            onClick={() => setView(v.id)}
-            className={
-              view === v.id
-                ? "rounded-md bg-primary-600 px-3 py-1.5 text-sm font-medium text-white"
-                : "rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-gray-100 dark:hover:bg-gray-800"
-            }
-          >
-            {v.label}
-          </button>
-        ))}
-      </div>
+      <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}>
+        <TabsList aria-label="Loại thống kê" className="h-auto w-full flex-wrap justify-start gap-2 rounded-none border-b bg-transparent p-0 pb-2 dark:border-gray-800">
+          {VIEWS.map((v) => (
+            <TabsTrigger
+              key={v.id}
+              value={v.id}
+              className="rounded-md px-3 py-1.5 data-[state=active]:bg-primary-600 data-[state=active]:text-white data-[state=active]:shadow-none"
+            >
+              {v.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {view === "quiz" && <QuizAnalyticsSection />}
       {view === "video" && <RewindHeatmapSection />}
@@ -135,7 +132,7 @@ export default function TeacherAnalyticsPage() {
               }
             />
           </SelectTrigger>
-          <SelectContent className="max-h-64 overflow-y-auto">
+          <SelectContent className="max-w-[calc(100vw-1.5rem)] max-h-64 overflow-y-auto">
             {sessionOptions.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
@@ -239,22 +236,22 @@ export default function TeacherAnalyticsPage() {
               </p>
             </div>
             {roleRows.length > 0 ? (
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50">
-                  <tr className="border-b text-left">
-                    <th className="p-3 text-xs font-medium text-muted-foreground">VAI TRÒ</th>
-                    <th className="p-3 text-xs font-medium text-muted-foreground">SỐ NGƯỜI</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="w-full text-sm">
+                <TableHeader className="bg-muted/50">
+                  <TableRow className="border-b text-left">
+                    <TableHead className="p-3 text-xs font-medium text-muted-foreground">VAI TRÒ</TableHead>
+                    <TableHead className="p-3 text-xs font-medium text-muted-foreground">SỐ NGƯỜI</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {roleRows.map(([role, count]) => (
-                    <tr key={role} className="border-b last:border-0">
-                      <td className="p-3">{ROLE_LABELS[role] ?? role}</td>
-                      <td className="p-3">{count}</td>
-                    </tr>
+                    <TableRow key={role} className="border-b last:border-0">
+                      <TableCell className="p-3">{ROLE_LABELS[role] ?? role}</TableCell>
+                      <TableCell className="p-3">{count}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             ) : (
               <p className="text-sm text-muted-foreground">Chưa có ai tham gia buổi học này.</p>
             )}

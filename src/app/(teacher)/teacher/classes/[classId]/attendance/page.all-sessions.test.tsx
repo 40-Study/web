@@ -1,6 +1,6 @@
 /** Q8-T06: lớp 104 buổi: ô chọn buổi có đủ 104 lựa chọn và mặc định là buổi gần hôm nay nhất, không dừng ở 50 buổi cũ. */
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
@@ -20,6 +20,7 @@ vi.mock("@/hooks/queries/use-sessions", async (orig) => ({
 
 import { envelope, mockApi, resetMockApi } from "@/test/mock-api";
 import { createTestQueryClient } from "@/test/utils";
+import { formatVnDateOnly } from "@/lib/vn-datetime";
 import ClassAttendancePage from "./page";
 
 const vnDay = (offset: number) =>
@@ -41,8 +42,13 @@ describe("ClassAttendancePage: lớp nhiều buổi (Q8-T06)", () => {
       </QueryClientProvider>,
     );
 
-    const select = (await screen.findByRole("combobox")) as HTMLSelectElement;
-    await waitFor(() => expect(select.options.length).toBe(104));
-    await waitFor(() => expect(select.value).toBe("s89"));
+    const select = await screen.findByRole("combobox");
+    // Buổi mặc định (thứ 90, hôm nay) hiện trên ô chọn; mở ô ra thì đủ 104 buổi và đúng buổi đó đang được chọn.
+    await waitFor(() => expect(select.textContent).toContain(formatVnDateOnly(vnDay(0))));
+    fireEvent.click(select);
+    await waitFor(() => expect(screen.getAllByRole("option").length).toBe(104));
+    const selected = screen.getAllByRole("option").filter((o) => o.getAttribute("data-state") === "checked");
+    expect(selected).toHaveLength(1);
+    expect(selected[0].textContent).toContain(formatVnDateOnly(vnDay(0)));
   });
 });

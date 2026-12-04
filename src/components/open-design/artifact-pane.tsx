@@ -1,6 +1,7 @@
 "use client";
 import { BookmarkPlus, Download, Eye, FilePenLine, Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Select,
   SelectContent,
@@ -137,31 +138,29 @@ export function ArtifactPane({
         </Button>
       </div>
       <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-3 py-2 sm:px-4">
-        <div className="inline-flex rounded-full bg-muted p-1" role="group" aria-label="Chế độ xem">
+        <ToggleGroup
+          type="single"
+          value={tab}
+          onValueChange={(value) => value && onTab(value as typeof tab)}
+          className="inline-flex gap-0 rounded-full bg-muted p-1"
+          aria-label="Chế độ xem"
+        >
           {(
             [
               ["preview", "Xem trước", Eye],
               ["edit", "Chỉnh sửa", FilePenLine],
             ] as const
           ).map(([value, label, Icon]) => (
-            <button
+            <ToggleGroupItem
               key={value}
-              type="button"
-              aria-pressed={tab === value}
-              onClick={() => onTab(value)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors sm:px-3",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                tab === value
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              value={value}
+              className="h-auto gap-1.5 rounded-full px-2.5 py-1.5 text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs sm:px-3"
             >
               <Icon className="h-4 w-4" />
               {label}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
         {project.versions.length > 1 && (
           <Select value={project.activeVersion ?? ""} onValueChange={(value) => onRestore(value)}>
             <SelectTrigger aria-label="Phiên bản" disabled={busy} className={selectTrigger}>
@@ -249,14 +248,15 @@ export function ArtifactPane({
       <footer className="flex items-center gap-4 border-t px-4 py-2.5 text-xs text-muted-foreground">
         <span>Bản nháp · chưa xuất bản</span>
         {!lessonPart && (
-          <button
+          <Button
             type="button"
-            className="font-medium hover:text-primary disabled:opacity-50"
+            variant="ghost"
+            className="h-auto px-1 py-0.5 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-primary"
             disabled={!valid}
             onClick={draft.kind === "slides" ? onHTML : onJSON}
           >
             {draft.kind === "slides" ? "Xuất HTML" : "Câu hỏi & đáp án JSON"}
-          </button>
+          </Button>
         )}
       </footer>
     </section>

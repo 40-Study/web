@@ -45,6 +45,7 @@ import {
   transactionAmountDisplay,
   visibleWalletTransactions,
 } from "./transaction-display";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /** Backend chấp nhận limit 1..100; ngoài khoảng đó nó âm thầm đổi về 20. */
 const EXPORT_PAGE_SIZE = 100;
@@ -329,39 +330,39 @@ export default function TeacherWalletPage() {
               <TransactionCardList transactions={filteredTransactions} />
             </div>
             <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[640px]">
-              <thead>
-                <tr className="border-b text-left">
-                  <th className="p-3 text-xs font-medium text-muted-foreground">MÃ GD</th>
-                  <th className="p-3 text-xs font-medium text-muted-foreground">NGÀY</th>
-                  <th className="p-3 text-xs font-medium text-muted-foreground">KHOÁ HỌC</th>
-                  <th className="p-3 text-xs font-medium text-muted-foreground">NGƯỜI MUA</th>
-                  <th className="p-3 text-xs font-medium text-muted-foreground text-right">
+            <Table className="w-full min-w-[640px]">
+              <TableHeader>
+                <TableRow className="border-b text-left">
+                  <TableHead className="p-3 text-xs font-medium text-muted-foreground">MÃ GD</TableHead>
+                  <TableHead className="p-3 text-xs font-medium text-muted-foreground">NGÀY</TableHead>
+                  <TableHead className="p-3 text-xs font-medium text-muted-foreground">KHOÁ HỌC</TableHead>
+                  <TableHead className="p-3 text-xs font-medium text-muted-foreground">NGƯỜI MUA</TableHead>
+                  <TableHead className="p-3 text-xs font-medium text-muted-foreground text-right">
                     THỰC NHẬN
-                  </th>
-                  <th className="p-3 text-xs font-medium text-muted-foreground">TRẠNG THÁI</th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                  <TableHead className="p-3 text-xs font-medium text-muted-foreground">TRẠNG THÁI</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {filteredTransactions.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-6 text-center text-muted-foreground text-sm">
+                  <TableRow>
+                    <TableCell colSpan={6} className="p-6 text-center text-muted-foreground text-sm">
                       Không có giao dịch nào.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   filteredTransactions.map((tx) => {
                     const cfg = getStatusConfig(tx.status);
                     const { sign: amountSign, className: amountClassName } = transactionAmountDisplay(tx);
                     return (
-                      <tr key={entryKey(tx)} className="border-b last:border-0 hover:bg-muted/50">
-                        <td className="p-3 text-sm font-medium">{tx.order_number}</td>
-                        <td className="p-3 text-sm text-muted-foreground">
+                      <TableRow key={entryKey(tx)} className="border-b last:border-0 hover:bg-muted/50">
+                        <TableCell className="p-3 text-sm font-medium">{tx.order_number}</TableCell>
+                        <TableCell className="p-3 text-sm text-muted-foreground">
                           {formatDate(entryDate(tx))}
-                        </td>
-                        <td className="p-3 text-sm">{tx.course_name}</td>
-                        <td className="p-3 text-sm text-muted-foreground">{tx.buyer_name}</td>
-                        <td className={`p-3 text-sm text-right font-medium ${amountClassName}`}>
+                        </TableCell>
+                        <TableCell className="p-3 text-sm">{tx.course_name}</TableCell>
+                        <TableCell className="p-3 text-sm text-muted-foreground">{tx.buyer_name}</TableCell>
+                        <TableCell className={`p-3 text-sm text-right font-medium ${amountClassName}`}>
                           {amountSign}
                           {formatMoney(entryNetAmount(tx))}
                           {(tx.platform_fee ?? 0) > 0 && (
@@ -369,18 +370,18 @@ export default function TeacherWalletPage() {
                               Giá bán {formatMoney(tx.amount)}
                             </span>
                           )}
-                        </td>
-                        <td className="p-3">
+                        </TableCell>
+                        <TableCell className="p-3">
                           <Badge variant={cfg.variant} className="whitespace-nowrap">
                             {cfg.label}
                           </Badge>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
             </div>
             </>
           )}

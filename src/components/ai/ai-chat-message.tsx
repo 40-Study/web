@@ -9,6 +9,7 @@ import {
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
+import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { AI_UNAVAILABLE_MESSAGE } from "@/services/ai.service";
 import { AiMarkdown } from "./ai-markdown";
@@ -32,18 +33,20 @@ function RetryRow({
   onRetry,
 }: { text: string; id: string } & Pick<Props, "canRetry" | "onRetry">) {
   return (
+    // ui-primitives-ignore: banner cảnh báo có nút thử lại, không phải chip (ui chưa có Alert)
     <div className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-amber-800">
       <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
       <span>{text}</span>
-      <button
+      <Button
         type="button"
+        variant="outline"
         disabled={!canRetry}
         onClick={() => onRetry(id)}
-        className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-200 bg-card px-2.5 text-xs font-medium text-amber-900 shadow-xs transition-colors hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-7 gap-1 border-amber-200 px-2.5 text-xs text-amber-900 hover:bg-amber-50"
       >
         <RefreshCw className="h-3 w-3" aria-hidden="true" />
         Thử lại
-      </button>
+      </Button>
     </div>
   );
 }
@@ -73,59 +76,67 @@ function AgentActionBar({
 
   return (
     <div className="mt-2 flex items-center gap-0.5">
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={() => void handleCopy()}
         aria-label={copied ? "Đã sao chép" : "Sao chép"}
         title={copied ? "Đã sao chép" : "Sao chép"}
         className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
+          "h-8 w-8 rounded-full",
           copied
-            ? "bg-emerald-50 text-emerald-600"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            ? "bg-emerald-50 text-emerald-600 hover:bg-emerald-50"
+            : "text-muted-foreground hover:text-foreground"
         )}
       >
         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-      </button>
+      </Button>
 
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         disabled={!canRetry}
         onClick={onRetry}
         aria-label="Tạo lại câu trả lời"
         title="Tạo lại câu trả lời"
-        className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+        className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground"
       >
         <RefreshCw className="h-4 w-4" />
-      </button>
+      </Button>
 
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         aria-label="Hữu ích"
         title="Hữu ích"
         aria-pressed={reaction === "like"}
         onClick={() => setReaction((prev) => (prev === "like" ? null : "like"))}
         className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-muted",
+          "h-8 w-8 rounded-full",
           reaction === "like" ? "text-blue-600" : "text-muted-foreground hover:text-foreground"
         )}
       >
         <ThumbsUp className="h-4 w-4" />
-      </button>
+      </Button>
 
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         aria-label="Chưa tốt"
         title="Chưa tốt"
         aria-pressed={reaction === "dislike"}
         onClick={() => setReaction((prev) => (prev === "dislike" ? null : "dislike"))}
         className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-muted",
+          "h-8 w-8 rounded-full",
           reaction === "dislike" ? "text-red-600" : "text-muted-foreground hover:text-foreground"
         )}
       >
         <ThumbsDown className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 }

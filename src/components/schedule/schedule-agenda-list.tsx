@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { addDays, format, isSameDay, startOfDay } from "date-fns";
 import { vi } from "date-fns/locale";
 import { ChevronRight, MapPin } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SCHEDULE_KIND_COLOR } from "./schedule-kind-colors";
 import type { ScheduleEvent } from "./week-calendar-grid";
@@ -84,13 +86,14 @@ export function ScheduleAgendaList({ events, start, end, now, onEventClick, load
   return (
     <div className="space-y-5 p-3 sm:p-4" data-testid="schedule-agenda">
       {pastDays.length > 0 && !showPast && (
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => setShowPast(true)}
-          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-dashed text-sm font-medium text-muted-foreground hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="min-h-[44px] w-full border-dashed text-sm text-muted-foreground shadow-none"
         >
           Hiện {pastDays.length} ngày đã qua
-        </button>
+        </Button>
       )}
       {shownDays.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Từ hôm nay tới cuối khoảng này không còn buổi nào.</p>}
       {shownDays.map(({ day, items }) => {
@@ -101,7 +104,7 @@ export function ScheduleAgendaList({ events, start, end, now, onEventClick, load
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold capitalize text-foreground">
               {label}
               {today && (
-                <span className="rounded-full bg-primary-600 px-2 py-0.5 text-[11px] font-medium normal-case text-white">Hôm nay</span>
+                <Badge variant="level" className="text-[11px] normal-case">Hôm nay</Badge>
               )}
             </h3>
             <ul className="space-y-2">
@@ -125,14 +128,15 @@ export function ScheduleAgendaList({ events, start, end, now, onEventClick, load
                     )}
                   </div>
                   {onEventClick && (
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
                       onClick={() => onEventClick(e)}
                       aria-label={`Chi tiết: ${e.title}, ${timeLabel(e.startTime)}`}
-                      className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-lg border px-3 text-sm font-medium text-foreground hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="min-h-[44px] min-w-[44px] shrink-0 gap-1 px-3 text-sm shadow-none"
                     >
                       Chi tiết <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    </Button>
                   )}
                 </li>
               ))}

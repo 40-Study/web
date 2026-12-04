@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMyRoles } from "@/hooks/queries/use-auth";
 import type { UnifiedRole } from "@/services/auth.service";
 
@@ -28,6 +29,9 @@ export function organizationsFromRoles(roles: UnifiedRole[] | undefined): Organi
   return Array.from(seen.values());
 }
 
+/** Radix SelectItem không nhận value rỗng: "lớp cá nhân" dùng giá trị này, đổi về "" ở ranh giới. */
+const PERSONAL_CLASS = "__personal__";
+
 /**
  * Ô chọn tổ chức khi tạo lớp. Không thuộc tổ chức nào thì không hiện gì (lớp cá nhân, organization_id bỏ trống).
  * `value` rỗng = lớp cá nhân của giảng viên.
@@ -47,19 +51,19 @@ export function ClassOrganizationField({
   return (
     <div className="space-y-1.5">
       <Label htmlFor="class-organization">Tổ chức</Label>
-      <select
-        id="class-organization"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-      >
-        <option value="">Lớp cá nhân (không thuộc tổ chức)</option>
-        {organizations.map((org) => (
-          <option key={org.id} value={org.id}>
-            {org.name}
-          </option>
-        ))}
-      </select>
+      <Select value={value || PERSONAL_CLASS} onValueChange={(v) => onChange(v === PERSONAL_CLASS ? "" : v)}>
+        <SelectTrigger id="class-organization">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={PERSONAL_CLASS}>Lớp cá nhân (không thuộc tổ chức)</SelectItem>
+          {organizations.map((org) => (
+            <SelectItem key={org.id} value={org.id}>
+              {org.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <p className="text-xs text-muted-foreground">
         Lớp thuộc tổ chức cho phép chủ/quản trị tổ chức chấm điểm. Lớp cá nhân thì không.
       </p>

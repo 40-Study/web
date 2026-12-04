@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Select,
   SelectContent,
@@ -86,14 +87,6 @@ export default function RecurrenceSelector({
     onChange({ ...value, ...partial });
   };
 
-  const toggleWeekday = (day: number) => {
-    const current = value.weekdays ?? [];
-    const updated = current.includes(day)
-      ? current.filter((d) => d !== day)
-      : [...current, day];
-    update({ weekdays: updated });
-  };
-
   return (
     <div className={cn("space-y-3", className)}>
       {/* Frequency */}
@@ -140,26 +133,23 @@ export default function RecurrenceSelector({
           {value.frequency === "weekly" && (
             <div className="space-y-1.5">
               <Label className="text-sm">Ngày trong tuần</Label>
-              <div className="flex gap-1">
-                {WEEKDAY_LABELS.map((label, idx) => {
-                  const isActive = value.weekdays?.includes(idx);
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => toggleWeekday(idx)}
-                      className={cn(
-                        "w-9 h-9 rounded-full text-xs font-semibold transition-all",
-                        isActive
-                          ? "bg-primary-600 text-white"
-                          : "bg-muted text-muted-foreground hover:bg-muted-foreground/20"
-                      )}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
+              <ToggleGroup
+                type="multiple"
+                aria-label="Ngày trong tuần"
+                value={(value.weekdays ?? []).map(String)}
+                onValueChange={(days) => update({ weekdays: days.map(Number) })}
+                className="justify-start"
+              >
+                {WEEKDAY_LABELS.map((label, idx) => (
+                  <ToggleGroupItem
+                    key={idx}
+                    value={String(idx)}
+                    className="h-9 w-9 min-w-0 rounded-full bg-muted px-0 text-xs font-semibold text-muted-foreground transition-all hover:bg-muted-foreground/20 hover:text-muted-foreground data-[state=on]:bg-primary-600 data-[state=on]:text-white data-[state=on]:hover:bg-primary-600 data-[state=on]:hover:text-white"
+                  >
+                    {label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
             </div>
           )}
 

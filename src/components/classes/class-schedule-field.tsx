@@ -25,7 +25,3 @@ export function ScheduleField({
     </div>
   );
 }
-
-/** Class cho `<select>` native, khớp ô chọn tổ chức của form tạo lớp. */
-export const SELECT_CLASS_NAME =
-  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-50";

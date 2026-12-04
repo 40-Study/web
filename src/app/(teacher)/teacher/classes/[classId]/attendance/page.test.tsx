@@ -2,7 +2,7 @@
  * QA B-18: lớp không tồn tại / của giảng viên khác (API 404) trước đây hiện trang điểm danh rỗng như lớp chưa có
  * buổi. Phải báo rõ; lỗi khác (mạng, 500) KHÔNG bị nhầm thành "không tìm thấy".
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, ForbiddenError } from "@/lib/errors";
 
@@ -247,10 +247,12 @@ describe("ClassAttendancePage — quyền ghi theo viewer của buổi", () => {
     expect(saveDisabled()).toBe(true);
   });
 
-  it("buổi đã điểm danh đủ (attendance_complete) được đánh dấu trong danh sách chọn buổi", () => {
+  it("buổi đã điểm danh đủ (attendance_complete) được đánh dấu trong danh sách chọn buổi", async () => {
     setup({ ...pastSession(), attendance_complete: true, student_count: 2, attendance_count: 2 });
 
-    expect(screen.getByRole("option", { name: /Đã điểm danh đủ/ })).toBeTruthy();
+    // Radix chỉ dựng các mục khi mở ô chọn buổi.
+    fireEvent.click(screen.getByRole("combobox"));
+    expect(await screen.findByRole("option", { name: /Đã điểm danh đủ/ })).toBeTruthy();
   });
 });
 
@@ -354,38 +356,45 @@ describe("ClassAttendancePage — đổi buổi khi có bản nháp (Q8-T07)", (
     };
   };
   // hidden: true vì khi hộp xác nhận (modal) mở, Radix đặt aria-hidden lên phần còn lại của trang, gồm cả ô chọn buổi.
-  const select = () => screen.getByRole("combobox", { hidden: true }) as HTMLSelectElement;
+  const select = () => screen.getByRole("combobox", { hidden: true });
+  // Ô chọn buổi hiện nhãn của buổi đang chọn (ngày · giờ).
+  const S1 = "01/10/2026 · 19:00–20:30";
+  const S2 = "03/10/2026 · 19:00–20:30";
+  const pickSession = async (label: string) => {
+    fireEvent.click(select());
+    fireEvent.click(await screen.findByRole("option", { name: label }));
+  };
 
-  it("có thay đổi chưa lưu: đổi buổi hỏi xác nhận, chưa đổi ngay; 'Ở lại' giữ nguyên buổi", () => {
+  it("có thay đổi chưa lưu: đổi buổi hỏi xác nhận, chưa đổi ngay; 'Ở lại' giữ nguyên buổi", async () => {
     state.hasChanges = true;
     twoSessions();
     render(<ClassAttendancePage />);
-    expect(select().value).toBe("s2");
+    expect(select().textContent).toContain(S2);
 
-    fireEvent.change(select(), { target: { value: "s1" } });
+    await pickSession(S1);
     expect(screen.getByText("Bỏ điểm danh chưa lưu?")).toBeTruthy();
-    expect(select().value).toBe("s2");
+    expect(select().textContent).toContain(S2);
 
     fireEvent.click(screen.getByRole("button", { name: "Ở lại buổi này" }));
     expect(screen.queryByText("Bỏ điểm danh chưa lưu?")).toBeNull();
-    expect(select().value).toBe("s2");
+    expect(select().textContent).toContain(S2);
   });
 
-  it("xác nhận 'Bỏ và chuyển buổi' thì mới đổi sang buổi đã chọn", () => {
+  it("xác nhận 'Bỏ và chuyển buổi' thì mới đổi sang buổi đã chọn", async () => {
     state.hasChanges = true;
     twoSessions();
     render(<ClassAttendancePage />);
-    fireEvent.change(select(), { target: { value: "s1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Bỏ và chuyển buổi" }));
-    expect(select().value).toBe("s1");
+    await pickSession(S1);
+    fireEvent.click(await screen.findByRole("button", { name: "Bỏ và chuyển buổi", hidden: true }));
+    await waitFor(() => expect(select().textContent).toContain(S1));
   });
 
-  it("không có thay đổi: đổi buổi ngay, không hỏi", () => {
+  it("không có thay đổi: đổi buổi ngay, không hỏi", async () => {
     state.hasChanges = false;
     twoSessions();
     render(<ClassAttendancePage />);
-    fireEvent.change(select(), { target: { value: "s1" } });
+    await pickSession(S1);
     expect(screen.queryByText("Bỏ điểm danh chưa lưu?")).toBeNull();
-    expect(select().value).toBe("s1");
+    expect(select().textContent).toContain(S1);
   });
 });

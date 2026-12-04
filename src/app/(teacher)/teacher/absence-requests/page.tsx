@@ -8,7 +8,12 @@ import { useMyClasses } from "@/hooks/queries/use-classes";
 import { assignedClasses } from "@/lib/class-teacher-role";
 import { useTeacherAbsenceRequests } from "@/hooks/queries/use-absence-requests";
 import type { AbsenceRequestStatus } from "@/services/absence-request.service";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AbsenceRequestReviewCard } from "./absence-request-review-card";
+import { Label } from "@/components/ui/label";
+
+/** Radix SelectItem không nhận value rỗng: "tất cả" dùng giá trị này, đổi về "" ở ranh giới state. */
+const ALL_VALUE = "__all__";
 
 const STATUS_FILTERS: { value: AbsenceRequestStatus | ""; label: string }[] = [
   { value: "pending", label: "Chờ duyệt" },
@@ -53,35 +58,40 @@ export default function TeacherAbsenceRequestsPage() {
       </div>
 
       <div className="flex flex-wrap gap-3 text-sm">
-        <label className="flex items-center gap-2 text-foreground/85 dark:text-gray-300">
+        <Label className="flex items-center gap-2 text-foreground/85 dark:text-gray-300">
           Lớp
-          <select
-            value={classId}
-            onChange={(e) => setClassId(e.target.value)}
-            className="rounded-md border bg-card px-2 py-1 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-          >
-            <option value="">Tất cả lớp</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-foreground/85 dark:text-gray-300">
+          <Select value={classId || ALL_VALUE} onValueChange={(v) => setClassId(v === ALL_VALUE ? "" : v)}>
+            <SelectTrigger aria-label="Lớp" className="h-8 w-auto min-w-[9rem] px-2 py-1 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_VALUE}>Tất cả lớp</SelectItem>
+              {classes.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Label>
+        <Label className="flex items-center gap-2 text-foreground/85 dark:text-gray-300">
           Trạng thái
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value as AbsenceRequestStatus | "")}
-            className="rounded-md border bg-card px-2 py-1 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+          <Select
+            value={status || ALL_VALUE}
+            onValueChange={(v) => setStatus(v === ALL_VALUE ? "" : (v as AbsenceRequestStatus))}
           >
-            {STATUS_FILTERS.map((f) => (
-              <option key={f.value} value={f.value}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger aria-label="Trạng thái" className="h-8 w-auto min-w-[9rem] px-2 py-1 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_FILTERS.map((f) => (
+                <SelectItem key={f.value || ALL_VALUE} value={f.value || ALL_VALUE}>
+                  {f.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Label>
       </div>
 
       {isError && data && <StaleDataNotice resourceLabel="danh sách đơn" onRetry={() => refetch()} />}

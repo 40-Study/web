@@ -20,10 +20,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Badge, Button, Input, ToggleGroup, ToggleGroupItem } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { studyTimestamp } from "@/lib/study-assist";
 import { summarizeStudyReports } from "@/lib/study-report-summary";
 import type { StudyReport } from "@/services/study-assist.service";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export function StudyReportDashboard({
   reports,
@@ -295,9 +298,9 @@ export function StudyReportDashboard({
               Tương tác và mức nắm bài được đánh giá riêng
             </p>
           </div>
-          <label className="relative min-w-0">
-            <Search size={16} className="absolute left-3 top-3 text-muted-foreground" />
-            <input
+          <Label className="relative block min-w-0 sm:w-56">
+            <Search size={16} className="absolute left-3 top-3 z-10 text-muted-foreground" />
+            <Input
               aria-label="Tìm học viên trong báo cáo"
               placeholder="Tìm tên học viên…"
               value={search}
@@ -305,50 +308,52 @@ export function StudyReportDashboard({
                 setSearch(e.target.value);
                 setPage(0);
               }}
-              className="h-10 w-full rounded-xl border bg-background pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary/50 sm:w-56"
+              className="rounded-xl bg-background pl-9 pr-3"
             />
-          </label>
+          </Label>
         </div>
-        <div className="flex flex-wrap gap-1 border-b px-4 pb-3 sm:px-6">
+        <ToggleGroup
+          type="single"
+          value={filter}
+          onValueChange={(next) => {
+            // Bấm lại bộ lọc đang chọn thì Radix trả chuỗi rỗng: giữ nguyên bộ lọc.
+            if (!next) return;
+            setFilter(next);
+            setPage(0);
+          }}
+          aria-label="Lọc học viên"
+          className="flex-wrap justify-start border-b px-4 pb-3 sm:px-6"
+        >
           {[
             { id: "all", label: "Tất cả" },
             { id: "review", label: "Cần ôn thêm" },
             { id: "late", label: "Có câu hết giờ" },
           ].map((tab) => (
-            <button
+            <ToggleGroupItem
               key={tab.id}
-              aria-pressed={filter === tab.id}
-              onClick={() => {
-                setFilter(tab.id);
-                setPage(0);
-              }}
-              className={cn(
-                "min-h-9 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                filter === tab.id
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted"
-              )}
+              value={tab.id}
+              className="h-auto min-h-9 rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
             >
               {tab.label}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[580px] text-left text-sm">
-            <caption className="sr-only">Kết quả ôn tập và tương tác từng học viên</caption>
-            <thead className="bg-muted/40 text-muted-foreground">
-              <tr>
-                <th className="px-5 py-3 font-medium">Học viên</th>
-                <th className="px-4 py-3 font-medium">Nắm bài</th>
-                <th className="px-4 py-3 font-medium">Ở tab</th>
-                <th className="px-4 py-3 font-medium">Quiz đúng</th>
-                <th className="px-4 py-3 font-medium">Trạng thái</th>
-                <th className="w-12">
+          <Table className="w-full min-w-[580px] text-left text-sm">
+            <TableCaption className="sr-only">Kết quả ôn tập và tương tác từng học viên</TableCaption>
+            <TableHeader className="bg-muted/40 text-muted-foreground">
+              <TableRow>
+                <TableHead className="px-5 py-3 font-medium">Học viên</TableHead>
+                <TableHead className="px-4 py-3 font-medium">Nắm bài</TableHead>
+                <TableHead className="px-4 py-3 font-medium">Ở tab</TableHead>
+                <TableHead className="px-4 py-3 font-medium">Quiz đúng</TableHead>
+                <TableHead className="px-4 py-3 font-medium">Trạng thái</TableHead>
+                <TableHead className="w-12">
                   <span className="sr-only">Chi tiết</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y">
               {shown.map((r) => {
                 const name =
                   r.user_name ?? participantNames[r.user_id] ?? `Học viên ${r.user_id.slice(0, 6)}`;
@@ -364,8 +369,8 @@ export function StudyReportDashboard({
                   />
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {!rows.length && (
             <p className="py-10 text-center text-sm text-muted-foreground">
               Không có học viên phù hợp với bộ lọc.
@@ -378,23 +383,27 @@ export function StudyReportDashboard({
             {Math.min((currentPage + 1) * 8, rows.length)} / {rows.length} học viên
           </span>
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              type="button"
+              variant="outline"
               disabled={currentPage === 0}
               onClick={() => setPage(currentPage - 1)}
-              className="rounded-lg border px-3 py-1.5 font-medium text-foreground disabled:opacity-40"
+              className="h-auto px-3 py-1.5 text-sm"
             >
               Trước
-            </button>
+            </Button>
             <span>
               {currentPage + 1}/{pageCount}
             </span>
-            <button
+            <Button
+              type="button"
+              variant="outline"
               disabled={currentPage >= pageCount - 1}
               onClick={() => setPage(currentPage + 1)}
-              className="rounded-lg border px-3 py-1.5 font-medium text-foreground disabled:opacity-40"
+              className="h-auto px-3 py-1.5 text-sm"
             >
               Tiếp
-            </button>
+            </Button>
           </div>
         </div>
       </section>
@@ -427,16 +436,16 @@ function StudyReportRow({
     .join("");
   return (
     <>
-      <tr className="transition-colors hover:bg-muted/30">
-        <td className="px-5 py-4">
+      <TableRow className="transition-colors hover:bg-muted/30">
+        <TableCell className="px-5 py-4">
           <div className="flex items-center gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
               {initials}
             </span>
             <span className="font-medium">{name}</span>
           </div>
-        </td>
-        <td className="px-4 py-4">
+        </TableCell>
+        <TableCell className="px-4 py-4">
           <div className="flex items-center gap-2">
             <strong className="tabular-nums">{r.comprehension_score ?? "—"}</strong>
             <span className="h-1.5 w-12 overflow-hidden rounded-full bg-muted">
@@ -449,18 +458,18 @@ function StudyReportRow({
               />
             </span>
           </div>
-        </td>
-        <td className="px-4 py-4 tabular-nums text-muted-foreground">
+        </TableCell>
+        <TableCell className="px-4 py-4 tabular-nums text-muted-foreground">
           {r.on_tab_percentage === null ? "—" : `${r.on_tab_percentage}%`}
-        </td>
-        <td className="px-4 py-4 tabular-nums">
+        </TableCell>
+        <TableCell className="px-4 py-4 tabular-nums">
           {r.correct}
           <span className="text-muted-foreground">/{r.answered}</span>
-        </td>
-        <td className="px-4 py-4">
-          <span
+        </TableCell>
+        <TableCell className="px-4 py-4">
+          <Badge
             className={cn(
-              "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium",
+              "gap-1.5 whitespace-nowrap py-1",
               needsReview
                 ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
                 : r.comprehension_score === null
@@ -474,25 +483,28 @@ function StudyReportRow({
               : needsReview
                 ? "Cần ôn thêm"
                 : "Đang nắm tốt"}
-          </span>
-        </td>
-        <td className="pr-3">
-          <button
+          </Badge>
+        </TableCell>
+        <TableCell className="pr-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             aria-label={`Chi tiết kết quả ${name}`}
             aria-expanded={expanded}
             onClick={onToggle}
-            className="rounded-lg p-2 hover:bg-muted"
+            className="h-auto w-auto p-2"
           >
             <ChevronDown
               size={16}
               className={cn("transition-transform", expanded && "rotate-180")}
             />
-          </button>
-        </td>
-      </tr>
+          </Button>
+        </TableCell>
+      </TableRow>
       {expanded && (
-        <tr>
-          <td colSpan={6} className="bg-muted/20 p-5">
+        <TableRow>
+          <TableCell colSpan={6} className="bg-muted/20 p-5">
             <div className="grid gap-3 md:grid-cols-2">
               {r.results.slice(-4).map((result) => (
                 <article key={result.id} className="rounded-xl border bg-card p-3">
@@ -511,8 +523,8 @@ function StudyReportRow({
                 </article>
               ))}
             </div>
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       )}
     </>
   );

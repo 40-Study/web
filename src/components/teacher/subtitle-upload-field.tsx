@@ -19,6 +19,7 @@
 import { useRef, useState } from "react";
 import { Loader2, Subtitles, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { videoUploadService } from "@/services/video-upload.service";
 
 /** Phụ đề là file text; 5MB là trần rộng rãi cho một bài giảng dài. */
@@ -118,6 +119,7 @@ export function SubtitleUploadField({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được nút tải phụ đề mở */}
         <input
           ref={inputRef}
           type="file"
@@ -191,12 +193,15 @@ function SubtitleUrlInput({ onSubmit }: { onSubmit: (url: string) => void }) {
   const [value, setValue] = useState("");
   return (
     <div className="flex gap-2">
-      <input
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        placeholder="https://.../bai-1.vtt"
-        className="flex-1 rounded-md border border-input px-3 py-1.5 text-sm"
-      />
+      <div className="flex-1">
+        <Input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder="https://.../bai-1.vtt"
+          aria-label="Đường dẫn phụ đề (.vtt)"
+          className="h-9 py-1.5"
+        />
+      </div>
       <Button
         type="button"
         size="sm"

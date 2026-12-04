@@ -15,11 +15,15 @@ import { ContestRowActions } from "@/components/contest-manage/teacher-row-actio
 import { PendingPastStartBadge } from "@/components/contest-manage/pending-past-start-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMyManagedContests } from "@/hooks/queries/use-contest-manage";
 import { formatVnDateTime } from "@/lib/contest-manage/format";
 import { CONTEST_STATUS_LABEL, phaseLabel, phaseVariant } from "@/lib/contest-manage/labels";
 import { isContestStatus } from "@/lib/contest-manage/labels";
 import { CONTEST_STATUSES, type ContestStatus } from "@/types/contest";
+
+/** Radix SelectItem không nhận value rỗng: "tất cả trạng thái" dùng giá trị này, state vẫn là "". */
+const ALL_STATUSES = "__all__";
 
 export default function TeacherContestsPage() {
   const [status, setStatus] = useState<ContestStatus | "">("");
@@ -51,22 +55,25 @@ export default function TeacherContestsPage() {
         </Button>
       </div>
 
-      <select
-        value={status}
-        aria-label="Lọc theo trạng thái"
-        onChange={(e) => {
-          setStatus(isContestStatus(e.target.value) ? e.target.value : "");
+      <Select
+        value={status || ALL_STATUSES}
+        onValueChange={(next) => {
+          setStatus(isContestStatus(next) ? next : "");
           setPage(1);
         }}
-        className="h-10 w-full rounded-lg border border-border px-3 text-sm sm:w-64 dark:bg-gray-900"
       >
-        <option value="">Tất cả trạng thái</option>
-        {CONTEST_STATUSES.map((s) => (
-          <option key={s} value={s}>
-            {CONTEST_STATUS_LABEL[s]}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger aria-label="Lọc theo trạng thái" className="w-full sm:w-64">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL_STATUSES}>Tất cả trạng thái</SelectItem>
+          {CONTEST_STATUSES.map((s) => (
+            <SelectItem key={s} value={s}>
+              {CONTEST_STATUS_LABEL[s]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
 
       <QueryState
         hasData={data !== undefined}
@@ -118,20 +125,22 @@ export default function TeacherContestsPage() {
               Trang {page}/{data.total_pages}
             </span>
             <div className="flex gap-2">
-              <button
+              <Button
+                variant="outline"
+                size="sm"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
               >
                 Trước
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 disabled={page >= data.total_pages}
                 onClick={() => setPage((p) => p + 1)}
-                className="rounded border px-3 py-1 disabled:opacity-40 dark:border-gray-700"
               >
                 Sau
-              </button>
+              </Button>
             </div>
           </div>
         )}

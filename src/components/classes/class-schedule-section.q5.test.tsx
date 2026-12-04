@@ -53,6 +53,12 @@ beforeEach(() => {
   toastWarning.mockClear();
 });
 
+/** Ô "Thứ trong tuần" là Select (Radix): mở ô rồi chọn mục theo tên. */
+async function pickWeekday(label: string) {
+  await userEvent.click(screen.getByRole("combobox", { name: "Thứ trong tuần" }));
+  await userEvent.click(await screen.findByRole("option", { name: label }));
+}
+
 describe("Q5-T02: huỷ buổi học đã sinh", () => {
   it("chỉ buổi 'Đã lên lịch' CHƯA bắt đầu có nút Huỷ buổi; huỷ phải qua hộp xác nhận rồi mới gọi DELETE", async () => {
     serve([
@@ -146,7 +152,7 @@ describe("Q5-T14: cảnh báo trùng giờ khi lưu lịch hằng tuần", () =>
     mockApi.post.mockResolvedValue(envelope(response));
     renderWithProviders(<ClassScheduleSection classId={CLASS_ID} canWrite />);
     await userEvent.click(await screen.findByRole("button", { name: /Thêm lịch học/ }));
-    await userEvent.selectOptions(screen.getByLabelText("Thứ trong tuần"), "1");
+    await pickWeekday("Thứ hai");
     await userEvent.type(screen.getByLabelText("Giờ bắt đầu"), "18:00");
     await userEvent.type(screen.getByLabelText("Giờ kết thúc"), "20:00");
     await userEvent.type(screen.getByLabelText("Áp dụng từ ngày"), "2026-11-02");

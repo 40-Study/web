@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, Loader2, RefreshCw } from "lucide-react";
+import { Badge, Button } from "@/components/ui";
 import { useAiHealth } from "@/hooks/queries/use-ai";
 import { AI_UNAVAILABLE_MESSAGE } from "@/services/ai.service";
 
@@ -22,17 +23,19 @@ export function AiStatusBanner() {
 
   if (health.data?.healthy) {
     return (
-      <span
+      <Badge
+        variant="success"
         role="status"
-        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/90 px-2 py-0.5 text-[11px] font-medium text-emerald-700"
+        className="shrink-0 gap-1.5 whitespace-nowrap border border-emerald-200/80 bg-emerald-50/90 text-[11px] text-emerald-700"
       >
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
         Đang hoạt động
-      </span>
+      </Badge>
     );
   }
 
   return (
+    // ui-primitives-ignore: banner role=alert có nút thử lại, không phải chip (ui chưa có Alert)
     <div
       role="alert"
       className="flex flex-wrap items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-amber-900"
@@ -41,15 +44,16 @@ export function AiStatusBanner() {
       <span className="flex-1">
         {AI_UNAVAILABLE_MESSAGE}. Bạn vẫn có thể gửi câu hỏi, hoặc thử lại sau ít phút.
       </span>
-      <button
+      <Button
         type="button"
+        variant="outline"
         disabled={health.isFetching}
         onClick={() => void health.refetch()}
-        className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-200 bg-card px-2.5 text-xs font-medium text-amber-900 shadow-xs transition-colors hover:bg-amber-50 disabled:opacity-50"
+        className="h-7 gap-1 border-amber-200 px-2.5 text-xs text-amber-900 hover:bg-amber-50"
       >
         <RefreshCw className={health.isFetching ? "h-3 w-3 animate-spin" : "h-3 w-3"} aria-hidden="true" />
         Thử lại
-      </button>
+      </Button>
     </div>
   );
 }

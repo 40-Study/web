@@ -6,7 +6,7 @@ import { vi } from "date-fns/locale";
 import { Ban, Trash2, Clock, User, MapPin, Building2, FileText, Users, Video, Radio, Layers } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { roomHref } from "@/lib/class-session-room";
 import { classRoomEntry } from "@/lib/live-session-countdown";
 import { LiveRoomEntryAction } from "@/components/livestream/live-room-entry-action";
@@ -92,7 +92,7 @@ export default function ScheduleEventDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
-        <DialogHeader>
+        <DialogHeader className="text-left">
           <div className="flex items-start justify-between gap-2">
             <DialogTitle className="pr-6">{event.title}</DialogTitle>
           </div>
@@ -179,13 +179,13 @@ export default function ScheduleEventDetailDialog({
                 entry={roomEntry}
                 href={room ? roomHref(room) : ""}
                 now={vnNow}
-                buttonClassName="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white sm:min-h-0"
+                buttonClassName={cn(buttonVariants(), "min-h-[44px] gap-2 text-sm sm:min-h-0")}
                 noteClassName="text-sm"
                 waitingNote={viewer === "teacher" ? TEACHER_ROOM_NOT_OPEN : undefined}
               />
             </div>
           )}
-          {event.recordingsUrl && <Link href={event.recordingsUrl} prefetch={false} className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm text-foreground/85 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Xem bản ghi</Link>}
+          {event.recordingsUrl && <Button asChild variant="outline"><Link href={event.recordingsUrl} prefetch={false}>Xem bản ghi</Link></Button>}
         </div>
       </DialogContent>
     </Dialog>

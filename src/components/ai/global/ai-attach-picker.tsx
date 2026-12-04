@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, Loader2, X } from "lucide-react";
+import { Button, ToggleGroup, ToggleGroupItem } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { AI_CHAT_MAX_ATTACHMENTS } from "@/services/ai.service";
 import { ATTACHMENT_LIMIT_MESSAGE, isSameAttachment, type AiAttachmentItem } from "./ai-attachments";
@@ -72,6 +73,7 @@ export function AiAttachPicker({ userId, role, sources, selected, onToggle, onCl
       ref={panelRef}
       role="group"
       aria-label="Chọn mục đính kèm"
+      data-dismiss-scope
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         // Đánh dấu đã xử lý để ngăn trợ lý bọc ngoài không đóng theo.
@@ -82,52 +84,56 @@ export function AiAttachPicker({ userId, role, sources, selected, onToggle, onCl
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold text-foreground">Đính kèm vào câu hỏi</p>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           onClick={onClose}
           aria-label="Đóng bảng đính kèm"
-          className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground"
         >
           <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+        </Button>
       </div>
 
       {sources.length > 1 && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <ToggleGroup
+          type="single"
+          value={source}
+          onValueChange={(key) => {
+            // Bấm lại nhóm đang chọn thì Radix trả chuỗi rỗng: giữ nguyên nhóm hiện tại.
+            if (!key) return;
+            setSource(key as AttachSourceKey);
+            setCourse(null);
+          }}
+          aria-label="Nhóm mục đính kèm"
+          className="mt-2 flex-wrap justify-start gap-1.5"
+        >
           {sources.map((key) => (
-            <button
+            <ToggleGroupItem
               key={key}
-              type="button"
-              aria-pressed={source === key}
-              onClick={() => {
-                setSource(key);
-                setCourse(null);
-              }}
-              className={cn(
-                "rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
-                source === key
-                  ? "border-blue-200 bg-blue-50 text-blue-700"
-                  : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
+              value={key}
+              className="h-auto min-w-0 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-blue-500 data-[state=on]:border-blue-200 data-[state=on]:bg-blue-50 data-[state=on]:text-blue-700"
             >
               {ATTACH_SOURCE_LABELS[key]}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       )}
 
       {source === "lessons" && (
         <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
           {course ? (
             <>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => setCourse(null)}
-                className="inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 font-medium text-blue-700 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="h-auto gap-0.5 rounded-md px-1 py-0.5 text-xs text-blue-700 hover:bg-blue-50 hover:text-blue-700"
               >
                 <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 Chọn khoá khác
-              </button>
+              </Button>
               <span className="truncate">· {course.title}</span>
             </>
           ) : (
@@ -145,9 +151,14 @@ export function AiAttachPicker({ userId, role, sources, selected, onToggle, onCl
         ) : isError ? (
           <p role="alert" className="px-1 py-3 text-xs text-red-600">
             Không tải được danh sách.{" "}
-            <button type="button" onClick={() => void refetch()} className="font-medium underline">
+            <Button
+              type="button"
+              variant="link"
+              onClick={() => void refetch()}
+              className="h-auto p-0 text-xs font-medium text-red-600 underline dark:text-red-600"
+            >
               Thử lại
-            </button>
+            </Button>
           </p>
         ) : options.length === 0 ? (
           <p className="px-1 py-3 text-xs text-muted-foreground">{EMPTY_TEXT[pickingCourse ? "courses" : source]}</p>
@@ -158,8 +169,9 @@ export function AiAttachPicker({ userId, role, sources, selected, onToggle, onCl
               const blocked = !pickingCourse && full && !isSelected;
               return (
                 <li key={`${option.kind}:${option.id}`}>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     disabled={blocked}
                     aria-pressed={pickingCourse ? undefined : isSelected}
                     onClick={() =>
@@ -168,8 +180,8 @@ export function AiAttachPicker({ userId, role, sources, selected, onToggle, onCl
                         : onToggle({ kind: option.kind, id: option.id, title: option.title })
                     }
                     className={cn(
-                      "flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50",
-                      isSelected ? "border-blue-200 bg-blue-50" : "border-transparent hover:bg-muted"
+                      "h-auto w-full justify-start gap-2 whitespace-normal rounded-xl border px-3 py-2 text-left text-sm font-normal",
+                      isSelected ? "border-blue-200 bg-blue-50 hover:bg-blue-50" : "border-transparent hover:bg-muted"
                     )}
                   >
                     <span className="min-w-0 flex-1">
@@ -179,7 +191,7 @@ export function AiAttachPicker({ userId, role, sources, selected, onToggle, onCl
                       )}
                     </span>
                     {isSelected && <Check className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />}
-                  </button>
+                  </Button>
                 </li>
               );
             })}

@@ -2,7 +2,9 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 /**
  * Bộ test của bài thực hành code — dùng chung cho form TẠO (`add-content-modal`) và form SỬA
@@ -59,7 +61,7 @@ export function ExerciseTestCaseEditor({ testCases, onChange, disabled = false }
 
   return (
     <div className="space-y-3">
-      <label className="text-sm font-medium">Bộ kiểm thử</label>
+      <Label className="text-sm font-medium">Bộ kiểm thử</Label>
       {testCases.map((tc, idx) => (
         <div key={tc.id} className="border rounded-xl p-3 space-y-2" data-testid={`test-case-${idx}`}>
           <div className="flex items-center justify-between">
@@ -76,15 +78,14 @@ export function ExerciseTestCaseEditor({ testCases, onChange, disabled = false }
               </Button>
             )}
           </div>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
+          <Label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Checkbox
               checked={tc.hidden}
               disabled={disabled}
-              onChange={(e) => update(tc.id, { hidden: e.target.checked })}
+              onCheckedChange={(checked) => update(tc.id, { hidden: checked === true })}
             />
             Test ẩn {idx + 1}
-          </label>
+          </Label>
           <div className="grid grid-cols-2 gap-2">
             <Textarea
               aria-label={`Đầu vào test ${idx + 1}`}

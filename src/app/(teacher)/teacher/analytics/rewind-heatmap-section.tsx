@@ -49,7 +49,7 @@ function PickerSelect({
       <SelectTrigger aria-label={label} disabled={options.length === 0}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent className="max-h-64 overflow-y-auto">
+      <SelectContent className="max-w-[calc(100vw-1.5rem)] max-h-64 overflow-y-auto">
         {options.map((o) => (
           <SelectItem key={o.id} value={o.id}>
             {o.title}

@@ -82,6 +82,7 @@ import {
   type ExerciseLimitsDraft,
   type ExerciseLimitsPayload,
 } from "@/components/teacher/exercise-limits-fields";
+import { Label } from "@/components/ui/label";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -544,9 +545,9 @@ export function AddContentModal({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           {contentType && (
-            <button onClick={handleBack} className="absolute left-4 top-4 p-1 rounded hover:bg-muted">
+            <Button variant="ghost" size="icon" aria-label="Quay lại" onClick={handleBack} className="absolute left-4 top-4 h-auto w-auto rounded p-1">
               <ChevronLeft className="w-5 h-5" />
-            </button>
+            </Button>
           )}
           <DialogTitle className="text-center">
             {!contentType
@@ -574,16 +575,17 @@ export function AddContentModal({
               {CONTENT_TYPES.map((ct) => {
                 const Icon = ct.icon;
                 return (
-                  <button
+                  <Button
                     key={ct.type}
+                    variant="outline"
                     onClick={() => setContentType(ct.type)}
-                    className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-input hover:border-primary-400 hover:shadow-md transition-all"
+                    className="h-auto flex-col gap-3 whitespace-normal rounded-xl border-2 border-input p-6 hover:border-primary-400 hover:bg-transparent hover:shadow-md"
                   >
                     <div className={cn("p-4 rounded-xl", ct.bg, ct.color)}>
                       <Icon className="w-8 h-8" />
                     </div>
                     <span className="font-medium">{ct.label}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -623,7 +625,7 @@ export function AddContentModal({
 
                 {/* Video upload */}
                 <div>
-                  <label className="text-sm font-medium mb-2 block">Video</label>
+                  <Label className="text-sm font-medium mb-2 block">Video</Label>
                   {videoFile ? (
                     <div className="space-y-2">
                       <div className="flex items-center gap-3 p-3 border rounded-xl bg-blue-50 dark:bg-blue-500/10">
@@ -686,6 +688,7 @@ export function AddContentModal({
                       <p className="text-xs text-muted-foreground mt-1">MP4, WebM, tối đa 500MB</p>
                     </div>
                   )}
+                  {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được vùng kéo thả mở */}
                   <input
                     ref={videoInputRef}
                     type="file"
@@ -767,7 +770,7 @@ export function AddContentModal({
               <TabsContent value="schedule" className="space-y-4 mt-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-medium mb-2 block">Ngày học trực tiếp</label>
+                    <Label className="text-sm font-medium mb-2 block">Ngày học trực tiếp</Label>
                     <div className="relative">
                       <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input
@@ -779,7 +782,7 @@ export function AddContentModal({
                     </div>
                   </div>
                   <div>
-                    <label className="text-sm font-medium mb-2 block">Giờ bắt đầu</label>
+                    <Label className="text-sm font-medium mb-2 block">Giờ bắt đầu</Label>
                     <div className="relative">
                       <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <TimeInput24h
@@ -887,14 +890,14 @@ export function AddContentModal({
 
                 {hasMultipleClasses && (
                   <div>
-                    <label className="text-sm font-medium mb-2 block">
+                    <Label className="text-sm font-medium mb-2 block">
                       Lớp học <span className="text-destructive">*</span>
-                    </label>
+                    </Label>
                     <Select value={liveClassId} onValueChange={setLiveClassId}>
                       <SelectTrigger>
                         <SelectValue placeholder="Chọn lớp cho buổi học trực tiếp" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="max-w-[calc(100vw-1.5rem)]">
                         {courseClasses.map((c) => (
                           <SelectItem key={c.id} value={c.id}>
                             {c.name}
@@ -937,16 +940,17 @@ export function AddContentModal({
               {EXERCISE_TYPES.map((et) => {
                 const Icon = et.icon;
                 return (
-                  <button
+                  <Button
                     key={et.type}
+                    variant="outline"
                     onClick={() => setExerciseType(et.type)}
-                    className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-input hover:border-primary-400 hover:shadow-md transition-all"
+                    className="h-auto flex-col gap-3 whitespace-normal rounded-xl border-2 border-input p-6 hover:border-primary-400 hover:bg-transparent hover:shadow-md"
                   >
                     <div className="p-4 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
                       <Icon className="w-8 h-8" />
                     </div>
                     <span className="font-medium">{et.label}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -963,7 +967,7 @@ export function AddContentModal({
                 error={visibleErrors.title}
               />
               <div>
-                <label className="text-sm font-medium mb-2 block">Thời gian làm bài (phút)</label>
+                <Label className="text-sm font-medium mb-2 block">Thời gian làm bài (phút)</Label>
                 <Input
                   type="number"
                   value={Math.floor(exTimeLimit / 60)}
@@ -1014,10 +1018,10 @@ export function AddContentModal({
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium mb-2 block">Ngôn ngữ</label>
+                  <Label className="text-sm font-medium mb-2 block">Ngôn ngữ</Label>
                   <Select value={exLanguage} onValueChange={setExLanguage}>
                     <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="max-w-[calc(100vw-1.5rem)]">
                       {LANGUAGES.map((l) => (
                         <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
                       ))}
@@ -1153,6 +1157,7 @@ function DocumentsPanel({
         <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
         <p className="text-sm text-muted-foreground">Upload tài liệu (PDF, DOC, PPT, hình ảnh...)</p>
       </div>
+      {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được vùng kéo thả mở */}
       <input
         ref={inputRef}
         type="file"

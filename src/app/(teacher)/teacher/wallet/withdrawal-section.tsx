@@ -24,6 +24,7 @@ import { staleQueries } from "@/components/common/stale-queries";
 import { useTeacherWallet, useMyWithdrawals, useCreateWithdrawal } from "@/hooks/queries/use-wallet";
 import { formatWithdrawalAmount } from "@/lib/withdrawal-format";
 import { WithdrawalHistoryTable } from "./withdrawal-history-table";
+import { Label } from "@/components/ui/label";
 
 const LIMIT = 10;
 
@@ -214,9 +215,9 @@ export function WithdrawalSection({ showWalletStaleNotice = true }: { showWallet
 
           <div className="mt-4 space-y-3">
             <div>
-              <label htmlFor="withdrawal-amount" className="mb-1 block text-sm font-medium">
+              <Label htmlFor="withdrawal-amount" className="mb-1 block text-sm font-medium">
                 Số tiền muốn rút <span className="text-red-600 dark:text-red-400">*</span>
-              </label>
+              </Label>
               <Input
                 id="withdrawal-amount"
                 type="number"

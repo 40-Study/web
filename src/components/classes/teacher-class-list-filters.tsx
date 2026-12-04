@@ -84,23 +84,20 @@ export function TeacherClassListFilters({ value, onChange, counts, courseOptions
         {CLASS_STATUS_TABS.map((tab) => {
           const active = value.tab === tab.value;
           return (
-            <button
+            <Button
               key={tab.value}
               type="button"
+              variant={active ? "default" : "outline"}
               aria-pressed={active}
               onClick={() => onChange({ tab: tab.value })}
               className={cn(
-                "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors sm:min-h-[36px]",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                active
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-foreground hover:bg-muted/50",
+                "h-auto min-h-[44px] shrink-0 gap-1.5 rounded-full px-4 text-sm shadow-none sm:min-h-[36px]",
                 !active && counts[tab.value] === 0 && "text-muted-foreground",
               )}
             >
               {tab.label}
               <span className={cn("tabular-nums", active ? "opacity-90" : "text-muted-foreground")}>{counts[tab.value]}</span>
-            </button>
+            </Button>
           );
         })}
       </div>

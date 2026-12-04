@@ -1,6 +1,8 @@
 "use client";
 import { History, Plus, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { HISTORY_DRAWER_ID } from "./studio-history-drawer";
 
@@ -49,13 +51,10 @@ export function StudioToolbar({
           {subtitle}
         </p>
       </div>
-      <span
-        className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground"
-        role="status"
-      >
+      <Badge variant="outline" className="gap-1.5 bg-card px-3 py-1 text-muted-foreground" role="status">
         <span className={cn("h-2 w-2 rounded-full", configured ? "bg-green-500" : "bg-amber-500")} />
         <span className="max-sm:sr-only">{configured ? "ForteX AI" : "Chưa cấu hình AI"}</span>
-      </span>
+      </Badge>
       <Button
         variant="outline"
         size="sm"
@@ -79,29 +78,28 @@ export function StudioToolbar({
         <span className="max-sm:sr-only">Skills</span>
       </Button>
       {showViewSwitch && (
-        <div className="inline-flex basis-full rounded-full bg-muted p-1 sm:basis-auto lg:hidden" role="group" aria-label="Màn hình">
+        <ToggleGroup
+          type="single"
+          value={mobileView}
+          onValueChange={(value) => value && onMobileView(value as "chat" | "result")}
+          className="inline-flex basis-full justify-start gap-0 rounded-full bg-muted p-1 sm:basis-auto lg:hidden"
+          aria-label="Màn hình"
+        >
           {(
             [
               ["chat", "Hội thoại"],
               ["result", "Kết quả"],
             ] as const
           ).map(([value, label]) => (
-            <button
+            <ToggleGroupItem
               key={value}
-              type="button"
-              aria-pressed={mobileView === value}
-              onClick={() => onMobileView(value)}
-              className={cn(
-                "flex-1 rounded-full px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-none",
-                mobileView === value
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              value={value}
+              className="h-auto flex-1 rounded-full px-4 py-1.5 text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs sm:flex-none"
             >
               {label}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       )}
     </header>
   );

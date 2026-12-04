@@ -12,25 +12,38 @@ afterEach(() => {
   Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });
 });
 
+// Ô chọn chế độ xem là Select (Radix): trigger hiện tên chế độ đang chọn, các mục chỉ dựng khi mở.
+const viewSelect = () => screen.getByRole("combobox", { name: "Chế độ xem lịch" });
+async function chooseView(label: string) {
+  fireEvent.click(viewSelect());
+  fireEvent.click(await screen.findByRole("option", { name: label }));
+}
+async function listViews() {
+  fireEvent.click(viewSelect());
+  const names = (await screen.findAllByRole("option")).map((o) => o.textContent);
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  return names;
+}
+
 function renderAtWidth(width: number) {
   Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
   render(<WeekCalendarGrid events={[]} />);
-  return screen.getByLabelText("Chế độ xem lịch") as HTMLSelectElement;
+  return viewSelect();
 }
 
 describe("WeekCalendarGrid — chế độ xem mặc định theo bề rộng", () => {
-  it("390px: mở ở chế độ Ngày, và vẫn đổi sang Tuần được", () => {
+  it("390px: mở ở chế độ Ngày, và vẫn đổi sang Tuần được", async () => {
     const select = renderAtWidth(390);
-    expect(select.value).toBe("timeGridDay");
+    expect(select.textContent).toContain("Ngày");
     expect(document.querySelector(".fc-timeGridDay-view")).not.toBeNull();
 
-    fireEvent.change(select, { target: { value: "timeGridWeek" } });
+    await chooseView("Tuần");
     expect(document.querySelector(".fc-timeGridWeek-view")).not.toBeNull();
   });
 
   it("1280px: giữ chế độ Tuần như cũ", () => {
     const select = renderAtWidth(1280);
-    expect(select.value).toBe("timeGridWeek");
+    expect(select.textContent).toContain("Tuần");
     expect(document.querySelector(".fc-timeGridWeek-view")).not.toBeNull();
   });
 });
@@ -51,35 +64,33 @@ describe("WeekCalendarGrid — tiêu đề cột trái", () => {
 describe("WeekCalendarGrid — chế độ Danh sách (agendaView)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("390px + agendaView: mặc định 'Danh sách', lưới ẩn; đổi sang Ngày thì lưới hiện lại", () => {
+  it("390px + agendaView: mặc định 'Danh sách', lưới ẩn; đổi sang Ngày thì lưới hiện lại", async () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
     render(<WeekCalendarGrid events={[]} agendaView />);
-    const select = screen.getByLabelText("Chế độ xem lịch") as HTMLSelectElement;
-    expect(select.value).toBe("agenda");
+    const select = viewSelect();
+    expect(select.textContent).toContain("Danh sách");
     expect(screen.getByText("Không có buổi nào trong khoảng này.")).toBeTruthy();
     expect(document.querySelector(".calendar-surface")?.className).toContain("hidden");
 
-    fireEvent.change(select, { target: { value: "timeGridDay" } });
-    expect(select.value).toBe("timeGridDay");
+    await chooseView("Ngày");
+    expect(select.textContent).toContain("Ngày");
     expect(document.querySelector(".calendar-surface")?.className).not.toContain("hidden");
     expect(document.querySelector(".fc-timeGridDay-view")).not.toBeNull();
     expect(screen.queryByText("Không có buổi nào trong khoảng này.")).toBeNull();
 
-    fireEvent.change(select, { target: { value: "timeGridWeek" } });
+    await chooseView("Tuần");
     expect(document.querySelector(".fc-timeGridWeek-view")).not.toBeNull();
   });
 
-  it("1280px + agendaView: vẫn mở Tuần; không có agendaView thì không có mục 'Danh sách'", () => {
+  it("1280px + agendaView: vẫn mở Tuần; không có agendaView thì không có mục 'Danh sách'", async () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
     const { unmount } = render(<WeekCalendarGrid events={[]} agendaView />);
-    const select = screen.getByLabelText("Chế độ xem lịch") as HTMLSelectElement;
-    expect(select.value).toBe("timeGridWeek");
-    expect([...select.options].map((o) => o.textContent)).toContain("Danh sách");
+    expect(viewSelect().textContent).toContain("Tuần");
+    expect(await listViews()).toContain("Danh sách");
     unmount();
     render(<WeekCalendarGrid events={[]} />);
-    const plain = screen.getByLabelText("Chế độ xem lịch") as HTMLSelectElement;
-    expect([...plain.options].map((o) => o.textContent)).not.toContain("Danh sách");
+    expect(await listViews()).not.toContain("Danh sách");
   });
 });
 
@@ -105,7 +116,7 @@ describe("WeekCalendarGrid — rời chế độ Danh sách vẫn cuộn tới b
     await new Promise((r) => setTimeout(r, 20));
     scroll.mockClear();
     // Tuần: cùng khoảng với lưới đang chạy ẩn, trước đây bị coi là "đã cuộn" nên lưới đứng ở 07:00.
-    fireEvent.change(screen.getByLabelText("Chế độ xem lịch"), { target: { value: "timeGridWeek" } });
+    await chooseView("Tuần");
     await waitFor(() => expect(scroll).toHaveBeenCalledWith("18:30:00"));
   });
 });

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MessageSquare, Sparkles, SquarePen } from "lucide-react";
 import { toast } from "sonner";
+import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui";
 import { normalizeRole } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
@@ -132,6 +133,7 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
       isSending={isSending}
       onSubmit={submit}
       onStop={stop}
+      compact={isDrawer}
       attach={
         attachSources.length > 0
           ? {
@@ -181,20 +183,43 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-blue-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
-          <Heading className="truncate text-sm font-semibold text-foreground">Trợ lý AI</Heading>
+          <Heading className="shrink-0 whitespace-nowrap text-sm font-semibold text-foreground">Trợ lý AI</Heading>
           <AiStatusBanner />
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={startNewChat}
-            disabled={isEmpty}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <SquarePen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-            <span className={cn(isDrawer && "sr-only sm:not-sr-only")}>Cuộc trò chuyện mới</span>
-          </button>
+          {isDrawer ? (
+            // Ngăn kéo hẹp (440px): chỉ biểu tượng để tiêu đề và huy hiệu trạng thái đủ chỗ; tên truy cập + tooltip giữ nguyên chữ.
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={startNewChat}
+                    disabled={isEmpty}
+                    aria-label="Cuộc trò chuyện mới"
+                    className="h-8 w-8 shrink-0"
+                  >
+                    <SquarePen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Cuộc trò chuyện mới</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={startNewChat}
+              disabled={isEmpty}
+              className="h-auto gap-1.5 px-2.5 py-1.5 text-xs"
+            >
+              <SquarePen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              Cuộc trò chuyện mới
+            </Button>
+          )}
           {headerAction}
         </div>
       </header>
@@ -217,14 +242,15 @@ export function AiChatPanel({ variant = "page", page, pageTitle, headerAction }:
 
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {starterSuggestions(role).map((s) => (
-                <button
+                <Button
                   key={s}
                   type="button"
+                  variant="outline"
                   onClick={() => submit(s)}
-                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-xs text-muted-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-input hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="h-auto whitespace-normal rounded-full px-3.5 py-1.5 text-xs font-normal text-muted-foreground hover:text-foreground"
                 >
                   {s}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

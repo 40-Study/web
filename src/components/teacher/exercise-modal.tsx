@@ -8,8 +8,6 @@ import {
   Plus,
   Trash2,
   GripVertical,
-  Check,
-  X,
   Eye,
   EyeOff,
 } from "lucide-react";
@@ -24,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -33,6 +32,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { Label } from "@/components/ui/label";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -356,23 +356,18 @@ export function ExerciseModal({
                       />
 
                       {/* Options */}
-                      <div className="space-y-2">
-                        {q.options.map((opt) => (
+                      <RadioGroup
+                        value={q.correctOptionId}
+                        onValueChange={(id) => updateQuestion(q.id, "correctOptionId", id)}
+                        className="gap-0 space-y-2"
+                      >
+                        {q.options.map((opt, optIdx) => (
                           <div key={opt.id} className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => updateQuestion(q.id, "correctOptionId", opt.id)}
-                              className={cn(
-                                "flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors",
-                                q.correctOptionId === opt.id
-                                  ? "border-primary-600 bg-primary-600 text-white"
-                                  : "border-input hover:border-primary-400"
-                              )}
-                            >
-                              {q.correctOptionId === opt.id && (
-                                <Check className="h-3 w-3" />
-                              )}
-                            </button>
+                            <RadioGroupItem
+                              value={opt.id}
+                              aria-label={`Chọn phương án ${optIdx + 1} làm đáp án đúng của câu ${qIdx + 1}`}
+                              className="shrink-0"
+                            />
                             <Input
                               placeholder="Nhập phương án..."
                               value={opt.text}
@@ -390,7 +385,7 @@ export function ExerciseModal({
                           <Plus className="h-4 w-4 mr-1" />
                           Thêm phương án
                         </Button>
-                      </div>
+                      </RadioGroup>
                     </div>
                   </div>
                 </div>
@@ -409,9 +404,9 @@ export function ExerciseModal({
           <div className="space-y-6 py-4">
             <div className="flex items-center gap-4">
               <div className="flex-1">
-                <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                   Cấu hình bài tập sandbox
-                </label>
+                </Label>
               </div>
               <Select
                 value={codeForm.language}
@@ -461,10 +456,12 @@ export function ExerciseModal({
                       Test case #{idx + 1}
                     </span>
                     <div className="flex items-center gap-2">
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         onClick={() => updateTestCase(tc.id, "isHidden", !tc.isHidden)}
-                        className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+                        className="h-auto gap-1 px-2 py-1 text-sm font-normal text-muted-foreground hover:text-foreground"
                       >
                         {tc.isHidden ? (
                           <EyeOff className="h-4 w-4" />
@@ -472,7 +469,7 @@ export function ExerciseModal({
                           <Eye className="h-4 w-4" />
                         )}
                         {tc.isHidden ? "An" : "Hien"}
-                      </button>
+                      </Button>
                       {codeForm.testCases.length > 1 && (
                         <Button
                           variant="ghost"
@@ -514,13 +511,13 @@ export function ExerciseModal({
             {/* Solution */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                   Lời giải
-                </label>
-                <button className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1">
+                </Label>
+                <Button variant="ghost" size="sm" className="h-auto gap-1 px-2 py-1 text-sm font-normal text-muted-foreground hover:text-foreground">
                   <EyeOff className="h-4 w-4" />
                   Ẩn lời giải
-                </button>
+                </Button>
               </div>
               <div className="bg-[#1e1e1e] rounded-xl p-4 font-mono text-sm">
                 <Textarea
@@ -587,9 +584,9 @@ export function ExerciseModal({
             </div>
 
             <div>
-              <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+              <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                 Thời gian làm bài (phút)
-              </label>
+              </Label>
               <Select
                 value={String(essayForm.timeLimit / 60)}
                 onValueChange={(v) =>
@@ -644,19 +641,20 @@ interface TypeCardProps {
 
 function TypeCard({ icon, label, selected, onClick }: TypeCardProps) {
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
       onClick={onClick}
       className={cn(
-        "flex flex-col items-center justify-center gap-3 p-6 rounded-xl border-2 transition-all hover:shadow-md",
+        "h-auto flex-col gap-3 whitespace-normal rounded-xl border-2 p-6 font-normal shadow-none hover:shadow-md",
         selected
-          ? "border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300"
+          ? "border-primary-600 bg-primary-50 text-primary-700 hover:bg-primary-50 dark:bg-primary-500/10 dark:text-primary-300"
           : "border-input hover:border-primary-300 dark:hover:border-primary-500/30"
       )}
     >
       <div className="p-3 rounded-xl bg-primary-100 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400">{icon}</div>
       <span className="text-sm font-medium">{label}</span>
-    </button>
+    </Button>
   );
 }
 

@@ -94,11 +94,12 @@ export function ExerciseSubmissionsPanel({ exerciseId, exerciseTitle, open, onOp
             <ul className="space-y-1" aria-label="Danh sách bài nộp">
               {submissions.map((sub) => (
                 <li key={sub.id}>
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
                     onClick={() => setSelected(sub)}
                     aria-label={`Xem bài nộp của ${studentName(sub)} lúc ${formatSubmittedAt(sub.created_at)}: ${verdictLabel(sub.verdict)}, ${submissionScore(sub)}/100 điểm, ${sub.test_cases_passed}/${sub.total_test_cases} test đạt`}
-                    className="grid w-full grid-cols-2 gap-2 rounded-lg border px-2 py-2 text-left text-xs hover:bg-muted/50 sm:grid-cols-[minmax(0,2fr)_8rem_4rem_4rem_5rem_8rem] sm:items-center"
+                    className="grid h-auto w-full grid-cols-2 justify-stretch gap-2 whitespace-normal px-2 py-2 text-left text-xs font-normal shadow-none sm:grid-cols-[minmax(0,2fr)_8rem_4rem_4rem_5rem_8rem] sm:items-center"
                   >
                     <span className="col-span-2 min-w-0 sm:col-span-1">
                       <span className="block truncate font-medium">{studentName(sub)}</span>
@@ -109,7 +110,7 @@ export function ExerciseSubmissionsPanel({ exerciseId, exerciseTitle, open, onOp
                     <span>{sub.test_cases_passed}/{sub.total_test_cases}</span>
                     <span>{sub.execution_time_ms != null ? `${sub.execution_time_ms} ms` : "—"}</span>
                     <span className="text-muted-foreground">{formatSubmittedAt(sub.created_at)}</span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

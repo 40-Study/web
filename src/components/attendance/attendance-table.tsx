@@ -1,12 +1,15 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { AttendanceStatus } from "@/services/session.service";
 import {
   ATTENDANCE_STATUSES,
   ATTENDANCE_STATUS_META,
+  statusToggleClass,
 } from "./attendance-status-badge";
 import type { AttendanceRow } from "./use-attendance-draft";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /** hh:mm từ ISO timestamp; rỗng nếu không có */
 function formatTime(iso?: string) {
@@ -38,49 +41,45 @@ export function AttendanceTable({
 
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full min-w-[720px] text-sm">
-        <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
-          <tr>
-            <th className="px-4 py-3 font-medium">Học viên</th>
-            <th className="px-4 py-3 font-medium">Trạng thái</th>
-            <th className="px-4 py-3 font-medium">Check-in</th>
-            <th className="px-4 py-3 font-medium">Ghi chú</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
+      <Table className="w-full min-w-[720px] text-sm">
+        <TableHeader className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
+          <TableRow>
+            <TableHead className="px-4 py-3 font-medium">Học viên</TableHead>
+            <TableHead className="px-4 py-3 font-medium">Trạng thái</TableHead>
+            <TableHead className="px-4 py-3 font-medium">Check-in</TableHead>
+            <TableHead className="px-4 py-3 font-medium">Ghi chú</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-border">
           {rows.map((row) => (
-            <tr key={row.studentId} className="hover:bg-muted/50">
-              <td className="px-4 py-3">
+            <TableRow key={row.studentId} className="hover:bg-muted/50">
+              <TableCell className="px-4 py-3">
                 <p className="font-medium text-foreground">{row.name}</p>
-              </td>
+              </TableCell>
 
-              <td className="px-4 py-3">
+              <TableCell className="px-4 py-3">
                 <div className="flex flex-wrap gap-1.5">
                   {ATTENDANCE_STATUSES.map((status) => {
                     const meta = ATTENDANCE_STATUS_META[status];
                     const active = row.status === status;
                     return (
-                      <button
+                      <Button
                         key={status}
                         type="button"
+                        variant="outline"
                         disabled={disabled}
                         onClick={() => onStatusChange(row.studentId, status)}
                         aria-pressed={active}
-                        className={cn(
-                          "rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:opacity-50",
-                          active
-                            ? meta.button
-                            : "border-border bg-card text-muted-foreground hover:bg-muted"
-                        )}
+                        className={statusToggleClass(status, active, "py-1")}
                       >
                         {meta.label}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
-              </td>
+              </TableCell>
 
-              <td className="px-4 py-3 text-xs text-muted-foreground">
+              <TableCell className="px-4 py-3 text-xs text-muted-foreground">
                 {row.checkInTime ? (
                   <span>
                     {formatTime(row.checkInTime)}
@@ -93,23 +92,23 @@ export function AttendanceTable({
                 ) : (
                   <span className="text-muted-foreground">—</span>
                 )}
-              </td>
+              </TableCell>
 
-              <td className="px-4 py-3">
-                <input
+              <TableCell className="px-4 py-3">
+                <Input
                   type="text"
                   value={row.note ?? ""}
                   disabled={disabled}
                   onChange={(e) => onNoteChange(row.studentId, e.target.value)}
                   placeholder="Ghi chú…"
                   aria-label={`Ghi chú cho ${row.name}`}
-                  className="w-full rounded-md border border-border px-2.5 py-1.5 text-sm outline-none focus:border-primary-500 disabled:bg-muted/50"
+                  className="h-auto px-2.5 py-1.5 text-sm"
                 />
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

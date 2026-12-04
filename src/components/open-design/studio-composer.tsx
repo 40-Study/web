@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import {
   ArrowUp,
   ChevronDown,
@@ -9,16 +9,24 @@ import {
   Plus,
   Sparkles,
   Square,
-  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Badge, BadgeRemoveButton } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import type { SourceDocument } from "@/lib/open-design/project";
 import type { TeachingSkill } from "@/lib/open-design/skills";
 import { aiNotConfiguredNotice } from "@/lib/open-design/ai-unavailable-copy";
-const MENU_ITEM =
-  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50";
-const SEND =
-  "grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+import { Label } from "@/components/ui/label";
+const MENU_ITEM = "gap-2.5 rounded-lg px-3 py-2 text-sm";
+const SEND = "h-9 w-9 shrink-0 rounded-full p-0";
 
 export function StudioComposer({
   prompt,
@@ -62,12 +70,10 @@ export function StudioComposer({
   contextSlot?: ReactNode;
 }) {
   const file = useRef<HTMLInputElement>(null);
-  const [menu, setMenu] = useState(false);
   const locked = busy || uploading;
   // Ô số lượng chỉ áp dụng cho slide và trắc nghiệm.
   const counted = skill.output === "slides" || skill.output === "quiz";
-  const toolbarButton =
-    "inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50";
+  const toolbarButton = "h-9 gap-1.5 px-2.5 text-sm font-normal text-muted-foreground hover:text-foreground";
   const countLimit = skill.output === "slides" ? 20 : 30;
   const countInvalid =
     counted && (!Number.isInteger(count) || count < 1 || count > countLimit);
@@ -92,35 +98,33 @@ export function StudioComposer({
       {documents.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-1.5">
           {documents.map((doc) => (
-            <span
+            <Badge
               key={doc.id}
-              className="inline-flex max-w-full items-center gap-1.5 rounded-lg border bg-muted/50 py-1 pl-2 pr-1 text-sm"
+              variant="outline"
+              className="max-w-full justify-start gap-1.5 rounded-lg bg-muted/50 py-1 pl-2 pr-1 text-sm font-normal"
             >
               <FileText className="h-4 w-4 shrink-0 text-primary" />
               <span className="max-w-40 truncate" title={doc.name}>
                 {doc.name}
               </span>
-              <button
-                type="button"
+              <BadgeRemoveButton
                 aria-label={`Gỡ ${doc.name}`}
                 disabled={locked}
-                className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+                className="m-0 text-muted-foreground hover:text-foreground"
                 onClick={() => onRemove(doc.id)}
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </span>
+              />
+            </Badge>
           ))}
         </div>
       )}
-      <label className="sr-only" htmlFor={compact ? "studio-chat-prompt" : "studio-home-prompt"}>
+      <Label className="sr-only" htmlFor={compact ? "studio-chat-prompt" : "studio-home-prompt"}>
         Nhắn cho AI
-      </label>
-      <textarea
+      </Label>
+      <Textarea
         id={compact ? "studio-chat-prompt" : "studio-home-prompt"}
         rows={compact ? 3 : 4}
         className={cn(
-          "block w-full resize-none border-0 bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60",
+          "block min-h-0 border-0 bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground shadow-none outline-none hover:border-0 focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0 disabled:opacity-60",
           "focus:outline-none focus-visible:outline-none",
           compact ? "max-h-40" : "max-h-64 sm:text-base"
         )}
@@ -147,53 +151,35 @@ export function StudioComposer({
         </p>
       )}
       <div className="mt-2 flex items-center gap-1.5">
-        <div className="relative">
-          <button
-            type="button"
-            aria-label="Đính kèm và skills"
-            aria-expanded={menu}
-            className={cn(toolbarButton, "w-9 justify-center px-0")}
-            disabled={locked}
-            onClick={() => setMenu(!menu)}
-          >
-            <Plus className="h-5 w-5" />
-          </button>
-          {menu && (
-            <>
-              <button
-                type="button"
-                aria-label="Đóng menu đính kèm"
-                className="fixed inset-0 z-20 cursor-default"
-                onClick={() => setMenu(false)}
-              />
-              <div className="absolute bottom-full left-0 z-30 mb-2 w-56 rounded-xl border bg-popover p-1 text-popover-foreground shadow-raised">
-                <button
-                  type="button"
-                  className={MENU_ITEM}
-                  disabled={documents.length >= 3}
-                  onClick={() => {
-                    file.current?.click();
-                    setMenu(false);
-                  }}
-                >
-                  <Paperclip className="h-4 w-4" />
-                  Đính kèm tài liệu
-                </button>
-                <button
-                  type="button"
-                  className={MENU_ITEM}
-                  onClick={() => {
-                    onSkills();
-                    setMenu(false);
-                  }}
-                >
-                  <Sparkles className="h-4 w-4" />
-                  Gắn skill
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Đính kèm và skills"
+              className={cn(toolbarButton, "w-9 justify-center px-0")}
+              disabled={locked}
+            >
+              <Plus className="h-5 w-5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="w-56 rounded-xl p-1 shadow-raised">
+            <DropdownMenuItem
+              className={MENU_ITEM}
+              disabled={documents.length >= 3}
+              onSelect={() => file.current?.click()}
+            >
+              <Paperclip className="h-4 w-4" />
+              Đính kèm tài liệu
+            </DropdownMenuItem>
+            <DropdownMenuItem className={MENU_ITEM} onSelect={onSkills}>
+              <Sparkles className="h-4 w-4" />
+              Gắn skill
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {/* eslint-disable-next-line react/forbid-elements -- input file ẩn, được kích hoạt bằng mục menu */}
         <input
           ref={file}
           type="file"
@@ -207,8 +193,9 @@ export function StudioComposer({
             e.target.value = "";
           }}
         />
-        <button
+        <Button
           type="button"
+          variant="ghost"
           disabled={locked}
           className={cn(toolbarButton, "min-w-0 border bg-muted/40")}
           onClick={onSkills}
@@ -216,22 +203,24 @@ export function StudioComposer({
           <Sparkles className="h-4 w-4 shrink-0 text-primary" />
           <span className="max-w-32 truncate">{skill.name}</span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-        </button>
+        </Button>
         {counted && (
-          <label className="inline-flex h-9 items-center gap-1.5 rounded-lg px-1.5 text-sm text-muted-foreground">
+          <Label className="inline-flex h-9 items-center gap-1.5 rounded-lg px-1.5 text-sm text-muted-foreground">
             <span className="sr-only">{skill.output === "slides" ? "Số slide" : "Số câu hỏi"}</span>
-            <input
-              aria-label={skill.output === "slides" ? "Số slide" : "Số câu hỏi"}
-              type="number"
-              min={1}
-              max={countLimit}
-              value={count}
-              disabled={locked}
-              className="h-8 w-12 rounded-md border border-input bg-background text-center text-sm text-foreground [appearance:textfield] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none"
-              onChange={(e) => onCount(Number(e.target.value))}
-            />
+            <div className="w-12">
+              <Input
+                aria-label={skill.output === "slides" ? "Số slide" : "Số câu hỏi"}
+                type="number"
+                min={1}
+                max={countLimit}
+                value={count}
+                disabled={locked}
+                className="h-8 rounded-md bg-background px-0 text-center text-sm text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                onChange={(e) => onCount(Number(e.target.value))}
+              />
+            </div>
             <span>{skill.output === "slides" ? "slide" : "câu"}</span>
-          </label>
+          </Label>
         )}
         <span
           className={cn(
@@ -245,25 +234,26 @@ export function StudioComposer({
           ForteX AI
         </span>
         {busy ? (
-          <button
-            className={cn(SEND, "bg-foreground text-background hover:bg-foreground/85", compact ? "ml-auto" : "ml-auto sm:ml-0")}
+          <Button
+            className={cn(SEND, "bg-foreground text-background hover:bg-foreground/85 dark:hover:bg-foreground/85", compact ? "ml-auto" : "ml-auto sm:ml-0")}
             type="button"
+            size="icon"
             aria-label="Dừng tạo"
             onClick={(event) => {
               if (event.detail <= 1) onCancel();
             }}
           >
             <Square className="h-4 w-4 fill-current" />
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
             className={cn(
               SEND,
               compact ? "ml-auto" : "ml-auto sm:ml-0",
-              "bg-primary text-primary-foreground shadow-xs hover:bg-primary-700 dark:hover:bg-primary-300",
-              "disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+              "disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none"
             )}
             type="submit"
+            size="icon"
             aria-label="Gửi tin nhắn"
             onClick={(event) => {
               // Stop can become Send before the second click of a double-click arrives.
@@ -272,7 +262,7 @@ export function StudioComposer({
             disabled={locked || !configured || !prompt.trim() || countInvalid}
           >
             <ArrowUp className="h-5 w-5" />
-          </button>
+          </Button>
         )}
       </div>
       {!configured && (

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { Loader2, MessageSquare, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import type { DesignProject, TeachingArtifact, ThinkingStep } from "@/lib/open-design/project";
 import { StudioChatMessage } from "./chat-message";
 import { ThinkingTimeline } from "./thinking-timeline";
@@ -52,10 +53,10 @@ export function StudioConversation({
       <div className="flex items-center gap-2 border-b px-4 py-3">
         <MessageSquare className="h-4 w-4 text-muted-foreground" />
         <h2 className="text-base font-semibold">Hội thoại</h2>
-        <span className="ml-auto inline-flex min-w-0 items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
+        <Badge className="ml-auto min-w-0 gap-1 bg-muted font-normal text-muted-foreground">
           <Sparkles className="h-3 w-3 shrink-0" />
           <span className="truncate">{skillName}</span>
-        </span>
+        </Badge>
       </div>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-4 py-5">
         {messages.map((message, index) => (
