@@ -1309,27 +1309,36 @@ export function ShareRequestNotification({ name, onClose, onApprove, onReject, a
 }
 
 // ===== RESPONSE NOTIFICATION (for students) =====
-export function ResponseNotification({ type, approved, onClose }: {
+export function ResponseNotification({ type, approved, error = false, reason, onClose }: {
   type: 'leave' | 'share';
   approved: boolean;
+  /** Giáo viên đồng ý nhưng hệ thống không cấp được quyền — khác "bị từ chối". */
+  error?: boolean;
+  /** Lý do từ máy chủ (nếu có), hiện thêm dưới thông báo lỗi. */
+  reason?: string;
   onClose: () => void;
 }) {
   const isLeave = type === 'leave';
-  const title = isLeave
-    ? (approved ? 'Được phép rời phòng' : 'Yêu cầu bị từ chối')
-    : (approved ? 'Được phép chia sẻ màn hình' : 'Yêu cầu bị từ chối');
-  const message = isLeave
-    ? (approved ? 'Giáo viên đã cho phép bạn rời phòng.' : 'Giáo viên chưa cho phép bạn rời phòng.')
-    : (approved ? 'Giáo viên đã cho phép bạn chia sẻ màn hình.' : 'Giáo viên chưa cho phép bạn chia sẻ màn hình.');
+  const isError = !approved && error;
+  const title = isError
+    ? (isLeave ? 'Không rời phòng được' : 'Không cấp được quyền chia sẻ')
+    : isLeave
+      ? (approved ? 'Được phép rời phòng' : 'Yêu cầu bị từ chối')
+      : (approved ? 'Được phép chia sẻ màn hình' : 'Yêu cầu bị từ chối');
+  const message = isError
+    ? `Không cấp được quyền, hãy thử lại.${reason ? ` ${reason}` : ''}`
+    : isLeave
+      ? (approved ? 'Giáo viên đã cho phép bạn rời phòng.' : 'Giáo viên chưa cho phép bạn rời phòng.')
+      : (approved ? 'Giáo viên đã cho phép bạn chia sẻ màn hình.' : 'Giáo viên chưa cho phép bạn chia sẻ màn hình.');
   const bgColor = approved ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)';
   const borderColor = approved ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)';
   const iconColor = approved ? '#10b981' : '#ef4444';
 
-  // Auto-close after 4 seconds
+  // Tự đóng sau 4 giây (lỗi để lâu hơn cho kịp đọc lý do).
   useEffect(() => {
-    const timer = setTimeout(onClose, 4000);
+    const timer = setTimeout(onClose, isError ? 8000 : 4000);
     return () => clearTimeout(timer);
-  }, [onClose]);
+  }, [onClose, isError]);
 
   return (
     <div style={{

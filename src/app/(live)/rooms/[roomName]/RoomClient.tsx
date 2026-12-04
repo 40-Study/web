@@ -14,6 +14,7 @@ import { api, MeetApiError } from '@/lib/meet/api';
 import { Button } from '@/components/ui/button';
 import { resolveTimerRestartDuration } from './room-timer';
 import { applyWhiteboardLock } from './whiteboard-lock';
+import { buildShareResponse, isShareResponseForMe, readShareOutcome, shareGrantFailureReason } from './share-response';
 import { parseSessionSettings } from './session-settings';
 import { RecordingControls } from './recording-controls';
 import { canManageLiveRecording } from './recording-state';
@@ -141,7 +142,7 @@ export default function RoomClient({
   const [shareRequestUserId, setShareRequestUserId] = useState<string | null>(null);
   // Duyệt chia sẻ màn hình đang gọi backend — chặn double-click trong lúc chờ.
   const [approvingShare, setApprovingShare] = useState(false);
-  const [responseMessage, setResponseMessage] = useState<{ type: 'leave' | 'share'; approved: boolean } | null>(null);
+  const [responseMessage, setResponseMessage] = useState<{ type: 'leave' | 'share'; approved: boolean; error?: boolean; reason?: string } | null>(null);
   const [participants, setParticipants] = useState<{identity: string; name: string}[]>([]);
   const [participantLeftName, setParticipantLeftName] = useState<string | null>(null);
 
@@ -564,13 +565,17 @@ export default function RoomClient({
 
     // Share response events (for students)
     if (event?.type === 'share_response') {
-      if (!isHost && event.name === currentUserName) {
+      // Khớp theo identity người nhận (`target`), chỉ tin gói do host gửi — xem share-response.ts.
+      const fromHost = !!hostId && event.senderIdentity === hostId;
+      if (!isHost && fromHost && isShareResponseForMe(event, { identity: currentUserId, name: currentUserName })) {
         playNotificationSound();
-        if (event.approved) {
-          setResponseMessage({ type: 'share', approved: true });
-        } else {
-          setResponseMessage({ type: 'share', approved: false });
-        }
+        const outcome = readShareOutcome(event);
+        setResponseMessage({
+          type: 'share',
+          approved: outcome.status === 'approved',
+          error: outcome.status === 'error',
+          reason: outcome.reason,
+        });
       }
       return;
     }
@@ -631,7 +636,7 @@ export default function RoomClient({
       }
       return;
     }
-  }, [isHost, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId]);
+  }, [isHost, hostId, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId]);
 
   const handleWhiteboardBroadcasterReady = useCallback((broadcast: (event: any) => void) => {
     whiteboardBroadcastRef.current = broadcast;
@@ -1110,7 +1115,7 @@ export default function RoomClient({
           onClose={() => {
             // Closing notification = rejection — chưa từng gọi screenshare/start
             // nên không cần thu quyền, chỉ cần báo học sinh bị từ chối.
-            whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, approved: false });
+            whiteboardBroadcastRef.current?.(buildShareResponse({ name: shareRequestName, target: shareRequestUserId, status: 'rejected' }));
             setShareRequestName(null);
             setShareRequestUserId(null);
           }}
@@ -1127,7 +1132,7 @@ export default function RoomClient({
               // hỏng) — không thể gọi đúng target, từ chối an toàn thay vì
               // gọi API với target rỗng (sẽ tự cấp cho actor = host, sai đối
               // tượng).
-              whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, approved: false });
+              whiteboardBroadcastRef.current?.(buildShareResponse({ name: shareRequestName, target: shareRequestUserId, status: 'rejected' }));
               setShareRequestName(null);
               setShareRequestUserId(null);
               window.alert('Không xác định được người xin chia sẻ (thiếu user_id) — đã từ chối. Học sinh nên tắt/mở lại yêu cầu.');
@@ -1140,13 +1145,16 @@ export default function RoomClient({
                 action: 'start',
                 user_id: shareRequestUserId,
               });
-              whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, approved: true });
+              whiteboardBroadcastRef.current?.(buildShareResponse({ name: shareRequestName, target: shareRequestUserId, status: 'approved' }));
             } catch (err) {
-              whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, approved: false });
+              // Giáo viên đã đồng ý nhưng máy chủ không cấp được quyền: báo `error` (không phải `rejected`) để học sinh
+              // thấy "Không cấp được quyền, thử lại" kèm lý do, thay vì "Giáo viên chưa cho phép".
+              const reason = shareGrantFailureReason(err);
+              whiteboardBroadcastRef.current?.(buildShareResponse({ name: shareRequestName, target: shareRequestUserId, status: 'error', reason }));
               if (err instanceof MeetApiError && err.status === 403) {
                 window.alert('Bạn không có quyền duyệt chia sẻ màn hình trong phiên này.');
               } else {
-                window.alert('Không cấp được quyền chia sẻ màn hình. Vui lòng thử lại.');
+                window.alert(`Không cấp được quyền chia sẻ màn hình.${reason ? ` ${reason}` : ''} Vui lòng thử lại.`);
               }
             } finally {
               setApprovingShare(false);
@@ -1155,7 +1163,7 @@ export default function RoomClient({
             }
           }}
           onReject={() => {
-            whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, approved: false });
+            whiteboardBroadcastRef.current?.(buildShareResponse({ name: shareRequestName, target: shareRequestUserId, status: 'rejected' }));
             setShareRequestName(null);
             setShareRequestUserId(null);
           }}
@@ -1167,6 +1175,8 @@ export default function RoomClient({
         <ResponseNotification
           type={responseMessage.type}
           approved={responseMessage.approved}
+          error={responseMessage.error}
+          reason={responseMessage.reason}
           onClose={() => setResponseMessage(null)}
         />
       )}

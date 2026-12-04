@@ -18,6 +18,7 @@ import {
 } from 'livekit-client';
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { shouldDiscardWhiteboardEvent } from './whiteboard-gate';
+import { isShareResponseForMe, readShareOutcome, type ShareOutcome } from '../share-response';
 import { RoomActionBar } from '../room-action-bar';
 import { RoomHeader, type RoomHeaderInfo } from '../room-header';
 import { RoomSidePanel } from '../room-side-panel';
@@ -140,9 +141,9 @@ export default function VideoTab({
   };
 
   // Handle share response
-  const handleShareResponse = (approved: boolean) => {
+  const handleShareResponse = (outcome: ShareOutcome) => {
     setPendingShareRequest(false);
-    if (approved) {
+    if (outcome.status === 'approved') {
       setShareApproved(true);
     }
   };
@@ -315,7 +316,7 @@ function WhiteboardReceiver({
   isHost?: boolean;
   hostId?: string;
   whiteboardLocked?: boolean;
-  onShareResponse?: (approved: boolean) => void;
+  onShareResponse?: (outcome: ShareOutcome) => void;
   onLeaveResponse?: (approved: boolean) => void;
 }) {
   const room = useRoomContext();
@@ -359,9 +360,16 @@ function WhiteboardReceiver({
         // thay vì tin một field tự khai trong payload.
         data.senderIdentity = participant?.identity;
 
-        // Handle share_response for students — chỉ nhận khi đúng là host gửi.
-        if (data.type === 'share_response' && !isHost && data.name === currentUserName && senderIsHost) {
-          onShareResponseRef.current?.(data.approved);
+        // Handle share_response for students — chỉ nhận khi đúng là host gửi, khớp theo identity (không theo tên hiển
+        // thị: hai học sinh trùng tên sẽ cùng nhận). Chỉ host mới thấy yêu cầu và duyệt được ở web; giáo viên đồng dạy
+        // không có tín hiệu tin cậy phía client (quyền roomAdmin không lộ cho participant khác) nên chưa nhận phản hồi từ họ.
+        if (
+          data.type === 'share_response' &&
+          !isHost &&
+          senderIsHost &&
+          isShareResponseForMe(data, { identity: room.localParticipant?.identity, name: currentUserName })
+        ) {
+          onShareResponseRef.current?.(readShareOutcome(data));
         }
 
         // Handle leave_response for students — chỉ nhận khi đúng là host gửi.
