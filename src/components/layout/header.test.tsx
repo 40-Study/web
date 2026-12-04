@@ -37,6 +37,10 @@ vi.mock("@/hooks/use-notification-socket", () => ({ useNotificationSocket: () =>
 vi.mock("@/components/layout/global-search", () => ({ GlobalSearch: () => null }));
 vi.mock("@/components/layout/cart-dropdown", () => ({ CartDropdown: () => null }));
 vi.mock("@/components/auth/auth-modal", () => ({ AuthModal: () => null }));
+// B5: chuỗi ngày học có test riêng (learning-streak-chip.test.tsx); ở đây chỉ kiểm header gắn nó cho đúng vai.
+vi.mock("@/components/gamification/learning-streak-chip", () => ({
+  LearningStreakChip: () => <span data-testid="learning-streak-chip" />,
+}));
 
 // eslint-disable-next-line import/first
 import { Header } from "./header";
@@ -60,6 +64,18 @@ describe("Header — menu tài khoản", () => {
       activeUnifiedRole: null,
       roles: [],
     };
+  });
+
+  it("B5: chuỗi ngày học chỉ hiện cho vai học viên", () => {
+    const { unmount } = render(<Header />);
+    expect(screen.getByTestId("learning-streak-chip")).toBeTruthy();
+    unmount();
+    for (const role of ["PARENT", "TEACHER"]) {
+      authState.activeRole = role;
+      const view = render(<Header />);
+      expect(screen.queryByTestId("learning-streak-chip")).toBeNull();
+      view.unmount();
+    }
   });
 
   it("học viên thấy 'Đơn hàng của tôi' trỏ /orders", () => {
