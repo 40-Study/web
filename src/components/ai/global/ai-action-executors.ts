@@ -3,6 +3,10 @@ import { assignmentService } from "@/services/assignment.service";
 import { sessionEvaluationNoteService } from "@/services/session-evaluation-note.service";
 import { teacherLeaveRequestService } from "@/services/teacher-leave-request.service";
 import { sessionService } from "@/services/session.service";
+import { startClassNowService } from "@/services/start-class-now.service";
+import { invalidateAfterStartNow } from "@/hooks/queries/use-start-class-now";
+import { queryClient } from "@/lib/query-client";
+import { START_NOW_DEFAULT_DURATION, startedRoomHref } from "@/lib/start-class-now";
 import type { AiChatAction } from "@/services/ai.service";
 import { addHours, describeRange, describeSlot, toRfc3339 } from "./ai-action-time";
 
@@ -13,6 +17,7 @@ export const OPERATION_KINDS = [
   "cancel_class_session",
   "extend_assignment_deadline",
   "create_leave_request",
+  "start_class_now",
   "create_personal_event",
   "add_evaluation_note",
 ] as const;
@@ -31,6 +36,10 @@ export interface Operation {
   /** Thiếu trường bắt buộc trong payload: không cho xác nhận. */
   missing?: string;
   href?: string;
+  /** Làm lại an toàn (backend trả lại kết quả cũ): lỗi nào cũng cho thử lại, không cần giữ "có thể đã làm". */
+  idempotent?: boolean;
+  /** Chuyển trang sau khi làm xong (vd. vào phòng học vừa mở). */
+  nextHref?: (result: unknown) => string | undefined;
   run: () => Promise<unknown>;
 }
 
@@ -149,6 +158,30 @@ export function buildOperation(action: AiChatAction, text: string): Operation {
         lines: classPart(p),
         missing: !action.target_id ? MISSING("buổi học") : undefined,
         run: () => teacherLeaveRequestService.create({ session_id: action.target_id, reason }),
+      };
+    }
+    case "start_class_now": {
+      const missing = !classId ? MISSING("lớp học") : undefined;
+      const minutes = Number(p.duration_minutes);
+      const duration = Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes) : START_NOW_DEFAULT_DURATION;
+      const topic = str(p.topic);
+      return {
+        ...base,
+        title: label || "Dạy ngay",
+        confirmLabel: "Dạy ngay",
+        successText: "Đã mở phòng học",
+        lines: [...classPart(p), `Thời lượng: ${duration} phút`, ...(topic ? [`Chủ đề: ${topic}`] : []), "Mở phòng ngay bây giờ và vào phòng học"],
+        missing,
+        href: classHref,
+        idempotent: true,
+        nextHref: (result) => (result ? startedRoomHref(result as { livestream_id: string; join_url?: string }) : undefined),
+        run: missing
+          ? noop
+          : async () => {
+              const result = await startClassNowService.start(classId, { duration_minutes: duration, ...(topic ? { topic } : {}) });
+              invalidateAfterStartNow(queryClient, classId);
+              return result;
+            },
       };
     }
     case "create_personal_event": {

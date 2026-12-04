@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { CalendarCheck, Clock, Plus } from "lucide-react";
 import { LiveSessionLaunch } from "@/components/teacher/live-session-launch";
+import { StartClassNowButton } from "@/components/teacher/start-class-now-button";
 import { TeacherPageHeader } from "@/components/teacher/teacher-page-header";
 import { TeacherScheduleOverview } from "@/components/schedule/teacher-schedule-overview";
 import { formatToday, getGreeting } from "@/components/dashboard/greeting";
@@ -189,10 +190,13 @@ export default function TeacherSchedulePage() {
         title={`${getGreeting(today.now)}, ${user?.name || "bạn"}`}
         description={formatToday(today.now)}
         actions={
-          <Button onClick={openNewSession} className="min-h-[44px] gap-1 sm:min-h-0">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Thêm buổi học lẻ / buổi bù
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <StartClassNowButton className="min-h-[44px] gap-1 sm:min-h-0" />
+            <Button variant="outline" onClick={openNewSession} className="min-h-[44px] gap-1 sm:min-h-0">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Thêm buổi học lẻ / buổi bù
+            </Button>
+          </div>
         }
       />
       <TeacherScheduleOverview today={today} stats={stats} pendingAbsences={pendingAbsences?.total} onOpenLive={handleEventClick} calendarAnchor="#lich-giang-day" />

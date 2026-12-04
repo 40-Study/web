@@ -89,6 +89,8 @@ export type AiChatActionKind =
   | "cancel_class_session"
   | "extend_assignment_deadline"
   | "create_leave_request"
+  // Giảng viên: mở phòng dạy ngay (tạo buổi bắt đầu từ bây giờ rồi vào phòng).
+  | "start_class_now"
   // Mọi vai: việc riêng trên lịch cá nhân. Phụ huynh: ghi chú vào đánh giá buổi học của con, mở trang học phí.
   | "create_personal_event"
   | "add_evaluation_note"
@@ -146,6 +148,7 @@ const ACTION_KINDS: readonly AiChatActionKind[] = [
   "cancel_class_session",
   "extend_assignment_deadline",
   "create_leave_request",
+  "start_class_now",
   "create_personal_event",
   "add_evaluation_note",
   "open_tuition",

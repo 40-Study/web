@@ -60,4 +60,12 @@ describe("parseAiChatActions (giảng viên)", () => {
     expect(out[0].target_id).toBe("");
     expect(out[0].payload?.title).toBe("Họp");
   });
+
+  it("nhận thẻ start_class_now kèm payload", () => {
+    const out = parseAiChatActions([
+      { kind: "start_class_now", target_id: "c1", label: "Dạy ngay lớp X (60 phút)", payload: { class_id: "c1", duration_minutes: 60 } },
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].payload).toEqual({ class_id: "c1", duration_minutes: 60 });
+  });
 });

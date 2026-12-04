@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, CircleHelp, Loader2, TriangleAlert, Wand2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { getErrorMessage } from "@/lib/error-messages";
+import { startClassNowErrorMessage } from "@/lib/start-class-now";
 import { normalizeRole } from "@/lib/routes";
 import { showSuccess } from "@/lib/toast-helpers";
 import { useAuthStore } from "@/stores/auth.store";
@@ -36,6 +38,7 @@ const EDITABLE: Partial<Record<OperationKind, { label: string; placeholder: stri
  */
 export function OperationActionCard({ action, status, onStatus }: ActionCardProps) {
   const kind = action.kind as OperationKind;
+  const router = useRouter();
   const editable = EDITABLE[kind];
   const isTeacher = useAuthStore((s) => normalizeRole(s.activeRole) === "TEACHER");
   const [text, setText] = useState(() => {
@@ -65,13 +68,15 @@ export function OperationActionCard({ action, status, onStatus }: ActionCardProp
     setBusy(true);
     setError("");
     try {
-      await op.run();
+      const result = await op.run();
       onStatus("sent");
       showSuccess(op.successText);
+      const next = op.nextHref?.(result);
+      if (next) router.push(next);
     } catch (err) {
-      if (isDefiniteFailure(err)) {
+      if (op.idempotent || isDefiniteFailure(err)) {
         onStatus("pending");
-        setError(getErrorMessage(err));
+        setError(kind === "start_class_now" ? startClassNowErrorMessage(err) : getErrorMessage(err));
       } else {
         // Không nhận được câu trả lời: máy chủ có thể đã làm. Giữ "sending" để không làm trùng.
         setError("Chưa rõ thao tác đã được thực hiện hay chưa. Hãy kiểm tra trước khi thử lại.");
