@@ -46,7 +46,7 @@ export function TeacherSidebar({ className }: TeacherSidebarProps) {
                             asChild
                             variant="ghost"
                             className={cn(
-                                "h-auto min-h-[44px] justify-start gap-3 rounded-md px-3 py-2 text-sm",
+                                "h-auto min-h-[44px] w-full justify-start gap-3 rounded-md px-3 py-2 text-sm",
                                 isActive
                                     ? "bg-primary-100 text-primary-700 hover:bg-primary-100 hover:text-primary-700 dark:bg-primary-900/50 dark:text-primary-300 dark:hover:bg-primary-900/50"
                                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
