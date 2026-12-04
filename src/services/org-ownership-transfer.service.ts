@@ -28,7 +28,19 @@ export interface RequestOwnershipTransferDTO {
   keep_as: OwnershipTransferKeepAs;
   /** Mật khẩu của người chuyển (tối đa 128 ký tự); bắt buộc khi tài khoản có mật khẩu (has_password ở /auth/me). */
   password?: string;
+  /** Tài khoản không có mật khẩu (OAuth): mã 6 chữ số gửi tới email NGƯỜI CHUYỂN ở bước 1 (202 INITIATOR_OTP_SENT). */
+  initiator_otp?: string;
 }
+
+export const INITIATOR_OTP_SENT_CODE = "INITIATOR_OTP_SENT";
+
+/**
+ * Kết quả POST: `created` (201, yêu cầu đã tạo, OTP gửi tới người nhận) hoặc `otp-sent` (202, tài khoản OAuth chưa gửi
+ * `initiator_otp`: chưa tạo gì, mã đã gửi tới email người chuyển; gửi lại POST cùng người nhận + keep_as kèm mã).
+ */
+export type RequestOwnershipTransferResult =
+  | { kind: "created"; transfer?: OwnershipTransfer }
+  | { kind: "otp-sent"; message: string };
 
 const base = (orgId: string) => `/organizations/${encodeURIComponent(orgId)}/ownership-transfer`;
 
@@ -36,9 +48,28 @@ export const orgOwnershipTransferService = {
   /** GET — chủ tổ chức hoặc chính người nhận; không có yêu cầu: 404 TRANSFER_NOT_FOUND. */
   get: (orgId: string) => businessRequest<OwnershipTransfer>({ method: "GET", url: base(orgId) }),
 
-  /** POST — chủ tổ chức tạo (hoặc ghi đè) yêu cầu; OTP gửi tới email người nhận. */
-  request: (orgId: string, data: RequestOwnershipTransferDTO) =>
-    businessRequest<OwnershipTransfer>({ method: "POST", url: base(orgId), data }),
+  /**
+   * POST — chủ tổ chức tạo (hoặc ghi đè) yêu cầu; OTP gửi tới email người nhận. Đọc body thô: 202 INITIATOR_OTP_SENT
+   * không có envelope `data`.
+   */
+  request: async (
+    orgId: string,
+    data: RequestOwnershipTransferDTO
+  ): Promise<RequestOwnershipTransferResult> => {
+    const body = await businessRequestRaw<{
+      code?: string;
+      message?: string;
+      data?: OwnershipTransfer;
+    }>({
+      method: "POST",
+      url: base(orgId),
+      data,
+    });
+    if (body?.code === INITIATOR_OTP_SENT_CODE) {
+      return { kind: "otp-sent", message: body?.message ?? "" };
+    }
+    return { kind: "created", transfer: body?.data };
+  },
 
   /**
    * DELETE — chủ tổ chức huỷ (`declined: false`) hoặc người nhận từ chối (`declined: true`). Body không có envelope

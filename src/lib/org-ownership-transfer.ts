@@ -4,7 +4,11 @@
  * theo câu chữ.
  */
 import { ApiError, RateLimitError } from "@/lib/errors";
-import { formatWaitDuration, getErrorMessage } from "@/lib/error-messages";
+import {
+  HAS_VIETNAMESE_DIACRITICS,
+  formatWaitDuration,
+  getErrorMessage,
+} from "@/lib/error-messages";
 import type {
   OwnershipTransferKeepAs,
   OwnershipTransferUser,
@@ -50,13 +54,13 @@ const MESSAGES: Record<string, string> = {
   LAST_ORG_OWNER: "Tổ chức phải luôn còn ít nhất một Chủ tổ chức.",
   PLATFORM_FEE_EXPIRED: "Tổ chức đã hết hạn phí sàn. Hãy gia hạn phí sàn rồi thử lại.",
   ERR_INVALID_OTP: "Mã xác nhận không đúng. Hãy kiểm tra email và nhập lại.",
-  ERR_OTP_TOO_MANY_ATTEMPTS:
-    "Bạn đã nhập sai mã quá 5 lần nên yêu cầu đã bị huỷ. Hãy nhờ Chủ tổ chức gửi lại yêu cầu mới.",
   ERR_OTP_UNAVAILABLE: "Hệ thống mã xác nhận đang tạm gián đoạn. Hãy thử lại sau ít phút.",
   ERR_INVALID_PASSWORD: "Mật khẩu không đúng.",
   ERR_PASSWORD_REQUIRED: "Hãy nhập mật khẩu của bạn để xác nhận.",
   ORG_DEFAULT_ROLE_MISSING:
     'Tổ chức đang thiếu vai mặc định (Chủ tổ chức hoặc Quản trị tổ chức) nên chưa chuyển quyền được. Hãy liên hệ hỗ trợ, hoặc chọn "Rời vai quản trị" nếu thiếu vai Quản trị tổ chức.',
+  ERR_OTP_EXPIRED:
+    'Mã xác nhận đã hết hạn hoặc không còn hiệu lực. Hãy bấm "Gửi lại mã" để nhận mã mới.',
   ERR_SERVICE_UNAVAILABLE: "Hệ thống đang tạm gián đoạn. Hãy thử lại sau ít phút.",
 };
 
@@ -68,16 +72,36 @@ const OWNER_ONLY_MESSAGE =
 const TARGET_FORBIDDEN_MESSAGE =
   "Bạn không có quyền xác nhận yêu cầu chuyển quyền của tổ chức này.";
 
+const TOO_MANY_OTP_MESSAGES: Record<OwnershipTransferRole, string> = {
+  owner: 'Bạn đã nhập sai mã quá nhiều lần nên mã đã bị huỷ. Hãy bấm "Gửi lại mã" để nhận mã mới.',
+  target:
+    "Bạn đã nhập sai mã quá 5 lần nên yêu cầu đã bị huỷ. Hãy nhờ Chủ tổ chức gửi lại yêu cầu mới.",
+};
+
+/** Câu backend viết cho người dùng (tiếng Việt có dấu) trong body lỗi, nếu có. */
+function serverVietnameseMessage(error: ApiError): string | null {
+  const message = error.responseBody?.message ?? error.serverMessage;
+  return typeof message === "string" && HAS_VIETNAMESE_DIACRITICS.test(message)
+    ? message.trim()
+    : null;
+}
+
 export function describeOwnershipTransferError(
   error: unknown,
   role: OwnershipTransferRole
 ): string {
   if (error instanceof ApiError) {
+    if (error.code === "ERR_OTP_TOO_MANY_ATTEMPTS") return TOO_MANY_OTP_MESSAGES[role];
+    // Hai giới hạn (mỗi tổ chức, mỗi người qua mọi tổ chức) cùng mã: câu của máy chủ nói đúng giới hạn nào.
+    if (error.code === "ERR_RATE_LIMITED") {
+      const server = serverVietnameseMessage(error);
+      if (server) return server;
+    }
     const known = MESSAGES[error.code];
     if (known) return known;
     if (error.status === 400 && error.code === "ERR_VALIDATION") {
       return role === "owner"
-        ? "Thông tin chưa hợp lệ. Hãy chọn người nhận và cách giữ vai rồi thử lại."
+        ? "Thông tin chưa hợp lệ. Hãy kiểm tra người nhận, cách giữ vai và mã xác nhận (6 chữ số) rồi thử lại."
         : "Mã xác nhận phải gồm đúng 6 chữ số.";
     }
     // 403 còn lại (ORG_OWNER_ONLY, hoặc 403 đồng nhất cho người không phải chủ).

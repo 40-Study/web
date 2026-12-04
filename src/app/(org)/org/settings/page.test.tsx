@@ -323,6 +323,7 @@ describe("/org/settings — chuyển quyền sở hữu", () => {
     ["ERR_PASSWORD_REQUIRED", 400, "Hãy nhập mật khẩu của bạn để xác nhận."],
     ["ORG_DEFAULT_ROLE_MISSING", 409, /Tổ chức đang thiếu vai mặc định/],
     ["ERR_SERVICE_UNAVAILABLE", 503, "Hệ thống đang tạm gián đoạn. Hãy thử lại sau ít phút."],
+    ["INVALID_ORGANIZATION_ID", 400, /Liên kết tổ chức không hợp lệ/],
     [
       "ERR_OTP_UNAVAILABLE",
       503,
@@ -362,18 +363,123 @@ describe("/org/settings — chuyển quyền sở hữu", () => {
     ).toBeTruthy();
   });
 
-  it("tài khoản không có mật khẩu (OAuth): không hỏi mật khẩu, không gửi trường password", async () => {
+  const OTP_SENT: Reply = {
+    status: 202,
+    data: {
+      code: "INITIATOR_OTP_SENT",
+      message: "Đã gửi mã xác nhận tới email của bạn. Nhập mã để gửi yêu cầu chuyển quyền sở hữu.",
+    },
+  };
+
+  /** Bấm nút chính của hộp thoại khi nó đã bật (chờ /auth/me). */
+  async function clickPrimary(dialog: HTMLElement, name: string) {
+    const button = within(dialog).getByRole("button", { name });
+    await waitFor(() => expect(button).toHaveProperty("disabled", false));
+    fireEvent.click(button);
+  }
+
+  it("tài khoản OAuth: bước 1 xin mã (202), bước 2 gửi kèm initiator_otp; sai mã, mã hết hạn, gửi lại mã", async () => {
     hasPassword = false;
-    const post = vi.fn<Handler>(() => ok(PENDING, 201));
+    appClient = createAppQueryClient();
+    const replies: Reply[] = [
+      OTP_SENT, // bước 1
+      fail(400, "ERR_INVALID_OTP"), // sai mã
+      fail(400, "ERR_OTP_EXPIRED"), // mã hết hạn
+      OTP_SENT, // gửi lại mã
+      ok(PENDING, 201), // đúng mã
+    ];
+    const post = vi.fn<Handler>(() => replies.shift() ?? fail(500, "X"));
     setup({ "POST /organizations/org-1/ownership-transfer": post });
     const dialog = await openConfirm();
     expect(within(dialog).queryByLabelText("Mật khẩu của bạn")).toBeNull();
-    const submit = within(dialog).getByRole("button", { name: "Gửi yêu cầu chuyển quyền" });
-    await waitFor(() => expect(submit).toHaveProperty("disabled", false));
-    fireEvent.click(submit);
+    expect(within(dialog).getByText(/dùng 2 lần cho mỗi lần chuyển quyền/)).toBeTruthy();
+
+    await clickPrimary(dialog, "Gửi mã xác nhận");
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith({ target_user_id: "u-3", keep_as: "ORG_ADMIN" })
+      expect(post).toHaveBeenLastCalledWith({ target_user_id: "u-3", keep_as: "ORG_ADMIN" })
     );
+    const otp = await within(dialog).findByLabelText("Mã xác nhận gửi tới email của bạn");
+    expect(otp.getAttribute("autocomplete")).toBe("one-time-code");
+    expect(otp.getAttribute("inputmode")).toBe("numeric");
+    expect(within(dialog).getByRole("status").textContent).toContain(
+      "Đã gửi mã xác nhận tới email"
+    );
+    await waitFor(() => expect(document.activeElement).toBe(otp));
+
+    // Chưa đủ 6 chữ số: không gọi API.
+    fireEvent.change(otp, { target: { value: "12" } });
+    await clickPrimary(dialog, "Gửi yêu cầu chuyển quyền");
+    expect(await within(dialog).findByText("Mã xác nhận gồm đúng 6 chữ số.")).toBeTruthy();
+    expect(post).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(otp, { target: { value: "111111" } });
+    await clickPrimary(dialog, "Gửi yêu cầu chuyển quyền");
+    expect(
+      await within(dialog).findByText("Mã xác nhận không đúng. Hãy kiểm tra email và nhập lại.")
+    ).toBeTruthy();
+    expect(post).toHaveBeenLastCalledWith({
+      target_user_id: "u-3",
+      keep_as: "ORG_ADMIN",
+      initiator_otp: "111111",
+    });
+    expect(otp.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(otp);
+
+    fireEvent.change(otp, { target: { value: "222222" } });
+    await clickPrimary(dialog, "Gửi yêu cầu chuyển quyền");
+    expect(await within(dialog).findByText(/Mã xác nhận đã hết hạn/)).toBeTruthy();
+    expect((otp as HTMLInputElement).value).toBe("");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Gửi lại mã" }));
+    expect(await within(dialog).findByText(/Đã gửi mã mới tới email của bạn/)).toBeTruthy();
+    expect(post).toHaveBeenLastCalledWith({ target_user_id: "u-3", keep_as: "ORG_ADMIN" });
+
+    fireEvent.change(otp, { target: { value: "333333" } });
+    await clickPrimary(dialog, "Gửi yêu cầu chuyển quyền");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(post).toHaveBeenLastCalledWith({
+      target_user_id: "u-3",
+      keep_as: "ORG_ADMIN",
+      initiator_otp: "333333",
+    });
+    expect(toast.error).not.toHaveBeenCalled();
+    // Mã không nằm lại trong MutationCache.
+    const leaked = appClient
+      .getMutationCache()
+      .getAll()
+      .some((m) => JSON.stringify(m.state.variables ?? null).includes("333333"));
+    expect(leaked).toBe(false);
+  });
+
+  it("tài khoản OAuth nhập sai quá nhiều lần (429 ERR_OTP_TOO_MANY_ATTEMPTS): báo mã đã bị huỷ, mời gửi lại", async () => {
+    hasPassword = false;
+    const replies: Reply[] = [OTP_SENT, fail(429, "ERR_OTP_TOO_MANY_ATTEMPTS")];
+    setup({ "POST /organizations/org-1/ownership-transfer": () => replies.shift()! });
+    const dialog = await openConfirm();
+    await clickPrimary(dialog, "Gửi mã xác nhận");
+    const otp = await within(dialog).findByLabelText("Mã xác nhận gửi tới email của bạn");
+    fireEvent.change(otp, { target: { value: "999999" } });
+    await clickPrimary(dialog, "Gửi yêu cầu chuyển quyền");
+    expect(
+      await within(dialog).findByText(/nhập sai mã quá nhiều lần nên mã đã bị huỷ/)
+    ).toBeTruthy();
+    expect((otp as HTMLInputElement).value).toBe("");
+  });
+
+  it("429 ERR_RATE_LIMITED có câu của máy chủ: hiện nguyên câu đó (nói đúng giới hạn nào)", async () => {
+    const serverMessage = "Bạn đã gửi quá 5 yêu cầu chuyển quyền trong 15 phút. Hãy thử lại sau.";
+    setup({
+      "POST /organizations/org-1/ownership-transfer": () => ({
+        status: 429,
+        data: { code: "ERR_RATE_LIMITED", message: serverMessage, retry_after: 300 },
+      }),
+    });
+    const dialog = await openConfirm();
+    fireEvent.change(within(dialog).getByLabelText("Mật khẩu của bạn"), {
+      target: { value: "pw" },
+    });
+    await clickPrimary(dialog, "Gửi yêu cầu chuyển quyền");
+    expect(await within(dialog).findByText(serverMessage)).toBeTruthy();
   });
 
   it("backend vẫn đòi mật khẩu (ERR_PASSWORD_REQUIRED) dù /auth/me báo không có: hiện ô mật khẩu", async () => {
@@ -381,9 +487,7 @@ describe("/org/settings — chuyển quyền sở hữu", () => {
     const post = vi.fn<Handler>(() => fail(400, "ERR_PASSWORD_REQUIRED"));
     setup({ "POST /organizations/org-1/ownership-transfer": post });
     const dialog = await openConfirm();
-    const submit = within(dialog).getByRole("button", { name: "Gửi yêu cầu chuyển quyền" });
-    await waitFor(() => expect(submit).toHaveProperty("disabled", false));
-    fireEvent.click(submit);
+    await clickPrimary(dialog, "Gửi mã xác nhận");
     const field = await within(dialog).findByLabelText("Mật khẩu của bạn");
     expect(field.getAttribute("aria-invalid")).toBe("true");
     expect(within(dialog).getByText("Hãy nhập mật khẩu của bạn để xác nhận.")).toBeTruthy();
@@ -396,7 +500,9 @@ describe("/org/settings — chuyển quyền sở hữu", () => {
     });
     const dialog = await openConfirm();
     expect(
-      within(dialog).getByText(/chỉ gửi được 3 yêu cầu chuyển quyền trong 15 phút/)
+      within(dialog).getByText(
+        /tối đa 3 lần\s+cho mỗi tổ chức và 5 lần cho tài khoản của bạn trong 15 phút/
+      )
     ).toBeTruthy();
     const field = within(dialog).getByLabelText("Mật khẩu của bạn");
     expect(field.getAttribute("name")).toBe("password");

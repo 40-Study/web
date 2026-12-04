@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { Copy } from "lucide-react";
 import { QueryState } from "@/components/common/query-state";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ import {
 import {
   KEEP_AS_DESCRIPTIONS,
   KEEP_AS_LABELS,
+  OWNERSHIP_TRANSFER_OTP_LENGTH,
   PASSWORD_ERROR_CODES,
   acceptOwnershipPath,
   describeOwnershipTransferError,
@@ -284,6 +285,23 @@ function TransferForm({ orgId }: { orgId: string }) {
   );
 }
 
+/** Lỗi bước nhập mã của người chuyển (tài khoản OAuth): hiện tại ô mã. */
+const INITIATOR_OTP_FIELD_CODES = new Set([
+  "ERR_INVALID_OTP",
+  "ERR_VALIDATION",
+  "ERR_OTP_EXPIRED",
+  "ERR_OTP_TOO_MANY_ATTEMPTS",
+]);
+/** Mã không còn dùng được: xoá ô để người dùng gửi lại mã. */
+const INITIATOR_OTP_RESTART_CODES = new Set(["ERR_OTP_EXPIRED", "ERR_OTP_TOO_MANY_ATTEMPTS"]);
+const INITIATOR_OTP_SENT_DEFAULT =
+  "Đã gửi mã xác nhận tới email của bạn. Nhập mã để gửi yêu cầu chuyển quyền sở hữu.";
+
+/**
+ * Hộp xác nhận chuyển quyền. Tài khoản có mật khẩu: nhập lại mật khẩu rồi gửi một lần. Tài khoản OAuth (không có mật
+ * khẩu): bước 1 "Gửi mã xác nhận" (202 INITIATOR_OTP_SENT, mã tới email người chuyển), bước 2 nhập mã rồi gửi lại cùng
+ * người nhận + keep_as. Mật khẩu/mã không nằm lại trong MutationCache (gcTime 0 + reset()).
+ */
 function ConfirmTransferDialog({
   open,
   onOpenChange,
@@ -310,50 +328,140 @@ function ConfirmTransferDialog({
   // Backend đòi mật khẩu (400 ERR_PASSWORD_REQUIRED) dù /auth/me báo không có: hiện ô mật khẩu từ đó.
   const [passwordDemanded, setPasswordDemanded] = useState(false);
   const needsPassword = accountHasPassword || passwordDemanded;
+  const [step, setStep] = useState<"confirm" | "otp">("confirm");
+  const [otp, setOtp] = useState("");
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const otpRef = useRef<HTMLInputElement>(null);
+  const busy = request.isPending;
 
-  const close = () => {
-    if (request.isPending) return;
-    onOpenChange(false);
+  const resetAll = () => {
     setPassword("");
     setPasswordError(null);
     setError(null);
+    setStep("confirm");
+    setOtp("");
+    setOtpError(null);
+    setNotice(null);
     request.reset();
   };
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const close = () => {
+    if (busy) return;
+    onOpenChange(false);
+    resetAll();
+  };
+
+  const finish = () => {
+    onOpenChange(false);
+    resetAll();
+    onDone();
+  };
+
+  const send = async (extra: { password?: string; initiator_otp?: string }) => {
+    try {
+      return await request.mutateAsync({
+        target_user_id: target.user_id,
+        keep_as: keepAs,
+        ...extra,
+      });
+    } finally {
+      // Không để mật khẩu/mã nằm lại trong biến của mutation.
+      request.reset();
+    }
+  };
+
+  /** Bước 1 của tài khoản OAuth (cũng là "Gửi lại mã"): xin mã gửi tới email người chuyển. */
+  const requestInitiatorOtp = async (isResend: boolean) => {
+    setError(null);
+    setOtpError(null);
+    try {
+      const result = await send({});
+      if (result.kind === "created") {
+        finish();
+        return;
+      }
+      setOtp("");
+      setStep("otp");
+      setNotice(
+        isResend
+          ? "Đã gửi mã mới tới email của bạn. Mã cũ không còn dùng được."
+          : result.message || INITIATOR_OTP_SENT_DEFAULT
+      );
+      window.setTimeout(() => otpRef.current?.focus(), 0);
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? "";
+      if (code === "ERR_PASSWORD_REQUIRED") {
+        setPasswordDemanded(true);
+        setStep("confirm");
+        setPasswordError(describeOwnershipTransferError(err, "owner"));
+        return;
+      }
+      setError(describeOwnershipTransferError(err, "owner"));
+    }
+  };
+
+  const submitWithPassword = async () => {
     setError(null);
     setPasswordError(null);
-    if (needsPassword && !password) {
+    if (!password) {
       setPasswordError("Hãy nhập mật khẩu của bạn để xác nhận.");
       return;
     }
     try {
-      await request.mutateAsync({
-        target_user_id: target.user_id,
-        keep_as: keepAs,
-        ...(needsPassword ? { password } : {}),
-      });
-      onOpenChange(false);
-      setPassword("");
-      request.reset();
-      onDone();
+      await send({ password });
+      finish();
     } catch (err) {
-      // Không để mật khẩu nằm lại trong biến của mutation.
-      request.reset();
       const message = describeOwnershipTransferError(err, "owner");
       const code = (err as { code?: string })?.code ?? "";
-      if (PASSWORD_ERROR_CODES.has(code)) {
-        if (code === "ERR_PASSWORD_REQUIRED") setPasswordDemanded(true);
-        setPasswordError(message);
-      } else setError(message);
+      if (PASSWORD_ERROR_CODES.has(code)) setPasswordError(message);
+      else setError(message);
     }
   };
+
+  const submitInitiatorOtp = async () => {
+    setError(null);
+    const code = otp.trim();
+    if (!new RegExp(`^\\d{${OWNERSHIP_TRANSFER_OTP_LENGTH}}$`).test(code)) {
+      setOtpError(`Mã xác nhận gồm đúng ${OWNERSHIP_TRANSFER_OTP_LENGTH} chữ số.`);
+      otpRef.current?.focus();
+      return;
+    }
+    setOtpError(null);
+    try {
+      await send({ initiator_otp: code });
+      finish();
+    } catch (err) {
+      const message = describeOwnershipTransferError(err, "owner");
+      const errCode = (err as { code?: string })?.code ?? "";
+      if (INITIATOR_OTP_FIELD_CODES.has(errCode)) {
+        if (INITIATOR_OTP_RESTART_CODES.has(errCode)) setOtp("");
+        setOtpError(message);
+      } else setError(message);
+      otpRef.current?.focus();
+    }
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (needsPassword) void submitWithPassword();
+    else if (step === "otp") void submitInitiatorOtp();
+    else void requestInitiatorOtp(false);
+  };
+
+  const otpStep = !needsPassword && step === "otp";
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent>
-        <form method="post" onSubmit={submit} noValidate className="space-y-4">
+        <form
+          method="post"
+          onSubmit={submit}
+          noValidate
+          className="space-y-4"
+          aria-busy={busy || undefined}
+        >
           <DialogTitle>Chuyển quyền sở hữu cho {target.name}?</DialogTitle>
           <DialogDescription asChild>
             <div className="space-y-2 text-sm text-muted-foreground">
@@ -368,8 +476,11 @@ function ConfirmTransferDialog({
               </p>
               <p>Mã xác nhận được gửi tới email của {target.name} và hết hạn sau 15 phút.</p>
               <p>
-                Mỗi tổ chức chỉ gửi được 3 yêu cầu chuyển quyền trong 15 phút, tính cả lần bị lỗi
-                (vd sai mật khẩu).
+                Mỗi lần gửi đều được tính, kể cả lần bị lỗi và lần xin mã xác nhận: tối đa 3 lần cho
+                mỗi tổ chức và 5 lần cho tài khoản của bạn trong 15 phút.
+                {!needsPassword
+                  ? " Tài khoản đăng nhập bằng Google/Facebook dùng 2 lần cho mỗi lần chuyển quyền (xin mã và gửi yêu cầu)."
+                  : null}
               </p>
             </div>
           </DialogDescription>
@@ -388,22 +499,59 @@ function ConfirmTransferDialog({
               error={passwordError ?? undefined}
             />
           )}
+          {otpStep && (
+            <div className="space-y-3">
+              {notice && (
+                <p role="status" className="text-sm text-foreground">
+                  {notice}
+                </p>
+              )}
+              <Input
+                ref={otpRef}
+                label="Mã xác nhận gửi tới email của bạn"
+                name="initiator_otp"
+                value={otp}
+                onChange={(e) => {
+                  setOtp(e.target.value.replace(/\D/g, "").slice(0, OWNERSHIP_TRANSFER_OTP_LENGTH));
+                  setOtpError(null);
+                }}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]*"
+                maxLength={OWNERSHIP_TRANSFER_OTP_LENGTH}
+                helperText={`Mã gồm ${OWNERSHIP_TRANSFER_OTP_LENGTH} chữ số.`}
+                error={otpError ?? undefined}
+                className="font-mono tracking-[0.4em]"
+                // readOnly thay vì disabled: ô giữ focus trong lúc gửi.
+                readOnly={busy}
+              />
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto px-0"
+                disabled={busy}
+                onClick={() => void requestInitiatorOtp(true)}
+              >
+                Gửi lại mã
+              </Button>
+            </div>
+          )}
           {error && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
               {error}
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={request.isPending} onClick={close}>
+            <Button type="button" variant="outline" disabled={busy} onClick={close}>
               Huỷ
             </Button>
             <Button
               type="submit"
               variant="destructive"
-              disabled={request.isPending || meLoading}
-              isLoading={request.isPending}
+              disabled={busy || meLoading}
+              isLoading={busy}
             >
-              Gửi yêu cầu chuyển quyền
+              {needsPassword || otpStep ? "Gửi yêu cầu chuyển quyền" : "Gửi mã xác nhận"}
             </Button>
           </DialogFooter>
         </form>
