@@ -14,6 +14,12 @@ import { Label } from "@/components/ui/label";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Hôm nay theo giờ máy, dạng YYYY-MM-DD (giới hạn `max` của ô ngày sinh). */
+function todayISO(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export const RELATIONSHIP_OPTIONS: { value: LinkRelationship; label: string }[] = [
   { value: "parent", label: "Bố/Mẹ" },
   { value: "guardian", label: "Người giám hộ" },
@@ -28,6 +34,7 @@ export function LinkChildForm() {
   const [email, setEmail] = useState("");
   const [relationship, setRelationship] = useState<LinkRelationship>("parent");
   const [message, setMessage] = useState("");
+  const [dob, setDob] = useState("");
   const [error, setError] = useState<string | null>(null);
   const create = useCreateLinkRequest();
 
@@ -38,13 +45,18 @@ export function LinkChildForm() {
       setError("Vui lòng nhập đúng email tài khoản học sinh của con.");
       return;
     }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || dob > todayISO()) {
+      setError("Vui lòng nhập đúng ngày sinh của con.");
+      return;
+    }
     setError(null);
     create.mutate(
-      { student_email: trimmed, relationship, message: message.trim() || undefined },
+      { student_email: trimmed, relationship, message: message.trim() || undefined, student_date_of_birth: dob },
       {
         onSuccess: () => {
           setEmail("");
           setMessage("");
+          setDob("");
         },
         onError: (err) =>
         setError(parentLinkErrorMessage(err, "Không gửi được yêu cầu, vui lòng thử lại.", LINK_REQUEST_RATE_LIMIT_MESSAGE)),
@@ -58,6 +70,10 @@ export function LinkChildForm() {
         <h2 className="text-base font-semibold text-foreground">Liên kết thêm con</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Nhập email tài khoản học sinh của con. Con cần đăng nhập và xác nhận thì bạn mới xem được tiến độ học tập.
+        </p>
+        <p className="text-sm text-muted-foreground mt-1">
+          Ngày sinh bạn nhập sẽ thay ngày sinh trong hồ sơ của con khi con xác nhận. Con dưới 18 tuổi không tự tắt quyền
+          xem hay tự huỷ liên kết được; chỉ bạn huỷ được.
         </p>
       </div>
       <div className="grid sm:grid-cols-[1fr_180px] gap-3">
@@ -87,6 +103,18 @@ export function LinkChildForm() {
             options={RELATIONSHIP_OPTIONS}
           />
         </div>
+      </div>
+      <div className="sm:max-w-[240px]">
+        <Label htmlFor="link-child-dob" className="block leading-normal text-sm font-medium text-foreground mb-1">
+          Ngày sinh của con
+        </Label>
+        <Input
+          id="link-child-dob"
+          type="date"
+          max={todayISO()}
+          value={dob}
+          onChange={(e) => setDob(e.target.value)}
+        />
       </div>
       <div>
         <Label htmlFor="link-child-message" className="block leading-normal text-sm font-medium text-foreground mb-1">

@@ -28,6 +28,8 @@ export const PARENT_VIEW_PERMISSIONS: { key: keyof ParentViewPermissions; label:
 /**
  * Công tắc bật/tắt từng quyền xem của MỘT phụ huynh đang liên kết (trang /settings/family của học sinh).
  * Đổi ngay trên giao diện, backend từ chối thì tự trả về trạng thái cũ (xem useUpdateParentPermissions).
+ * Học sinh dưới 18 tuổi (`managed_by_parent`): quyền đang bật thì khoá, không tắt được; quyền đang tắt (dữ liệu cũ)
+ * vẫn bật lại được.
  */
 export function LinkedParentViewPermissions({ parent }: { parent: LinkedParent }) {
   const update = useUpdateParentPermissions();
@@ -37,6 +39,7 @@ export function LinkedParentViewPermissions({ parent }: { parent: LinkedParent }
   // tự, và làm mờ công tắc + aria-disabled để người dùng thấy/nghe được là đang chờ. Không dùng `disabled`
   // thật: công tắc đang được focus mà bị vô hiệu thì người dùng bàn phím mất chỗ đứng.
   const isSaving = update.isPending;
+  const managed = !!parent.managed_by_parent;
 
   return (
     <fieldset className="mt-3 w-full rounded-xl border border-border bg-muted/40 px-3 py-1">
@@ -45,6 +48,8 @@ export function LinkedParentViewPermissions({ parent }: { parent: LinkedParent }
         {PARENT_VIEW_PERMISSIONS.map(({ key, label, description }) => {
           const switchId = `${baseId}-${key}`;
           const descriptionId = `${switchId}-description`;
+          // Khoá thật (`disabled`) vì không bao giờ đổi được, khác với lúc đang lưu.
+          const locked = managed && parent[key];
           return (
             <li key={key} className="flex items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
@@ -59,6 +64,7 @@ export function LinkedParentViewPermissions({ parent }: { parent: LinkedParent }
                 id={switchId}
                 className={isSaving ? "cursor-wait opacity-60" : undefined}
                 checked={parent[key]}
+                disabled={locked}
                 aria-busy={isSaving}
                 aria-disabled={isSaving}
                 aria-label={`${label} - ${parentName}`}
@@ -71,6 +77,11 @@ export function LinkedParentViewPermissions({ parent }: { parent: LinkedParent }
           );
         })}
       </ul>
+      {managed && (
+        <p className="pb-2 pt-1 text-xs text-muted-foreground" data-testid="managed-by-parent-note">
+          Bạn dưới 18 tuổi nên không thể tắt quyền xem của phụ huynh.
+        </p>
+      )}
     </fieldset>
   );
 }

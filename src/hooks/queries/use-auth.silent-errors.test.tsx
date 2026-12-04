@@ -46,7 +46,7 @@ describe("mutation tự hiện lỗi inline không toast chung thêm một lần
     const toastError = vi.spyOn(toast, "error").mockImplementation(() => "" as never);
     const { result } = renderHook(() => useCreateLinkRequest(), { wrapper });
     const onError = vi.fn();
-    result.current.mutate({ student_email: "ghost@example.com", relationship: "parent" }, { onError });
+    result.current.mutate({ student_email: "ghost@example.com", relationship: "parent", student_date_of_birth: "2011-05-20" }, { onError });
     await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
     expect(toastError).not.toHaveBeenCalled();
   });

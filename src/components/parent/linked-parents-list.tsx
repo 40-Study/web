@@ -12,7 +12,8 @@ import { LinkedParentViewPermissions } from "./linked-parent-view-permissions";
 
 /**
  * Học sinh xem phụ huynh đang liên kết (nguồn thật: quan hệ active), bật/tắt từng quyền xem của mỗi
- * người và có thể huỷ liên kết.
+ * người và có thể huỷ liên kết. Học sinh dưới 18 tuổi (`managed_by_parent`) không tự huỷ được: ẩn nút huỷ,
+ * chỉ phụ huynh huỷ.
  */
 export function LinkedParentsList({ className }: { className?: string }) {
   const { data: parents = [], isError, refetch } = useLinkedParents();
@@ -42,9 +43,15 @@ export function LinkedParentsList({ className }: { className?: string }) {
                   {RELATIONSHIP_OPTIONS.find((o) => o.value === p.relationship)?.label ?? p.relationship} · {p.email}
                 </p>
               </div>
-              <Button size="sm" variant="destructiveGhost" onClick={() => setTarget(p)}>
-                Huỷ liên kết
-              </Button>
+              {p.managed_by_parent ? (
+                <p className="text-xs text-muted-foreground max-w-xs" data-testid="managed-by-parent-unlink-note">
+                  Bạn dưới 18 tuổi nên chỉ phụ huynh huỷ được liên kết này.
+                </p>
+              ) : (
+                <Button size="sm" variant="destructiveGhost" onClick={() => setTarget(p)}>
+                  Huỷ liên kết
+                </Button>
+              )}
               <LinkedParentViewPermissions parent={p} />
             </li>
           ))}
