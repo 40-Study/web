@@ -304,7 +304,7 @@ function SidebarPanel({
       </TabsList>
 
       {/* Tab Content */}
-      <TabsContent value="content" className="mt-0 min-h-0 flex-1 flex flex-col data-[state=inactive]:hidden">
+      <TabsContent value="content" className="mt-0 min-h-0 flex-1 flex flex-col">
         {lessonContent ? (
           <LessonContentView content={lessonContent} />
         ) : (
@@ -316,7 +316,7 @@ function SidebarPanel({
         )}
       </TabsContent>
 
-      <TabsContent value="progress" className="mt-0 min-h-0 flex-1 flex flex-col data-[state=inactive]:hidden">
+      <TabsContent value="progress" className="mt-0 min-h-0 flex-1 flex flex-col">
         {/* Progress header */}
         <div className="p-5 border-b border-border shrink-0">
           <h2 className="font-bold text-base text-foreground">Lộ trình học tập</h2>
