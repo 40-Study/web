@@ -60,14 +60,21 @@ export function startedRoomHref(result: { livestream_id: string; join_url?: stri
   return `/rooms/${encodeURIComponent(result.livestream_id)}`;
 }
 
+/** Backend cũ trả 409 ERR_CONFLICT chung cho cả trùng lớp lẫn trùng giờ của giảng viên: không biết là loại nào thì nói trung lập. */
+const NEUTRAL_OVERLAP =
+  "Giờ này trùng với một buổi học khác của lớp hoặc của bạn. Hãy kết thúc buổi đang diễn ra hoặc chọn giờ khác.";
+
 /**
- * Câu báo lỗi của "Dạy ngay". Lý do LiveKit và mã nghiệp vụ (ERR_START_NOW_TOO_LATE, ERR_CLASS_NOT_ACTIVE,
- * ERR_CLASS_NO_TEACHER, ERR_ROOM_NOT_OPEN, PLATFORM_FEE_EXPIRED) đã có câu tiếng Việt; 409 không mã là trùng giờ với
- * một buổi sắp tới của lớp nên gợi ý chọn thời lượng ngắn hơn.
+ * Câu báo lỗi của "Dạy ngay". Câu của backend được ưu tiên (mã nghiệp vụ và lý do LiveKit đều có câu tiếng Việt dự phòng).
+ * Chỉ khi trùng với buổi của CHÍNH LỚP mới gợi ý thời lượng ngắn hơn; trùng với buổi của giảng viên ở lớp khác thì
+ * rút ngắn không giúp được gì.
  */
 export function startClassNowErrorMessage(error: unknown): string {
-  if (error instanceof ApiError && error.status === 409 && !CONTRACT_CODE_MESSAGES[error.code]) {
-    return "Giờ này trùng với một buổi sắp tới của lớp. Hãy chọn thời lượng ngắn hơn (ví dụ 30 phút).";
+  if (error instanceof ApiError && error.status === 409) {
+    if (error.code === "ERR_START_NOW_CLASS_OVERLAP") {
+      return `${liveStartErrorMessage(error).message} Hãy chọn thời lượng ngắn hơn (ví dụ 30 phút).`;
+    }
+    if (!CONTRACT_CODE_MESSAGES[error.code]) return NEUTRAL_OVERLAP;
   }
   return liveStartErrorMessage(error).message;
 }

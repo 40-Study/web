@@ -126,12 +126,21 @@ describe("StartClassNowDialog", () => {
     expect(mocks.start).toHaveBeenCalledTimes(2);
   });
 
-  it("goes to join_url from the backend, and shows a shorter-duration hint on an upcoming-session overlap", async () => {
-    mocks.start.mockRejectedValueOnce(new ApiError(409, "UNKNOWN", "session time overlaps"));
+  it("overlap with the teacher's other class shows the server message without a shorten hint; class overlap adds the hint", async () => {
+    mocks.start.mockRejectedValueOnce(new ApiError(409, "ERR_START_NOW_TEACHER_OVERLAP", "Bạn đang dạy lớp Vue K3 vào giờ này."));
     renderDialog({ fixedClassId: "c1" });
     fireEvent.click(submitButton());
-    expect((await screen.findByRole("alert")).textContent).toContain("thời lượng ngắn hơn");
+    const teacher = (await screen.findByRole("alert")).textContent;
+    expect(teacher).toContain("Bạn đang dạy lớp Vue K3");
+    expect(teacher).not.toContain("ngắn hơn");
+    mocks.start.mockRejectedValueOnce(new ApiError(409, "ERR_START_NOW_CLASS_OVERLAP", "Lớp đang có buổi khác vào giờ này."));
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("thời lượng ngắn hơn"));
+  });
+
+  it("goes to join_url from the backend, also when the running session is returned", async () => {
     mocks.start.mockResolvedValueOnce({ session_id: "s1", livestream_id: "live-8", join_url: "/rooms/live-8", already_running: true });
+    renderDialog({ fixedClassId: "c1" });
     fireEvent.click(submitButton());
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/rooms/live-8"));
   });

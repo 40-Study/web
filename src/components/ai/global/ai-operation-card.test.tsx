@@ -187,12 +187,32 @@ describe("thẻ Dạy ngay", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/rooms/live-7"));
   });
 
-  it("409 trùng giờ buổi sắp tới: gợi ý thời lượng ngắn hơn; mất mạng cũng cho thử lại", async () => {
-    startNow.mockRejectedValueOnce(new ApiError(409, "UNKNOWN", "session time overlaps"));
+  it("409 trùng buổi của chính lớp: câu của backend + gợi ý thời lượng ngắn hơn", async () => {
+    startNow.mockRejectedValueOnce(new ApiError(409, "ERR_START_NOW_CLASS_OVERLAP", "Giờ này trùng với buổi đang diễn ra của lớp React K12."));
+    render(<Harness actions={[startNowCard]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
+    const text = (await screen.findByRole("alert")).textContent;
+    expect(text).toContain("buổi đang diễn ra của lớp React K12");
+    expect(text).toContain("thời lượng ngắn hơn");
+  });
+
+  it("409 trùng buổi của giảng viên ở lớp khác: câu của backend, KHÔNG gợi ý rút ngắn", async () => {
+    startNow.mockRejectedValueOnce(new ApiError(409, "ERR_START_NOW_TEACHER_OVERLAP", "Bạn đang dạy lớp Vue K3 vào giờ này."));
+    render(<Harness actions={[startNowCard]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
+    const text = (await screen.findByRole("alert")).textContent;
+    expect(text).toContain("Bạn đang dạy lớp Vue K3");
+    expect(text).not.toContain("ngắn hơn");
+  });
+
+  it("409 chung của backend cũ: câu trung lập; mất mạng cũng cho thử lại", async () => {
+    startNow.mockRejectedValueOnce(new ApiError(409, "ERR_CONFLICT", "buổi học trùng giờ với một buổi khác của lớp này hoặc của giảng viên lớp"));
     const onStatus = vi.fn();
     render(<Harness actions={[startNowCard]} onStatus={onStatus} />);
     fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("thời lượng ngắn hơn");
+    const text = (await screen.findByRole("alert")).textContent;
+    expect(text).toContain("của lớp hoặc của bạn");
+    expect(text).not.toContain("ngắn hơn");
 
     startNow.mockRejectedValueOnce(new NetworkError());
     fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
