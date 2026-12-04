@@ -5,6 +5,10 @@ export interface JoinLivestreamResult {
   token?: string;
   server_url?: string;
   room_name?: string;
+  /** Chủ phòng của phiên — dùng để hiện ngay giao diện host (backend vẫn kiểm quyền mọi thao tác host). */
+  host_id?: string;
+  /** `true` khi người gọi chính là host (backend tính từ access token). */
+  is_host?: boolean;
 }
 
 export interface CurrentUser {
