@@ -5,7 +5,7 @@ import { artifactSchema, newProject } from "@/lib/open-design/project";
 import { ArtifactPane } from "./artifact-pane";
 import { readingArtifact } from "./lesson-part-fixtures";
 import { StudioConversation } from "./studio-conversation";
-import { CHAT_MIN, PANEL_DEFAULT, PANEL_MAX, PANEL_MIN, clampPanelWidth, readPanelWidth } from "./studio-panel-width";
+import { CHAT_MIN, PANEL_DEFAULT, PANEL_GAP, PANEL_MAX, PANEL_MIN, clampPanelWidth, readPanelWidth } from "./studio-panel-width";
 import { StudioResultPanel } from "./studio-result-panel";
 
 const messages = [
@@ -132,7 +132,8 @@ describe("AI Studio: tay nắm đổi độ rộng", () => {
     render(<Harness />);
     const handle = screen.getByRole("separator", { name: /đổi độ rộng/ });
     expect(handle.getAttribute("aria-valuenow")).toBe(String(clampPanelWidth(900, 1000)));
-    expect(Number(handle.getAttribute("aria-valuenow"))).toBeLessThanOrEqual(1000 - CHAT_MIN);
+    // Cột hội thoại (phần còn lại sau panel và khoảng cách) không dưới mức tối thiểu.
+    expect(1000 - PANEL_GAP - Number(handle.getAttribute("aria-valuenow"))).toBeGreaterThanOrEqual(CHAT_MIN);
 
     container = 800;
     fireEvent(window, new Event("resize"));
@@ -201,7 +202,7 @@ describe("độ rộng panel kết quả", () => {
   it("giới hạn trong khoảng cho phép và chừa chỗ cho hội thoại", () => {
     expect(clampPanelWidth(100)).toBe(PANEL_MIN);
     expect(clampPanelWidth(5000)).toBe(PANEL_MAX);
-    expect(clampPanelWidth(900, 1000)).toBe(640);
+    expect(clampPanelWidth(900, 1000)).toBe(1000 - CHAT_MIN - PANEL_GAP);
     expect(clampPanelWidth(900, 600)).toBe(PANEL_MIN);
     expect(clampPanelWidth(700, 1300)).toBe(700);
   });
