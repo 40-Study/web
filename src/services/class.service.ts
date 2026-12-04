@@ -221,12 +221,6 @@ export const classService = {
       })
       .then((r) => r.data),
 
-  /** DELETE /courses/:courseId/classes/:classId/students/:studentId */
-  removeStudent: (courseId: string, classId: string, studentId: string) =>
-    api
-      .delete<R<null>>(`/courses/${courseId}/classes/${classId}/students/${studentId}`)
-      .then((r) => r.data),
-
   /** GET /courses/:courseId/classes/:classId/students */
   getStudents: (courseId: string, classId: string) =>
     api
@@ -318,10 +312,6 @@ export const classService = {
   /** POST /classes/:classId/students */
   enrollStudentByClassId: (classId: string, studentId: string) =>
     api.post<R<unknown>>(`/classes/${classId}/students`, { student_id: studentId }).then((r) => r.data),
-
-  /** DELETE /classes/:classId/students/:studentId */
-  removeStudentByClassId: (classId: string, studentId: string) =>
-    api.delete<R<null>>(`/classes/${classId}/students/${studentId}`).then((r) => r.data),
 
   /** GET /classes/:classId/enrollable-students?keyword= — học viên chưa học lớp này, tìm theo tên. */
   searchEnrollableStudents: (classId: string, keyword: string) =>

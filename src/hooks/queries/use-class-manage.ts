@@ -98,14 +98,5 @@ export function useClassManageActions(classId: string) {
     onError: fail("Không thể ghi danh học viên"),
   });
 
-  const removeStudent = useMutation({
-    mutationFn: (studentId: string) => classService.removeStudentByClassId(classId, studentId),
-    onSuccess: () => {
-      refreshAll();
-      toast.success("Đã gỡ học viên khỏi lớp");
-    },
-    onError: fail("Không thể gỡ học viên"),
-  });
-
-  return { update, reopen, assignTeacher, removeTeacher, enrollStudent, removeStudent };
+  return { update, reopen, assignTeacher, removeTeacher, enrollStudent };
 }

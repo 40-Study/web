@@ -382,7 +382,7 @@ describe("ClassManagePanel: bố cục tab + header", () => {
     expect(screen.queryByRole("link", { name: /điểm danh/i })).toBeNull();
   });
 
-  it("M4: lớp đã qua ngày kết thúc ẩn 'Ghi danh học viên' (header, tab Học viên, hộp thoại) nhưng vẫn gỡ học viên và lưu trữ được", async () => {
+  it("M4: lớp đã qua ngày kết thúc ẩn 'Ghi danh học viên' (header, tab Học viên, hộp thoại) nhưng vẫn lưu trữ được", async () => {
     serve({ status: "active", can_manage: true, can_assign_teachers: true, is_ended: true });
     renderWithProviders(<ClassManagePanel classId={CLASS_ID} initialTab="students" />);
 
@@ -390,7 +390,8 @@ describe("ClassManagePanel: bố cục tab + header", () => {
     expect(screen.getByText("Đã kết thúc")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ghi danh học viên" })).toBeNull();
     expect(screen.queryByPlaceholderText("Tìm học viên để ghi danh")).toBeNull();
-    expect(screen.getByRole("button", { name: "Gỡ học viên Bé Minh" })).toBeTruthy();
+    // Chốt 05/12/2026: không có nút gỡ học viên ở bất kỳ vai nào.
+    expect(screen.queryByRole("button", { name: /Gỡ học viên/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Thao tác khác" })).toBeTruthy();
   });
 
@@ -554,7 +555,8 @@ describe("ClassManagePanel: khu tổ chức (/org/classes/[id], không truyền 
     await openTab("Học viên (1)");
     expect(await screen.findByText("Bé Minh")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Nhắn tin cho/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Gỡ học viên Bé Minh" })).toBeTruthy();
+    // Chốt 05/12/2026: không có nút gỡ học viên ở bất kỳ vai nào.
+    expect(screen.queryByRole("button", { name: /Gỡ học viên/ })).toBeNull();
     await openTab("Giảng viên (1)");
     expect(screen.getByRole("button", { name: "Gán giảng viên" })).toBeTruthy();
   });
