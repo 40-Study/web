@@ -2,12 +2,15 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { QueryState } from "@/components/common/query-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { OrgClassCreateDialog } from "@/components/org/org-class-create-dialog";
 import { useActiveOrgId, useOrgClasses } from "@/hooks/queries/use-org-area";
+import { useOrgHeldPermissions } from "@/hooks/queries/use-org-held-permissions";
 import { CLASS_STATUS_LABELS, getClassStatusLabel, getClassStatusVariant } from "@/lib/class-status";
 import { cn } from "@/lib/utils";
 import { Toggle } from "@/components/ui/toggle";
@@ -25,6 +28,9 @@ function OrgClassesList() {
   const [keyword, setKeyword] = useState("");
   const [debounced, setDebounced] = useState("");
   const [page, setPage] = useState(1);
+  const [createOpen, setCreateOpen] = useState(false);
+  // Nút "Tạo lớp" chỉ cho người có ORG_CLASSES_MANAGE ở tổ chức đang chọn (backend vẫn tự kiểm khi tạo).
+  const canCreate = useOrgHeldPermissions(orgId).has("ORG_CLASSES_MANAGE");
 
   // Q6 #132 L7: `?status=` đổi từ NGOÀI chip (Back/Forward, link từ trang tổng quan khi trang đã mở) thì chip và danh sách đi theo URL.
   // Chip bấm vẫn đổi ngay (state cục bộ) rồi mới ghi URL; khi URL tới nơi, giá trị trùng nên không đổi gì.
@@ -50,14 +56,22 @@ function OrgClassesList() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-heading text-xl font-semibold">Lớp học{data ? ` (${data.total})` : ""}</h2>
-        <Input
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          placeholder="Tìm theo tên lớp"
-          aria-label="Tìm lớp học"
-          className="w-full sm:w-72"
-        />
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <Input
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="Tìm theo tên lớp"
+            aria-label="Tìm lớp học"
+            className="w-full sm:w-72"
+          />
+          {canCreate && (
+            <Button type="button" onClick={() => setCreateOpen(true)} className="min-h-[44px] gap-1 sm:min-h-0">
+              <Plus className="h-4 w-4" aria-hidden="true" /> Tạo lớp
+            </Button>
+          )}
+        </div>
       </div>
+      {canCreate && <OrgClassCreateDialog open={createOpen} onOpenChange={setCreateOpen} orgId={orgId} />}
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái">
         {STATUS_FILTERS.map((f) => (

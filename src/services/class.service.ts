@@ -293,6 +293,10 @@ export const classService = {
         r.data.data.teachers.map((t) => ({ id: t.id, name: t.full_name?.trim() || t.user_name }))
       ),
 
+  /** PUT /classes/:classId/teachers/:teacherId — đổi vai; nâng lên "primary" thì giảng viên chính cũ thành trợ giảng. */
+  changeTeacherRoleByClassId: (classId: string, teacherId: string, role: "primary" | "assistant") =>
+    api.put<R<unknown>>(`/classes/${classId}/teachers/${teacherId}`, { role }).then((r) => r.data),
+
   /** DELETE /classes/:classId/teachers/:teacherId */
   removeTeacherByClassId: (classId: string, teacherId: string) =>
     api.delete<R<null>>(`/classes/${classId}/teachers/${teacherId}`).then((r) => r.data),

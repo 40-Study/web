@@ -19,6 +19,10 @@ vi.mock("@/hooks/queries/use-org-area", () => ({
   useOrgClasses: (...args: unknown[]) => query.useOrgClasses(...args),
 }));
 
+vi.mock("@/hooks/queries/use-org-held-permissions", () => ({
+  useOrgHeldPermissions: () => ({ status: "ready", has: () => false, refetch: vi.fn() }),
+}));
+
 import OrgClassesPage from "./page";
 
 beforeEach(() => {

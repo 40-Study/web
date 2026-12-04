@@ -27,10 +27,13 @@ import { parseClassCapacity } from "@/lib/class-capacity";
 export function ClassCreateForm({
   courseId,
   deliveryMode,
+  fixedOrganizationId,
   onCreated,
   onCancel,
 }: {
   courseId: string;
+  /** Tạo lớp trong tổ chức này (trang /org/classes): ẩn ô chọn tổ chức, luôn gửi organization_id. */
+  fixedOrganizationId?: string;
   /** Hình thức học của khoá: chỉ khoá học theo lớp (`cohort`) mới tạo được lớp; vắng = tự học. */
   deliveryMode?: string | null;
   onCreated: (created: Class) => void;
@@ -41,7 +44,8 @@ export function ClassCreateForm({
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [maxStudents, setMaxStudents] = useState("");
-  const [organizationId, setOrganizationId] = useState("");
+  const [pickedOrganizationId, setOrganizationId] = useState("");
+  const organizationId = fixedOrganizationId ?? pickedOrganizationId;
   const [creating, setCreating] = useState(false);
   const [editorKey, setEditorKey] = useState(0);
   const { plan, serverError, saving, onStateChange, confirm } = useClassSchedulePlanSubmit();
@@ -136,7 +140,7 @@ export function ClassCreateForm({
             aria-invalid={!validCapacity} aria-describedby={capacityError ? `${fieldId}-capacity-error` : undefined} />
           {capacityError && <p id={`${fieldId}-capacity-error`} role="alert" className="text-sm text-red-600">{capacityError}</p>}
         </div>
-        <ClassOrganizationField value={organizationId} onChange={setOrganizationId} />
+        {!fixedOrganizationId && <ClassOrganizationField value={organizationId} onChange={setOrganizationId} />}
       </fieldset>
       <ClassSchedulePlanEditor key={editorKey} target={{ courseId }} onStateChange={onStateChange} serverError={serverError} disabled={busy} />
       {pendingClass && (
