@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { formatFileSize } from "@/lib/chat-attachment";
 import type { PendingAttachment } from "./use-chat-attachment-uploads";
+import { Progress } from "@/components/ui/progress";
 
 /** Danh sách tệp đang đính kèm trong ô soạn: ảnh xem trước hoặc chip tệp, thanh tiến độ, nút gỡ. */
 export function ComposerAttachments({
@@ -36,16 +37,11 @@ export function ComposerAttachments({
               {it.file.name}
             </p>
             {it.status === "uploading" && (
-              <div
-                role="progressbar"
+              <Progress
+                value={it.progress}
                 aria-label={`Đang tải ${it.file.name}`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={it.progress}
-                className="h-1 overflow-hidden rounded bg-muted"
-              >
-                <div className="h-full bg-primary transition-all" style={{ width: `${it.progress}%` }} />
-              </div>
+                className="h-1 rounded bg-muted"
+              />
             )}
             {it.status === "done" && <p className="text-muted-foreground">{formatFileSize(it.file.size)}</p>}
             {it.status === "error" && (

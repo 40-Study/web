@@ -39,6 +39,7 @@ import type { UnifiedRole, SystemRoleOption } from "@/services/auth.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { AUTH_ROUTES, getRoleHomeRoute, normalizeRole } from "@/lib/routes";
 import { ApiError } from "@/lib/errors";
+import { Label } from "@/components/ui/label";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -417,7 +418,7 @@ function LoginView({
                 <div className="flex items-center justify-between">
                     <div className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground">
                         <Checkbox id="auth-modal-remember-me" checked={rememberMe} onCheckedChange={(checked) => setRememberMe(checked === true)} />
-                        <label htmlFor="auth-modal-remember-me" className="cursor-pointer">Nhớ mật khẩu</label>
+                        <Label htmlFor="auth-modal-remember-me" className="cursor-pointer font-normal leading-normal">Nhớ mật khẩu</Label>
                     </div>
                     <Link
                         href={AUTH_ROUTES.FORGOT_PASSWORD}

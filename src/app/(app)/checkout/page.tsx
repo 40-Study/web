@@ -39,6 +39,7 @@ import {
 } from "@/lib/class-selection";
 import { isCohortCourse, isNoOpenClassError, noOpenClassCourseId, NO_OPEN_CLASS_MESSAGE } from "@/lib/course-delivery-mode";
 import type { OpenClass } from "@/services/open-class.service";
+import { Label } from "@/components/ui/label";
 
 function formatPrice(price: number | string | null | undefined): string {
   return new Intl.NumberFormat("vi-VN", {
@@ -335,9 +336,9 @@ export default function CheckoutPage() {
 
               {/* Voucher */}
               <fieldset disabled={!!activeOrder} className="mb-4 disabled:opacity-60">
-                <label className="text-sm font-medium text-foreground mb-2 block">
+                <Label className="text-sm font-medium text-foreground mb-2 block leading-normal">
                   Mã giảm giá
-                </label>
+                </Label>
                 <VoucherInput
                   courseIds={items.map((item) => item.course_id)}
                   subtotal={subtotal}

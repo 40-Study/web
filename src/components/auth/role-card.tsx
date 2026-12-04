@@ -75,6 +75,7 @@ export function RoleCard({ role, selected, onClick, className, label, subtitle }
   const displayDesc = subtitle || config.description;
 
   return (
+    // ui-primitives-ignore: thẻ chọn một dạng radio có nội dung phong phú; RadioGroupItem của shadcn cố định phần con (chấm tròn), không chứa được avatar/tiêu đề
     <Button
       type="button"
       variant="ghost"

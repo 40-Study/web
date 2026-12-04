@@ -190,7 +190,7 @@ export function CourseFiltersComponent({
 
             {/* Sort Filter */}
             <div>
-              <label htmlFor="course-sort" className="text-label mb-2 block">Sắp xếp theo</label>
+              <Label htmlFor="course-sort" className="text-label mb-2 block leading-normal">Sắp xếp theo</Label>
               <OptionSelect
                 id="course-sort"
                 value={filters.sortBy || "popular"}

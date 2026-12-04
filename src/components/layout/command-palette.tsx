@@ -110,6 +110,7 @@ export function CommandPalette({ items, areaLabel }: CommandPaletteProps) {
 
   return (
     <>
+      {/* ui-primitives-ignore: Dialog điều khiển bằng state (openPalette đặt lại ô tìm) nên nút tự khai aria-haspopup="dialog". */}
       <Button
         type="button"
         variant="outline"
@@ -132,6 +133,7 @@ export function CommandPalette({ items, areaLabel }: CommandPaletteProps) {
           <div className="flex items-center gap-2 border-b border-border px-4">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="min-w-0 flex-1">
+            {/* ui-primitives-ignore: mẫu combobox + listbox của WAI-ARIA (focus ở ô nhập, mục chọn qua aria-activedescendant); shadcn Command chưa cài. */}
             <Input
               type="text"
               role="combobox"
@@ -158,11 +160,13 @@ export function CommandPalette({ items, areaLabel }: CommandPaletteProps) {
             </kbd>
           </div>
 
+          {/* ui-primitives-ignore: listbox của mẫu combobox WAI-ARIA nói trên. */}
           <ul id={listboxId} role="listbox" aria-label="Chức năng" className="max-h-[min(60vh,24rem)] overflow-y-auto p-2 empty:hidden">
             {results.map((item, index) => {
               const isActive = index === activeIndex;
               const Icon = item.icon;
               return (
+                // ui-primitives-ignore: option của listbox WAI-ARIA nói trên.
                 <li
                   key={item.href}
                   id={optionId(index)}

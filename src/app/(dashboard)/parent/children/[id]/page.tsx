@@ -58,6 +58,7 @@ import { staleQueries } from "@/components/common/stale-queries";
 import { formatScoreOutOf } from "@/lib/format-score-vi";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type TabType =
   | "overview"
@@ -359,28 +360,28 @@ export default function ChildDetailPage() {
                     ))}
                   </ul>
                   <div className="hidden overflow-x-auto sm:block">
-                    <table className="w-full text-sm">
-                      <thead className="bg-muted/50">
-                        <tr>
-                          <th className="px-4 py-2 text-left font-medium text-muted-foreground">Lớp</th>
-                          <th className="px-4 py-2 text-left font-medium text-muted-foreground">Loại</th>
-                          <th className="px-4 py-2 text-left font-medium text-muted-foreground">Tiêu đề</th>
-                          <th className="px-4 py-2 text-right font-medium text-muted-foreground">Điểm</th>
-                          <th className="px-4 py-2 text-right font-medium text-muted-foreground">%</th>
-                          <th className="px-4 py-2 text-left font-medium text-muted-foreground">Chấm bởi</th>
-                          <th className="px-4 py-2 text-left font-medium text-muted-foreground">Ngày chấm</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
+                    <Table className="w-full text-sm">
+                      <TableHeader className="bg-muted/50">
+                        <TableRow>
+                          <TableHead className="h-auto px-4 py-2 text-left font-medium text-muted-foreground">Lớp</TableHead>
+                          <TableHead className="h-auto px-4 py-2 text-left font-medium text-muted-foreground">Loại</TableHead>
+                          <TableHead className="h-auto px-4 py-2 text-left font-medium text-muted-foreground">Tiêu đề</TableHead>
+                          <TableHead className="h-auto px-4 py-2 text-right font-medium text-muted-foreground">Điểm</TableHead>
+                          <TableHead className="h-auto px-4 py-2 text-right font-medium text-muted-foreground">%</TableHead>
+                          <TableHead className="h-auto px-4 py-2 text-left font-medium text-muted-foreground">Chấm bởi</TableHead>
+                          <TableHead className="h-auto px-4 py-2 text-left font-medium text-muted-foreground">Ngày chấm</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {gradesData?.grades.map((grade) => (
-                          <tr key={grade.id} className="hover:bg-muted/50">
-                            <td className="px-4 py-2">{grade.class_name}</td>
-                            <td className="px-4 py-2">{gradeTypeLabel(grade.grade_type)}</td>
-                            <td className="px-4 py-2">{grade.title}</td>
-                            <td className="px-4 py-2 text-right">
+                          <TableRow key={grade.id} className="hover:bg-muted/50">
+                            <TableCell className="px-4 py-2">{grade.class_name}</TableCell>
+                            <TableCell className="px-4 py-2">{gradeTypeLabel(grade.grade_type)}</TableCell>
+                            <TableCell className="px-4 py-2">{grade.title}</TableCell>
+                            <TableCell className="px-4 py-2 text-right">
                               {formatScoreOutOf(grade.score, grade.max_score)}
-                            </td>
-                            <td className="px-4 py-2 text-right font-medium">
+                            </TableCell>
+                            <TableCell className="px-4 py-2 text-right font-medium">
                               <span
                                 className={cn(
                                   grade.percentage >= 80
@@ -392,13 +393,13 @@ export default function ChildDetailPage() {
                               >
                                 {formatPercent(grade.percentage)}
                               </span>
-                            </td>
-                            <td className="px-4 py-2 text-muted-foreground">{grade.graded_by_name || "—"}</td>
-                            <td className="px-4 py-2 text-muted-foreground">{formatGradedAt(grade.graded_at)}</td>
-                          </tr>
+                            </TableCell>
+                            <TableCell className="px-4 py-2 text-muted-foreground">{grade.graded_by_name || "—"}</TableCell>
+                            <TableCell className="px-4 py-2 text-muted-foreground">{formatGradedAt(grade.graded_at)}</TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 </>
               )}

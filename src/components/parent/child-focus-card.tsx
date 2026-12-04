@@ -9,6 +9,7 @@ import { formatStudyMinutes } from "@/lib/format-study-time";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { bucketLabel } from "./child-analytics-format";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /**
  * G7: mức tập trung theo ngày/tuần (contract C1 `GET /parent/children/:id/focus`, điểm 0..100 tính theo luật ở
@@ -59,25 +60,25 @@ export function ChildFocusCard({ childId, period }: { childId: string; period: I
             </LineChart>
           </ResponsiveContainer>
         </div>
-        <table className="sr-only">
-          <caption>Điểm tập trung (0 đến 100) và thời gian học theo từng mốc</caption>
-          <thead>
-            <tr>
-              <th>Mốc</th>
-              <th>Điểm tập trung</th>
-              <th>Thời gian học</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="sr-only">
+          <TableCaption>Điểm tập trung (0 đến 100) và thời gian học theo từng mốc</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="h-auto">Mốc</TableHead>
+              <TableHead className="h-auto">Điểm tập trung</TableHead>
+              <TableHead className="h-auto">Thời gian học</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {points.map((p) => (
-              <tr key={p.label}>
-                <td>{p.label}</td>
-                <td>{p.focus_score === null ? "Không có" : p.focus_score}</td>
-                <td>{formatStudyMinutes(p.study_minutes)}</td>
-              </tr>
+              <TableRow key={p.label}>
+                <TableCell>{p.label}</TableCell>
+                <TableCell>{p.focus_score === null ? "Không có" : p.focus_score}</TableCell>
+                <TableCell>{formatStudyMinutes(p.study_minutes)}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
         <p className="mt-2 text-xs text-muted-foreground dark:text-gray-400">
           Điểm 0–100 tính tự động theo quy tắc từ hành vi khi xem bài video (thời gian xem, chuyển tab, ngừng thao tác).
         </p>

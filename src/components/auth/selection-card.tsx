@@ -25,6 +25,7 @@ export function SelectionCard({
   ariaLabel,
 }: SelectionCardProps) {
   return (
+    // ui-primitives-ignore: thẻ chọn một dạng radio có nội dung phong phú; RadioGroupItem của shadcn cố định phần con (chấm tròn), không chứa được avatar/tiêu đề
     <Button
       type="button"
       variant="ghost"

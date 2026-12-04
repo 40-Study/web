@@ -78,15 +78,19 @@ export function MessageAttachments({
           );
         }
         return (
-          <a
+          <Button
             key={a.id}
+            asChild
+            variant="outline"
+            className="h-auto max-w-full justify-start gap-2 whitespace-normal bg-background px-3 py-2 text-left text-xs font-normal hover:bg-muted"
+          >
+          <a
             href={a.file_url}
             target="_blank"
             rel="noopener noreferrer"
             download={a.file_name}
             onClick={guard(a)}
             aria-label={`Tải ${a.file_name}`}
-            className="flex max-w-full items-center gap-2 rounded-lg border bg-background px-3 py-2 text-xs text-foreground hover:bg-muted"
           >
             <FileText className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="min-w-0">
@@ -95,6 +99,7 @@ export function MessageAttachments({
             </span>
             <Download className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </a>
+          </Button>
         );
       })}
     </div>

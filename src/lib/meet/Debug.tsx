@@ -5,6 +5,7 @@ import { setLogLevel, LogLevel, RemoteTrackPublication } from 'livekit-client';
 import { tinykeys } from 'tinykeys';
 
 import styles from '../styles/Debug.module.css';
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 
 export const useDebugMode = ({ logLevel }: { logLevel?: LogLevel }) => {
   const room = useRoomContext();
@@ -106,25 +107,25 @@ export const DebugMode = ({ logLevel }: { logLevel?: LogLevel }) => {
                       &nbsp;<span>{t.trackSid}</span>
                     </i>
                   </div>
-                  <table>
-                    <tbody>
-                      <tr>
-                        <td>Kind</td>
-                        <td>
+                  <Table>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell>Kind</TableCell>
+                        <TableCell>
                           {t.kind}&nbsp;
                           {t.kind === 'video' && (
                             <span>
                               {t.track?.dimensions?.width}x{t.track?.dimensions?.height}
                             </span>
                           )}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>Bitrate</td>
-                        <td>{Math.ceil(t.track!.currentBitrate / 1000)} kbps</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                        </TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell>Bitrate</TableCell>
+                        <TableCell>{Math.ceil(t.track!.currentBitrate / 1000)} kbps</TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
                 </>
               ))}
             </div>
@@ -134,23 +135,23 @@ export const DebugMode = ({ logLevel }: { logLevel?: LogLevel }) => {
               <b>Permissions</b>
             </summary>
             <div>
-              <table>
-                <tbody>
+              <Table>
+                <TableBody>
                   {lp.permissions &&
                     Object.entries(lp.permissions).map(([key, val]) => (
                       <>
-                        <tr>
-                          <td>{key}</td>
+                        <TableRow>
+                          <TableCell>{key}</TableCell>
                           {key !== 'canPublishSources' ? (
-                            <td>{val.toString()}</td>
+                            <TableCell>{val.toString()}</TableCell>
                           ) : (
-                            <td> {val.join(', ')} </td>
+                            <TableCell> {val.join(', ')} </TableCell>
                           )}
-                        </tr>
+                        </TableRow>
                       </>
                     ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </details>
         </details>
@@ -176,31 +177,31 @@ export const DebugMode = ({ logLevel }: { logLevel?: LogLevel }) => {
                         &nbsp;<span>{t.trackSid}</span>
                       </i>
                     </div>
-                    <table>
-                      <tbody>
-                        <tr>
-                          <td>Kind</td>
-                          <td>
+                    <Table>
+                      <TableBody>
+                        <TableRow>
+                          <TableCell>Kind</TableCell>
+                          <TableCell>
                             {t.kind}&nbsp;
                             {t.kind === 'video' && (
                               <span>
                                 {t.dimensions?.width}x{t.dimensions?.height}
                               </span>
                             )}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>Status</td>
-                          <td>{trackStatus(t)}</td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell>Status</TableCell>
+                          <TableCell>{trackStatus(t)}</TableCell>
+                        </TableRow>
                         {t.track && (
-                          <tr>
-                            <td>Bitrate</td>
-                            <td>{Math.ceil(t.track.currentBitrate / 1000)} kbps</td>
-                          </tr>
+                          <TableRow>
+                            <TableCell>Bitrate</TableCell>
+                            <TableCell>{Math.ceil(t.track.currentBitrate / 1000)} kbps</TableCell>
+                          </TableRow>
                         )}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </>
                 ))}
               </div>

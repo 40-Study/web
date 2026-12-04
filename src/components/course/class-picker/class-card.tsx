@@ -12,6 +12,7 @@ import {
   teachersLabel,
 } from "@/lib/class-selection";
 import type { OpenClass } from "@/services/open-class.service";
+import { Label } from "@/components/ui/label";
 
 function SeatsBadge({ openClass, id }: { openClass: OpenClass; id?: string }) {
   const tone = openClass.is_full
@@ -110,7 +111,7 @@ export function ClassCard({ openClass, selectable, selected = false }: ClassCard
   const nameId = `class-card-name-${openClass.id}`;
   const seatsId = `class-card-seats-${openClass.id}`;
   return (
-    <label
+    <Label
       className={cn(
         "flex items-start gap-3 rounded-xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-primary-500",
         disabled ? "cursor-not-allowed border-border bg-muted/50" : "cursor-pointer bg-card hover:border-primary-300",
@@ -129,6 +130,6 @@ export function ClassCard({ openClass, selectable, selected = false }: ClassCard
         )}
       />
       <ClassCardBody openClass={openClass} nameId={nameId} seatsId={seatsId} />
-    </label>
+    </Label>
   );
 }

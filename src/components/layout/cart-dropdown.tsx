@@ -11,6 +11,7 @@ import { useCartStore } from "@/stores/cart.store";
 import { CartItemPrice } from "@/components/cart/cart-item-price";
 import { CourseThumbnailPlaceholder } from "@/components/course/course-thumbnail-placeholder";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 function formatPrice(price: number): string {
   return new Intl.NumberFormat("vi-VN", {
@@ -50,9 +51,9 @@ export function CartDropdown() {
         >
           <ShoppingCart className="w-5 h-5" />
           {itemCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-primary-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none">
+            <Badge className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center bg-primary-500 px-1 py-0 text-[10px] font-bold leading-none text-white">
               {itemCount > 99 ? "99+" : itemCount}
-            </span>
+            </Badge>
           )}
         </Button>
       </PopoverTrigger>

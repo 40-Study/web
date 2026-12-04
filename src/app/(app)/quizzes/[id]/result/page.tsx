@@ -132,12 +132,9 @@ export default function QuizResultPage() {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Link
-          href={`/quizzes/${quizId}`}
-          className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
-        >
-          Làm lại
-        </Link>
+        <Button asChild>
+          <Link href={`/quizzes/${quizId}`}>Làm lại</Link>
+        </Button>
       </div>
 
       <div>

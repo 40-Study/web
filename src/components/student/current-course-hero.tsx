@@ -8,6 +8,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { formatLessonProgress } from "@/lib/lesson-progress-label";
 import type { EnrolledCourse } from "@/types/course";
 import { formatProgressPercent } from "@/lib/format-progress-percent";
+import { Button } from "@/components/ui/button";
 
 interface CurrentCourseHeroProps {
   course: EnrolledCourse;
@@ -85,13 +86,12 @@ export function CurrentCourseHero({
             )}
           </div>
 
-          <Link
-            href={`/courses/${course.slug}/learn`}
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-xl transition-colors whitespace-nowrap"
-          >
-            Tiếp tục học ngay
-            <Play className="w-4 h-4 fill-current" />
-          </Link>
+          <Button asChild size="lg" className="gap-2 rounded-xl px-6 py-3 font-semibold">
+            <Link href={`/courses/${course.slug}/learn`}>
+              Tiếp tục học ngay
+              <Play className="w-4 h-4 fill-current" />
+            </Link>
+          </Button>
         </div>
       </div>
     </div>

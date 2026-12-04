@@ -10,6 +10,7 @@ import {
   LINK_REQUEST_RATE_LIMIT_MESSAGE, parentLinkErrorMessage, useCreateLinkRequest,
 } from "@/hooks/queries/use-parent-link";
 import type { LinkRelationship } from "@/services/parent-link.service";
+import { Label } from "@/components/ui/label";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -61,9 +62,9 @@ export function LinkChildForm() {
       </div>
       <div className="grid sm:grid-cols-[1fr_180px] gap-3">
         <div>
-          <label htmlFor="link-child-email" className="block text-sm font-medium text-foreground mb-1">
+          <Label htmlFor="link-child-email" className="block leading-normal text-sm font-medium text-foreground mb-1">
             Email của con
-          </label>
+          </Label>
           <Input
             id="link-child-email"
             type="email"
@@ -76,9 +77,9 @@ export function LinkChildForm() {
           />
         </div>
         <div>
-          <label htmlFor="link-child-relationship" className="block text-sm font-medium text-foreground mb-1">
+          <Label htmlFor="link-child-relationship" className="block leading-normal text-sm font-medium text-foreground mb-1">
             Bạn là
-          </label>
+          </Label>
           <OptionSelect
             id="link-child-relationship"
             value={relationship}
@@ -88,9 +89,9 @@ export function LinkChildForm() {
         </div>
       </div>
       <div>
-        <label htmlFor="link-child-message" className="block text-sm font-medium text-foreground mb-1">
+        <Label htmlFor="link-child-message" className="block leading-normal text-sm font-medium text-foreground mb-1">
           Lời nhắn cho con (không bắt buộc)
-        </label>
+        </Label>
         <Textarea
           id="link-child-message"
           rows={2}

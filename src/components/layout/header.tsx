@@ -205,10 +205,16 @@ export function Header() {
           <div className="flex items-center justify-end gap-3 lg:gap-4">
           {/* Coin balance */}
           {isAuthenticated && canUseCoinWallet(activeRole) && (
-            <Link href="/coins" className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 dark:bg-amber-900/30 dark:hover:bg-amber-900/50 transition-colors">
-              <Coins className="h-4 w-4 text-amber-500" />
-              <span className="text-xs font-bold text-amber-700 dark:text-amber-300">{coinBalance.toLocaleString("vi-VN")}</span>
-            </Link>
+            <Button
+              asChild
+              variant="ghost"
+              className="hidden h-auto gap-1.5 rounded-full bg-amber-50 px-2.5 py-1.5 hover:bg-amber-100 dark:bg-amber-900/30 dark:hover:bg-amber-900/50 md:flex"
+            >
+              <Link href="/coins">
+                <Coins className="h-4 w-4 text-amber-500" />
+                <span className="text-xs font-bold text-amber-700 dark:text-amber-300">{coinBalance.toLocaleString("vi-VN")}</span>
+              </Link>
+            </Button>
           )}
 
           {/* Cart - only show for students */}
@@ -234,9 +240,9 @@ export function Header() {
                 >
                   <Bell className="w-5 h-5" aria-hidden="true" />
                   {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 min-w-[16px] h-4 px-0.5 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center leading-none">
+                    <Badge className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center bg-primary px-0.5 py-0 text-[10px] font-bold leading-none text-primary-foreground">
                       {unreadCount > 99 ? "99+" : unreadCount}
-                    </span>
+                    </Badge>
                   )}
                 </Button>
               </PopoverTrigger>

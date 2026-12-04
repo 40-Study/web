@@ -321,7 +321,8 @@ describe("SubmissionGradingPanel", () => {
 describe("SubmissionGradingPanel — bố cục mobile (Q4-T18)", () => {
   it("bảng chỉ hiện từ md; dưới md dùng thẻ", () => {
     render(<SubmissionGradingPanel assignmentId="a1" />);
-    const cls = screen.getByRole("table").parentElement?.className.split(" ") ?? [];
+    // Table của shadcn bọc thêm một div cuộn, nên lấy khối bao ngoài có `hidden`.
+    const cls = screen.getByRole("table").closest(".hidden")?.className.split(" ") ?? [];
     expect(cls).toContain("hidden");
     expect(cls).toContain("md:block");
   });

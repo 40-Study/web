@@ -55,13 +55,12 @@ export function ChildTuitionTab({ childId, childName }: { childId: string; child
           Đơn khoá học của con: con tự tạo hoặc bạn mua cho con. Bạn có thể thanh toán hộ đơn đang chờ và tải biên lai khi
           đơn đã hoàn tất.
         </p>
-        <Link
-          href="/courses"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700"
-        >
-          <ShoppingCart className="h-4 w-4" aria-hidden />
-          Mua khoá học cho con
-        </Link>
+        <Button asChild className="shrink-0 gap-1.5 rounded-md px-3 py-2 text-sm">
+          <Link href="/courses">
+            <ShoppingCart className="h-4 w-4" aria-hidden />
+            Mua khoá học cho con
+          </Link>
+        </Button>
       </div>
       <div className="flex items-center gap-2">
         <Label htmlFor="child-order-status-filter" className="text-sm font-normal text-foreground/85 dark:text-gray-300">

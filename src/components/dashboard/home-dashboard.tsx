@@ -61,6 +61,7 @@ import {
 import { formatVnDate } from "@/lib/vn-datetime";
 import { staleQueries } from "@/components/common/stale-queries";
 import { RetryButton } from "@/components/common/retry-button";
+import { Label } from "@/components/ui/label";
 
 /**
  * Nguồn mà khối "Hôm nay" tự báo lỗi trên trang chủ: chỉ các query trang không tải. Thời khoá biểu và bài tập đã nằm
@@ -705,7 +706,7 @@ export function HomeDashboard() {
                     selected ? "border-primary/30 bg-primary/5" : "border-border"
                   )}
                 >
-                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                  <Label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
                     <Checkbox
                       checked={selected}
                       onCheckedChange={() =>
@@ -722,7 +723,7 @@ export function HomeDashboard() {
                         {widget.description}
                       </span>
                     </span>
-                  </label>
+                  </Label>
                   {selected && (
                     <div className="flex shrink-0">
                       <Button

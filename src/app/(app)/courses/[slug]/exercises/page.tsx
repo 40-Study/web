@@ -129,12 +129,9 @@ export default function CourseExercisesPage() {
             <Lock className="mx-auto mb-3 h-8 w-8 text-gray-400" aria-hidden="true" />
             <h1 className="text-xl font-bold text-foreground">Đăng ký khoá học để xem bài tập</h1>
             <p className="mt-1 text-muted-foreground">{course?.title ?? ""}</p>
-            <Link
-              href={`/courses/${slug}`}
-              className="mt-5 inline-flex rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
-            >
-              Xem khoá học
-            </Link>
+            <Button asChild className="mt-5">
+              <Link href={`/courses/${slug}`}>Xem khoá học</Link>
+            </Button>
           </div>
         </div>
       </div>

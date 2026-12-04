@@ -158,7 +158,8 @@ export function GlobalSearch({
     <Popover open={open} onOpenChange={(next) => !next && closeModal()}>
     <PopoverAnchor asChild>
     <div ref={containerRef} className={cn("relative hidden md:block", className)}>
-      {/* Search input - always visible, dạng pill bo tròn hoàn toàn kiểu F8 */}
+      {/* Search input - always visible, dạng pill bo tròn hoàn toàn kiểu F8.
+          ui-primitives-ignore: khung chứa ô nhập (viền + hover là kiểu của ô, không phải nút) */}
       <div
         className={cn(
           "flex items-center gap-2 bg-muted/60 dark:bg-slate-800/70 border border-border rounded-full pl-2 pr-3 h-11 w-full transition-colors",

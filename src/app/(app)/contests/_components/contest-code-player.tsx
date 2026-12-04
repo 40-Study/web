@@ -33,6 +33,7 @@ import {
 } from "@/components/code-workspace/code-judge-result";
 import { getErrorMessage } from "@/lib/error-messages";
 import type { ContestCodeResult, ContestCodeSession, ContestDetail } from "@/types/contest";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 // Kiểu chi tiết (padding, viền dưới, màu tab đang chọn) do workbench.css quyết định qua selector button/[aria-selected];
 // ở đây chỉ gỡ nền, chiều cao và bo góc mặc định của primitive để không đè lên.
@@ -397,36 +398,36 @@ export function ContestCodePlayer({
               </p>
             </div>
             <div className="overflow-x-auto">
-              <table className="code-history-table">
-                <thead>
-                  <tr>
-                    <th>BÀI</th>
-                    <th>NGÔN NGỮ</th>
-                    <th>KẾT QUẢ</th>
-                    <th>ĐIỂM</th>
-                    <th>THỜI GIAN</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="code-history-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="h-auto">BÀI</TableHead>
+                    <TableHead className="h-auto">NGÔN NGỮ</TableHead>
+                    <TableHead className="h-auto">KẾT QUẢ</TableHead>
+                    <TableHead className="h-auto">ĐIỂM</TableHead>
+                    <TableHead className="h-auto">THỜI GIAN</TableHead>
+                    <TableHead className="h-auto" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {data.submissions.map((submission) => (
-                    <tr key={submission.id}>
-                      <td>
+                    <TableRow key={submission.id}>
+                      <TableCell>
                         {data.problems.find((item) => item.id === submission.problem_id)?.title}
-                      </td>
-                      <td>{submission.language}</td>
-                      <td
+                      </TableCell>
+                      <TableCell>{submission.language}</TableCell>
+                      <TableCell
                         className={
                           submission.status === "ACCEPTED" ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"
                         }
                       >
                         {CODE_VERDICT_LABELS[submission.status] ?? submission.status}
-                      </td>
-                      <td className="font-semibold">
+                      </TableCell>
+                      <TableCell className="font-semibold">
                         {submission.score}/{submission.max_score}
-                      </td>
-                      <td>{submission.execution_time_ms} ms</td>
-                      <td>
+                      </TableCell>
+                      <TableCell>{submission.execution_time_ms} ms</TableCell>
+                      <TableCell>
                         <Button
                           variant="link"
                           className="h-auto p-0 text-[length:inherit] font-normal text-emerald-700 dark:text-emerald-300"
@@ -437,11 +438,11 @@ export function ContestCodePlayer({
                         >
                           Chi tiết
                         </Button>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
             {result?.id && (
               <div className="border-t p-5">

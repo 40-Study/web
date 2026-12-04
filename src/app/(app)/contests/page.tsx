@@ -22,6 +22,7 @@ import { PUBLIC_CONTEST_PHASES } from "@/types/contest";
 import { ContestCard } from "./_components/contest-card";
 import { ContestErrorState, ContestLoading } from "./_components/contest-states";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
 
 type TabValue = "ALL" | PublicContestPhase | "MINE";
 const PAGE_SIZE = 12;
@@ -99,7 +100,7 @@ export default function ContestsPage() {
           </TabsList>
         </Tabs>
         {!isMine && (
-          <label className="relative block w-full md:w-72">
+          <Label className="relative block w-full md:w-72">
             <span className="sr-only">Tìm cuộc thi</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -111,7 +112,7 @@ export default function ContestsPage() {
               placeholder="Tìm theo tên cuộc thi…"
               className="pl-9"
             />
-          </label>
+          </Label>
         )}
       </div>
 

@@ -54,20 +54,22 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
           </div>
           <nav className="space-y-2 p-3" aria-label="Menu tổ chức">
             {orgMenu.map((item) => (
-              <Link
+              <Button
                 key={item.href}
-                href={item.href}
-                aria-current={isActive(item) ? "page" : undefined}
+                asChild
+                variant="ghost"
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  "h-auto w-full justify-start gap-3 px-3 py-2 text-sm",
                   isActive(item)
-                    ? "bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "bg-primary-50 text-primary-700 hover:bg-primary-50 dark:bg-primary-900/30 dark:text-primary-300"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <item.icon className="h-5 w-5" aria-hidden="true" />
-                {item.label}
-              </Link>
+                <Link href={item.href} aria-current={isActive(item) ? "page" : undefined}>
+                  <item.icon className="h-5 w-5" aria-hidden="true" />
+                  {item.label}
+                </Link>
+              </Button>
             ))}
           </nav>
         </aside>

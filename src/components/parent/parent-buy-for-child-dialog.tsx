@@ -28,6 +28,7 @@ import { ChildClassPickField } from "./child-class-pick-field";
 import { ChildOrderPayLauncher } from "./child-order-pay-launcher";
 import { ChildPicker } from "./child-picker";
 import { isTransientPaymentError } from "./use-pay-on-behalf";
+import { Label } from "@/components/ui/label";
 
 export interface BuyForChildCourse {
   id: string;
@@ -146,7 +147,7 @@ export function ParentBuyForChildDialog({
             )}
 
             {course.price > 0 && (
-              <label className="block space-y-1 text-sm font-medium text-foreground">
+              <Label className="block leading-normal space-y-1 text-sm font-medium text-foreground">
                 Mã giảm giá (nếu có)
                 <Input
                   value={coupon}
@@ -155,7 +156,7 @@ export function ParentBuyForChildDialog({
                   placeholder="Mã áp dụng theo tài khoản của con"
                   autoComplete="off"
                 />
-              </label>
+              </Label>
             )}
 
             {error && (

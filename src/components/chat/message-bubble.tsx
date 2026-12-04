@@ -4,6 +4,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import type { Message } from "@/services/conversation.service";
 import { MessageAttachments } from "./message-attachments";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 
 /**
  * Tên người gửi hiển thị: họ tên, rơi về user_name, cuối cùng "Học viên". Cùng thứ tự với danh sách thành viên
@@ -66,10 +68,14 @@ export function MessageBubble({
 /** Vạch ngăn ngày giữa các nhóm tin (nhãn từ `dayDividerLabels`). */
 export function MessageDayDivider({ label }: { label: string }) {
   return (
-    <div role="separator" aria-label={label} className="my-3 flex items-center gap-3 text-xs text-muted-foreground">
+    <Separator
+      decorative={false}
+      aria-label={label}
+      className="my-3 flex h-auto items-center gap-3 bg-transparent text-xs text-muted-foreground"
+    >
       <span className="h-px flex-1 bg-border" aria-hidden="true" />
-      <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5">{label}</span>
+      <Badge variant="secondary" className="shrink-0 bg-muted px-2.5 py-0.5 font-normal text-muted-foreground dark:bg-muted">{label}</Badge>
       <span className="h-px flex-1 bg-border" aria-hidden="true" />
-    </div>
+    </Separator>
   );
 }

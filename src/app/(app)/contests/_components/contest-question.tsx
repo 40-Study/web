@@ -13,6 +13,7 @@ import { InlineCodeText } from "@/components/player/inline-code-text";
 import { formatContestScore } from "@/lib/contest/contest-format";
 import { toggleAnswer, type ContestAnswerDraft } from "@/lib/contest/contest-answers";
 import type { ContestAttemptQuestion } from "@/types/contest";
+import { Label } from "@/components/ui/label";
 
 const TYPE_HINT: Record<ContestAttemptQuestion["question_type"], string> = {
   single_choice: "Chọn một đáp án",
@@ -77,7 +78,7 @@ export function ContestQuestion({ index, question, draft, disabled, onChange }: 
       )}
 
       {question.question_type === "fill_blank" ? (
-        <label className="block">
+        <Label className="block">
           <span className="sr-only">Câu trả lời câu {index + 1}</span>
           <Input
             type="text"
@@ -86,16 +87,16 @@ export function ContestQuestion({ index, question, draft, disabled, onChange }: 
             maxLength={500}
             placeholder="Nhập câu trả lời…"
           />
-        </label>
+        </Label>
       ) : (
         <OptionList isMulti={isMulti} name={inputName} label={`Câu ${index + 1}`} selectedId={draft?.selected[0] ?? ""} onPick={(id) => onChange(toggleAnswer(question, draft, id))}>
           {options.map((opt) => {
             const checked = draft?.selected.includes(opt.id) ?? false;
             return (
-              <label
+              <Label
                 key={opt.id}
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm transition",
+                  "flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm font-normal leading-normal transition",
                   checked ? "border-primary-500 bg-primary-50 dark:bg-primary-500/10" : "border-border hover:bg-muted/50"
                 )}
               >
@@ -107,7 +108,7 @@ export function ContestQuestion({ index, question, draft, disabled, onChange }: 
                 <span className="min-w-0 break-words text-foreground">
                   <InlineCodeText text={opt.answer_text} />
                 </span>
-              </label>
+              </Label>
             );
           })}
         </OptionList>

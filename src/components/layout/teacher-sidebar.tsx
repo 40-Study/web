@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useSidebarStore, useAuthStore } from "@/stores";
 import { Avatar } from "@/components/ui/avatar";
 import { TEACHER_MENU_ITEMS } from "./teacher-menu";
+import { Button } from "@/components/ui/button";
 
 interface TeacherSidebarProps {
     className?: string;
@@ -40,22 +41,27 @@ export function TeacherSidebar({ className }: TeacherSidebarProps) {
                         (item.href !== "/teacher/schedule" && pathname.startsWith(item.href));
 
                     return (
-                        <Link
+                        <Button
                             key={item.href}
-                            href={item.href}
+                            asChild
+                            variant="ghost"
                             className={cn(
-                                "flex items-center gap-3 rounded-md px-3 py-2 min-h-[44px] text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
+                                "h-auto min-h-[44px] justify-start gap-3 rounded-md px-3 py-2 text-sm",
                                 isActive
-                                    ? "bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-300"
+                                    ? "bg-primary-100 text-primary-700 hover:bg-primary-100 hover:text-primary-700 dark:bg-primary-900/50 dark:text-primary-300 dark:hover:bg-primary-900/50"
                                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                                 isCollapsed && "justify-center px-0"
                             )}
-                            aria-current={isActive ? "page" : undefined}
-                            title={isCollapsed ? item.label : undefined}
                         >
-                            <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                            {!isCollapsed && <span className="truncate">{item.label}</span>}
-                        </Link>
+                            <Link
+                                href={item.href}
+                                aria-current={isActive ? "page" : undefined}
+                                title={isCollapsed ? item.label : undefined}
+                            >
+                                <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                                {!isCollapsed && <span className="truncate">{item.label}</span>}
+                            </Link>
+                        </Button>
                     );
                 })}
             </nav>

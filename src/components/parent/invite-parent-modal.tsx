@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ApiError, INVITATION_DAILY_LIMIT_CODE } from "@/lib/errors";
 import { getErrorMessage } from "@/lib/error-messages";
+import { Label } from "@/components/ui/label";
 
 interface InviteParentModalProps {
   isOpen: boolean;
@@ -128,9 +129,9 @@ export function InviteParentModal({ isOpen, onClose }: InviteParentModalProps) {
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Email input */}
               <div>
-                <label htmlFor="invite-parent-email" className="block text-sm font-medium text-foreground/85 mb-2">
+                <Label htmlFor="invite-parent-email" className="block leading-normal text-sm font-medium text-foreground/85 mb-2">
                   Email phụ huynh
-                </label>
+                </Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                   <Input
@@ -150,9 +151,9 @@ export function InviteParentModal({ isOpen, onClose }: InviteParentModalProps) {
 
               {/* Relationship selection */}
               <div>
-                <label className="block text-sm font-medium text-foreground mb-2">
+                <Label className="block leading-normal text-sm font-medium text-foreground mb-2">
                   Mối quan hệ
-                </label>
+                </Label>
                 <div className="grid grid-cols-1 gap-2">
                   {relationships.map((rel) => (
                     <Button
@@ -198,9 +199,9 @@ export function InviteParentModal({ isOpen, onClose }: InviteParentModalProps) {
 
               {/* Optional message */}
               <div>
-                <label className="block text-sm font-medium text-foreground/85 mb-2">
+                <Label className="block leading-normal text-sm font-medium text-foreground/85 mb-2">
                   Lời nhắn <span className="text-muted-foreground font-normal">(tuỳ chọn)</span>
-                </label>
+                </Label>
                 <Textarea
                   placeholder="Gửi lời nhắn kèm theo lời mời..."
                   value={message}

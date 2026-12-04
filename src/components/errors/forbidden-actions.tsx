@@ -24,12 +24,9 @@ export function ForbiddenActions() {
 
   return (
     <div className="mt-6 flex w-full max-w-xs flex-col items-stretch gap-3">
-      <Link
-        href={homeHref}
-        className="rounded-lg bg-primary-600 px-6 py-2 text-center text-white hover:bg-primary-700"
-      >
-        Về trang chủ
-      </Link>
+      <Button asChild className="px-6">
+        <Link href={homeHref}>Về trang chủ</Link>
+      </Button>
       {signedIn && (
         <>
           <RoleSwitchList />

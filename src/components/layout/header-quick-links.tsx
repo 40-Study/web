@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Bell, Bot, MessageSquare, ShoppingCart, type LucideIcon } from "lucide-react";
 import { useCartStore } from "@/stores/cart.store";
+import { Badge } from "@/components/ui/badge";
 
 interface QuickLink {
   label: string;
@@ -67,13 +68,13 @@ export function HeaderQuickLinks({ isStudent, unreadCount, onNavigate }: HeaderQ
           <Icon className="w-5 h-5 text-muted-foreground" aria-hidden="true" />
           <span className="text-sm text-foreground">{label}</span>
           {count ? (
-            <span
+            <Badge
               role="status"
               aria-label={countLabel?.(count)}
-              className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold flex items-center justify-center leading-none"
+              className="ml-auto flex h-5 min-w-[20px] items-center justify-center bg-primary px-1.5 py-0 text-[11px] font-bold leading-none text-primary-foreground"
             >
               {count > 99 ? "99+" : count}
-            </span>
+            </Badge>
           ) : null}
         </Link>
       ))}

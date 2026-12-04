@@ -100,7 +100,7 @@ export function ContestCard({ contest, participation }: ContestCardProps) {
       </dl>
 
       {participation && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted/50 px-3 py-2 text-xs text-foreground">
+        <Badge className="flex flex-wrap items-center justify-start gap-x-3 gap-y-1 rounded-xl bg-muted/50 px-3 py-2 text-xs font-normal text-foreground">
           <span className="font-semibold">{PARTICIPATION_LABEL[participation.attempt_status]}</span>
           {participation.attempt_status === "SUBMITTED" && (
             <span>
@@ -109,7 +109,7 @@ export function ContestCard({ contest, participation }: ContestCardProps) {
             </span>
           )}
           {participation.rank !== null && <span>Hạng {participation.rank}</span>}
-        </div>
+        </Badge>
       )}
     </Link>
   );

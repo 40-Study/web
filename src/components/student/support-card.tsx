@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Bot, HelpCircle, LifeBuoy } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface SupportCardProps {
   variant?: "default" | "gradient";
@@ -35,13 +36,16 @@ export function SupportCard({ variant = "gradient" }: SupportCardProps) {
             Xem câu hỏi thường gặp hoặc liên hệ đội hỗ trợ
           </p>
 
-          <Link
-            href="/help"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-card text-primary-600 text-sm font-semibold rounded-xl hover:bg-muted/50 transition-colors dark:text-primary-400"
+          <Button
+            asChild
+            variant="outline"
+            className="gap-2 rounded-xl border-transparent bg-card px-4 py-2 text-sm font-semibold text-primary-600 hover:bg-muted/50 dark:bg-card dark:text-primary-400"
           >
-            <HelpCircle className="w-4 h-4" />
-            Mở trang trợ giúp
-          </Link>
+            <Link href="/help">
+              <HelpCircle className="w-4 h-4" />
+              Mở trang trợ giúp
+            </Link>
+          </Button>
           <Link
             href="/ai-chat"
             className="mt-3 flex items-center gap-1.5 text-sm font-medium text-white/90 underline-offset-4 hover:underline"
@@ -69,12 +73,9 @@ export function SupportCard({ variant = "gradient" }: SupportCardProps) {
         Có thắc mắc? Xem câu hỏi thường gặp hoặc liên hệ đội hỗ trợ.
       </p>
 
-      <Link
-        href="/help"
-        className="block w-full text-center px-4 py-2.5 bg-primary-600 text-white text-sm font-semibold rounded-xl hover:bg-primary-700 transition-colors"
-      >
-        Mở trang trợ giúp
-      </Link>
+      <Button asChild className="w-full rounded-xl px-4 py-2.5 text-sm font-semibold">
+        <Link href="/help">Mở trang trợ giúp</Link>
+      </Button>
       <Link
         href="/ai-chat"
         className="mt-2 block w-full text-center px-4 py-2 text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"

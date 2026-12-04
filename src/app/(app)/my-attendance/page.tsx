@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
 import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /** Backend ép page_size tối đa 50 (schedule_service.go GetMyAttendances) */
 const PAGE_SIZE = 20;
@@ -116,51 +117,51 @@ export default function MyAttendancePage() {
             <MyAttendanceCardList attendances={attendances} />
           </div>
           <div className="mt-5 hidden overflow-x-auto rounded-lg border border-border md:block" data-testid="my-attendance-table">
-            <table className="w-full min-w-[560px] text-sm">
-              <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
-                <tr>
-                  {showClassColumn && <th className="whitespace-nowrap px-4 py-3 font-medium">Lớp</th>}
-                  {showSessionColumn && <th className="px-4 py-3 font-medium">Buổi</th>}
-                  <th className="whitespace-nowrap px-4 py-3 font-medium">Thời gian</th>
-                  <th className="whitespace-nowrap px-4 py-3 font-medium">Trạng thái</th>
-                  <th className="whitespace-nowrap px-4 py-3 font-medium">Trễ</th>
-                  <th className="whitespace-nowrap px-4 py-3 font-medium">Về sớm</th>
-                  <th className="whitespace-nowrap px-4 py-3 font-medium">Ghi chú</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="w-full min-w-[560px] text-sm">
+              <TableHeader className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
+                <TableRow>
+                  {showClassColumn && <TableHead className="h-auto whitespace-nowrap px-4 py-3 font-medium">Lớp</TableHead>}
+                  {showSessionColumn && <TableHead className="h-auto px-4 py-3 font-medium">Buổi</TableHead>}
+                  <TableHead className="h-auto whitespace-nowrap px-4 py-3 font-medium">Thời gian</TableHead>
+                  <TableHead className="h-auto whitespace-nowrap px-4 py-3 font-medium">Trạng thái</TableHead>
+                  <TableHead className="h-auto whitespace-nowrap px-4 py-3 font-medium">Trễ</TableHead>
+                  <TableHead className="h-auto whitespace-nowrap px-4 py-3 font-medium">Về sớm</TableHead>
+                  <TableHead className="h-auto whitespace-nowrap px-4 py-3 font-medium">Ghi chú</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {attendances.map((a) => (
-                  <tr key={a.id} className="hover:bg-gray-50/60">
+                  <TableRow key={a.id} className="hover:bg-gray-50/60">
                     {showClassColumn && (
-                      <td className="whitespace-nowrap px-4 py-3 font-medium text-foreground">{a.class_name?.trim() || "—"}</td>
+                      <TableCell className="whitespace-nowrap px-4 py-3 font-medium text-foreground">{a.class_name?.trim() || "—"}</TableCell>
                     )}
                     {showSessionColumn && (
-                      <td className="max-w-xs px-4 py-3 text-foreground/85">
+                      <TableCell className="max-w-xs px-4 py-3 text-foreground/85">
                         <span className="line-clamp-2" title={a.session_title?.trim() || undefined}>
                           {a.session_title?.trim() || "—"}
                         </span>
-                      </td>
+                      </TableCell>
                     )}
                     {/* S11: formatter chung (giờ VN, bỏ giây); F-18: ngày trước, giờ sau; S7-01: giờ của BUỔI học. */}
-                    <td className="whitespace-nowrap px-4 py-3 text-foreground/85">
+                    <TableCell className="whitespace-nowrap px-4 py-3 text-foreground/85">
                       <AttendanceWhen attendance={a} />
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       <AttendanceStatusBadge status={a.status} />
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-muted-foreground">
                       {a.late_minutes ? `${a.late_minutes}′` : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-muted-foreground">
                       {earlyLeaveMinutes(a) ? `${earlyLeaveMinutes(a)}′` : "—"}
-                    </td>
-                    <td className="max-w-[16rem] px-4 py-3 text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="max-w-[16rem] px-4 py-3 text-muted-foreground">
                       <span className="line-clamp-2" title={a.note || undefined}>{a.note || "—"}</span>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
 
           {totalPages > 1 && (
