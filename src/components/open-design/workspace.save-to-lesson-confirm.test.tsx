@@ -1,6 +1,6 @@
 /**
- * Lưu vào bài giảng chỉ xảy ra sau khi giáo viên xác nhận: bấm "Lưu" trên thẻ đề xuất mở hộp duyệt nêu rõ nội dung
- * và bài giảng đích; "Xem lại" không ghi gì; chỉ "Xác nhận lưu" mới gọi API. Render workspace thật, mock dịch vụ mạng.
+ * Lưu vào bài giảng chỉ xảy ra sau khi giáo viên xác nhận: nút "Lưu vào bài giảng" của panel kết quả mở hộp chọn bài
+ * (đã chọn sẵn bài đề xuất), rồi hộp duyệt nêu rõ nội dung và bài giảng đích; "Xem lại" không ghi gì; chỉ "Xác nhận lưu" mới gọi API. Render workspace thật, mock dịch vụ mạng.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -67,6 +67,33 @@ const project: DesignProject = {
   ],
 };
 
+const dialogWith = (button: string) =>
+  screen.getAllByRole("dialog", { hidden: true }).find((d) => within(d).queryByRole("button", { name: button }));
+
+/** Từ panel đang mở: bấm "Lưu vào bài giảng", chọn bài đề xuất; trả về hộp xác nhận lưu. */
+async function chooseSuggestedLesson() {
+  fireEvent.click(await screen.findByRole("button", { name: "Lưu vào bài giảng" }));
+  const choose = await waitFor(() => {
+    const picker = dialogWith("Chọn bài này");
+    expect(picker).toBeTruthy();
+    const button = within(picker as HTMLElement).getByRole("button", { name: "Chọn bài này" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    return button;
+  });
+  fireEvent.click(choose);
+  return waitFor(() => {
+    const confirm = dialogWith("Xác nhận lưu");
+    expect(confirm).toBeTruthy();
+    return confirm as HTMLElement;
+  });
+}
+
+/** Mở panel từ thẻ kết quả rồi chọn bài đề xuất để lưu. */
+async function startSave() {
+  fireEvent.click(await screen.findByRole("button", { name: /Tổng dãy số/ }));
+  return chooseSuggestedLesson();
+}
+
 describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nhận", () => {
   beforeAll(() => {
     Element.prototype.scrollIntoView = vi.fn();
@@ -79,7 +106,7 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
     localStorage.setItem(projectStorageKey(USER), JSON.stringify([project]));
     localStorage.setItem(selectedProjectStorageKey(USER), project.id);
     vi.mocked(openDesignService.save).mockReset();
-    vi.mocked(openDesignService.context).mockResolvedValue([]);
+    vi.mocked(openDesignService.context).mockResolvedValue(outlineWith("draft"));
     useAuthStore.setState({
       isAuthenticated: true,
       hasHydrated: true,
@@ -107,35 +134,33 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
       content_id: "content-1",
     });
     renderWithQuery(<OpenDesignWorkspace />);
-    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest("[data-save-card]");
-    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
+    const dialog = await startSave();
 
-    const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Tổng dãy số · 2 test (1 ẩn)")).toBeTruthy();
     expect(within(dialog).getByText("bài tập lập trình có test chấm tự động")).toBeTruthy();
     expect(within(dialog).getByText("Python cơ bản › Bài 3: vòng lặp")).toBeTruthy();
     expect(openDesignService.save).not.toHaveBeenCalled();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Xem lại" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(dialogWith("Xác nhận lưu")).toBeUndefined());
     expect(openDesignService.save).not.toHaveBeenCalled();
 
-    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
     fireEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", { name: "Xác nhận lưu" })
+      within(await chooseSuggestedLesson()).getByRole("button", { name: "Xác nhận lưu" })
     );
     await waitFor(() => expect(openDesignService.save).toHaveBeenCalledTimes(1));
     expect(openDesignService.save).toHaveBeenCalledWith("lesson-1", exerciseArtifact);
     expect(await screen.findByText("Đã lưu vào bài giảng")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Mở khoá học/ })).toBeTruthy();
+    // Bản ghi lưu kèm phiên bản đã lưu, để huy hiệu chỉ hiện đúng phiên bản đó.
+    const stored = JSON.parse(localStorage.getItem(projectStorageKey(USER)) ?? "[]") as DesignProject[];
+    expect(stored[0].messages.find((m) => m.saved)?.saved?.version_id).toBe("v1");
   }, 20_000);
 
   it("khoá học đã xuất bản: hộp duyệt báo học viên thấy ngay sau khi lưu", async () => {
     vi.mocked(openDesignService.context).mockResolvedValue(outlineWith("published"));
     renderWithQuery(<OpenDesignWorkspace />);
-    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest("[data-save-card]");
-    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await startSave();
     expect(await within(dialog).findByText(/học viên sẽ thấy nội dung ngay sau khi lưu/)).toBeTruthy();
     expect(openDesignService.save).not.toHaveBeenCalled();
   }, 20_000);
@@ -156,9 +181,7 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
   it("khoá học đang chờ duyệt: hộp duyệt báo không thể lưu và khoá nút xác nhận", async () => {
     vi.mocked(openDesignService.context).mockResolvedValue(outlineWith("pending_review"));
     renderWithQuery(<OpenDesignWorkspace />);
-    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest("[data-save-card]");
-    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await startSave();
     expect(await within(dialog).findByText(/đang chờ duyệt, không thể lưu/)).toBeTruthy();
     const confirm = within(dialog).getByRole("button", { name: "Xác nhận lưu" }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
@@ -166,23 +189,51 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
     expect(openDesignService.save).not.toHaveBeenCalled();
   }, 20_000);
 
+  it("hộp chọn bài hiện lý do AI đề xuất bài giảng đã chọn sẵn; không có lý do thì không có dòng phụ", async () => {
+    const withReason = {
+      ...project,
+      messages: project.messages.map((m) =>
+        m.id === "m2" ? { ...m, saveTarget: { ...m.saveTarget!, reason: "Bài này dạy vòng lặp" } } : m
+      ),
+    };
+    localStorage.setItem(projectStorageKey(USER), JSON.stringify([withReason]));
+    renderWithQuery(<OpenDesignWorkspace />);
+    fireEvent.click(await screen.findByRole("button", { name: /Tổng dãy số/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Lưu vào bài giảng" }));
+    expect(await screen.findByText("Gợi ý của AI: Bài 3: vòng lặp · Bài này dạy vòng lặp")).toBeTruthy();
+  }, 20_000);
+
+  it("không có lý do đề xuất: hộp chọn bài không có dòng gợi ý của AI", async () => {
+    renderWithQuery(<OpenDesignWorkspace />);
+    fireEvent.click(await screen.findByRole("button", { name: /Tổng dãy số/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Lưu vào bài giảng" }));
+    await waitFor(() => expect(dialogWith("Chọn bài này")).toBeTruthy());
+    expect(screen.queryByText(/Gợi ý của AI/)).toBeNull();
+  }, 20_000);
+
+  it("một câu trả lời chỉ có thẻ kết quả: không còn thẻ đề xuất lưu vào bài giảng trong hội thoại", async () => {
+    renderWithQuery(<OpenDesignWorkspace />);
+    await screen.findByRole("button", { name: /Tổng dãy số/ });
+    expect(screen.queryByText("Lưu vào bài giảng đề xuất")).toBeNull();
+    expect(screen.queryByText("Đưa bản nháp vào bài giảng")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Chọn bài giảng" })).toBeNull();
+    expect(document.querySelector("[data-save-card]")).toBeNull();
+  });
+
   it("lưu thất bại: lỗi của backend hiện ngay trong hộp duyệt, hộp vẫn mở để thử lại", async () => {
     vi.mocked(openDesignService.save).mockRejectedValue(
       new Error("Khoá học đang chờ duyệt nên chưa thể lưu thêm nội dung.")
     );
     renderWithQuery(<OpenDesignWorkspace />);
-    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest("[data-save-card]");
-    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await startSave();
     fireEvent.click(within(dialog).getByRole("button", { name: "Xác nhận lưu" }));
     const alert = await within(dialog).findByRole("alert");
     expect(alert.textContent).toContain("đang chờ duyệt nên chưa thể lưu");
     expect((within(dialog).getByRole("button", { name: "Xác nhận lưu" }) as HTMLButtonElement).disabled).toBe(false);
     // Đóng rồi mở lại: lỗi cũ không còn.
     fireEvent.click(within(dialog).getByRole("button", { name: "Xem lại" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
-    expect(within(await screen.findByRole("dialog")).queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(dialogWith("Xác nhận lưu")).toBeUndefined());
+    expect(within(await chooseSuggestedLesson()).queryByRole("alert")).toBeNull();
   }, 20_000);
 
   it("dòng thời gian không bao giờ hiện tên kỹ thuật của công cụ", () => {
@@ -202,11 +253,7 @@ describe("OpenDesignWorkspace: lưu vào bài giảng cần giáo viên xác nh�
       content_id: "content-1",
     });
     renderWithQuery(<OpenDesignWorkspace />);
-    const card = (await screen.findByText("Lưu vào bài giảng đề xuất")).closest("[data-save-card]");
-    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Lưu" }));
-    fireEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", { name: "Xác nhận lưu" })
-    );
+    fireEvent.click(within(await startSave()).getByRole("button", { name: "Xác nhận lưu" }));
     await waitFor(() => expect(openDesignService.save).toHaveBeenCalledWith("lesson-1", exerciseArtifact));
     expect(await screen.findByText("Đã lưu vào bài giảng")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Mở khoá học/ })).toBeNull();

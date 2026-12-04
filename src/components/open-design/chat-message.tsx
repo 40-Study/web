@@ -6,7 +6,6 @@ import {
   KIND_META,
   artifactSummary,
   type DesignProject,
-  type SaveTarget,
   type TeachingArtifact,
 } from "@/lib/open-design/project";
 import { KindIcon } from "./kind-icon";
@@ -14,7 +13,6 @@ import { AiAssistantHeader } from "@/components/ai/ai-assistant-header";
 import { AiMarkdown } from "@/components/ai/ai-markdown";
 import { AiMessageActions } from "@/components/ai/ai-message-actions";
 import { ThinkingTimeline } from "./thinking-timeline";
-import { SaveToLessonCard } from "./lesson-picker";
 
 const CHIP =
   "inline-flex items-center gap-1 rounded-full border bg-card px-2 py-0.5 text-xs text-muted-foreground";
@@ -24,21 +22,12 @@ export function StudioChatMessage({
   artifact,
   onOpen,
   panelOpen = false,
-  save,
 }: {
   message: DesignProject["messages"][number];
   artifact?: TeachingArtifact | null;
   onOpen: () => void;
   /** Panel kết quả đang mở: thẻ hiện trạng thái thay vì mũi tên. */
   panelOpen?: boolean;
-  /** Có khi tin nhắn mang bản nháp mới nhất: thẻ lưu vào bài giảng. */
-  save?: {
-    fallbackTarget?: SaveTarget;
-    saving: boolean;
-    disabled: boolean;
-    onSave: (target: SaveTarget) => void;
-    onChoose: () => void;
-  };
 }) {
   const isAssistant = message.role === "assistant";
   const chips = (message.files.length > 0 || message.skills.length > 0) && (
@@ -108,17 +97,6 @@ export function StudioChatMessage({
               <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             )}
           </Button>
-        )}
-        {artifact && save && (
-          <SaveToLessonCard
-            kind={artifact.kind}
-            target={message.saveTarget ?? save.fallbackTarget}
-            saved={message.saved}
-            saving={save.saving}
-            disabled={save.disabled}
-            onSave={save.onSave}
-            onChoose={save.onChoose}
-          />
         )}
         <AiMessageActions content={message.text} copyLabel="Sao chép câu trả lời" />
       </div>

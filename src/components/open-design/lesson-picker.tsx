@@ -1,12 +1,9 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   BookOpen,
-  BookmarkPlus,
   Check,
-  ExternalLink,
   GraduationCap,
   ListChecks,
   Loader2,
@@ -18,13 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { KIND_META, MAX_CONTEXT_LESSONS } from "@/lib/open-design/project";
-import { KindIcon } from "./kind-icon";
+import { MAX_CONTEXT_LESSONS } from "@/lib/open-design/project";
 import { COURSE_UNDER_REVIEW } from "./save-to-lesson-confirm-dialog";
-import type { OutputKind, SaveTarget, SavedRecord } from "@/lib/open-design/project";
-import { normalizeRole } from "@/lib/routes";
 import { openDesignService } from "@/services/open-design.service";
-import { useAuthStore } from "@/stores/auth.store";
 import { Label } from "@/components/ui/label";
 
 export interface PickedLesson {
@@ -40,8 +33,6 @@ export interface PickedLesson {
 const PICKER_EMPTY =
   "flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground";
 const PICKER_TAG = "shrink-0 rounded-md bg-muted px-1.5 font-normal text-muted-foreground";
-const SAVE_CARD = "mt-3 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-xl border p-3";
-const SAVE_ICON = "grid h-8 w-8 shrink-0 place-items-center rounded-lg";
 
 const typeLabel: Record<string, string> = {
   video: "Video",
@@ -59,6 +50,7 @@ export function LessonPickerDialog({
   description,
   confirmLabel,
   initialLessonId,
+  hint,
   multiple = false,
   lockReviewCourses = false,
   initialLessonIds,
@@ -72,6 +64,8 @@ export function LessonPickerDialog({
   description: string;
   confirmLabel: string;
   initialLessonId?: string;
+  /** Dòng phụ mờ dưới mô tả, vd. lý do AI đề xuất bài giảng đã chọn sẵn. */
+  hint?: string;
   multiple?: boolean;
   /** Chọn nơi LƯU: bài giảng của khoá đang chờ duyệt bị khoá (backend từ chối nội dung mới). */
   lockReviewCourses?: boolean;
@@ -141,6 +135,7 @@ export function LessonPickerDialog({
         <div className="border-b p-5 pb-4">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="mt-1">{description}</DialogDescription>
+          {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
           <Label className="mt-4 flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-2 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
             <Search className="h-4 w-4 text-muted-foreground" />
             <div className="min-w-0 flex-1">
@@ -238,88 +233,5 @@ export function LessonPickerDialog({
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/** Thẻ dưới câu trả lời của AI: đề xuất lưu bản nháp vào bài giảng, hoặc báo đã lưu. */
-export function SaveToLessonCard({
-  kind,
-  target,
-  saved,
-  saving,
-  disabled,
-  onSave,
-  onChoose,
-}: {
-  kind: OutputKind;
-  target?: SaveTarget;
-  saved?: SavedRecord;
-  saving: boolean;
-  disabled: boolean;
-  onSave: (target: SaveTarget) => void;
-  onChoose: () => void;
-}) {
-  const isAdmin = useAuthStore((s) => normalizeRole(s.activeRole) === "SYSTEM_ADMIN");
-  if (saved)
-    return (
-      <div
-        data-save-card
-        className={cn(SAVE_CARD, "border-green-500/35 bg-green-50 dark:bg-green-500/10")}
-      >
-        <span className={cn(SAVE_ICON, "bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300")}>
-          <Check className="h-4 w-4" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <strong className="block text-sm font-semibold">Đã lưu vào bài giảng</strong>
-          <small className="block truncate text-xs text-muted-foreground">
-            {saved.course_title} › {saved.lesson_title}
-          </small>
-        </span>
-        {/* Trang sửa khoá học thuộc khu giảng viên, quản trị viên không vào được. */}
-        {!isAdmin && (
-          <Link className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline" href={`/teacher/courses/${saved.course_id}/edit`}>
-            Mở khoá học <ExternalLink className="h-3 w-3" />
-          </Link>
-        )}
-      </div>
-    );
-  return (
-    <div
-      data-save-card
-      className={cn(
-        SAVE_CARD,
-        target ? "border-primary/25 bg-gradient-to-br from-primary/5 to-transparent" : "bg-card"
-      )}
-    >
-      <span className={cn(SAVE_ICON, "bg-primary/10 text-primary")}>
-        {target ? <BookmarkPlus className="h-4 w-4" /> : <KindIcon kind={kind} className="h-4 w-4" />}
-      </span>
-      <span className="min-w-0 flex-1">
-        <strong className="block text-sm font-semibold">
-          {target ? "Lưu vào bài giảng đề xuất" : "Đưa bản nháp vào bài giảng"}
-        </strong>
-        <small className="block text-xs text-muted-foreground">
-          {target
-            ? `${target.course_title} › ${target.lesson_title}${target.reason ? ` · ${target.reason}` : ""}`
-            : `Lưu thành ${KIND_META[kind].savedAs} trong một bài giảng của bạn`}
-        </small>
-      </span>
-      <div className="flex basis-full items-center gap-2">
-        {target && (
-          <Button size="sm" disabled={disabled || saving} onClick={() => onSave(target)}>
-            {saving && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-            Lưu
-          </Button>
-        )}
-        <Button
-          size="sm"
-          variant={target ? "ghost" : "outline"}
-          disabled={disabled || saving}
-          onClick={onChoose}
-        >
-          {target ? "Chọn bài khác" : "Chọn bài giảng"}
-        </Button>
-      </div>
-    </div>
   );
 }

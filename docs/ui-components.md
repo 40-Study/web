@@ -73,6 +73,14 @@ Radix ẩn panel không hoạt động bằng thuộc tính `hidden` (chỉ khi 
 
 Khung ứng dụng (`TeacherFrame`, `AppShellLayout`) đặt biến CSS `--app-main-h` = chiều cao còn lại của vùng nội dung (đã trừ header, đệm của `main` và thanh tab dưới ở mobile). Trang cần lấp đầy màn hình (AI Studio, `/ai-chat`, `/messages`) dùng `h-app-main` rồi chia bằng flex (`min-h-0 flex-1`, cuộn bên trong); không tự trừ pixel kiểu `h-[calc(100dvh-200px)]`, vì mỗi khung có phần trừ khác nhau và màn hình cao sẽ để lại dải trống. Không có biến thì `h-app-main` rơi về `100dvh - 4rem`.
 
+### AI Studio là không gian làm việc, không phải trang
+
+`/teacher/ai` tràn sát mép: `TeacherMain` (`components/layout/teacher-main.tsx`, vùng `main` của `TeacherFrame`) bỏ đệm `p-4 md:p-6` cho đường dẫn này và đặt lại `--app-main-h` chỉ trừ header, banner phí sàn và (mobile) thanh tab dưới. Studio không dùng `PageHeader`/`page-shell`: đầu trang là một thanh mảnh (`StudioToolbar`: lịch sử, tiêu đề, trạng thái AI, Tạo mới, Skills, Kết quả); hội thoại và panel kết quả liền sát nhau và sát mép (panel chỉ có viền trái, không lề, không bo góc). Mỗi lượt trả lời chỉ có một thẻ kết quả. Lưu vào bài giảng nằm ở nút "Lưu vào bài giảng" của panel (đã lưu thì header panel đổi "Bản nháp" thành "Đã lưu vào bài giảng" kèm link "Mở khoá học") và chip bài giảng ở ô nhập. Màn hình đầu của Studio lớn dần theo chiều cao có sẵn (`[@media(min-height:...)]`), không theo chiều rộng, để laptop thấp không bị cắt.
+
+### Sidebar giảng viên thu gọn được
+
+`TeacherSidebar` thu về thanh biểu tượng (`w-14`; nhãn thành tooltip shadcn `Tooltip`, nút thu gọn/mở rộng ở cuối menu). Trạng thái do `useTeacherSidebarCollapsed` giữ, nhớ ở localStorage (có try/catch) theo hai phạm vi: AI Studio (`/teacher/ai`) mặc định thu gọn, các trang giảng viên khác mặc định mở; chỉnh ở phạm vi này không đổi phạm vi kia. Không dùng chung `useSidebarStore` với sidebar học viên.
+
 ## Khung trang và đầu trang (`page-shell`, `PageHeader`)
 
 Mọi trang trong khu đã đăng nhập (học viên, phụ huynh, giảng viên, admin) dùng chung: `PageHeader` (`@/components/common/page-header`) cho tiêu đề, mô tả mờ và nút bên phải, và lớp `page-shell` (globals.css) cho lề: `px-4 sm:px-6 py-6`, rộng `max-w-6xl`. Thêm `page-shell-narrow` (3xl) cho form và danh sách một cột, `page-shell-wide` (1600px) cho lịch, bảng và dashboard. Trang trong khung giảng viên (đã có đệm riêng) thêm `page-shell-flush` để không đệm đôi. Không tự dựng `<h1>` hay đặt `mx-auto max-w-* px-*` riêng cho từng trang.

@@ -130,21 +130,27 @@ describe("backup keys", () => {
 });
 
 describe("fitReply", () => {
-  const SUMMARY = "Đã tạo 2 slide. Bạn có thể trình chiếu.";
+  const FALLBACK = "Đã tạo 2 slide. Bạn có thể trình chiếu.";
 
-  it("keeps a short message whole", () => {
-    expect(fitReply("Xin chào", SUMMARY)).toBe(`Xin chào\n\n${SUMMARY}`);
+  it("keeps the model's message as is, without appending the web summary", () => {
+    expect(fitReply("Xin chào", FALLBACK)).toBe("Xin chào");
+    expect(fitReply("  Xin chào \n", FALLBACK)).toBe("Xin chào");
   });
 
-  it("cuts the message, not the summary, and stays within the limit", () => {
-    const reply = fitReply("x".repeat(MESSAGE_TEXT_MAX + 500), SUMMARY);
+  it("uses the fallback only when the model said nothing", () => {
+    expect(fitReply("", FALLBACK)).toBe(FALLBACK);
+    expect(fitReply("  \n ", FALLBACK)).toBe(FALLBACK);
+  });
+
+  it("cuts a message over the limit with an ellipsis and stays within the limit", () => {
+    const reply = fitReply("x".repeat(MESSAGE_TEXT_MAX + 500), FALLBACK);
     expect(reply.length).toBeLessThanOrEqual(MESSAGE_TEXT_MAX);
-    expect(reply.endsWith(`…\n\n${SUMMARY}`)).toBe(true);
+    expect(reply.endsWith("…")).toBe(true);
   });
 
   it("does not split an emoji surrogate pair at the cut", () => {
-    const message = "a".repeat(MESSAGE_TEXT_MAX - SUMMARY.length - 4) + "😀".repeat(3);
-    const reply = fitReply(message, SUMMARY);
+    const message = "a".repeat(MESSAGE_TEXT_MAX - 2) + "😀".repeat(3);
+    const reply = fitReply(message, FALLBACK);
     expect(reply.length).toBeLessThanOrEqual(MESSAGE_TEXT_MAX);
     expect(reply).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
   });

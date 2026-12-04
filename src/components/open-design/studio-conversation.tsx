@@ -1,11 +1,9 @@
 "use client";
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { AiAssistantHeader } from "@/components/ai/ai-assistant-header";
 import type { DesignProject, TeachingArtifact, ThinkingStep } from "@/lib/open-design/project";
 import { StudioChatMessage } from "./chat-message";
 import { ThinkingTimeline } from "./thinking-timeline";
-
-type SaveProps = NonNullable<ComponentProps<typeof StudioChatMessage>["save"]>;
 
 /** Cột hội thoại chính, căn giữa với bề rộng đọc thoải mái; ô nhập dính ở đáy. */
 export const STUDIO_COLUMN = "mx-auto w-full max-w-[720px] px-4";
@@ -20,7 +18,6 @@ export function StudioConversation({
   lessonCount,
   notice,
   composer,
-  save,
   panelOpen,
   onOpenResult,
 }: {
@@ -33,7 +30,6 @@ export function StudioConversation({
   lessonCount: number;
   notice: string;
   composer: ReactNode;
-  save: SaveProps;
   panelOpen: boolean;
   onOpenResult: () => void;
 }) {
@@ -41,7 +37,7 @@ export function StudioConversation({
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
   }, [messages.length, busy]);
-  // Chỉ tin nhắn có bản nháp mới nhất mới mang thẻ kết quả và thẻ lưu vào bài giảng.
+  // Chỉ tin nhắn có bản nháp mới nhất mới mang thẻ kết quả (lưu vào bài giảng nằm ở panel).
   const latestArtifact = messages.reduce(
     (last, m, i) => (m.role === "assistant" && m.hasArtifact !== false ? i : last),
     -1
@@ -61,7 +57,6 @@ export function StudioConversation({
               artifact={index === latestArtifact ? draft : undefined}
               panelOpen={panelOpen}
               onOpen={onOpenResult}
-              save={index === latestArtifact ? save : undefined}
             />
           ))}
           {busy && (
