@@ -1,10 +1,20 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useRef, memo, useCallback, useState } from 'react';
+import { useEffect, useRef, memo, useCallback, useState, type DragEvent } from 'react';
 import { api, MeetApiError } from '@/lib/meet/api';
 import { Button } from '@/components/ui/button';
 import { CursorManager, CursorData, ViewportState } from '@/lib/meet/realtime-cursors';
+import {
+  UNSUPPORTED_FILE_MESSAGE,
+  WhiteboardFiles,
+  isLocalDataURL,
+  isSupportedImageFile,
+  pickReferencedFiles,
+  resolveFilesForEditor,
+  sanitizeWhiteboardFiles,
+  uploadWhiteboardImage,
+} from './whiteboard-files';
 import '@excalidraw/excalidraw/index.css';
 
 const Excalidraw = dynamic(
@@ -63,6 +73,29 @@ function WhiteboardTabInner({
   // đây `.catch(() => {})` nuốt trọn 403, học sinh mất bảng mà không biết vì
   // sao.
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Thông báo về ảnh (thả file không phải ảnh, tải ảnh lên lỗi) — tự ẩn sau vài giây.
+  const [fileNotice, setFileNotice] = useState<string | null>(null);
+  const fileNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showFileNotice = useCallback((message: string) => {
+    setFileNotice(message);
+    if (fileNoticeTimerRef.current) clearTimeout(fileNoticeTimerRef.current);
+    fileNoticeTimerRef.current = setTimeout(() => setFileNotice(null), 5000);
+  }, []);
+  useEffect(() => () => {
+    if (fileNoticeTimerRef.current) clearTimeout(fileNoticeTimerRef.current);
+  }, []);
+
+  // Ảnh đã có URL trên server (của mình đã tải lên, của người khác, của snapshot).
+  // Chỉ map fileId -> URL này đi qua LiveKit/snapshot, không bao giờ base64.
+  const remoteFilesRef = useRef<WhiteboardFiles>({});
+  const uploadingRef = useRef(new Set<string>());
+  const failedUploadsRef = useRef(new Set<string>());
+  const latestElementsRef = useRef<readonly any[]>([]);
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => { aliveRef.current = false; };
+  }, []);
 
   // Ref to track latest isPublished for cursor callback
   const isPublishedRef = useRef(isPublished);
@@ -97,24 +130,28 @@ function WhiteboardTabInner({
   }, [currentUserId, currentUserName, onBroadcast, isHost]);
 
   // ===== BROADCAST CHANGES =====
-  const broadcastChanges = useCallback((elements: readonly any[]) => {
+  const broadcastChanges = useCallback((elements: readonly any[], force = false) => {
     if (!loadedRef.current || isRemoteRef.current) return;
     if (!isHost && !isPublished) return;
 
     const serialized = JSON.stringify(elements);
-    if (serialized === lastBroadcastRef.current) return;
+    if (!force && serialized === lastBroadcastRef.current) return;
     lastBroadcastRef.current = serialized;
+
+    // Ảnh đi kèm: chỉ URL của ảnh còn trên bảng (gói LiveKit nhỏ, không gửi base64).
+    const files = pickReferencedFiles(elements, remoteFilesRef.current);
+    const hasFiles = Object.keys(files).length > 0;
 
     // Broadcast via LiveKit
     onBroadcast?.({
       type: 'whiteboard_event',
       action: 'update',
-      payload: serialized,
+      payload: hasFiles ? JSON.stringify({ elements, files }) : serialized,
       senderId: currentUserId,
     });
 
     // Save to backend
-    api.post(`/whiteboard/${sessionId}/snapshot`, { elements }).then(
+    api.post(`/whiteboard/${sessionId}/snapshot`, hasFiles ? { elements, files } : { elements }).then(
       () => setSaveError(null),
       (err) => {
         if (err instanceof MeetApiError && err.status === 403) {
@@ -131,8 +168,48 @@ function WhiteboardTabInner({
     );
   }, [onBroadcast, isHost, isPublished, currentUserId, sessionId]);
 
+  // ===== ẢNH: TẢI LÊN ẢNH MỚI CHÈN =====
+  const uploadNewFiles = useCallback((files: Record<string, any> | undefined) => {
+    if (!files || (!isHost && !isPublished)) return;
+    for (const [fileId, file] of Object.entries(files)) {
+      if (remoteFilesRef.current[fileId] || uploadingRef.current.has(fileId) || failedUploadsRef.current.has(fileId)) continue;
+      if (!isLocalDataURL(file?.dataURL)) continue;
+      const mimeType: string = file.mimeType ?? 'image/png';
+      uploadingRef.current.add(fileId);
+      uploadWhiteboardImage(fileId, mimeType, file.dataURL).then(
+        (url) => {
+          uploadingRef.current.delete(fileId);
+          remoteFilesRef.current[fileId] = { id: fileId, mimeType, dataURL: url, created: file.created ?? Date.now() };
+          // Gửi lại cảnh kèm URL ảnh để máy khác hiện được ảnh và snapshot lưu ảnh.
+          if (aliveRef.current) broadcastChanges(latestElementsRef.current, true);
+        },
+        () => {
+          uploadingRef.current.delete(fileId);
+          failedUploadsRef.current.add(fileId);
+          if (aliveRef.current) showFileNotice('Không tải được ảnh lên nên người khác chưa thấy ảnh này. Hãy thử ảnh PNG/JPG nhỏ hơn.');
+        }
+      );
+    }
+  }, [isHost, isPublished, broadcastChanges, showFileNotice]);
+
+  // ===== ẢNH: NHẬN ẢNH TỪ NGƯỜI KHÁC / SNAPSHOT =====
+  const applyRemoteFiles = useCallback((raw: unknown) => {
+    const incoming = sanitizeWhiteboardFiles(raw);
+    const fresh: WhiteboardFiles = {};
+    for (const [fileId, file] of Object.entries(incoming)) {
+      if (remoteFilesRef.current[fileId]) continue;
+      // Ghi nhận ngay để onChange sau addFiles không tải lại ảnh này lên.
+      remoteFilesRef.current[fileId] = file;
+      fresh[fileId] = file;
+    }
+    if (Object.keys(fresh).length === 0) return;
+    void resolveFilesForEditor(fresh).then((list) => {
+      if (aliveRef.current && excalidrawRef.current) excalidrawRef.current.addFiles(list);
+    });
+  }, []);
+
   // ===== EXCALIDRAW ONCHANGE =====
-  const handleChange = useCallback((elements: readonly any[], appState: any) => {
+  const handleChange = useCallback((elements: readonly any[], appState: any, files?: Record<string, any>) => {
     // Update cursor manager with viewport state for correct coordinate conversion
     if (appState && cursorRef.current) {
       const viewport: ViewportState = {
@@ -143,12 +220,15 @@ function WhiteboardTabInner({
       cursorRef.current.updateViewport(viewport);
     }
 
+    latestElementsRef.current = elements;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const serialized = JSON.stringify(elements);
     if (isRemoteRef.current) { lastBroadcastRef.current = serialized; return; }
-    if (!loadedRef.current || serialized === lastBroadcastRef.current) return;
+    if (!loadedRef.current) return;
+    uploadNewFiles(files);
+    if (serialized === lastBroadcastRef.current) return;
     debounceRef.current = setTimeout(() => broadcastChanges(elements), 100);
-  }, [broadcastChanges]);
+  }, [broadcastChanges, uploadNewFiles]);
 
   useEffect(() => {
     if (!canEdit && debounceRef.current) clearTimeout(debounceRef.current);
@@ -164,11 +244,14 @@ function WhiteboardTabInner({
       try {
         const res = await api.get(`/whiteboard/${sessionId}/snapshot`);
         if (cancelled || !excalidrawRef.current) return;
-        const snapshot = (res as { data?: { elements?: unknown[] }; elements?: unknown[] });
+        type Snapshot = { elements?: unknown[]; files?: unknown };
+        const snapshot = (res as Snapshot & { data?: Snapshot });
         const elements = (snapshot.data ?? snapshot).elements ?? [];
         isRemoteRef.current = true;
         lastBroadcastRef.current = JSON.stringify(elements);
+        latestElementsRef.current = elements;
         excalidrawRef.current.updateScene({ elements });
+        applyRemoteFiles((snapshot.data ?? snapshot).files);
         loadReadyRef.current = setTimeout(() => {
           if (cancelled) return;
           isRemoteRef.current = false;
@@ -187,7 +270,7 @@ function WhiteboardTabInner({
       if (remoteResetRef.current) clearTimeout(remoteResetRef.current);
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [sessionId, editorReady]);
+  }, [sessionId, editorReady, applyRemoteFiles]);
 
   // ===== HANDLE REMOTE EVENTS =====
   useEffect(() => {
@@ -212,6 +295,7 @@ function WhiteboardTabInner({
       try {
         const data = typeof payload === 'string' ? JSON.parse(payload) : payload;
         const remoteElements = data.elements || (Array.isArray(data) ? data : null);
+        if (!Array.isArray(data) && data.files) applyRemoteFiles(data.files);
 
         if (remoteElements && excalidrawRef.current) {
           isRemoteRef.current = true;
@@ -229,6 +313,7 @@ function WhiteboardTabInner({
           if (debounceRef.current) clearTimeout(debounceRef.current);
           const merged = Array.from(localMap.values());
           lastBroadcastRef.current = JSON.stringify(merged);
+          latestElementsRef.current = merged;
           excalidrawRef.current.updateScene({ elements: merged });
           if (remoteResetRef.current) clearTimeout(remoteResetRef.current);
           remoteResetRef.current = setTimeout(() => { isRemoteRef.current = false; }, 50);
@@ -243,7 +328,7 @@ function WhiteboardTabInner({
       if (action === 'publish') setIsPublished(true);
       if (action === 'unpublish') setIsPublished(false);
     }
-  }, [remoteWhiteboardEvent, currentUserId]);
+  }, [remoteWhiteboardEvent, currentUserId, applyRemoteFiles]);
 
   // Sync props
   useEffect(() => {
@@ -273,6 +358,16 @@ function WhiteboardTabInner({
   // published (isPublished=true, có thể vẽ) => bấm nghĩa là khoá (locked=true).
   const handlePublish = () => {
     onToggleLock?.(isPublished);
+  };
+
+  // Thả file vào bảng: chỉ nhận ảnh. Excalidraw tự mở file .excalidraw (thay cả
+  // bảng) và báo lỗi tiếng Anh khó hiểu với docx/pdf — chặn trước ở pha capture.
+  const handleDropCapture = (event: DragEvent<HTMLDivElement>) => {
+    const dropped = Array.from(event.dataTransfer?.files ?? []);
+    if (dropped.length === 0 || dropped.every(isSupportedImageFile)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    showFileNotice(UNSUPPORTED_FILE_MESSAGE);
   };
 
   return (
@@ -409,8 +504,21 @@ function WhiteboardTabInner({
         </div>
       )}
 
+      {fileNotice && (
+        <div role="status" style={{
+          background: 'rgba(251,191,36,0.12)',
+          borderBottom: '1px solid rgba(251,191,36,0.25)',
+          padding: '0.4rem 0.75rem',
+          fontSize: '0.7rem',
+          color: '#fbbf24',
+          fontWeight: 500,
+        }}>
+          {fileNotice}
+        </div>
+      )}
+
       {/* Canvas - rely on Excalidraw's built-in dark theme */}
-      <div ref={containerRef} style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
+      <div ref={containerRef} onDropCapture={handleDropCapture} style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
         <Excalidraw
           excalidrawAPI={(api) => {
             excalidrawRef.current = api;
@@ -423,6 +531,15 @@ function WhiteboardTabInner({
           }}
           viewModeEnabled={!canEdit || !snapshotReady}
           theme="dark"
+          langCode="vi-VN"
+          UIOptions={{
+            canvasActions: {
+              // Chỉ nạp/lưu được file .excalidraw — người dùng tưởng là mở ảnh/docx
+              // rồi không thấy gì, nên ẩn. Chèn ảnh dùng công cụ Ảnh hoặc kéo thả.
+              loadScene: false,
+              saveToActiveFile: false,
+            },
+          }}
         />
       </div>
     </div>
