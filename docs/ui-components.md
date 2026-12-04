@@ -60,3 +60,7 @@ Mọi primitive lấy nguồn shadcn new-york (Tabs, Checkbox, Switch, Table ngu
 | `Avatar` | bản dựng sẵn (chữ viết tắt, trạng thái, SafeImage) cùng `AvatarRoot/AvatarImage/AvatarFallback` gốc | 29 chỗ gọi; test ghim DOM |
 | `ProgressBar` | màu theo ngữ cảnh, dựng trên `Progress` gốc | 12 chỗ gọi |
 | `EmptyState`, `LoadingScreen`, `SafeImage`, `SkipLink`, `VisuallyHidden`, `TimeInput24h` | không có trong shadcn | Thành phần riêng của app |
+
+## Tầng z-index của overlay
+
+Hộp thoại/ngăn kéo (`Dialog`, `AlertDialog`, `Sheet`: overlay + content) cùng tầng `z-[1100]`, nằm trên các panel nổi của phòng live (bộ đếm z-index bắt đầu từ 200, tối đa khoảng 1000). Popup (`Select`, `DropdownMenu`, `Popover`, `Tooltip`) ở `z-[1200]` để luôn nằm trên hộp thoại chứa chúng; toast (sonner) cao hơn cả hai. Cần tầng khác thì đổi cả hai: `className` cho content và `overlayClassName` cho lớp nền mờ.
