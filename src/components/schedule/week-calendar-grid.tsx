@@ -65,7 +65,7 @@ export interface ScheduleEvent {
   /**
    * Nguồn của mục (B-08). Mặc định (vắng) là buổi livestream sửa được; "class-schedule" (lịch lặp tuần
    * của lớp) và "class-session" (buổi học cụ thể của lớp) chỉ để xem — chỉnh ở trang Quản lý lớp;
-   * "personal-note" là ghi chú riêng của học viên.
+   * "personal-note" là việc riêng của chính người xem (`/me/events`), sửa/xoá bằng PersonalEventDialog.
    */
   kind?: "livestream" | "class-schedule" | "class-session" | "personal-note";
   /**

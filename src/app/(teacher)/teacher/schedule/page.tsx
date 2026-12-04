@@ -18,6 +18,10 @@ import ScheduleEventTooltip from "@/components/schedule/schedule-event-tooltip";
 import ScheduleEventFormDialog from "@/components/schedule/schedule-event-form-dialog";
 import type { ScheduleEvent, ScheduleStat } from "@/components/schedule/week-calendar-grid";
 import type { EventFormData } from "@/components/schedule/schedule-event-form-dialog";
+import { PersonalEventDialog } from "@/components/schedule/personal-event-dialog";
+import { usePersonalScheduleEvents } from "@/hooks/queries/use-personal-schedule-events";
+import { isPersonalScheduleEvent } from "@/lib/personal-event-schedule";
+import type { PersonalEvent } from "@/services/personal-event.service";
 import { useAuthStore } from "@/stores/auth.store";
 import {
   useLiveSessions,
@@ -88,6 +92,10 @@ export default function TeacherSchedulePage() {
     [timetableEntries, range]
   );
   const events = useMemo(() => [...liveEvents, ...classEvents], [liveEvents, classEvents]);
+  // Việc riêng chỉ để vẽ và sửa: không tính vào giờ dạy / số buổi ở `events`.
+  const { events: personalEvents, byId: personalById } = usePersonalScheduleEvents(range);
+  const [personalEvent, setPersonalEvent] = useState<PersonalEvent | null>(null);
+  const calendarEvents = useMemo(() => [...events, ...personalEvents], [events, personalEvents]);
   // Khối "Hôm nay" + đơn vắng chờ duyệt ở màn đầu (chỉ đọc total).
   const today = useTeacherScheduleToday(liveEvents, source);
   const { data: pendingAbsences } = useTeacherAbsenceRequests({ status: "pending", page_size: 1 });
@@ -124,13 +132,14 @@ export default function TeacherSchedulePage() {
   }, []);
 
   const handleEventClick = useCallback((event: ScheduleEvent) => {
+    if (isPersonalScheduleEvent(event)) { setPersonalEvent(personalById.get(event.id) ?? null); return; }
     if (teacherScheduleClickTarget(event) === "detail") { setDetail(event); return; }
     setEditingEvent(event);
     setDefaultDate(undefined);
     setDefaultHour(undefined);
     setDefaultEndTime(undefined);
     setDialogOpen(true);
-  }, []);
+  }, [personalById]);
 
   const handleSave = useCallback(
     async (data: EventFormData, eventId?: string) => {
@@ -192,7 +201,7 @@ export default function TeacherSchedulePage() {
       {/* Neo cho "+ N buổi nữa" ở khối Hôm nay; scroll-mt chừa chỗ cho thanh trên cùng. */}
       <div id="lich-giang-day" className="scroll-mt-20">
       <WeekCalendarGrid
-        events={events}
+        events={calendarEvents}
         heading="Lịch giảng dạy"
         // Trang đã có h1 (lời chào) nên tiêu đề lịch là h2.
         headingLevel="h2"
@@ -225,6 +234,7 @@ export default function TeacherSchedulePage() {
       />
       </div>
 
+      <PersonalEventDialog open={!!personalEvent} onOpenChange={(open) => { if (!open) setPersonalEvent(null); }} event={personalEvent} />
       <ScheduleEventDetailDialog
         event={detail}
         open={!!detail}

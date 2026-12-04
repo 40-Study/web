@@ -1,0 +1,142 @@
+/**
+ * Việc riêng của người dùng (`GET /me/events`) vẽ lên lịch cạnh buổi học của lớp, nhưng khác hẳn về màu (kind
+ * "personal-note", màu hổ phách) và luôn mở hộp thoại riêng để xem / sửa / xoá qua `personalEventService`.
+ *
+ * Quy ước giờ như mọi sự kiện lịch: `startTime`/`endTime` là ISO của Date có trường LOCAL = giờ đồng hồ Việt Nam.
+ */
+
+import { format } from "date-fns";
+import type { ScheduleEvent } from "@/components/schedule/week-calendar-grid";
+import { clampEndToStartDay, toVnWallClock, vnWallClockToIso } from "@/lib/teacher-schedule-events";
+import type { CreatePersonalEventDTO, PersonalEvent } from "@/services/personal-event.service";
+
+export const PERSONAL_EVENT_KIND = "personal-note" as const;
+
+export const isPersonalScheduleEvent = (event: { kind?: string }) => event.kind === PERSONAL_EVENT_KIND;
+
+/** Khoảng ngày YYYY-MM-DD đang xem → khoảng RFC3339 (giờ VN) mà `GET /me/events` nhận. */
+export function personalEventRange(range: { from: string; to: string }): { start: string; end: string } {
+  return { start: `${range.from}T00:00:00+07:00`, end: `${range.to}T23:59:59+07:00` };
+}
+
+export function personalEventToScheduleEvent(event: PersonalEvent, now: Date = new Date()): ScheduleEvent {
+  const start = new Date(event.start_time);
+  const rawEnd = new Date(event.end_time);
+  const end = Number.isNaN(rawEnd.getTime()) || rawEnd <= start ? new Date(start.getTime() + 60 * 60 * 1000) : rawEnd;
+  const startTime = toVnWallClock(start).toISOString();
+  const fullEndTime = toVnWallClock(end).toISOString();
+  const endTime = clampEndToStartDay(startTime, fullEndTime);
+  return {
+    id: event.id,
+    title: event.title,
+    startTime,
+    endTime,
+    ...(endTime !== fullEndTime ? { fullEndTime } : {}),
+    type: "hybrid",
+    status: end < now ? "completed" : "upcoming",
+    description: event.description || undefined,
+    location: event.location || undefined,
+    kind: PERSONAL_EVENT_KIND,
+    tag: "Việc riêng",
+  };
+}
+
+export interface PersonalEventFormValues {
+  title: string;
+  /** yyyy-MM-dd (giờ VN). */
+  date: string;
+  /** HH:mm */
+  start: string;
+  end: string;
+  location: string;
+  description: string;
+  /** Số phút nhắc trước, "0" = không nhắc. */
+  reminder: string;
+}
+
+export const emptyPersonalEventForm = (date: Date, hour: number): PersonalEventFormValues => ({
+  title: "",
+  date: format(date, "yyyy-MM-dd"),
+  start: `${String(hour).padStart(2, "0")}:00`,
+  end: `${String(Math.min(hour + 1, 23)).padStart(2, "0")}:00`,
+  location: "",
+  description: "",
+  reminder: "15",
+});
+
+/** Việc nhiều ngày hoặc cả ngày: form chỉ sửa chữ, giữ nguyên giờ đã lưu. */
+export function hasLockedTimes(event: PersonalEvent): boolean {
+  if (event.is_all_day) return true;
+  const start = toVnWallClock(new Date(event.start_time));
+  const end = toVnWallClock(new Date(event.end_time));
+  return format(start, "yyyy-MM-dd") !== format(end, "yyyy-MM-dd");
+}
+
+export function personalEventToForm(event: PersonalEvent): PersonalEventFormValues {
+  const start = toVnWallClock(new Date(event.start_time));
+  const end = toVnWallClock(new Date(event.end_time));
+  return {
+    title: event.title,
+    date: format(start, "yyyy-MM-dd"),
+    start: format(start, "HH:mm"),
+    end: format(end, "HH:mm"),
+    location: event.location ?? "",
+    description: event.description ?? "",
+    reminder: String(event.reminder_minutes ?? 0),
+  };
+}
+
+const toMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+};
+
+/** Lỗi nhập (tiếng Việt) hoặc null nếu hợp lệ. */
+export function validatePersonalEventForm(values: PersonalEventFormValues, timesLocked: boolean): string | null {
+  if (!values.title.trim()) return "Nhập tiêu đề.";
+  if (timesLocked) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(values.date)) return "Chọn ngày.";
+  if (toMinutes(values.end) <= toMinutes(values.start)) return "Giờ kết thúc phải sau giờ bắt đầu.";
+  return null;
+}
+
+function wallToIso(date: string, hhmm: string): string {
+  const [y, mo, d] = date.split("-").map(Number);
+  const [h, mi] = hhmm.split(":").map(Number);
+  return vnWallClockToIso(new Date(y, mo - 1, d, h, mi));
+}
+
+const text = (v: string) => v.trim();
+
+/** Thêm mới: bỏ mô tả/địa điểm rỗng. */
+export function personalEventCreateDto(values: PersonalEventFormValues): CreatePersonalEventDTO {
+  return {
+    title: text(values.title),
+    start_time: wallToIso(values.date, values.start),
+    end_time: wallToIso(values.date, values.end),
+    is_all_day: false,
+    reminder_minutes: Number(values.reminder) || 0,
+    ...(text(values.description) ? { description: text(values.description) } : {}),
+    ...(text(values.location) ? { location: text(values.location) } : {}),
+  };
+}
+
+/**
+ * Sửa: mô tả/địa điểm rỗng vẫn gửi ("" = xoá). Giờ chỉ gửi khi form được sửa giờ (`timesLocked` = false), để việc cả
+ * ngày / nhiều ngày giữ nguyên giờ đã lưu.
+ */
+export function personalEventUpdateDto(values: PersonalEventFormValues, timesLocked: boolean): Partial<CreatePersonalEventDTO> {
+  return {
+    title: text(values.title),
+    description: text(values.description),
+    location: text(values.location),
+    reminder_minutes: Number(values.reminder) || 0,
+    ...(timesLocked
+      ? {}
+      : {
+          start_time: wallToIso(values.date, values.start),
+          end_time: wallToIso(values.date, values.end),
+          is_all_day: false,
+        }),
+  };
+}

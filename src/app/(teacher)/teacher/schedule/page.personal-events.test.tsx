@@ -1,0 +1,77 @@
+/**
+ * /teacher/schedule: việc riêng (`/me/events`) vẽ trên lịch cạnh buổi dạy và mở hộp sửa/xoá khi bấm, nhưng KHÔNG tính vào
+ * giờ dạy / số buổi ở thẻ số phía trên.
+ */
+import { act, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ScheduleEvent } from "@/components/schedule/week-calendar-grid";
+import type { PersonalEvent } from "@/services/personal-event.service";
+
+vi.mock("@/lib/api-client", async () => {
+  const { mockApi } = await import("@/test/mock-api");
+  return { api: mockApi };
+});
+
+const state = vi.hoisted(() => ({ grid: {} as { events?: ScheduleEvent[]; onEventClick?: (e: ScheduleEvent) => void } }));
+const mine: PersonalEvent = {
+  id: "pe1", user_id: "t-1", title: "Nhắc tôi chấm bài", start_time: "2026-12-05T20:00:00+07:00", end_time: "2026-12-05T21:00:00+07:00",
+  is_all_day: false, created_at: "", updated_at: "",
+};
+
+vi.mock("@/hooks/queries/use-class-schedule", async (orig) => ({
+  ...(await orig<typeof import("@/hooks/queries/use-class-schedule")>()),
+  useMyTimetableEntries: () => ({ data: { entries: [], cancelled: [] }, isPending: false, isError: false, refetch: vi.fn() }),
+}));
+vi.mock("@/hooks/queries/use-live-sessions", async (orig) => ({
+  ...(await orig<typeof import("@/hooks/queries/use-live-sessions")>()),
+  useLiveSessions: () => ({ data: { sessions: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
+}));
+vi.mock("@/hooks/queries/use-absence-requests", async (orig) => ({
+  ...(await orig<typeof import("@/hooks/queries/use-absence-requests")>()),
+  useTeacherAbsenceRequests: () => ({ data: { items: [], total: 0, page: 1, page_size: 1 } }),
+}));
+vi.mock("@/hooks/queries/use-personal-schedule-events", async () => {
+  const { personalEventToScheduleEvent } = await import("@/lib/personal-event-schedule");
+  return {
+    usePersonalScheduleEvents: () => ({
+      events: [personalEventToScheduleEvent(mine)],
+      byId: new Map([[mine.id, mine]]),
+      data: [mine],
+      isError: false,
+      refetch: vi.fn(),
+    }),
+  };
+});
+vi.mock("@/components/schedule/week-calendar-grid", () => ({
+  default: (props: { events: ScheduleEvent[]; onEventClick: (e: ScheduleEvent) => void }) => {
+    state.grid = props;
+    return <div data-testid="grid" />;
+  },
+}));
+vi.mock("@/components/schedule/personal-event-dialog", () => ({
+  PersonalEventDialog: ({ event }: { event: PersonalEvent | null }) => (event ? <div role="dialog">sửa: {event.title}</div> : null),
+}));
+
+import TeacherSchedulePage from "./page";
+import { envelope, mockApi, resetMockApi } from "@/test/mock-api";
+import { renderWithProviders } from "@/test/utils";
+import { useAuthStore } from "@/stores/auth.store";
+
+beforeEach(() => {
+  resetMockApi();
+  mockApi.get.mockResolvedValue(envelope({}));
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  useAuthStore.setState({ user: { id: "t-1", name: "Nguyễn Văn A" } as never });
+});
+
+describe("/teacher/schedule — việc riêng", () => {
+  it("vẽ việc riêng trên lịch, bấm mở hộp sửa; không tính vào số buổi dạy", async () => {
+    renderWithProviders(<TeacherSchedulePage />);
+    await screen.findByTestId("grid");
+    const personal = state.grid.events?.find((e) => e.id === "pe1");
+    expect(personal?.kind).toBe("personal-note");
+    expect(screen.getAllByTestId("schedule-stat").map((el) => el.textContent).join(" ")).toContain("0 buổi");
+    act(() => state.grid.onEventClick?.(personal as ScheduleEvent));
+    expect((await screen.findByRole("dialog")).textContent).toBe("sửa: Nhắc tôi chấm bài");
+  });
+});

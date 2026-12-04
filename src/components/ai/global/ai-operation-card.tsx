@@ -49,7 +49,9 @@ export function OperationActionCard({ action, status, onStatus }: ActionCardProp
   const inFlight = useRef(false);
   const op = buildOperation(action, text);
   const label = action.label || FALLBACK_LABELS[kind];
-  const href = action.href || (op.href === "/schedule" && isTeacher ? "/teacher/schedule" : op.href);
+  const isParent = useAuthStore((s) => normalizeRole(s.activeRole) === "PARENT");
+  // /schedule là trang học viên: giảng viên có lịch riêng, phụ huynh không có trang lịch riêng (việc riêng hiện ở lịch của con).
+  const href = action.href || (op.href === "/schedule" ? (isTeacher ? "/teacher/schedule" : isParent ? undefined : op.href) : op.href);
   const blocked = !!op.missing || (!!editable && !text.trim());
 
   const run = async () => {
