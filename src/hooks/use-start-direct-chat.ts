@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { useCreateDirectConversation } from "@/hooks/queries/use-conversations";
-import { writeDraft } from "@/lib/chat-draft";
+import { readDraft, writeDraft } from "@/lib/chat-draft";
 import { useAuthStore } from "@/stores/auth.store";
 
 // Cờ "đang tạo hội thoại" dùng chung cho mọi nút trong trang: bấm nhanh hai dòng khác nhau không được mở hai
@@ -35,7 +35,7 @@ export function useStartDirectChat(options?: { forbiddenMessage?: string }) {
   const isBusy = useSyncExternalStore(subscribe, () => inFlight, () => false);
   const myId = useAuthStore((s) => s.user?.id ?? "");
   return {
-    /** `draft`: câu soạn sẵn đặt vào ô nhập của hội thoại (người dùng vẫn tự bấm gửi). */
+    /** `draft`: câu soạn sẵn đặt vào ô nhập khi ô đang trống (người dùng vẫn tự bấm gửi). */
     start: (userId: string, draft?: string) => {
       if (inFlight) return;
       setInFlight(true);
@@ -43,7 +43,8 @@ export function useStartDirectChat(options?: { forbiddenMessage?: string }) {
       createConv
         .mutateAsync(userId)
         .then((conv) => {
-          if (draft) writeDraft(myId, conv.id, draft);
+          // Không đè chữ người dùng đang soạn dở trong hội thoại đó.
+          if (draft && !readDraft(myId, conv.id).trim()) writeDraft(myId, conv.id, draft);
           router.push(`/messages?conversation=${conv.id}`);
         })
         .catch(() => undefined)

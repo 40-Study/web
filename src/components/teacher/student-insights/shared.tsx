@@ -178,6 +178,7 @@ export function DismissAlertsDialog({
   open,
   onOpenChange,
   studentName,
+  className,
   count,
   isPending,
   onConfirm,
@@ -185,6 +186,8 @@ export function DismissAlertsDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   studentName: string;
+  className: string;
+  /** Số cảnh báo đang mở của học viên trong lớp (student_open_alerts), kể cả tín hiệu bị bộ lọc ẩn. */
   count: number;
   isPending: boolean;
   onConfirm: (note: string) => void;
@@ -200,10 +203,13 @@ export function DismissAlertsDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Gỡ cảnh báo cho {studentName}?</DialogTitle>
+          <DialogTitle>
+            Gỡ cảnh báo cho {studentName}, lớp {className}?
+          </DialogTitle>
           <DialogDescription>
-            {count > 1 ? `${count} tín hiệu đang mở sẽ được gỡ.` : "Tín hiệu đang mở sẽ được gỡ."} Cảnh báo tự bật lại nếu
-            có tín hiệu mới.
+            Mọi tín hiệu đang mở của học viên ở lớp {className}
+            {count > 0 ? ` (${count} tín hiệu, kể cả tín hiệu đang bị bộ lọc ẩn)` : ""} sẽ được gỡ. Cảnh báo tự bật lại
+            nếu có tín hiệu mới.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-1.5">

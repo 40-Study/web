@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -34,6 +34,7 @@ import type {
   ThresholdScope,
   ThresholdTarget,
 } from "@/services/student-insight.service";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useManagedClasses } from "./shared";
 
 type BoolField = Extract<
@@ -114,12 +115,20 @@ export function ThresholdForm({
   data,
   target,
   targetName,
+  onDirtyChange,
 }: {
   data: AlertThresholdsResponse;
   target: ThresholdTarget;
   targetName: string;
+  /** Báo cho màn cha khi form có thay đổi chưa lưu (để hỏi trước khi đổi cấp). */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [draft, setDraft] = useState<ThresholdDraft>(() => draftFromValues(data.values));
+  const [baseline, setBaseline] = useState<ThresholdDraft>(() => draftFromValues(data.values));
+  const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   const [errors, setErrors] = useState<ThresholdErrors>({});
   const [status, setStatus] = useState("");
   const [savedForClass, setSavedForClass] = useState<string | null>(null);
@@ -149,6 +158,7 @@ export function ThresholdForm({
       {
         onSuccess: (res) => {
           setDraft(draftFromValues(res.values));
+          setBaseline(draftFromValues(res.values));
           setErrors({});
           setSavedForClass(classId);
           setStatus("Đã lưu. Ngưỡng mới áp dụng ở lượt tính cảnh báo kế tiếp (mỗi sáng và sau mỗi buổi học).");
@@ -168,6 +178,7 @@ export function ThresholdForm({
     reset.mutate(target, {
       onSuccess: (res) => {
         setDraft(draftFromValues(res.values));
+        setBaseline(draftFromValues(res.values));
         setErrors({});
         setSavedForClass(classId);
         setStatus("Đã xoá ghi đè. Cấp này dùng lại giá trị của cấp trên.");
@@ -242,10 +253,9 @@ export function ThresholdForm({
                       {n.before && <span aria-hidden="true">{n.before}</span>}
                       <Input
                         id={inputId}
-                        type="number"
+                        type="text"
                         inputMode="numeric"
-                        min={n.min}
-                        max={n.max}
+                        autoComplete="off"
                         className="h-10 w-[84px]"
                         value={value}
                         placeholder={String(data.inherited[n.field])}
@@ -297,7 +307,7 @@ export function ThresholdForm({
             </Button>
           </div>
         </div>
-        <p className="pb-4 text-[13px] text-muted-foreground empty:hidden" role="status" aria-live="polite">
+        <p className="pb-4 text-[13px] text-muted-foreground" role="status" aria-live="polite">
           {status}
         </p>
       </form>
@@ -320,11 +330,20 @@ export function ThresholdSettings({
   );
   const [classId, setClassId] = useState(initialClassId ?? "");
   const [studentId, setStudentId] = useState(initialStudentId ?? "");
+  const [studentName, setStudentName] = useState("");
+  const [studentQ, setStudentQ] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const debouncedQ = useDebouncedValue(studentQ, 300);
   const { classes, isLoading: classesLoading } = useManagedClasses();
+  // Lớp đông hơn 100 học viên: ô tìm gửi `q` lên server thay vì lọc trên 100 dòng đầu.
   const students = useStudentInsightList(
-    { class_id: classId, sort: "name", order: "asc", page_size: 100 },
+    { class_id: classId, q: debouncedQ.trim() || undefined, sort: "name", order: "asc", page_size: 100 },
     { enabled: scope === "student" && !!classId }
   );
+
+  /** Đổi cấp/lớp/học viên khi form còn thay đổi chưa lưu thì hỏi trước. */
+  const confirmDiscard = () =>
+    !dirty || window.confirm("Bạn có thay đổi ngưỡng chưa lưu. Bỏ các thay đổi này để chuyển sang cấp khác?");
 
   const target: ThresholdTarget | null = useMemo(() => {
     if (scope === "teacher") return { scope };
@@ -335,9 +354,10 @@ export function ThresholdSettings({
 
   const query = useAlertThresholds(target);
   const className = classes.find((c) => c.id === classId)?.name ?? "lớp đã chọn";
-  const studentName = students.data?.items.find((s) => s.student.id === studentId)?.student.name ?? "học viên đã chọn";
+  const shownStudentName =
+    studentName || students.data?.items.find((s) => s.student.id === studentId)?.student.name || "học viên đã chọn";
   const targetName =
-    scope === "teacher" ? "Toàn bộ lớp của bạn" : scope === "class" ? `Lớp ${className}` : `${studentName} (${className})`;
+    scope === "teacher" ? "Toàn bộ lớp của bạn" : scope === "class" ? `Lớp ${className}` : `${shownStudentName} (${className})`;
 
   return (
     <div>
@@ -349,7 +369,7 @@ export function ThresholdSettings({
           type="single"
           variant="outline"
           value={scope}
-          onValueChange={(v) => v && setScope(v as ThresholdScope)}
+          onValueChange={(v) => v && v !== scope && confirmDiscard() && setScope(v as ThresholdScope)}
           aria-labelledby="scope-label"
           className="gap-0"
         >
@@ -367,8 +387,11 @@ export function ThresholdSettings({
           <Select
             value={classId}
             onValueChange={(v) => {
+              if (v === classId || !confirmDiscard()) return;
               setClassId(v);
               setStudentId("");
+              setStudentName("");
+              setStudentQ("");
             }}
           >
             <SelectTrigger className="w-full sm:w-[200px]" aria-label="Chọn lớp">
@@ -384,18 +407,40 @@ export function ThresholdSettings({
           </Select>
         )}
         {scope === "student" && (
-          <Select value={studentId} onValueChange={setStudentId} disabled={!classId}>
-            <SelectTrigger className="w-full sm:w-[240px]" aria-label="Chọn học viên">
-              <SelectValue placeholder={classId ? "Chọn học viên" : "Chọn lớp trước"} />
-            </SelectTrigger>
-            <SelectContent>
-              {(students.data?.items ?? []).map((s) => (
-                <SelectItem key={s.student.id} value={s.student.id}>
-                  {s.student.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <>
+            <Input
+              className="w-full sm:w-[200px]"
+              placeholder="Tìm học viên"
+              aria-label="Tìm học viên trong lớp"
+              value={studentQ}
+              disabled={!classId}
+              onChange={(e) => setStudentQ(e.target.value)}
+            />
+            <Select
+              value={studentId}
+              onValueChange={(v) => {
+                if (v === studentId || !confirmDiscard()) return;
+                setStudentId(v);
+                setStudentName(students.data?.items.find((s) => s.student.id === v)?.student.name ?? "");
+              }}
+              disabled={!classId}
+            >
+              <SelectTrigger className="w-full sm:w-[240px]" aria-label="Chọn học viên">
+                <SelectValue placeholder={classId ? "Chọn học viên" : "Chọn lớp trước"} />
+              </SelectTrigger>
+              <SelectContent>
+                {(students.data?.items ?? []).length === 0 ? (
+                  <p className="px-2 py-1.5 text-sm text-muted-foreground">Không có học viên phù hợp</p>
+                ) : (
+                  (students.data?.items ?? []).map((s) => (
+                    <SelectItem key={s.student.id} value={s.student.id}>
+                      {s.student.name}
+                    </SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
+          </>
         )}
       </div>
       <p className="mt-4 max-w-[760px] rounded-r-lg border-l-[3px] border-primary-600 bg-primary-50 px-3 py-2 text-[13px] text-foreground dark:bg-primary-950/40">
@@ -422,6 +467,7 @@ export function ThresholdSettings({
           data={query.data}
           target={target}
           targetName={targetName}
+          onDirtyChange={setDirty}
         />
       )}
     </div>

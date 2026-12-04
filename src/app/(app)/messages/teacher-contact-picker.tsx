@@ -191,7 +191,7 @@ export function TeacherContactPicker({
 
       <div className="flex shrink-0 items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
         <span>{kind === "parent" ? "Chỉ hiện phụ huynh cho phép giáo viên liên hệ" : "↑↓ để chọn · Enter để mở"}</span>
-        <Link href="/teacher/students" className="shrink-0 text-primary hover:underline">
+        <Link href="/teacher/students?view=list" className="shrink-0 text-primary hover:underline">
           Danh bạ học viên →
         </Link>
       </div>

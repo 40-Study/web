@@ -1,12 +1,31 @@
 "use client";
 
-import { Flame } from "lucide-react";
+import { CalendarCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useMyLearningStreak } from "@/hooks/queries/use-student-insights";
 import { cn } from "@/lib/utils";
 
 const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
+const ACTIVITY_LABEL: Record<string, string> = {
+  lesson_progress: "học bài",
+  learning_session: "xem video bài học",
+  submission: "nộp bài tập",
+  live_session_join: "vào buổi học live",
+  class_attendance: "có mặt ở buổi học",
+};
+
+/** Câu giải thích "ngày được tính" dựng từ `activities` của backend; mã lạ bỏ qua, rỗng thì dùng câu mặc định. */
+export function activitiesSentence(activities: string[] | undefined): string {
+  const labels = [...new Set((activities ?? []).map((a) => ACTIVITY_LABEL[a]).filter(Boolean))];
+  if (labels.length === 0) return "Một ngày được tính khi học bài, nộp bài tập hoặc tham gia buổi học.";
+  const text = labels.length === 1 ? labels[0] : `${labels.slice(0, -1).join(", ")} hoặc ${labels[labels.length - 1]}`;
+  return `Một ngày được tính khi bạn ${text}.`;
+}
+
+/** Tách với chuỗi gamification (/gamification/streak/me, có thẻ đóng băng mua bằng xu). */
+const DIFFERS_NOTE = "Khác “Chuỗi ngày học” ở trang Xu (chỉ tính bài hoàn thành, có thẻ đóng băng): chuỗi học tính mọi hoạt động học.";
 
 /** "YYYY-MM-DD" → nhãn thứ (đọc theo lịch, không qua múi giờ). */
 export function weekdayLabel(ymd: string): string {
@@ -30,6 +49,7 @@ export function LearningStreakChip({ className }: { className?: string }) {
     streak === 0
       ? "Chuỗi học: chưa có, xem chi tiết"
       : `Chuỗi học ${streak} ngày${data.active_today ? "" : ", chưa học hôm nay"}, xem chi tiết`;
+  const title = data.at_risk ? `Học 1 bài hôm nay để giữ chuỗi học ${streak} ngày. ${DIFFERS_NOTE}` : `Chuỗi học. ${DIFFERS_NOTE}`;
 
   return (
     <Popover>
@@ -43,18 +63,18 @@ export function LearningStreakChip({ className }: { className?: string }) {
             className
           )}
           aria-label={label}
-          title={data.at_risk ? `Học 1 bài hôm nay để giữ chuỗi ${streak} ngày` : undefined}
+          title={title}
         >
-          <Flame className="h-4 w-4" aria-hidden="true" />
+          <CalendarCheck className="h-4 w-4" aria-hidden="true" />
           {streak > 0 && <span aria-hidden="true">{streak}</span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64 text-[13px]" aria-label="Chuỗi học">
+      <PopoverContent align="end" className="w-72 text-[13px]" aria-label="Chuỗi học">
         {streak === 0 ? (
-          <p className="font-semibold">Học 1 bài hôm nay để bắt đầu chuỗi</p>
+          <p className="font-semibold">Học 1 bài hôm nay để bắt đầu chuỗi học</p>
         ) : (
           <p>
-            <b>Chuỗi {streak} ngày</b> <span className="text-muted-foreground">· dài nhất {data.longest_streak}</span>
+            <b>Chuỗi học {streak} ngày</b> <span className="text-muted-foreground">· dài nhất {data.longest_streak}</span>
           </p>
         )}
         {data.at_risk && <p className="mt-1 text-muted-foreground">Học 1 bài hôm nay để giữ chuỗi.</p>}
@@ -75,9 +95,8 @@ export function LearningStreakChip({ className }: { className?: string }) {
             ))}
           </ul>
         )}
-        <p className="mt-2.5 text-xs text-muted-foreground">
-          Một ngày được tính khi học bài, nộp bài tập hoặc tham gia buổi học.
-        </p>
+        <p className="mt-2.5 text-xs text-muted-foreground">{activitiesSentence(data.activities)}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{DIFFERS_NOTE}</p>
       </PopoverContent>
     </Popover>
   );

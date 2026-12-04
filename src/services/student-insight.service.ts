@@ -374,6 +374,21 @@ export const studentInsightService = {
   listStudents: (params: StudentInsightParams = {}) =>
     businessRequest<StudentInsightList>({ method: "GET", url: insights, params: compactParams(params) }),
 
+  /** Mọi dòng khớp bộ lọc (lặp trang 100) — cho Xuất CSV theo bộ lọc. Dừng ở 50 trang để không treo nếu total sai. */
+  listAllStudents: async (params: StudentInsightParams) => {
+    const items: StudentInsightRow[] = [];
+    for (let page = 1; page <= 50; page++) {
+      const res = await businessRequest<StudentInsightList>({
+        method: "GET",
+        url: insights,
+        params: compactParams({ ...params, page, page_size: 100 }),
+      });
+      items.push(...res.items);
+      if (res.items.length === 0 || items.length >= res.total) break;
+    }
+    return items;
+  },
+
   getProfile: (studentId: string, classId?: string) =>
     businessRequest<StudentProfileOverview>({
       method: "GET",

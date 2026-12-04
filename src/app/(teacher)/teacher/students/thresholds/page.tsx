@@ -1,24 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { SessionPendingSkeleton } from "@/components/guards/session-pending-skeleton";
 import { ThresholdSettings } from "@/components/teacher/student-insights/threshold-settings";
+
+function ThresholdSettingsFromUrl() {
+  const params = useSearchParams();
+  return (
+    <ThresholdSettings
+      initialClassId={params.get("class_id") ?? undefined}
+      initialStudentId={params.get("student_id") ?? undefined}
+    />
+  );
+}
 
 /**
  * Ngưỡng cảnh báo "Học viên cần chú ý". `?class_id=` mở sẵn cấp lớp, thêm `&student_id=` mở cấp học viên (từ hồ sơ học
- * viên). Đọc URL một lần khi vào trang, không cần Suspense của useSearchParams.
+ * viên).
  */
 export default function TeacherAlertThresholdsPage() {
-  const [initial, setInitial] = useState<{ classId?: string; studentId?: string } | null>(null);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setInitial({
-      classId: params.get("class_id") ?? undefined,
-      studentId: params.get("student_id") ?? undefined,
-    });
-  }, []);
-
   return (
     <div>
       <nav aria-label="Đường dẫn" className="mb-2 text-[13px] text-muted-foreground">
@@ -31,7 +33,9 @@ export default function TeacherAlertThresholdsPage() {
         <h1 className="text-2xl font-bold">Ngưỡng cảnh báo</h1>
         <p className="mt-1 text-sm text-muted-foreground">Khi nào một học viên được đưa vào danh sách “Cần chú ý”.</p>
       </div>
-      {initial && <ThresholdSettings initialClassId={initial.classId} initialStudentId={initial.studentId} />}
+      <Suspense fallback={<SessionPendingSkeleton />}>
+        <ThresholdSettingsFromUrl />
+      </Suspense>
     </div>
   );
 }

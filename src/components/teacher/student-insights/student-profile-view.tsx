@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
@@ -23,6 +24,7 @@ import {
   ProgressTab,
 } from "./profile-tabs";
 import { DismissAlertsDialog, StudentContactActions } from "./shared";
+import { BasicStudentProfile, ENROLLMENT_STATUS_LABEL, ParentPhone, useBasicStudent } from "./basic-student-info";
 
 export const PROFILE_TABS = [
   { value: "overview", label: "Tổng quan" },
@@ -39,25 +41,28 @@ function isProfileTab(v: string | null): v is ProfileTab {
   return PROFILE_TABS.some((t) => t.value === v);
 }
 
-/** Hồ sơ học tập của một học viên (giảng viên xem). `?tab=` mở thẳng một tab. */
+/** Hồ sơ học tập của một học viên (giảng viên xem). `?tab=` mở thẳng một tab (trang bọc Suspense cho useSearchParams). */
 export function StudentProfileView({ studentId }: { studentId: string }) {
-  const [tab, setTab] = useState<ProfileTab>("overview");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [tab, setTab] = useState<ProfileTab>(() => {
+    const fromUrl = searchParams.get("tab");
+    return isProfileTab(fromUrl) ? fromUrl : "overview";
+  });
   const [dismissClass, setDismissClass] = useState<StudentProfileClass | null>(null);
   const query = useStudentProfile(studentId);
+  const basic = useBasicStudent(studentId);
   const dismiss = useDismissAlerts();
-
-  useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get("tab");
-    if (isProfileTab(fromUrl)) setTab(fromUrl);
-  }, []);
 
   const changeTab = (next: string) => {
     if (!isProfileTab(next)) return;
     setTab(next);
-    const url = new URL(window.location.href);
-    if (next === "overview") url.searchParams.delete("tab");
-    else url.searchParams.set("tab", next);
-    window.history.replaceState(window.history.state, "", url.toString());
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === "overview") params.delete("tab");
+    else params.set("tab", next);
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
   if (query.isLoading) {
@@ -71,6 +76,16 @@ export function StudentProfileView({ studentId }: { studentId: string }) {
 
   if (!query.data) {
     if (isResourceUnavailableError(query.error) || isInvalidIdError(query.error)) {
+      // Học viên chỉ ghi danh khoá (chưa xếp lớp) không có hồ sơ theo lớp: dùng hồ sơ cơ bản thay vì "Không tìm thấy".
+      if (basic.isLoading) {
+        return (
+          <div className="flex items-center justify-center py-24" role="status">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
+            <span className="sr-only">Đang tải hồ sơ học viên…</span>
+          </div>
+        );
+      }
+      if (basic.student) return <BasicStudentProfile student={basic.student} />;
       return (
         <ResourceUnavailable
           status={unavailableStatus(query.error)}
@@ -107,6 +122,8 @@ export function StudentProfileView({ studentId }: { studentId: string }) {
             <h1 className="text-2xl font-bold">{student.name}</h1>
             <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
               <span>{student.user_name}</span>
+              {basic.student?.studentId && <span>Mã HS: {basic.student.studentId}</span>}
+              {basic.student && <span>{ENROLLMENT_STATUS_LABEL[basic.student.status]}</span>}
               {classes.map((c) => (
                 <span key={c.class.id}>
                   {c.class.name}
@@ -117,6 +134,12 @@ export function StudentProfileView({ studentId }: { studentId: string }) {
                 {parents.length > 0
                   ? `Phụ huynh: ${parents.map((p) => p.name).join(", ")} (đã liên kết)`
                   : "Chưa liên kết phụ huynh"}
+                {parents.length > 0 && basic.student?.parentPhone && (
+                  <>
+                    {" · "}
+                    <ParentPhone phone={basic.student.parentPhone} />
+                  </>
+                )}
               </span>
               {enrolledAt && <span>Nhập học {formatVnDate(enrolledAt)}</span>}
             </p>
@@ -140,6 +163,7 @@ export function StudentProfileView({ studentId }: { studentId: string }) {
             variant="link"
             size="sm"
             className="h-auto p-0 text-[13px]"
+            aria-label={`Gỡ cảnh báo lớp ${c.class.name}`}
             onClick={() => setDismissClass(c)}
           >
             Gỡ cảnh báo
@@ -186,12 +210,13 @@ export function StudentProfileView({ studentId }: { studentId: string }) {
         open={dismissClass !== null}
         onOpenChange={(open) => !open && setDismissClass(null)}
         studentName={student.name}
+        className={dismissClass?.class.name ?? ""}
         count={dismissClass?.open_alerts.length ?? 0}
         isPending={dismiss.isPending}
         onConfirm={(note) => {
           if (!dismissClass) return;
           dismiss.mutate(
-            { alertIds: dismissClass.open_alerts.map((a) => a.id), note },
+            { studentId: student.id, classId: dismissClass.class.id, note },
             { onSuccess: () => setDismissClass(null) }
           );
         }}

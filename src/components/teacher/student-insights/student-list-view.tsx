@@ -20,7 +20,13 @@ import { MessageUserButton } from "@/components/chat/message-user-button";
 import { QueryState } from "@/components/common/query-state";
 import { useStudentInsightList } from "@/hooks/queries/use-student-insights";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { formatAvgScore, formatInactiveDays, formatRate } from "@/lib/student-insight";
+import { LEVEL_LABEL, formatAvgScore, formatInactiveDays, formatRate } from "@/lib/student-insight";
+import { buildCsv, downloadCsv } from "@/lib/csv-export";
+import { teacherService } from "@/services/teacher.service";
+import { studentInsightService } from "@/services/student-insight.service";
+import { groupStudents } from "@/app/(teacher)/teacher/students/group-students";
+import { toast } from "sonner";
+import { UnassignedStudents } from "./unassigned-students";
 import { cn } from "@/lib/utils";
 import type {
   AlertLevel,
@@ -67,10 +73,21 @@ export function buildInsightListParams(state: StudentListState): StudentInsightP
   };
 }
 
-/** Bấm lại cột đang sắp: đảo chiều. Cột mới: cảnh báo giảm dần (nặng trước), chỉ số tăng dần (thấp trước). */
+/**
+ * Bấm lại cột đang sắp: đảo chiều. Cột mới: cảnh báo giảm dần (nặng trước); chỉ số và "Học gần nhất" tăng dần — với
+ * "Học gần nhất" là ngày học cũ nhất trước (lâu chưa học lên đầu). Chưa có dữ liệu luôn xếp cuối (backend).
+ */
 export function nextSort(state: StudentListState, key: InsightSortKey): Pick<StudentListState, "sort" | "order"> {
   if (state.sort === key) return { sort: key, order: state.order === "asc" ? "desc" : "asc" };
-  return { sort: key, order: key === "alert_level" || key === "last_active" ? "desc" : "asc" };
+  return { sort: key, order: key === "alert_level" ? "desc" : "asc" };
+}
+
+/** Mô tả chiều sắp xếp đang áp cho tiêu đề cột (title + đọc màn hình). */
+export function sortHint(key: InsightSortKey, order: "asc" | "desc"): string {
+  if (key === "last_active") return order === "asc" ? "lâu chưa học nhất lên đầu" : "mới học gần đây lên đầu";
+  if (key === "alert_level") return order === "desc" ? "nhiều cảnh báo nhất lên đầu" : "ít cảnh báo nhất lên đầu";
+  if (key === "name" || key === "class") return order === "asc" ? "A đến Z" : "Z đến A";
+  return order === "asc" ? "thấp nhất lên đầu" : "cao nhất lên đầu";
 }
 
 interface Column {
@@ -84,7 +101,7 @@ const COLUMNS: Column[] = [
   { key: "class", label: "Lớp" },
   { key: "attendance_rate", label: "Chuyên cần", numeric: true },
   { key: "submission_rate", label: "Tỉ lệ nộp", numeric: true },
-  { key: "avg_score", label: "Điểm TB", numeric: true },
+  { key: "avg_score", label: "Điểm TB (/10)", numeric: true },
   { key: "alert_level", label: "Cảnh báo" },
   { key: "last_active", label: "Học gần nhất" },
 ];
@@ -93,6 +110,11 @@ const RED = "text-red-700 dark:text-red-400";
 
 function flagged(row: StudentInsightRow, signal: AlertSignal) {
   return row.signals?.includes(signal) ? RED : undefined;
+}
+
+/** Chữ đỏ không đủ cho người không phân biệt màu / dùng trình đọc màn hình. */
+function FlagNote({ row, signal }: { row: StudentInsightRow; signal: AlertSignal }) {
+  return row.signals?.includes(signal) ? <span className="sr-only"> (đang cảnh báo)</span> : null;
 }
 
 export function StudentListView() {
@@ -107,6 +129,57 @@ export function StudentListView() {
     for (const c of classes) if (c.course_id && !seen.has(c.course_id)) seen.set(c.course_id, c.course_name ?? "Khoá học");
     return [...seen.entries()];
   }, [classes]);
+
+  const [exporting, setExporting] = useState(false);
+  /** Xuất đúng các dòng khớp bộ lọc đang áp (mọi trang), ghép mã HS / phụ huynh / SĐT từ /teachers/me/students. */
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const [rows, roster] = await Promise.all([
+        studentInsightService.listAllStudents(params),
+        teacherService.getMyStudents(200),
+      ]);
+      const byId = new Map(groupStudents(roster).map((s) => [s.id, s]));
+      const csv = buildCsv([
+        [
+          "Mã học viên",
+          "Họ tên",
+          "Tên đăng nhập",
+          "Lớp",
+          "Khoá học",
+          "Chuyên cần (%)",
+          "Tỉ lệ nộp (%)",
+          "Điểm TB (/10)",
+          "Cảnh báo",
+          "Học gần nhất",
+          "Phụ huynh",
+          "SĐT phụ huynh",
+        ],
+        ...rows.map((r) => {
+          const info = byId.get(r.student.id);
+          return [
+            info?.studentId ?? "",
+            r.student.name,
+            r.student.user_name,
+            r.class.name,
+            r.class.course_title ?? "",
+            r.metrics.attendance_rate === null ? "" : String(r.metrics.attendance_rate),
+            r.metrics.submission_rate === null ? "" : String(r.metrics.submission_rate),
+            r.metrics.avg_score === null ? "" : formatAvgScore(r.metrics.avg_score),
+            r.alert_level === "none" ? "" : LEVEL_LABEL[r.alert_level],
+            r.last_active_date ?? "",
+            info?.parentName ?? "",
+            info?.parentPhone ?? "",
+          ];
+        }),
+      ]);
+      downloadCsv("hoc-vien-theo-bo-loc.csv", csv);
+    } catch {
+      toast.error("Không xuất được danh sách học viên, vui lòng thử lại.");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const update = (patch: Partial<StudentListState>) => setState((s) => ({ ...s, page: 1, ...patch }));
   const items = query.data?.items ?? [];
@@ -152,6 +225,17 @@ export function StudentListView() {
             <SelectItem value="none">Không cảnh báo</SelectItem>
           </SelectContent>
         </Select>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="sm:ml-auto"
+          onClick={() => void exportCsv()}
+          isLoading={exporting}
+          disabled={exporting || !query.data || total === 0}
+        >
+          Xuất CSV (theo bộ lọc)
+        </Button>
       </div>
 
       <QueryState
@@ -181,9 +265,11 @@ export function StudentListView() {
                           variant="ghost"
                           size="sm"
                           className={cn("-mx-2 h-8 gap-1 px-2 font-medium text-muted-foreground hover:text-foreground", active && "text-foreground")}
+                          title={active ? `Đang sắp: ${sortHint(col.key, state.order)}` : `Sắp theo ${col.label.toLowerCase()}`}
                           onClick={() => setState((s) => ({ ...s, page: 1, ...nextSort(s, col.key as InsightSortKey) }))}
                         >
                           {col.label}
+                          {active && <span className="sr-only">, {sortHint(col.key, state.order)}</span>}
                           <Icon className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
                         </Button>
                       ) : (
@@ -212,17 +298,23 @@ export function StudentListView() {
                   <TableCell>{row.class.name}</TableCell>
                   <TableCell className={cn("text-right tabular-nums", flagged(row, "absent_streak"))}>
                     {formatRate(row.metrics.attendance_rate)}
+                    <FlagNote row={row} signal="absent_streak" />
                   </TableCell>
                   <TableCell className={cn("text-right tabular-nums", flagged(row, "missed_assignments"))}>
                     {formatRate(row.metrics.submission_rate)}
+                    <FlagNote row={row} signal="missed_assignments" />
                   </TableCell>
                   <TableCell className={cn("text-right tabular-nums", flagged(row, "score_drop"))}>
                     {formatAvgScore(row.metrics.avg_score)}
+                    <FlagNote row={row} signal="score_drop" />
                   </TableCell>
                   <TableCell>
                     <LevelIndicator level={row.alert_level} />
                   </TableCell>
-                  <TableCell className={flagged(row, "inactive")}>{formatInactiveDays(row.inactive_days)}</TableCell>
+                  <TableCell className={flagged(row, "inactive")}>
+                    {formatInactiveDays(row.inactive_days)}
+                    <FlagNote row={row} signal="inactive" />
+                  </TableCell>
                   <TableCell className="w-12">
                     <MessageUserButton userId={row.student.id} name={row.student.name} />
                   </TableCell>
@@ -237,7 +329,7 @@ export function StudentListView() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] text-muted-foreground" role="status" aria-live="polite">
             Chữ đỏ: học viên đang có cảnh báo ở chỉ số đó. Hiển thị {items.length} trong tổng số{" "}
-            {total.toLocaleString("vi-VN")} dòng (mỗi học viên một dòng cho mỗi lớp).
+            {total.toLocaleString("vi-VN")} lượt học viên (mỗi học viên một dòng cho mỗi lớp).
           </p>
           {totalPages > 1 && (
             <div className="flex items-center gap-1">
@@ -266,6 +358,8 @@ export function StudentListView() {
           )}
         </div>
       )}
+
+      <UnassignedStudents />
     </div>
   );
 }

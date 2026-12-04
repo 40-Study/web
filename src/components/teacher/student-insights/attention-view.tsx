@@ -10,6 +10,7 @@ import { QueryState } from "@/components/common/query-state";
 import {
   useDismissAlerts,
   useRecomputeAlerts,
+  useStudentAlertPages,
   useStudentAlerts,
   useStudentInsightList,
 } from "@/hooks/queries/use-student-insights";
@@ -52,8 +53,6 @@ export function groupAlerts(items: StudentAlert[]): AttentionRow[] {
   return [...rows.values()];
 }
 
-const ALERT_PAGE_SIZE = 100;
-
 export function AttentionView() {
   const [classId, setClassId] = useState(ALL);
   const [signal, setSignal] = useState<AlertSignal | typeof ALL>(ALL);
@@ -63,14 +62,14 @@ export function AttentionView() {
   const [recomputeMessage, setRecomputeMessage] = useState("");
 
   const class_id = classId === ALL ? undefined : classId;
-  const alertsQuery = useStudentAlerts({
+  const alertsQuery = useStudentAlertPages({
     class_id,
     signal: signal === ALL ? undefined : signal,
     level: level === ALL ? undefined : level,
     status: "open",
-    page_size: ALERT_PAGE_SIZE,
   });
-  // Số học viên (cặp học viên-lớp) cần chú ý / tổng — đếm ở danh sách chỉ số, cùng phạm vi lớp đang lọc.
+  // Số lượt học viên (mỗi học viên tính một lần cho mỗi lớp) cần chú ý / tổng, cùng phạm vi lớp đang lọc. Hai request
+  // page_size=1; khoá trùng với số trên tab của trang nên react-query dùng chung, không gọi lại.
   const attentionTotal = useStudentInsightList({ class_id, alert_level: "any", page_size: 1 });
   const allTotal = useStudentInsightList({ class_id, page_size: 1 });
   const dismissedQuery = useStudentAlerts({ class_id, status: "dismissed", page_size: 20 }, { enabled: showDismissed });
@@ -78,8 +77,10 @@ export function AttentionView() {
   const dismiss = useDismissAlerts();
   const recompute = useRecomputeAlerts();
 
-  const rows = useMemo(() => groupAlerts(alertsQuery.data?.items ?? []), [alertsQuery.data]);
-  const bySignal = alertsQuery.data?.by_signal ?? {};
+  const pages = alertsQuery.data?.pages;
+  const rows = useMemo(() => groupAlerts((pages ?? []).flatMap((p) => p.items)), [pages]);
+  const firstPage = pages?.[0];
+  const bySignal = firstPage?.by_signal ?? {};
   const hasFilter = signal !== ALL || level !== ALL;
 
   const runRecompute = () => {
@@ -99,14 +100,16 @@ export function AttentionView() {
           <p className="tabular-nums">
             <span className="text-3xl font-bold">{attentionTotal.data.total.toLocaleString("vi-VN")}</span>{" "}
             <span className="text-base font-medium text-muted-foreground">
-              / {allTotal.data.total.toLocaleString("vi-VN")} học viên
+              / {allTotal.data.total.toLocaleString("vi-VN")} lượt học viên
             </span>
-            <span className="block text-[13px] text-muted-foreground">đang cần chú ý</span>
+            <span className="block text-[13px] text-muted-foreground">
+              đang cần chú ý (mỗi học viên tính một lần cho mỗi lớp)
+            </span>
           </p>
         ) : (
           <Skeleton className="h-12 w-40" />
         )}
-        {alertsQuery.data && (
+        {firstPage && (
           <ul className="mt-2 flex flex-wrap gap-x-[18px] gap-y-1 text-[13px] text-muted-foreground" aria-label="Số học viên theo tín hiệu">
             {ALERT_SIGNALS.filter((s) => (bySignal[s] ?? 0) > 0).map((s) => (
               <li key={s}>
@@ -154,7 +157,7 @@ export function AttentionView() {
           Tính lại
         </Button>
       </div>
-      <p className="min-h-0 text-[13px] text-muted-foreground empty:hidden" role="status" aria-live="polite">
+      <p className="text-[13px] text-muted-foreground" role="status" aria-live="polite">
         {recomputeMessage}
       </p>
 
@@ -162,7 +165,7 @@ export function AttentionView() {
         isLoading={alertsQuery.isLoading}
         isError={alertsQuery.isError}
         error={alertsQuery.error}
-        hasData={alertsQuery.data !== undefined}
+        hasData={pages !== undefined}
         isEmpty={rows.length === 0}
         emptyTitle={hasFilter || class_id ? "Không có học viên phù hợp bộ lọc" : "Chưa có học viên nào cần chú ý"}
         emptyDescription={hasFilter || class_id ? "Thử bỏ bớt bộ lọc." : "Danh sách được cập nhật mỗi sáng và sau mỗi buổi học."}
@@ -199,7 +202,7 @@ export function AttentionView() {
                   size="sm"
                   className="h-8 px-3 text-[13px]"
                   onClick={() => setDismissTarget(row)}
-                  aria-label={`Gỡ cảnh báo cho ${row.student.name}`}
+                  aria-label={`Gỡ cảnh báo cho ${row.student.name}, lớp ${row.class.name}`}
                 >
                   Gỡ cảnh báo
                 </Button>
@@ -207,10 +210,21 @@ export function AttentionView() {
             </li>
           ))}
         </ul>
-        {(alertsQuery.data?.total ?? 0) > ALERT_PAGE_SIZE && (
-          <p className="mt-2 text-[13px] text-muted-foreground">
-            Đang hiện {ALERT_PAGE_SIZE} tín hiệu đầu tiên. Lọc theo lớp để xem hết.
-          </p>
+        {alertsQuery.hasNextPage && (
+          <div className="mt-3 flex items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void alertsQuery.fetchNextPage()}
+              isLoading={alertsQuery.isFetchingNextPage}
+            >
+              Xem thêm
+            </Button>
+            <span className="text-[13px] text-muted-foreground">
+              Đã tải {(pages ?? []).reduce((n, p) => n + p.items.length, 0)}/{firstPage?.total ?? 0} tín hiệu
+            </span>
+          </div>
         )}
       </QueryState>
 
@@ -247,12 +261,13 @@ export function AttentionView() {
         open={dismissTarget !== null}
         onOpenChange={(open) => !open && setDismissTarget(null)}
         studentName={dismissTarget?.student.name ?? ""}
-        count={dismissTarget?.alerts.length ?? 0}
+        className={dismissTarget?.class.name ?? ""}
+        count={dismissTarget?.alerts[0]?.student_open_alerts ?? dismissTarget?.alerts.length ?? 0}
         isPending={dismiss.isPending}
         onConfirm={(note) => {
           if (!dismissTarget) return;
           dismiss.mutate(
-            { alertIds: dismissTarget.alerts.map((a) => a.id), note },
+            { studentId: dismissTarget.student.id, classId: dismissTarget.class.id, note },
             { onSuccess: () => setDismissTarget(null) }
           );
         }}

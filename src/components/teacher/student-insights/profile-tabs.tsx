@@ -107,7 +107,7 @@ export function OverviewTab({ classes, streak }: { classes: StudentProfileClass[
               />
               <Stat
                 value={formatAvgScore(m.avg_score)}
-                label={`điểm TB (${m.graded_assignments} bài đã chấm)`}
+                label={`điểm TB /10 (${m.graded_assignments} bài đã chấm)`}
                 tone={flagged("score_drop") ? RED : undefined}
               />
             </div>
@@ -176,7 +176,7 @@ export function AssignmentsTab({ studentId }: { studentId: string }) {
               <TableHead scope="col">Hạn</TableHead>
               <TableHead scope="col">Trạng thái</TableHead>
               <TableHead scope="col" className="text-right">
-                Điểm
+                Điểm (/10)
               </TableHead>
               <TableHead scope="col">
                 <span className="sr-only">Liên kết</span>
