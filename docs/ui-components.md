@@ -14,9 +14,9 @@ chạy `npm run design:sync`.
 - Kiểm tra máy đọc được: `npm run check:ui` (AST, `scripts/check-ui-primitives.mjs`) liệt kê mọi vi phạm theo thư mục và thoát 1 nếu còn;
   `--files` in tệp:dòng theo loại, `--json out.json`, `--report` không đổi exit code. Loại: `raw-button/input/select/textarea/dialog/label/table`,
   `hand-rolled-overlay/menu/tooltip/tabs/toggle`, `button-look` (link/div dựng giao diện nút: dùng `Button asChild`/`buttonVariants`),
-  `chip-badge` (dùng `Badge`), `role-button`. Ngoại lệ có lý do: dòng liền trước ghi comment `ui-primitives-ignore: <lý do>`.
-  Đích cuối của việc chuyển đổi: `npm run check:ui` báo 0 vi phạm.
-- ESLint `react/forbid-elements` (warn) báo `button/select/textarea/input` thô ngoài `components/ui`. `<input type="file|hidden">`
+  `chip-badge` (dùng `Badge`), `role-button`, `dom-created-control` (`createElement("input"...)`), `raw-html-string` (HTML dựng bằng chuỗi). Quét cả `.ts`. Ngoại lệ có lý do: dòng liền trước ghi comment `ui-primitives-ignore: <lý do>`.
+  CI (Web CI) chạy `npm run check:ui` và chặn merge khi còn vi phạm.
+- ESLint `react/forbid-elements` (error, chặn lint trong CI) báo `button/select/textarea/input` thô ngoài `components/ui`. `<input type="file|hidden">`
   hợp lệ thì thêm `// eslint-disable-next-line react/forbid-elements -- <lý do>`.
 - Thêm component shadcn mới: `npx shadcn@2.3.0 add <tên>` (style new-york, Tailwind v3), rồi chỉnh class cho khớp token ForteX.
 
@@ -27,7 +27,7 @@ chạy `npm run design:sync`.
 | Nút | `Button` | variant: `default` `destructive` `destructiveGhost` `outline` `secondary` `ghost` `link`; size: `default` `sm` `lg` `icon`; `isLoading` + `loadingText`; `asChild` cho `<Link>`. Nút `size="icon"` bắt buộc có `aria-label`. |
 | Ô nhập | `Input`, `Textarea` | Có sẵn `label`, `error`, `helperText`; `Input type="password"` tự có nút hiện/ẩn. `TimeInput24h` cho giờ 24h. |
 | Nhãn | `Label` | Radix Label. |
-| Chọn một | `Select` (`SelectTrigger` `SelectValue` `SelectContent` `SelectItem` `SelectGroup` `SelectLabel`) | Radix. `SelectItem value` không được rỗng; giá trị rỗng hiện placeholder. Gõ chữ không dấu nhảy tới mục có dấu. |
+| Chọn một | `Select` (`SelectTrigger` `SelectValue` `SelectContent` `SelectItem` `SelectGroup` `SelectLabel`) | Radix. `SelectContent` tự giới hạn bề rộng theo viewport (`max-w-[calc(100vw-1rem)]`), không cần đặt thêm ở chỗ gọi. `SelectItem value` không được rỗng; giá trị rỗng hiện placeholder. Gõ chữ không dấu nhảy tới mục có dấu. |
 | Chọn nhiều/bật tắt | `Checkbox`, `Switch`, `RadioGroup`, `Toggle`, `ToggleGroup` | `onCheckedChange` của Checkbox nhận `CheckedState` (so `=== true`), của Switch nhận boolean; trạng thái nằm ở `aria-checked`/`data-state`. |
 | Khoảng giá trị | `Slider` | `value: number[]`, `onValueChange`; hai giá trị = hai thumb. |
 | Tab | `Tabs` `TabsList` `TabsTrigger` `TabsContent` | Điều khiển bằng `value`/`onValueChange` hoặc `defaultValue`. |

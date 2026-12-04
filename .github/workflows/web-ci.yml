@@ -35,9 +35,14 @@ jobs:
       - name: Cài dependency
         run: npm ci
 
-      # Lint không dùng --max-warnings=0: repo còn 17 cảnh báo cũ (no-img-element, alt-text), chỉ chặn khi có error
+      # Lint không dùng --max-warnings=0: repo còn cảnh báo cũ (no-img-element, alt-text), chỉ chặn khi có error (gồm react/forbid-elements)
       - name: Lint
         run: npm run lint
+
+      # Chặn control tự dựng (button/select/input/label/table thô, modal/menu/tab tự viết...): dùng primitive trong src/components/ui.
+      # Ngoại lệ có lý do ghi `// ui-primitives-ignore: <lý do>`; chi tiết trong docs/ui-components.md.
+      - name: Kiểm tra primitive UI
+        run: npm run check:ui
 
       - name: Typecheck
         run: npm run typecheck
