@@ -20,6 +20,7 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { HeaderQuickLinks } from "@/components/layout/header-quick-links";
 import { useLogout, useSwitchRole, useMyRoles } from "@/hooks/queries/use-auth";
 import { isSelectableRole } from "@/lib/role-resolution";
+import { StartClassNowButton } from "@/components/teacher/start-class-now-button";
 import { useAuthStore } from "@/stores/auth.store";
 import { useCoinWallet } from "@/hooks/queries/use-coins";
 import { LearningStreakChip } from "@/components/gamification/learning-streak-chip";
@@ -226,6 +227,11 @@ export function Header() {
             <div className="hidden md:block">
               <CartDropdown />
             </div>
+          )}
+
+          {/* Giảng viên mở phòng học ngay từ bất kỳ trang nào (hộp thoại tự chọn lớp). */}
+          {isAuthenticated && normalizedRole === "TEACHER" && (
+            <StartClassNowButton compact size="sm" className="gap-1.5" />
           )}
 
           {/* Khách không có hộp thư: chuông chỉ cho người đã đăng nhập (G-07, QA3 261104).

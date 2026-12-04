@@ -22,12 +22,23 @@ export const CONTRACT_CODE_MESSAGES: Record<string, string> = {
   ERR_ORDER_ALREADY_PAID: "Đơn hàng này đã được thanh toán.",
   ERR_PAYMENT_PROVIDER_UNAVAILABLE:
     "Ngân hàng đang gặp sự cố nên chưa kiểm tra được giao dịch. Vui lòng thử lại sau ít phút.",
+  // "Dạy ngay" (POST /classes/:classId/sessions/start-now).
+  ERR_START_NOW_TOO_LATE: "Hôm nay còn dưới 15 phút nên chưa mở được buổi mới. Hãy thêm buổi vào ngày khác.",
+  ERR_CLASS_NOT_ACTIVE: "Lớp chưa ở trạng thái hoạt động nên chưa mở phòng được.",
+  ERR_CLASS_NO_TEACHER: "Lớp chưa có giảng viên phụ trách nên chưa mở phòng được.",
+  // 409 "Dạy ngay": trùng giờ với một buổi khác CỦA LỚP / CỦA GIẢNG VIÊN ở lớp khác (câu của backend được ưu tiên).
+  ERR_START_NOW_CLASS_OVERLAP: "Giờ này trùng với một buổi khác của lớp.",
+  ERR_START_NOW_TEACHER_OVERLAP: "Giờ này trùng với một buổi khác của bạn ở lớp khác. Hãy kết thúc buổi đang diễn ra hoặc chọn giờ khác.",
+  // 503: buổi đã được tạo nhưng phòng chưa mở; bấm lại sẽ thử mở tiếp trên cùng buổi đó.
+  ERR_ROOM_NOT_OPEN: "Phòng học chưa mở được. Buổi học đã được tạo, hãy thử lại sau ít giây.",
   // QA7 C14: tạo/sửa vai trò hệ thống trùng tên hoặc tên dành riêng -> 409.
   ERR_ROLE_NAME_EXISTS: "Tên vai trò đã tồn tại, hãy chọn tên khác.",
 };
 
 /** Các mã mà message tiếng Việt của backend nói lý do cụ thể hơn câu dự phòng: xét message trước. */
 export const CONTRACT_MESSAGE_FIRST_CODES: readonly string[] = [
+  "ERR_START_NOW_CLASS_OVERLAP",
+  "ERR_START_NOW_TEACHER_OVERLAP",
   "ERR_LIVE_UNAVAILABLE",
   "PAID_COURSE_PRICE_INVALID",
   "COURSE_INCOMPLETE",
@@ -48,6 +59,8 @@ const USER_FACING_SERVER_ERROR_CODES: ReadonlySet<string> = new Set([
   // 502 khi LiveKit từ chối mở phòng: message backend là câu tiếng Việt chung, chi tiết chỉ nằm ở `reason`.
   "ERR_LIVE_ROOM_FAILED",
   "ERR_PAYMENT_PROVIDER_UNAVAILABLE",
+  // 503 khi "Dạy ngay" tạo buổi xong mà phòng chưa mở được: message là câu tiếng Việt, không có chi tiết kỹ thuật.
+  "ERR_ROOM_NOT_OPEN",
 ]);
 
 export function isUserFacingServerErrorCode(code: string | undefined): boolean {

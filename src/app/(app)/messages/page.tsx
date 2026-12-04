@@ -91,9 +91,15 @@ function ConversationItem({
           {timeLabel && <span className="text-xs text-muted-foreground shrink-0">{timeLabel}</span>}
         </div>
         <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground truncate">
-            {roleLabel ? `${roleLabel} · ${conversationPreviewText(conversation)}` : conversationPreviewText(conversation)}
-          </p>
+          <div className="min-w-0 flex-1">
+            {/* Nhãn vai trò xuống dòng riêng và được bẻ dòng: người vừa là học viên vừa là phụ huynh có nhãn dài, cắt một dòng sẽ mất vai thứ hai. */}
+            {roleLabel && (
+              <p className="break-words text-xs font-medium text-foreground/80" title={roleLabel}>
+                {roleLabel}
+              </p>
+            )}
+            <p className="truncate text-xs text-muted-foreground">{conversationPreviewText(conversation)}</p>
+          </div>
           {conversation.unread_count > 0 && (
             <Badge className="ml-1 h-5 min-w-[20px] px-1.5 text-[10px] bg-primary text-primary-foreground">
               {conversation.unread_count}
@@ -182,8 +188,8 @@ function MessagesContent() {
   };
 
   return (
-    <div className="container max-w-6xl mx-auto px-4 py-6">
-      <div className="flex items-center justify-between mb-4">
+    <div className="container mx-auto flex h-app-main max-w-6xl flex-col px-4 py-6">
+      <div className="mb-4 flex shrink-0 items-center justify-between">
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <MessageSquare className="h-7 w-7 text-primary" />
           Tin nhắn
@@ -211,12 +217,8 @@ function MessagesContent() {
         />
       )}
 
-      {/*
-        Thanh điều hướng dưới (bottom-nav) hiện tới hết breakpoint `lg` (`lg:hidden`, fixed), nên chỗ trừ cho nó phải
-        kéo dài tới `lg`, không phải `md`: ở 768-1023px mà dùng 100vh-200px thì ô nhập bị thanh này che.
-        `dvh` để thanh địa chỉ của trình duyệt di động không làm khung cao quá màn hình.
-      */}
-      <Card className="flex h-[calc(100dvh-250px)] lg:h-[calc(100dvh-200px)] overflow-hidden">
+      {/* Chiều cao do khung ứng dụng quyết định (--app-main-h, đã trừ header và thanh tab dưới); Card chỉ lấp phần còn lại. */}
+      <Card className="flex min-h-0 flex-1 overflow-hidden">
         {/*
           Bố cục theo màn hình: dưới md chỉ hiện MỘT trong hai khung (chưa chọn => danh sách, đã chọn
           => khung chat) vì cạnh nhau ở 390px khung chat bị bóp còn ~70px. Từ md trở lên luôn hai cột.
@@ -364,12 +366,12 @@ function MessagesContent() {
  */
 function MessagesFallback() {
   return (
-    <div className="container max-w-6xl mx-auto px-4 py-6" role="status" aria-label="Đang tải tin nhắn">
-      <h1 className="text-2xl font-bold flex items-center gap-2 mb-4">
+    <div className="container mx-auto flex h-app-main max-w-6xl flex-col px-4 py-6" role="status" aria-label="Đang tải tin nhắn">
+      <h1 className="mb-4 flex shrink-0 items-center gap-2 text-2xl font-bold">
         <MessageSquare className="h-7 w-7 text-primary" />
         Tin nhắn
       </h1>
-      <Card className="flex h-[calc(100dvh-250px)] lg:h-[calc(100dvh-200px)] items-center justify-center">
+      <Card className="flex min-h-0 flex-1 items-center justify-center">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </Card>
     </div>

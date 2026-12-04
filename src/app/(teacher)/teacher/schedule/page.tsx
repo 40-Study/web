@@ -2,8 +2,9 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { format } from "date-fns";
-import { CalendarCheck, Clock, Plus } from "lucide-react";
+import { CalendarCheck, CalendarPlus, Clock, Plus } from "lucide-react";
 import { LiveSessionLaunch } from "@/components/teacher/live-session-launch";
+import { StartClassNowButton } from "@/components/teacher/start-class-now-button";
 import { TeacherPageHeader } from "@/components/teacher/teacher-page-header";
 import { TeacherScheduleOverview } from "@/components/schedule/teacher-schedule-overview";
 import { formatToday, getGreeting } from "@/components/dashboard/greeting";
@@ -18,6 +19,12 @@ import ScheduleEventTooltip from "@/components/schedule/schedule-event-tooltip";
 import ScheduleEventFormDialog from "@/components/schedule/schedule-event-form-dialog";
 import type { ScheduleEvent, ScheduleStat } from "@/components/schedule/week-calendar-grid";
 import type { EventFormData } from "@/components/schedule/schedule-event-form-dialog";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { staleQueries } from "@/components/common/stale-queries";
+import { PersonalEventDialog } from "@/components/schedule/personal-event-dialog";
+import { usePersonalScheduleEvents } from "@/hooks/queries/use-personal-schedule-events";
+import { isPersonalScheduleEvent, nextPersonalEventSlot } from "@/lib/personal-event-schedule";
+import type { PersonalEvent } from "@/services/personal-event.service";
 import { useAuthStore } from "@/stores/auth.store";
 import {
   useLiveSessions,
@@ -33,6 +40,7 @@ import {
   timetableEntriesToEvents,
   visibleDateRange,
   liveScheduleUpdate,
+  toVnWallClock,
   vnWallClockToIso,
 } from "@/lib/teacher-schedule-events";
 import { classRoomIds } from "@/lib/class-session-room";
@@ -88,6 +96,14 @@ export default function TeacherSchedulePage() {
     [timetableEntries, range]
   );
   const events = useMemo(() => [...liveEvents, ...classEvents], [liveEvents, classEvents]);
+  // Việc riêng chỉ để vẽ và sửa: không tính vào giờ dạy / số buổi ở `events`.
+  const { events: personalEvents, find: findPersonal, isError: personalError, data: personalData, refetch: refetchPersonal } = usePersonalScheduleEvents(range);
+  // Như trang học viên: chỉ báo khi chưa có dữ liệu nào; lỗi làm mới nền mà còn cache thì giữ lịch đang xem.
+  const personalFailed = personalError && personalData === undefined;
+  const personalStale = staleQueries([{ isError: personalError, data: personalData, refetch: refetchPersonal }]);
+  // `event` null = thêm việc riêng mới (nút "Thêm việc riêng"); có giá trị = xem/sửa/xoá việc vừa bấm trên lịch.
+  const [personalDialog, setPersonalDialog] = useState<{ open: boolean; event: PersonalEvent | null; date: Date; hour: number }>({ open: false, event: null, date: new Date(), hour: 9 });
+  const calendarEvents = useMemo(() => [...events, ...personalEvents], [events, personalEvents]);
   // Khối "Hôm nay" + đơn vắng chờ duyệt ở màn đầu (chỉ đọc total).
   const today = useTeacherScheduleToday(liveEvents, source);
   const { data: pendingAbsences } = useTeacherAbsenceRequests({ status: "pending", page_size: 1 });
@@ -124,13 +140,14 @@ export default function TeacherSchedulePage() {
   }, []);
 
   const handleEventClick = useCallback((event: ScheduleEvent) => {
+    if (isPersonalScheduleEvent(event)) { setPersonalDialog((current) => ({ ...current, open: true, event: findPersonal(event) ?? null })); return; }
     if (teacherScheduleClickTarget(event) === "detail") { setDetail(event); return; }
     setEditingEvent(event);
     setDefaultDate(undefined);
     setDefaultHour(undefined);
     setDefaultEndTime(undefined);
     setDialogOpen(true);
-  }, []);
+  }, [findPersonal]);
 
   const handleSave = useCallback(
     async (data: EventFormData, eventId?: string) => {
@@ -162,6 +179,12 @@ export default function TeacherSchedulePage() {
     [deleteLiveSession]
   );
 
+  // Việc riêng (nhắc việc, họp, ...) không phải buổi học: hộp thoại riêng, mặc định giờ tròn kế tiếp hôm nay.
+  const openNewPersonalEvent = () => {
+    const slot = nextPersonalEventSlot(toVnWallClock(new Date()));
+    setPersonalDialog({ open: true, event: null, ...slot });
+  };
+
   const openNewSession = () => {
     setEditingEvent(null);
     const next = new Date();
@@ -180,19 +203,27 @@ export default function TeacherSchedulePage() {
         title={`${getGreeting(today.now)}, ${user?.name || "bạn"}`}
         description={formatToday(today.now)}
         actions={
-          <Button onClick={openNewSession} className="min-h-[44px] gap-1 sm:min-h-0">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Thêm buổi học lẻ / buổi bù
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <StartClassNowButton className="min-h-[44px] gap-1 sm:min-h-0" />
+            <Button variant="outline" onClick={openNewSession} className="min-h-[44px] gap-1 sm:min-h-0">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Thêm buổi học lẻ / buổi bù
+            </Button>
+            <Button variant="outline" onClick={openNewPersonalEvent} className="min-h-[44px] gap-1 sm:min-h-0">
+              <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+              Thêm việc riêng
+            </Button>
+          </div>
         }
       />
       <TeacherScheduleOverview today={today} stats={stats} pendingAbsences={pendingAbsences?.total} onOpenLive={handleEventClick} calendarAnchor="#lich-giang-day" />
+      {personalStale.isStale && <StaleDataNotice resourceLabel="việc riêng" onRetry={personalStale.retry} />}
       {isLoading && <p className="mb-3 text-sm text-muted-foreground">Đang tải lịch dạy...</p>}
-      {(isError || timetableError) && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">Chưa tải được đầy đủ lịch. <Button variant="link" className="h-auto p-0 text-inherit underline" onClick={() => { if (isError) void refetch(); if (timetableError) void refetchTimetable(); }}>Thử lại</Button></p>}
+      {(isError || timetableError || personalFailed) && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">Chưa tải được đầy đủ lịch. <Button variant="link" className="h-auto p-0 text-inherit underline" onClick={() => { if (isError) void refetch(); if (timetableError) void refetchTimetable(); if (personalFailed) void refetchPersonal(); }}>Thử lại</Button></p>}
       {/* Neo cho "+ N buổi nữa" ở khối Hôm nay; scroll-mt chừa chỗ cho thanh trên cùng. */}
       <div id="lich-giang-day" className="scroll-mt-20">
       <WeekCalendarGrid
-        events={events}
+        events={calendarEvents}
         heading="Lịch giảng dạy"
         // Trang đã có h1 (lời chào) nên tiêu đề lịch là h2.
         headingLevel="h2"
@@ -225,6 +256,7 @@ export default function TeacherSchedulePage() {
       />
       </div>
 
+      <PersonalEventDialog open={personalDialog.open} onOpenChange={(open) => setPersonalDialog((current) => ({ ...current, open }))} event={personalDialog.event} defaultDate={personalDialog.date} defaultHour={personalDialog.hour} />
       <ScheduleEventDetailDialog
         event={detail}
         open={!!detail}

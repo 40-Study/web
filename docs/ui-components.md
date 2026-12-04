@@ -68,3 +68,7 @@ Hộp thoại/ngăn kéo (`Dialog`, `AlertDialog`, `Sheet`: overlay + content) c
 ## Panel ẩn và class display
 
 Radix ẩn panel không hoạt động bằng thuộc tính `hidden` (chỉ khi `forceMount`) hoặc gỡ khỏi DOM. Thuộc tính `hidden` chỉ là `display:none` của trình duyệt nên class display của chỗ gọi (`flex`, `grid`) đè được và panel ẩn vẫn chiếm chỗ. `TabsContent` vì vậy luôn mang `data-[state=inactive]:hidden`. Primitive mới có nội dung ẩn bằng `data-state` (Collapsible, Accordion, v.v.) phải thêm class tương ứng ngay trong primitive. Hiện trong `components/ui` chỉ `TabsContent` ẩn nội dung kiểu này; Collapsible/Accordion chưa có.
+
+## Trang lấp đầy màn hình (`h-app-main`)
+
+Khung ứng dụng (`TeacherFrame`, `AppShellLayout`) đặt biến CSS `--app-main-h` = chiều cao còn lại của vùng nội dung (đã trừ header, đệm của `main` và thanh tab dưới ở mobile). Trang cần lấp đầy màn hình (AI Studio, `/ai-chat`, `/messages`) dùng `h-app-main` rồi chia bằng flex (`min-h-0 flex-1`, cuộn bên trong); không tự trừ pixel kiểu `h-[calc(100dvh-200px)]`, vì mỗi khung có phần trừ khác nhau và màn hình cao sẽ để lại dải trống. Không có biến thì `h-app-main` rơi về `100dvh - 4rem`.

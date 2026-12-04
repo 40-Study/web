@@ -120,6 +120,17 @@ describe("Header — menu tài khoản", () => {
     expect(screen.queryByRole("link", { name: "Hồ sơ giảng viên" })).toBeNull();
   });
 
+  it("chỉ giảng viên thấy nút 'Dạy ngay' ở thanh trên cùng", () => {
+    authState.activeRole = "TEACHER";
+    const { unmount } = render(<Header />);
+    expect(screen.getByRole("button", { name: "Dạy ngay" })).toBeTruthy();
+    unmount();
+
+    authState.activeRole = "STUDENT";
+    render(<Header />);
+    expect(screen.queryByRole("button", { name: "Dạy ngay" })).toBeNull();
+  });
+
   it("giảng viên KHÔNG thấy 'Đơn hàng của tôi'", () => {
     authState.activeRole = "TEACHER";
     render(<Header />);

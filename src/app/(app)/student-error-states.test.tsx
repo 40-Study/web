@@ -98,6 +98,7 @@ describe("trang học viên: GET lỗi hiện lỗi + Thử lại, không hiện
     mockApi.get.mockImplementation((url: string) => {
       if (url === "/me/timetable") return timetableFails ? Promise.reject(new Error("500")) : ok({ entries: [] });
       if (url === "/livestream") return Promise.resolve({ data: { data: [], total: 0 } });
+      if (url === "/me/events") return ok([]);
       return Promise.reject(new Error(`unexpected GET ${url}`));
     });
     renderWithProviders(<SchedulePage />);

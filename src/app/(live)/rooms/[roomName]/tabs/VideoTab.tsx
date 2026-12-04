@@ -42,6 +42,8 @@ interface VideoTabProps {
   onParticipantsChange?: (participants: {identity: string; name: string}[]) => void;
   onParticipantLeft?: (participant: {identity: string; name: string}) => void;
   onLeave?: () => void;
+  /** Chỉ host: kết thúc buổi cho cả phòng (hộp "Rời phòng" của host). */
+  onEndSession?: () => Promise<void>;
   pip?: boolean;
   isHost?: boolean;
   hostId?: string;
@@ -88,6 +90,7 @@ export default function VideoTab({
   onParticipantsChange,
   onParticipantLeft,
   onLeave,
+  onEndSession,
   pip = false,
   isHost = false,
   hostId,
@@ -252,6 +255,7 @@ export default function VideoTab({
             onShareStarted={handleShareStarted}
             pendingLeaveRequest={pendingLeaveRequest}
             onDirectLeave={onLeave}
+            onEndSession={isHost ? onEndSession : undefined}
             onDirectShare={handleDirectShare}
           />
         </div>

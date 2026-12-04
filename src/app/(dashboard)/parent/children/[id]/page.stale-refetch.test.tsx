@@ -17,6 +17,9 @@ vi.mock("next/image", () => ({
 }));
 vi.mock("@/components/parent/child-overview-tab", () => ({ ChildOverviewTab: () => null }));
 vi.mock("@/components/parent/child-attendance-tab", () => ({ ChildAttendanceTab: () => null }));
+vi.mock("@/hooks/queries/use-personal-schedule-events", () => ({
+  usePersonalScheduleEvents: () => ({ events: [], find: () => undefined, data: [], isError: false, refetch: vi.fn() }),
+}));
 vi.mock("@/hooks/queries/use-conversations", () => ({ useCreateDirectConversation: () => ({ mutate: vi.fn(), isPending: false }) }));
 
 const refetch = {

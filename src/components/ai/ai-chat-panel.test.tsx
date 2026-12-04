@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const stream = vi.hoisted(() => vi.fn());
@@ -161,12 +161,12 @@ describe("AiChatPanel", () => {
     sendText("giúp em hiểu vòng lặp");
     await screen.findByText("Câu trả lời hoàn chỉnh.");
 
-    const toggle = screen.getByTestId("ai-thinking-process").querySelector("button")!;
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(toggle.textContent).toMatch(/2 bước · 1 công cụ/);
+    const phases = within(screen.getByTestId("ai-thinking-process")).getAllByRole("button");
+    expect(phases.map((b) => b.textContent)).toEqual(["Đã suy luận", "Đã giao cho trợ lý chuyên trách"]);
+    expect(phases.every((b) => b.getAttribute("aria-expanded") === "false")).toBe(true);
 
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(phases[0]);
+    fireEvent.click(phases[1]);
     expect(screen.getByText("Chuẩn bị ngữ cảnh")).toBeTruthy();
     expect(screen.getByText("Giao cho Trợ giảng lập trình")).toBeTruthy();
 

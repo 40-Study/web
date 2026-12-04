@@ -22,8 +22,19 @@ const CONTACTS = {
       contexts: [{ course_id: "c", course_name: "Python cơ bản", class_id: "k", class_name: "10A1", completed: false }],
       children: [],
     },
+    {
+      // Vừa là học viên trong lớp của giáo viên, vừa là phụ huynh của một học viên khác (backend gộp một dòng kind=student).
+      user_id: "s3",
+      kind: "student",
+      name: "Vũ Thị Lan",
+      user_name: "lan",
+      is_online: false,
+      is_blocked: false,
+      contexts: [{ course_id: "c", course_name: "Python cơ bản", class_id: "k", class_name: "10A1", completed: false }],
+      children: [{ user_id: "s9", name: "Đỗ Minh Quân" }],
+    },
   ],
-  total: 1,
+  total: 2,
   filters: { courses: [], classes: [] },
 };
 
@@ -54,6 +65,17 @@ vi.mock("@/hooks/queries/use-conversations", () => ({
           participants: [
             { user_id: "me", user_name: "gv" },
             { user_id: "s1", user_name: "an", full_name: "Nguyễn Văn An", is_online: false },
+          ],
+        },
+        {
+          id: "c3",
+          type: "DIRECT",
+          unread_count: 0,
+          last_message: null,
+          last_message_at: null,
+          participants: [
+            { user_id: "me", user_name: "gv" },
+            { user_id: "s3", user_name: "lan", full_name: "Vũ Thị Lan", is_online: false },
           ],
         },
         {
@@ -122,9 +144,16 @@ describe("Trang Tin nhắn — giáo viên", () => {
 
   it("nhãn vai trò hiện ở DM có trong danh bạ, DM ngoài danh bạ (admin) để nguyên", () => {
     renderPage({ seed: true });
-    expect(screen.getByText(/^Học viên · 10A1 ·/)).toBeTruthy();
+    expect(screen.getByText("Học viên · 10A1")).toBeTruthy();
     const adminRow = screen.getByText("Quản trị").closest("button");
     expect(adminRow?.textContent).not.toContain("Học viên");
+  });
+
+  it("người vừa là học viên vừa là phụ huynh: cả hai vai hiện đủ trên dòng riêng, không bị cắt chung với tin nhắn", () => {
+    renderPage({ seed: true });
+    const label = screen.getByText("Học viên · 10A1 · Phụ huynh của Đỗ Minh Quân");
+    expect(label.getAttribute("title")).toBe("Học viên · 10A1 · Phụ huynh của Đỗ Minh Quân");
+    expect(label.className).not.toContain("truncate");
   });
 
   it("đổi sang vai học viên với danh bạ giáo viên còn trong cache: không gọi API và không rò nhãn vai trò", () => {

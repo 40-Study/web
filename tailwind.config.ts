@@ -10,6 +10,11 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // Chiều cao còn lại của vùng nội dung trong khung ứng dụng: mỗi khung (giảng viên, học viên/phụ huynh) đặt biến
+      // --app-main-h; trang cần lấp đầy màn hình dùng `h-app-main` thay vì tự trừ pixel.
+      height: {
+        "app-main": "var(--app-main-h, calc(100dvh - 4rem))",
+      },
       fontFamily: {
         // One native UI family for body, headings and controls. Apple platforms use San Francisco.
         sans: ["var(--font-ui)"],
@@ -169,8 +174,13 @@ const config: Config = {
         "bounce-in": "bounce-in 0.5s ease-out",
         shake: "shake 0.5s ease-in-out",
         float: "float 6s ease-in-out infinite",
+        shimmer: "shimmer 2.2s linear infinite",
       },
       keyframes: {
+        shimmer: {
+          "0%": { backgroundPosition: "200% 0" },
+          "100%": { backgroundPosition: "-200% 0" },
+        },
         float: {
           "0%, 100%": { transform: "translateY(0px)" },
           "50%": { transform: "translateY(-20px)" },

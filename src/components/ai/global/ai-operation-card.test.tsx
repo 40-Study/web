@@ -11,6 +11,8 @@ const saveNote = vi.hoisted(() => vi.fn());
 const createDirect = vi.hoisted(() => vi.fn());
 const sendMessage = vi.hoisted(() => vi.fn());
 const toastSuccess = vi.hoisted(() => vi.fn());
+const startNow = vi.hoisted(() => vi.fn());
+const push = vi.hoisted(() => vi.fn());
 
 vi.mock("@/services/session.service", () => ({ sessionService: { createSession, updateSession, cancelSession } }));
 vi.mock("@/services/personal-event.service", () => ({ personalEventService: { create: createEvent } }));
@@ -18,6 +20,8 @@ vi.mock("@/services/assignment.service", () => ({ assignmentService: { update: u
 vi.mock("@/services/teacher-leave-request.service", () => ({ teacherLeaveRequestService: { create: createLeave } }));
 vi.mock("@/services/session-evaluation-note.service", () => ({ sessionEvaluationNoteService: { saveParentNote: saveNote } }));
 vi.mock("@/services/conversation.service", () => ({ conversationService: { createDirect, sendMessage } }));
+vi.mock("@/services/start-class-now.service", () => ({ startClassNowService: { start: startNow } }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: vi.fn(), info: vi.fn() } }));
 
 import { ApiError, NetworkError } from "@/lib/errors";
@@ -44,12 +48,19 @@ const cancel: AiChatAction = {
   payload: { class_id: "class-1", class_name: "React K12", session_id: "sess-2", session_date: "2026-12-16", start_time: "18:00", end_time: "20:00", cancel_reason: "Giáo viên bận" },
 };
 
+const startNowCard: AiChatAction = {
+  kind: "start_class_now",
+  target_id: "class-1",
+  label: "Dạy ngay lớp React K12 (45 phút)",
+  payload: { class_id: "class-1", class_name: "React K12", duration_minutes: 45, topic: "Ôn tập hooks" },
+};
+
 function Harness({ actions, onStatus = vi.fn() }: { actions: AiChatAction[]; onStatus?: (i: number, s: ChatActionStatus) => boolean | void }) {
   return <AiActionCards actions={actions} onStatus={onStatus} />;
 }
 
 beforeEach(() => {
-  for (const f of [createSession, updateSession, cancelSession, createEvent, updateAssignment, createLeave, saveNote, createDirect, sendMessage, toastSuccess]) f.mockReset();
+  for (const f of [createSession, updateSession, cancelSession, createEvent, updateAssignment, createLeave, saveNote, createDirect, sendMessage, toastSuccess, startNow, push]) f.mockReset();
   createSession.mockResolvedValue({ id: "s" });
   updateSession.mockResolvedValue({ id: "s" });
   cancelSession.mockResolvedValue({});
@@ -59,6 +70,7 @@ beforeEach(() => {
   saveNote.mockResolvedValue({});
   createDirect.mockImplementation((id: string) => Promise.resolve({ id: `conv-${id}` }));
   sendMessage.mockResolvedValue({ id: "m" });
+  startNow.mockResolvedValue({ session_id: "s", livestream_id: "live-7", join_url: "/rooms/live-7", already_running: false });
 });
 
 describe("thẻ ghi dữ liệu: chỉ thực hiện sau khi xác nhận", () => {
@@ -142,6 +154,69 @@ describe("thẻ ghi dữ liệu: chỉ thực hiện sau khi xác nhận", () =>
     fireEvent.click(screen.getByRole("button", { name: "Bỏ qua" }));
     expect(onStatus).toHaveBeenCalledWith(0, "dismissed");
     expect(createSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("thẻ Dạy ngay", () => {
+  it("không gọi API khi chưa xác nhận; xác nhận gọi start-now rồi vào phòng theo join_url", async () => {
+    const onStatus = vi.fn();
+    render(<Harness actions={[startNowCard]} onStatus={onStatus} />);
+    expect(screen.getByText("Thời lượng: 45 phút")).toBeTruthy();
+    expect(startNow).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/rooms/live-7"));
+    expect(startNow).toHaveBeenCalledWith("class-1", { duration_minutes: 45, topic: "Ôn tập hooks" });
+    expect(onStatus.mock.calls.map((c) => c[1])).toEqual(["sending", "sent"]);
+  });
+
+  it("thiếu thời lượng thì dùng 60 phút, không gửi chủ đề rỗng", async () => {
+    render(<Harness actions={[{ ...startNowCard, payload: { class_id: "class-1" } }]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
+    await waitFor(() => expect(startNow).toHaveBeenCalledWith("class-1", { duration_minutes: 60 }));
+  });
+
+  it("503 ERR_ROOM_NOT_OPEN: báo thử lại sau, thẻ về chờ và bấm lại được (không kẹt 'đang xử lý')", async () => {
+    startNow.mockRejectedValueOnce(new ApiError(503, "ERR_ROOM_NOT_OPEN", "room not open"));
+    const onStatus = vi.fn();
+    render(<Harness actions={[startNowCard]} onStatus={onStatus} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("thử lại sau ít giây");
+    expect(onStatus.mock.calls.map((c) => c[1])).toEqual(["sending", "pending"]);
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/rooms/live-7"));
+  });
+
+  it("409 trùng buổi của chính lớp: câu của backend + gợi ý thời lượng ngắn hơn", async () => {
+    startNow.mockRejectedValueOnce(new ApiError(409, "ERR_START_NOW_CLASS_OVERLAP", "Giờ này trùng với buổi đang diễn ra của lớp React K12."));
+    render(<Harness actions={[startNowCard]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
+    const text = (await screen.findByRole("alert")).textContent;
+    expect(text).toContain("buổi đang diễn ra của lớp React K12");
+    expect(text).toContain("thời lượng ngắn hơn");
+  });
+
+  it("409 trùng buổi của giảng viên ở lớp khác: câu của backend, KHÔNG gợi ý rút ngắn", async () => {
+    startNow.mockRejectedValueOnce(new ApiError(409, "ERR_START_NOW_TEACHER_OVERLAP", "Bạn đang dạy lớp Vue K3 vào giờ này."));
+    render(<Harness actions={[startNowCard]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
+    const text = (await screen.findByRole("alert")).textContent;
+    expect(text).toContain("Bạn đang dạy lớp Vue K3");
+    expect(text).not.toContain("ngắn hơn");
+  });
+
+  it("409 chung của backend cũ: câu trung lập; mất mạng cũng cho thử lại", async () => {
+    startNow.mockRejectedValueOnce(new ApiError(409, "ERR_CONFLICT", "buổi học trùng giờ với một buổi khác của lớp này hoặc của giảng viên lớp"));
+    const onStatus = vi.fn();
+    render(<Harness actions={[startNowCard]} onStatus={onStatus} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
+    const text = (await screen.findByRole("alert")).textContent;
+    expect(text).toContain("của lớp hoặc của bạn");
+    expect(text).not.toContain("ngắn hơn");
+
+    startNow.mockRejectedValueOnce(new NetworkError());
+    fireEvent.click(screen.getByRole("button", { name: "Dạy ngay" }));
+    await waitFor(() => expect(onStatus.mock.calls.map((c) => c[1])).toEqual(["sending", "pending", "sending", "pending"]));
   });
 });
 

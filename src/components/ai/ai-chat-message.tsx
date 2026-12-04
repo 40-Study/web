@@ -1,18 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import {
-  AlertTriangle,
-  Check,
-  Copy,
-  RefreshCw,
-  ThumbsDown,
-  ThumbsUp,
-} from "lucide-react";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui";
-import { cn } from "@/lib/utils";
 import { AI_UNAVAILABLE_MESSAGE } from "@/services/ai.service";
+import { AiAssistantHeader } from "./ai-assistant-header";
 import { AiMarkdown } from "./ai-markdown";
+import { AiMessageActions } from "./ai-message-actions";
 import { AiThinkingProcess } from "./ai-thinking-process";
 import type { ChatActionStatus, ChatMessage } from "./chat-storage";
 import { AiActionCards } from "./global/ai-action-cards";
@@ -51,101 +44,11 @@ function RetryRow({
   );
 }
 
-/** Thanh thao tác dưới câu trả lời AI (giống AgentMessageActionBar của AIZ): sao chép, tạo lại, thích/không thích. */
-function AgentActionBar({
-  content,
-  canRetry,
-  onRetry,
-}: {
-  content: string;
-  canRetry: boolean;
-  onRetry: () => void;
-}) {
-  const [copied, setCopied] = useState(false);
-  const [reaction, setReaction] = useState<"like" | "dislike" | null>(null);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard?.writeText(content);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      /* clipboard không khả dụng trong ngữ cảnh hiện tại */
-    }
-  };
-
-  return (
-    <div className="mt-2 flex items-center gap-0.5">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={() => void handleCopy()}
-        aria-label={copied ? "Đã sao chép" : "Sao chép"}
-        title={copied ? "Đã sao chép" : "Sao chép"}
-        className={cn(
-          "h-8 w-8 rounded-full",
-          copied
-            ? "bg-emerald-50 text-emerald-600 hover:bg-emerald-50"
-            : "text-muted-foreground hover:text-foreground"
-        )}
-      >
-        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-      </Button>
-
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        disabled={!canRetry}
-        onClick={onRetry}
-        aria-label="Tạo lại câu trả lời"
-        title="Tạo lại câu trả lời"
-        className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground"
-      >
-        <RefreshCw className="h-4 w-4" />
-      </Button>
-
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label="Hữu ích"
-        title="Hữu ích"
-        aria-pressed={reaction === "like"}
-        onClick={() => setReaction((prev) => (prev === "like" ? null : "like"))}
-        className={cn(
-          "h-8 w-8 rounded-full",
-          reaction === "like" ? "text-blue-600" : "text-muted-foreground hover:text-foreground"
-        )}
-      >
-        <ThumbsUp className="h-4 w-4" />
-      </Button>
-
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label="Chưa tốt"
-        title="Chưa tốt"
-        aria-pressed={reaction === "dislike"}
-        onClick={() => setReaction((prev) => (prev === "dislike" ? null : "dislike"))}
-        className={cn(
-          "h-8 w-8 rounded-full",
-          reaction === "dislike" ? "text-red-600" : "text-muted-foreground hover:text-foreground"
-        )}
-      >
-        <ThumbsDown className="h-4 w-4" />
-      </Button>
-    </div>
-  );
-}
-
 /**
- * Hiển thị một lượt tin nhắn theo bố cục AIZ (`UserChatMessage` + `AgentChatMessage`):
- * - Người dùng: bong bóng xanh nhạt bo tròn mềm (`bg-blue-50 text-foreground rounded-3xl`), căn phải, không avatar cồng kềnh.
- * - Trợ lý AI: chữ biên tập không khung nặng trực tiếp trên nền sáng `bg-muted/50`, kèm `AiThinkingProcess` phía trên
- *   và thanh thao tác tinh gọn phía dưới.
+ * Một lượt tin nhắn:
+ * - Người dùng: bong bóng sáng bo tròn, căn phải.
+ * - Trợ lý AI: hàng đầu (avatar + tên), các pha suy luận thu gọn được, nội dung trả lời không khung, thẻ hành động và
+ *   hàng thao tác lặng (sao chép, tạo lại).
  */
 export function AiChatMessage({ message, canRetry, onRetry, onActionStatus }: Props) {
   const isUser = message.role === "user";
@@ -155,7 +58,7 @@ export function AiChatMessage({ message, canRetry, onRetry, onActionStatus }: Pr
       <li className="flex justify-end">
         <div className="max-w-[85%] sm:max-w-[75%]">
           <span className="sr-only">Bạn:</span>
-          <div className="inline-block max-w-full rounded-3xl bg-blue-50 px-4 py-2.5 text-[15px] leading-relaxed text-foreground">
+          <div className="inline-block max-w-full rounded-2xl bg-muted px-3.5 py-2 text-[15px] leading-relaxed text-foreground">
             <p className="whitespace-pre-wrap break-words">{message.content}</p>
           </div>
           {message.attachments && message.attachments.length > 0 && (
@@ -176,6 +79,7 @@ export function AiChatMessage({ message, canRetry, onRetry, onActionStatus }: Pr
     <li className="flex justify-start">
       <div className="w-full min-w-0 max-w-full">
         <span className="sr-only">Trợ lý AI:</span>
+        <AiAssistantHeader name="Trợ lý AI" />
 
         {showThinking && (
           <AiThinkingProcess
@@ -199,7 +103,7 @@ export function AiChatMessage({ message, canRetry, onRetry, onActionStatus }: Pr
         )}
 
         {showActions && (
-          <AgentActionBar
+          <AiMessageActions
             content={message.content}
             canRetry={canRetry}
             onRetry={() => onRetry(message.id)}

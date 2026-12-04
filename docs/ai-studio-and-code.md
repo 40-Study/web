@@ -16,7 +16,7 @@ Theo yêu cầu mới nhất, tạm dừng kiểm thử AI/provider. Bộ E2E m�
 
 ## Các màn đã triển khai
 
-- `/teacher/ai`: trang chat độc lập theo bố cục Open Design, lịch sử hội thoại, đính kèm tài liệu, chọn/tạo/import SKILL.md, preview/chỉnh slide hoặc câu hỏi ở cạnh chat. Mobile chuyển giữa Hội thoại và Kết quả.
+- `/teacher/ai`: trang chat độc lập theo bố cục Open Design, lịch sử hội thoại, đính kèm tài liệu, chọn/tạo/import SKILL.md, preview/chỉnh slide hoặc câu hỏi trong panel kết quả bên phải chat. Panel tự mở khi AI tạo xong, đóng bằng X, mở lại từ thẻ kết quả trong hội thoại hoặc nút "Kết quả" ở đầu trang; kéo mép trái để đổi độ rộng (nhớ theo người dùng trong localStorage). Mobile mở panel thành Sheet toàn màn hình.
 - `/teacher/tools`: chuyển tiếp sang AI Studio.
 - Khoá học giáo viên → bài học → Thêm nội dung → Bài tập → Trắc nghiệm: trình soạn 4 phương án, đúng 1 đáp án, giải thích, làm thử, tạo câu hỏi bằng AI từ prompt/tài liệu. Kết quả AI được thêm hoặc thay thế sau khi giáo viên chọn áp dụng; chỉ ghi DB khi Lưu bài trắc nghiệm.
 - Không có mục Luyện code ở sidebar hay trang `/code`. Monaco chỉ mở khi vào contest code hoặc bài tập code trong khoá học; đề bài, test mẫu, stdin và kết quả nằm cùng màn hình. Link bài tập có `?exercise=<id>` để chọn đúng nội dung cả khi bài học kèm video. Runtime Monaco/worker phục vụ từ `/monaco/vs`, tự chép khi install/dev/build (script `postinstall`/`predev`/`prebuild`), không phụ thuộc CDN. Gọi thẳng `npx next dev` bỏ qua `predev`, nên phải chạy `npm run monaco:sync` trước, nếu không editor kẹt ở "Đang tải Monaco…".
@@ -94,7 +94,7 @@ Kiểm tra bổ sung bảng vẽ: mở/đóng và đổi quyền không còn t�
 
 ## Cập nhật UI ngày 15/10/2026
 
-AI Studio dùng layout và sidebar giáo viên tại `/teacher/ai`. Trang đầu có composer trung tâm, thẻ bắt đầu slide/quiz/skill; khi có hội thoại, chat và preview nằm cạnh nhau. Lịch sử mở theo yêu cầu; câu trả lời có thẻ mở bản tạo, sao chép và trạng thái chờ/huỷ dựa trên request thật. Retry cùng prompt/file/skill không thêm trùng tin nhắn hoặc lặp tin nhắn đó trong history gửi provider. Đã đối chiếu HomeHero, ExecutionShell và chat styles của repo Open Design; attribution trong NOTICE.
+AI Studio dùng layout và sidebar giáo viên tại `/teacher/ai`. Trang đầu có composer trung tâm, thẻ bắt đầu slide/quiz/skill; khi có hội thoại, chat là cột chính căn giữa (~720px) và preview mở thành panel bên phải chỉ khi có bản nháp. Lịch sử mở theo yêu cầu; câu trả lời có hàng đầu (avatar + tên), các pha suy luận thu gọn được (dựng từ sự kiện thật của agent, dùng chung với trợ lý AI toàn cục), thẻ mở bản tạo, sao chép và trạng thái chờ/huỷ dựa trên request thật. Retry cùng prompt/file/skill không thêm trùng tin nhắn hoặc lặp tin nhắn đó trong history gửi provider. Đã đối chiếu HomeHero, ExecutionShell và chat styles của repo Open Design; attribution trong NOTICE.
 
 Contest code có màn làm bài tập trung, đề và Monaco hai cột, editor sáng/tối, console đầu vào/kết quả, xem từng test, lịch sử bài nộp và tổng kết sau kết thúc. Bảng xếp hạng coding mở từ lúc bắt đầu cuộc thi, gồm người có ít nhất một bài nộp; quiz vẫn giữ chính sách công bố riêng. Không thêm polling BXH: nộp/kết thúc chỉ đánh dấu cache cũ, tải khi người dùng mở tab. Bài code trong bài học dùng chung editor và kết quả Judge0, giữ nháp và tiến trình.
 
