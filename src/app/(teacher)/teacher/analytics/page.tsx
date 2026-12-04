@@ -132,7 +132,7 @@ export default function TeacherAnalyticsPage() {
               }
             />
           </SelectTrigger>
-          <SelectContent className="max-w-[calc(100vw-1.5rem)] max-h-64 overflow-y-auto">
+          <SelectContent className="max-h-64 overflow-y-auto">
             {sessionOptions.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}

@@ -99,7 +99,7 @@ export function AssignmentCreateFormCard({ enabled, classWide, targetLabel, pend
               {/* SelectValue dùng chung chỉ biết nhãn sau khi mở danh sách lần đầu -> tự in nhãn (QA T #4). */}
               <span>{TYPE_LABEL[type]}</span>
             </SelectTrigger>
-            <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+            <SelectContent>
               {typeOptions.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>
                   <span className="inline-flex items-center gap-2">
@@ -118,7 +118,7 @@ export function AssignmentCreateFormCard({ enabled, classWide, targetLabel, pend
             <SelectTrigger disabled={!enabled}>
               <span>{DIFFICULTY_OPTIONS.find((o) => o.value === difficulty)?.label ?? difficulty}</span>
             </SelectTrigger>
-            <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+            <SelectContent>
               {DIFFICULTY_OPTIONS.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>
                   {opt.label}

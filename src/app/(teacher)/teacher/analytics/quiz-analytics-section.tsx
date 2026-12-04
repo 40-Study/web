@@ -138,7 +138,7 @@ export function QuizAnalyticsSection() {
               }
             />
           </SelectTrigger>
-          <SelectContent className="max-w-[calc(100vw-1.5rem)] max-h-64 overflow-y-auto">
+          <SelectContent className="max-h-64 overflow-y-auto">
             {options.map((q) => (
               <SelectItem key={q.id} value={q.id}>
                 {q.title} ({q.question_count} câu)

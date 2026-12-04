@@ -242,7 +242,7 @@ export default function ClassAttendancePage() {
                 <SelectTrigger aria-label="Buổi học" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+                <SelectContent>
                   {groups.past.length > 0 && (
                     <SelectGroup>
                       <SelectLabel>Hôm nay và đã qua</SelectLabel>

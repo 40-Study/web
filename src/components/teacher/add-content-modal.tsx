@@ -897,7 +897,7 @@ export function AddContentModal({
                       <SelectTrigger>
                         <SelectValue placeholder="Chọn lớp cho buổi học trực tiếp" />
                       </SelectTrigger>
-                      <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+                      <SelectContent>
                         {courseClasses.map((c) => (
                           <SelectItem key={c.id} value={c.id}>
                             {c.name}
@@ -1021,7 +1021,7 @@ export function AddContentModal({
                   <Label className="text-sm font-medium mb-2 block">Ngôn ngữ</Label>
                   <Select value={exLanguage} onValueChange={setExLanguage}>
                     <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-                    <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+                    <SelectContent>
                       {LANGUAGES.map((l) => (
                         <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
                       ))}
