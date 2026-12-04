@@ -91,9 +91,15 @@ function ConversationItem({
           {timeLabel && <span className="text-xs text-muted-foreground shrink-0">{timeLabel}</span>}
         </div>
         <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground truncate">
-            {roleLabel ? `${roleLabel} · ${conversationPreviewText(conversation)}` : conversationPreviewText(conversation)}
-          </p>
+          <div className="min-w-0 flex-1">
+            {/* Nhãn vai trò xuống dòng riêng và được bẻ dòng: người vừa là học viên vừa là phụ huynh có nhãn dài, cắt một dòng sẽ mất vai thứ hai. */}
+            {roleLabel && (
+              <p className="break-words text-xs font-medium text-foreground/80" title={roleLabel}>
+                {roleLabel}
+              </p>
+            )}
+            <p className="truncate text-xs text-muted-foreground">{conversationPreviewText(conversation)}</p>
+          </div>
           {conversation.unread_count > 0 && (
             <Badge className="ml-1 h-5 min-w-[20px] px-1.5 text-[10px] bg-primary text-primary-foreground">
               {conversation.unread_count}
