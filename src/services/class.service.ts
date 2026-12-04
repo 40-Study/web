@@ -4,6 +4,7 @@
  */
 
 import { api } from "@/lib/api-client";
+import { businessRequest } from "@/services/business-request";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -179,6 +180,12 @@ export const classService = {
   /** POST /courses/:courseId/classes */
   create: (courseId: string, data: CreateClassDTO) =>
     api.post<R<Class>>(`/courses/${courseId}/classes`, data).then((r) => r.data.data),
+
+  /**
+   * POST /classes — lớp không gắn khoá (khu tổ chức tạo lớp với `organization_id`). Giữ `code`/message của 400/403
+   * (businessRequest) để báo đúng lý do: 403 PLATFORM_FEE_EXPIRED, thiếu quyền tạo lớp trong tổ chức.
+   */
+  createStandalone: (data: CreateClassDTO) => businessRequest<Class>({ method: "POST", url: "/classes", data }),
 
   /** PUT /courses/:courseId/classes/:classId */
   update: (courseId: string, classId: string, data: UpdateClassDTO) =>

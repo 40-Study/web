@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useActiveOrgId, useOrgClasses } from "@/hooks/queries/use-org-area";
+import { OrgClassCreateAction } from "./_components/org-class-create";
 import { CLASS_STATUS_LABELS, getClassStatusLabel, getClassStatusVariant } from "@/lib/class-status";
 import { cn } from "@/lib/utils";
 import { Toggle } from "@/components/ui/toggle";
@@ -50,13 +51,17 @@ function OrgClassesList() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-heading text-xl font-semibold">Lớp học{data ? ` (${data.total})` : ""}</h2>
-        <Input
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          placeholder="Tìm theo tên lớp"
-          aria-label="Tìm lớp học"
-          className="w-full sm:w-72"
-        />
+        <div className="flex w-full flex-wrap items-start gap-3 sm:w-auto">
+          <div className="w-full sm:w-72">
+            <Input
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Tìm theo tên lớp"
+              aria-label="Tìm lớp học"
+            />
+          </div>
+          <OrgClassCreateAction />
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái">
@@ -85,7 +90,7 @@ function OrgClassesList() {
         onRetry={() => refetch()}
         isEmpty={classes.length === 0}
         emptyTitle={debounced || status ? "Không có lớp phù hợp" : "Tổ chức chưa có lớp nào"}
-        emptyDescription={debounced || status ? "Thử đổi bộ lọc hoặc từ khoá." : "Lớp do giảng viên của tổ chức tạo sẽ hiện ở đây."}
+        emptyDescription={debounced || status ? "Thử đổi bộ lọc hoặc từ khoá." : "Lớp do tổ chức hoặc giảng viên của tổ chức tạo sẽ hiện ở đây."}
       >
         <ul className={cn("divide-y divide-border rounded-2xl border border-border bg-card", isFetching && "opacity-70")}>
           {classes.map((c) => (
