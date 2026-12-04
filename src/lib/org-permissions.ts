@@ -57,8 +57,8 @@ export function pickOrgPermissions(names: readonly string[]): OrgPermission[] {
 }
 
 /**
- * Vai làm việc trong khu /org: chủ tổ chức + 3 vai mặc định mới của GD0. Vai tổ chức tuỳ biến không có ở đây: khu /org
- * cho họ vào theo QUYỀN (useOrgAreaAccess), không theo tên vai.
+ * Vai làm việc trong khu /org: chủ tổ chức + 3 vai mặc định mới của GD0. Khu /org chỉ mở cho các vai này (kèm ít nhất một
+ * quyền tổ chức, xem useOrgAreaAccess); vai tổ chức tuỳ biến chưa được hỗ trợ ở khu này.
  */
 export const ORG_WORKING_ROLES = ["ORG_OWNER", "ORG_ADMIN", "ORG_ACADEMIC", "ORG_ACCOUNTANT"] as const;
 

@@ -28,15 +28,20 @@ export function useOrgDetail(orgId: string) {
   });
 }
 
-export function useOrgMembers(orgId: string) {
+/** `enabled: false` để nơi không có quyền xem thành viên (vd tổng quan của kế toán) không gọi API sẽ trả 403. */
+export function useOrgMembers(orgId: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: orgAreaKeys.members(orgId),
     queryFn: () => organizationService.getMembers(orgId),
-    enabled: !!orgId,
+    enabled: !!orgId && (options.enabled ?? true),
   });
 }
 
-export function useOrgClasses(orgId: string, filter: { keyword: string; status: string; page: number }) {
+export function useOrgClasses(
+  orgId: string,
+  filter: { keyword: string; status: string; page: number },
+  options: { enabled?: boolean } = {}
+) {
   return useQuery({
     queryKey: orgAreaKeys.classes(orgId, filter),
     queryFn: () =>
@@ -46,7 +51,7 @@ export function useOrgClasses(orgId: string, filter: { keyword: string; status: 
         page: filter.page,
         page_size: 20,
       }),
-    enabled: !!orgId,
+    enabled: !!orgId && (options.enabled ?? true),
     placeholderData: (prev) => prev,
   });
 }

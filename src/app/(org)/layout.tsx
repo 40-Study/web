@@ -26,9 +26,9 @@ import { useAuthStore } from "@/stores/auth.store";
  * Khu quản lý tổ chức, tách khỏi khu /admin của quản trị hệ thống: vai tổ chức chỉ có quyền phạm vi tổ chức nên /admin/**
  * không có gì dùng được cho họ (xem (admin)/layout.tsx), còn /org/** chỉ dùng đúng các API mà quyền đó cho phép.
  *
- * GD0: vào khu theo QUYỀN, không theo tên vai: đã chọn tổ chức VÀ giữ ít nhất một quyền tổ chức ở đó (GET
- * /auth/me/permissions). Chủ tổ chức, quản trị tổ chức, giáo vụ, kế toán và vai tuỳ biến có quyền tổ chức đều vào được;
- * menu lọc theo quyền (chủ tổ chức thấy hết). Đang tải hoặc lỗi thì không dựng khu (thất bại đóng).
+ * GD0: vai đang dùng phải là org role làm việc của tổ chức (chủ, quản trị, giáo vụ, kế toán) VÀ giữ ít nhất một quyền tổ
+ * chức ở đó (GET /auth/me/permissions). Vai tổ chức tuỳ biến chưa được hỗ trợ ở khu này. Menu lọc theo quyền (chủ tổ chức
+ * của đúng tổ chức đang chọn thấy hết). Đang tải hoặc lỗi thì không dựng khu (thất bại đóng).
  */
 export default function OrgLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -37,8 +37,8 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const normalizedRole = normalizeRole(activeRole);
-  const { access, perms } = useOrgAreaAccess();
-  const isOwner = normalizedRole === "ORG_OWNER";
+  const { access, perms, role } = useOrgAreaAccess();
+  const isOwner = role.isOwner;
   const menu = useMemo(() => visibleOrgMenu({ isOwner, hasAny: perms.hasAny }), [isOwner, perms.hasAny]);
   const menuGroups = useMemo(() => groupOrgMenu(menu), [menu]);
 
@@ -70,9 +70,17 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
           </div>
           <nav className="space-y-4 p-3" aria-label="Menu tổ chức">
             {menuGroups.map((group) => (
-              <div key={group.id} className="space-y-1">
+              <div
+                key={group.id}
+                role="group"
+                aria-labelledby={group.label ? `org-menu-group-${group.id}` : undefined}
+                aria-label={group.label ? undefined : "Chung"}
+                className="space-y-1"
+              >
                 {group.label && (
-                  <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{group.label}</p>
+                  <p id={`org-menu-group-${group.id}`} className="px-3 pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    {group.label}
+                  </p>
                 )}
                 {group.items.map((item) => (
                   <Button

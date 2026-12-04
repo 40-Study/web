@@ -24,7 +24,7 @@ import {
 import { siteConfig } from "@/lib/constants";
 import { useSwitchRole } from "@/hooks/queries/use-auth";
 import { ApiError } from "@/lib/errors";
-import { normalizeRole } from "@/lib/routes";
+import { isAdminAreaRole, normalizeRole } from "@/lib/routes";
 import { authService } from "@/services/auth.service";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -32,11 +32,11 @@ const APPLICANT_ROLE = "TEACHER_APPLICANT";
 const APPLICATION_ROUTE = "/teacher-application";
 
 /**
- * Vai trò KHÔNG được thấy lối đăng ký: đã là giảng viên thì hết việc; SYSTEM_ADMIN/ORG_OWNER vào
- * được /settings (qua (app)/layout) nhưng bấm nút sẽ tự tạo profile TEACHER_APPLICANT cho quản trị
- * viên — sai nghiệp vụ. ORG_OWNER xét cả khi nó là role tổ chức trong danh sách roles.
+ * Vai trò KHÔNG được thấy lối đăng ký: đã là giảng viên thì hết việc; vai quản trị (SYSTEM_ADMIN và vai quản lý tổ chức:
+ * chủ, quản trị, giáo vụ, kế toán — isAdminAreaRole) vào được /settings (qua (app)/layout) nhưng bấm nút sẽ tự tạo profile
+ * TEACHER_APPLICANT cho họ — sai nghiệp vụ. Xét cả khi đó là role tổ chức trong danh sách roles.
  */
-const INELIGIBLE_ROLES = new Set(["TEACHER", "SYSTEM_ADMIN", "ORG_OWNER"]);
+const isIneligibleRole = (role: string | null) => role === "TEACHER" || isAdminAreaRole(role);
 
 /** Backend trả lỗi này khi profile đã tồn tại — coi như thành công, đi tiếp sang switch-role. */
 function isAlreadyHaveProfileError(error: unknown): boolean {
@@ -51,8 +51,7 @@ export function ApplyTeacherButton() {
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const isIneligible =
-    INELIGIBLE_ROLES.has(normalizeRole(activeRole) ?? "") ||
-    roles.some((r) => INELIGIBLE_ROLES.has(normalizeRole(r.role_name) ?? ""));
+    isIneligibleRole(normalizeRole(activeRole)) || roles.some((r) => isIneligibleRole(normalizeRole(r.role_name)));
   const applicantRole = roles.find((r) => normalizeRole(r.role_name) === APPLICANT_ROLE);
 
   if (isIneligible) return null;

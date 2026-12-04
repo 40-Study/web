@@ -24,7 +24,7 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
   const pathname = usePathname();
   const qc = useQueryClient();
   const my = useMyPlatformFee();
-  const { partner, scope, canPay } = usePlatformFeeScope();
+  const { partner, scope, canPay, pending } = usePlatformFeeScope();
   const sub = my.data?.subscription ?? null;
   const onFeePage = pathname === feeHref || pathname.startsWith(`${feeHref}/`);
 
@@ -33,6 +33,8 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
       const detail = (event as CustomEvent<PlatformFeeExpiredDetail>).detail;
       // Người đóng được phí (giảng viên, chủ trung tâm, vai có ORG_PLATFORM_FEE_MANAGE) được đưa về trang đóng phí. Nhân
       // sự khác của trung tâm hết hạn không tự đóng được: chỉ báo để họ liên hệ chủ trung tâm.
+      // Quyền tổ chức chưa tải xong: chưa biết có đóng được không, không chuyển trang cũng không báo sai.
+      if (pending) return;
       const isOwner = partner && canPay && (!detail?.ownerType || scope.startsWith(`${detail.ownerType}:`));
       if (!isOwner) {
         toast.error("Trung tâm đã hết hạn phí sàn nên tạm khoá. Vui lòng liên hệ chủ trung tâm để gia hạn.", {
@@ -45,16 +47,16 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
     };
     window.addEventListener(PLATFORM_FEE_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(PLATFORM_FEE_EXPIRED_EVENT, onExpired);
-  }, [feeHref, onFeePage, partner, scope, canPay, qc, router]);
+  }, [feeHref, onFeePage, partner, scope, canPay, pending, qc, router]);
 
   useEffect(() => {
-    if (sub?.locked && canPay && !onFeePage) router.replace(feeHref);
-  }, [sub?.locked, canPay, onFeePage, feeHref, router]);
+    if (sub?.locked && !pending && canPay && !onFeePage) router.replace(feeHref);
+  }, [sub?.locked, pending, canPay, onFeePage, feeHref, router]);
 
   // Banner nằm trong <main>, trên nội dung trang: báo chiều cao của nó (--app-banner-h) cho khung để các trang lấp đầy
   // màn hình (h-app-main) trừ đi, không tràn xuống dưới khi banner hiện.
   const bannerRef = useRef<HTMLDivElement>(null);
-  const bannerShown = !!sub && (sub.locked || sub.days_left <= PLATFORM_FEE_BANNER_DAYS);
+  const bannerShown = !!sub && !pending && (sub.locked || sub.days_left <= PLATFORM_FEE_BANNER_DAYS);
   useLayoutEffect(() => {
     const banner = bannerRef.current;
     const host = banner?.closest("main");
@@ -72,7 +74,8 @@ export function PlatformFeeLockGuard({ feeHref }: { feeHref: string }) {
     };
   }, [bannerShown, sub?.locked]);
 
-  if (!sub) return null;
+  // Chờ quyền tổ chức: banner và nút thanh toán phụ thuộc canPay nên không vẽ phiên bản đoán trước.
+  if (!sub || pending) return null;
   if (sub.locked) {
     return (
       <div

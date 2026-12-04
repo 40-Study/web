@@ -2,9 +2,8 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-messages";
-import { isOrgWorkingRole } from "@/lib/org-permissions";
 import { normalizeRole } from "@/lib/routes";
-import { useOrgPermissions } from "@/hooks/queries/use-org-permissions";
+import { useActiveOrgRole, useOrgPermissions } from "@/hooks/queries/use-org-permissions";
 import { useAuthStore } from "@/stores/auth.store";
 import {
   platformFeeService,
@@ -29,24 +28,47 @@ export const platformFeeKeys = {
   adminReviews: (params: Record<string, unknown>) => [...platformFeeKeys.all, "admin", "reviews", params] as const,
 };
 
+export interface PlatformFeeScope {
+  partner: boolean;
+  scope: string;
+  /** Được tạo hoá đơn / thanh toán. */
+  canPay: boolean;
+  /** Được xem lịch sử hoá đơn (chỉ đọc) dù không thanh toán: vai có ORG_FINANCE_VIEW. */
+  canViewInvoices: boolean;
+  /** Đang chờ quyền tổ chức để quyết định canPay: nơi hiện banner/chuyển trang phải chờ, không đoán. */
+  pending: boolean;
+}
+
 /**
- * Vai đang dùng có chịu phí sàn không: TEACHER, hoặc một vai làm việc của tổ chức (chủ, quản trị, giáo vụ, kế toán) đang
- * chọn tổ chức. Backend khoá cả 4 vai tổ chức khi trung tâm hết hạn nên cả 4 đều thấy banner.
- * `canPay`: được tạo hoá đơn / thanh toán. Giảng viên và chủ tổ chức luôn được (đường cũ, backend ResolvePlatformFeeOwner);
- * vai tổ chức khác chỉ khi giữ ORG_PLATFORM_FEE_MANAGE (backend B0e mở cho quyền này).
+ * Vai đang dùng có chịu phí sàn không: TEACHER, hoặc một org role làm việc của tổ chức (chủ, quản trị, giáo vụ, kế toán;
+ * đọc từ activeUnifiedRole như mọi chỗ khác của khu /org). Backend khoá cả 4 vai tổ chức khi trung tâm hết hạn nên cả 4
+ * đều thấy banner. Giảng viên và chủ tổ chức luôn thanh toán được (đường cũ, backend ResolvePlatformFeeOwner); vai tổ
+ * chức khác chỉ khi giữ ORG_PLATFORM_FEE_MANAGE (backend B0e mở cho quyền này).
  * `scope` gắn vào query key để đổi vai / đổi tổ chức không dùng nhầm dữ liệu của chủ cũ.
  */
-export function usePlatformFeeScope(): { partner: boolean; scope: string; canPay: boolean } {
+export function usePlatformFeeScope(): PlatformFeeScope {
   const activeRole = useAuthStore((s) => s.activeRole);
-  const activeOrg = useAuthStore((s) => s.activeOrg);
   const userId = useAuthStore((s) => s.user?.id);
-  const role = normalizeRole(activeRole);
-  const orgStaff = isOrgWorkingRole(role) && role !== "ORG_OWNER" && !!activeOrg?.id;
-  const { hasAny } = useOrgPermissions({ enabled: orgStaff });
-  if (role === "TEACHER") return { partner: true, scope: `TEACHER:${userId ?? ""}`, canPay: true };
-  if (role === "ORG_OWNER" && activeOrg?.id) return { partner: true, scope: `ORG:${activeOrg.id}`, canPay: true };
-  if (orgStaff) return { partner: true, scope: `ORG:${activeOrg?.id}`, canPay: hasAny(["ORG_PLATFORM_FEE_MANAGE"]) };
-  return { partner: false, scope: "none", canPay: false };
+  const orgRole = useActiveOrgRole();
+  const orgStaff = orgRole.isWorkingRole && !orgRole.isOwner;
+  const perms = useOrgPermissions({ enabled: orgStaff });
+  if (normalizeRole(activeRole) === "TEACHER") {
+    return { partner: true, scope: `TEACHER:${userId ?? ""}`, canPay: true, canViewInvoices: true, pending: false };
+  }
+  if (orgRole.isOwner) {
+    return { partner: true, scope: `ORG:${orgRole.orgId}`, canPay: true, canViewInvoices: true, pending: false };
+  }
+  if (orgStaff) {
+    const canPay = perms.hasAny(["ORG_PLATFORM_FEE_MANAGE"]);
+    return {
+      partner: true,
+      scope: `ORG:${orgRole.orgId}`,
+      canPay,
+      canViewInvoices: canPay || perms.hasAny(["ORG_FINANCE_VIEW"]),
+      pending: perms.status === "loading",
+    };
+  }
+  return { partner: false, scope: "none", canPay: false, canViewInvoices: false, pending: false };
 }
 
 export function useMyPlatformFee() {

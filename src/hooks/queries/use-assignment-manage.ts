@@ -26,7 +26,7 @@ import { submissionKeys } from "./use-submissions";
 import { useAuthStore } from "@/stores/auth.store";
 import { mapOrgRoleToSystemRole } from "@/lib/role-resolution";
 import { normalizeRole } from "@/lib/routes";
-import { useOrgPermissions } from "@/hooks/queries/use-org-permissions";
+import { useActiveOrgRole, useOrgPermissions } from "@/hooks/queries/use-org-permissions";
 
 export const assignmentManageKeys = {
   all: ["assignment-manage"] as const,
@@ -57,8 +57,9 @@ export function useIsTeacherRole(): boolean {
  * lúc đó trang quay về "Của tôi".
  */
 export function useCanUseOrgScope(): boolean {
-  const { activeUnifiedRole, roles } = useAuthStore();
-  const orgId = activeUnifiedRole?.organization_id;
+  const roles = useAuthStore((s) => s.roles);
+  // Tổ chức và khoá cache quyền cùng lấy từ activeUnifiedRole (useActiveOrgRole), như cổng /org.
+  const { orgId } = useActiveOrgRole();
   const { hasAny } = useOrgPermissions({ enabled: !!orgId });
   if (!orgId) return false;
   const isOwner = (roles ?? []).some((r) => r.organization_id === orgId && normalizeRole(r.role_name) === "ORG_OWNER");
