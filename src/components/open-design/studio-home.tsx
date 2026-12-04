@@ -33,7 +33,7 @@ export function StudioHome({
   statusError: boolean;
   isAdmin: boolean;
   locked: boolean;
-  selectedSkillID: string;
+  selectedSkillID: string | null;
   onRecheck: () => void;
   onChooseSkill: (skillID: string) => void;
   onStarter: (starter: "slides" | "quiz") => void;

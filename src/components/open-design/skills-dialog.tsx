@@ -25,7 +25,7 @@ export function SkillsDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   skills: TeachingSkill[];
-  selected: string;
+  selected?: string;
   onSelect: (skill: TeachingSkill) => void;
   onSave: (skill: TeachingSkill) => void;
   onDelete: (id: string) => void;
