@@ -28,9 +28,8 @@ import { ORG_SCOPED_ROLE_HINT, isOrgScopedSystemRole, roleUserCountLabel } from 
 import Link from "next/link";
 import { ROLE_NAME_EXISTS_MESSAGE, isRoleNameTakenError } from "../_lib/role-name-taken";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { PermissionMatrix } from "@/components/roles/permission-matrix";
 
 // A1: vai trò hệ thống dựng sẵn (seed từ data/roles.json) không xoá được — backend trả 409
 // SYSTEM_ROLE_PROTECTED. Danh sách lấy từ SYSTEM_ROLES (SSOT dùng chung) thay vì hardcode.
@@ -315,14 +314,7 @@ export default function RolesPage() {
                   <>
                     {/* Q11-STU-01 (guard): refetch /permissions lỗi mà còn danh sách cache thì vẫn giữ ô chọn, kèm notice. */}
                     {permsError && <StaleDataNotice resourceLabel="danh sách quyền" onRetry={() => refetchPerms()} />}
-                  <div className="max-h-32 space-y-1 overflow-auto rounded border border-border p-2">
-                    {permsData.map((perm) => (
-                      <Label key={perm.id} className="flex items-center gap-2 text-sm leading-normal font-normal">
-                        <Checkbox checked={roleForm.permissions.includes(perm.name)} onCheckedChange={() => togglePermission(perm.name)} />
-                        <span>{perm.name}</span>
-                      </Label>
-                    ))}
-                  </div>
+                  <PermissionMatrix permissions={permsData} selected={roleForm.permissions} onToggle={togglePermission} />
                   </>
                 )}
                 <div className="flex gap-2">
