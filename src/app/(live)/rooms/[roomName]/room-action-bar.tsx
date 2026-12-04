@@ -1,15 +1,17 @@
 "use client";
 
-import { useConnectionState, useTrackToggle } from "@livekit/components-react";
+import { useConnectionState, useDataChannel, useTrackToggle } from "@livekit/components-react";
 import { ConnectionState, Track } from "livekit-client";
 import { Hand, Loader2, LogOut, Mic, MicOff, MonitorUp, Users, Video, VideoOff } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { HostLeaveDialog } from "./host-leave-dialog";
+import { LIVE_MODERATION_TOPIC, isServerMicMutedNotice } from "./live-moderation-context";
 import { useRoomScreenShare } from "./use-room-screen-share";
 
 const MEDIA_ERROR_VISIBLE_MS = 8000;
+export const MIC_MUTED_BY_TEACHER_NOTICE = "Giáo viên đã tắt mic của bạn. Bấm Mic để bật lại khi cần phát biểu.";
 
 interface ActionButtonProps {
   label: string;
@@ -44,7 +46,7 @@ function ActionButton({ label, title, icon, pressed, tone, disabled, badge, onCl
 }
 
 /**
- * Mic/camera (chỉ giáo viên): nhãn nói rõ đang bật hay tắt, nút đổi màu khi tắt.
+ * Mic/camera (giáo viên và học sinh): nhãn nói rõ đang bật hay tắt, nút đổi màu khi tắt.
  * Nút khoá kèm vòng xoay cho tới khi phòng thật sự kết nối: bấm trước đó thì LiveKit chưa có phiên để phát, và thư viện
  * nuốt lỗi nên người dùng thấy "bấm mà không có gì xảy ra". Lỗi bật thiết bị (bị chặn quyền, không có thiết bị) được báo
  * ra thay vì im lặng.
@@ -126,6 +128,10 @@ export function RoomActionBar({
     const timer = setTimeout(() => setMediaError(null), MEDIA_ERROR_VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [mediaError]);
+  // Giáo viên tắt mic mình: server gửi riêng gói "mic_muted" (không có người gửi) — báo cho người dùng biết vì sao mic tắt.
+  useDataChannel(LIVE_MODERATION_TOPIC, (msg) => {
+    if (isServerMicMutedNotice(msg.payload, msg.from)) setMediaError(MIC_MUTED_BY_TEACHER_NOTICE);
+  });
   const { isScreenSharing, shareError, hostInRoom, participantCount, handleScreenShareClick } = useRoomScreenShare({
     isHost,
     hostId,
@@ -165,17 +171,12 @@ export function RoomActionBar({
       )}
       <div className="rl-actions" role="toolbar" aria-label="Điều khiển buổi học" data-testid="room-action-bar">
         {/*
-          PR #18: học sinh KHÔNG được bật cam/mic (quyết định đã chốt với user) — chỉ được chia sẻ MÀN HÌNH sau khi host
-          duyệt. `isHost` lấy từ vai trò server-verify (so `currentUserId` với `hostId`, cả hai đến từ response REST),
-          không suy từ tín hiệu data-channel có thể bị giả mạo. Ẩn hẳn thay vì chỉ disable — học sinh baseline
-          CanPublish=false ở backend nên nút bật cũng sẽ luôn thất bại, hiện nút chỉ gây nhầm lẫn.
+          Quyết định 05/12 (thay quyết định cũ ở PR #18): học sinh TỰ bật/tắt mic và camera — backend cấp token học sinh
+          CanPublish=true giới hạn nguồn microphone + camera. Chia sẻ MÀN HÌNH của học sinh vẫn phải xin giáo viên duyệt.
+          Giáo viên tắt được mic từng học sinh từ danh sách người tham gia; học sinh tự bật lại được.
         */}
-        {isHost && (
-          <>
-            <MediaToggle source={Track.Source.Microphone} onError={setMediaError} onSuccess={() => setMediaError(null)} />
-            <MediaToggle source={Track.Source.Camera} onError={setMediaError} onSuccess={() => setMediaError(null)} />
-          </>
-        )}
+        <MediaToggle source={Track.Source.Microphone} onError={setMediaError} onSuccess={() => setMediaError(null)} />
+        <MediaToggle source={Track.Source.Camera} onError={setMediaError} onSuccess={() => setMediaError(null)} />
         <ActionButton
           label={shareLabel}
           title={shareTitle}

@@ -10,6 +10,7 @@ const share = vi.hoisted(() => ({
     handleScreenShareClick: vi.fn(),
   },
 }));
+const dataChannel = vi.hoisted(() => ({ handlers: {} as Record<string, (msg: { payload: Uint8Array; from?: unknown }) => void> }));
 const toggles = vi.hoisted(() => ({ mic: true, cam: false, state: "connected", pending: false, toggle: vi.fn(), lastOnDeviceError: undefined as ((e: Error) => void) | undefined }));
 
 vi.mock("@livekit/components-react", () => ({
@@ -18,10 +19,14 @@ vi.mock("@livekit/components-react", () => ({
     return { enabled: source === "microphone" ? toggles.mic : toggles.cam, pending: toggles.pending, toggle: toggles.toggle };
   },
   useConnectionState: () => toggles.state,
+  useDataChannel: (topic: string, onMessage: (msg: { payload: Uint8Array; from?: unknown }) => void) => {
+    dataChannel.handlers[topic] = onMessage;
+    return {};
+  },
 }));
 vi.mock("./use-room-screen-share", () => ({ useRoomScreenShare: () => share.value }));
 
-import { RoomActionBar, type RoomActionBarProps } from "./room-action-bar";
+import { MIC_MUTED_BY_TEACHER_NOTICE, RoomActionBar, type RoomActionBarProps } from "./room-action-bar";
 
 function renderBar(props: Partial<RoomActionBarProps> = {}) {
   return render(<RoomActionBar onLeave={vi.fn()} onDirectLeave={vi.fn()} onToggleHand={vi.fn()} onParticipantsClick={vi.fn()} {...props} />);
@@ -35,14 +40,13 @@ beforeEach(() => {
   toggles.pending = false;
   toggles.toggle = vi.fn();
   toggles.lastOnDeviceError = undefined;
+  dataChannel.handlers = {};
 });
 
 describe("RoomActionBar", () => {
-  it("học sinh không có nút mic/camera (quyền publish bị cấm) nhưng có chia sẻ, giơ tay, người tham gia, rời phòng", () => {
+  it("học sinh tự bật/tắt mic, camera (quyết định 05/12) và vẫn xin chia sẻ màn hình, giơ tay, người tham gia, rời phòng", () => {
     renderBar({ isHost: false, hostId: "t1" });
-    expect(screen.queryByRole("button", { name: /micro/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /camera/i })).toBeNull();
-    for (const name of ["Xin chia sẻ màn hình", "Giơ tay", "Người tham gia (3)", "Xin rời phòng"]) {
+    for (const name of ["Tắt micro", "Bật camera", "Xin chia sẻ màn hình", "Giơ tay", "Người tham gia (3)", "Xin rời phòng"]) {
       expect(screen.getByRole("button", { name })).toBeTruthy();
     }
   });
@@ -198,5 +202,28 @@ describe("RoomActionBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tắt micro" }));
     await Promise.resolve();
     expect(screen.getByRole("alert")).toBeTruthy();
+  });
+
+  describe("bị giáo viên tắt mic", () => {
+    const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
+
+    it("gói mic_muted do server gửi (không có người gửi) hiện thông báo cho học sinh", () => {
+      renderBar({ isHost: false, hostId: "t1" });
+      act(() => dataChannel.handlers.moderation?.({ payload: encode({ type: "mic_muted" }) }));
+      expect(screen.getByRole("alert").textContent).toBe(MIC_MUTED_BY_TEACHER_NOTICE);
+    });
+
+    it("bỏ qua gói giả mạo do một người trong phòng gửi lên topic moderation", () => {
+      renderBar({ isHost: false, hostId: "t1" });
+      act(() => dataChannel.handlers.moderation?.({ payload: encode({ type: "mic_muted" }), from: { identity: "hs2" } }));
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("bỏ qua gói không đọc được hoặc loại khác", () => {
+      renderBar({ isHost: false, hostId: "t1" });
+      act(() => dataChannel.handlers.moderation?.({ payload: new TextEncoder().encode("không phải json") }));
+      act(() => dataChannel.handlers.moderation?.({ payload: encode({ type: "kick" }) }));
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
   });
 });
