@@ -13,6 +13,7 @@
  * trông giống nhau, QA3 Q4).
  */
 
+import { QuestionText } from "./question-text";
 import { CheckCircle, XCircle, MinusCircle, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { mergeAnswersWithQuestions, type QuestionLike } from "@/lib/quiz-attempt-summary";
@@ -103,10 +104,10 @@ export function QuizAttemptReview({
                   <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
                 )}
                 <div className="flex-1 space-y-1">
-                  <p className="text-sm font-medium">
+                  <div className="text-sm font-medium">
                     <span className="text-muted-foreground">Câu {index + 1}. </span>
-                    {answer.question_text}
-                  </p>
+                    <QuestionText text={answer.question_text} />
+                  </div>
                   {/* Ẩn đáp án thì điểm từng câu cũng ẩn: "1 điểm" / "0 điểm" chính là dấu đúng/sai (C10). */}
                   {(isSkipped || !answersHidden) && (
                     <p className="text-xs text-muted-foreground">

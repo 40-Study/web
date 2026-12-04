@@ -1,6 +1,6 @@
 "use client";
 
-import { FencedQuestionText, hasCodeFence } from "@/components/quiz/question-text";
+import { QuestionText } from "@/components/quiz/question-text";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { ChevronLeft, ChevronRight, Clock, Send, CheckCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -355,11 +355,10 @@ export function QuizLessonContent({
         {/* Question */}
         <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           <div className="text-lg text-foreground leading-relaxed mb-6">
-            {hasCodeFence(currentQuestion.text) ? (
-              <FencedQuestionText text={currentQuestion.text} />
-            ) : (
-              renderQuestionText(currentQuestion.text, currentQuestion.codeSnippets)
-            )}
+            <QuestionText
+              text={currentQuestion.text}
+              renderProse={(prose) => renderQuestionText(prose, currentQuestion.codeSnippets)}
+            />
           </div>
 
           {/* Options */}

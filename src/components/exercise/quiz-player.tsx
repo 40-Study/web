@@ -1,6 +1,6 @@
 "use client";
 
-import { FencedQuestionText, hasCodeFence } from "@/components/quiz/question-text";
+import { QuestionText } from "@/components/quiz/question-text";
 import { useState, useEffect, useCallback } from "react";
 import { ChevronLeft, ChevronRight, Flag, Clock, Send, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -115,11 +115,7 @@ export function QuizPlayer({ quiz, onSubmit }: QuizPlayerProps) {
         {/* Question card */}
         <div className="bg-card rounded-xl border border-border p-5 flex-1">
           <div className="text-foreground font-medium mb-5 leading-relaxed">
-            {hasCodeFence(question.question) ? (
-              <FencedQuestionText text={question.question} />
-            ) : (
-              <InlineText text={question.question} />
-            )}
+            <QuestionText text={question.question} renderProse={(prose) => <InlineText text={prose} />} />
           </div>
 
           {/* Answer options */}
