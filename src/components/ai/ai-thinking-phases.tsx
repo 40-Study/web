@@ -130,7 +130,7 @@ export function AiThinkingPhases({ phases, running, status = "done", startedAt, 
       {phases.map((phase) => {
         const expanded = manual[phase.kind] ?? (running && phase.kind === active);
         const panelId = `${baseId}-${phase.kind}`;
-        const label = phaseLabel(phase, { fallbackMs: total, onlyPhase: phases.length === 1 });
+        const label = phaseLabel(phase, { fallbackMs: total });
         const meta = phase.running && running && elapsedMs >= 1000 ? formatThinkingDuration(elapsedMs) : undefined;
         return (
           <div key={phase.kind} data-thinking-phase={phase.kind} className="min-w-0">

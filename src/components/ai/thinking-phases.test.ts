@@ -56,6 +56,27 @@ describe("phasesFromStudioSteps", () => {
   });
 });
 
+describe("gộp bước lặp", () => {
+  it("bước giống hệt nhau liên tiếp gộp thành một bước kèm số lần, cộng độ trễ", () => {
+    const [phase] = phasesFromChatSteps([
+      chat({ id: "1", kind: "thinking", phase: "context", latencyMs: 300 }),
+      chat({ id: "2", kind: "thinking", phase: "context", latencyMs: 200 }),
+    ]);
+    expect(phase.steps).toHaveLength(1);
+    expect(phase.steps[0].repeat).toBe(2);
+    expect(phase.steps[0].latencyMs).toBe(500);
+  });
+
+  it("không gộp khi bước không liền kề hoặc khác nội dung", () => {
+    const [phase] = phasesFromChatSteps([
+      chat({ id: "1", kind: "thinking", phase: "context" }),
+      chat({ id: "2", kind: "thinking", phase: "planning" }),
+      chat({ id: "3", kind: "thinking", phase: "context" }),
+    ]);
+    expect(phase.steps.every((st) => st.repeat === undefined)).toBe(true);
+  });
+});
+
 describe("phaseLabel", () => {
   const [reasoning] = phasesFromChatSteps([chat({ id: "1", kind: "thinking", phase: "context", latencyMs: 2000 })]);
   const [running] = phasesFromChatSteps([chat({ id: "1", kind: "tool", tool: "get_my_grades", status: "running" })]);
@@ -65,10 +86,11 @@ describe("phaseLabel", () => {
     expect(phaseLabel(running)).toBe("Đang kiểm tra nguồn dữ liệu…");
   });
 
-  it("thời gian cả lượt chỉ gán cho pha suy luận khi đó là pha duy nhất", () => {
+  it("thời gian cả lượt (client) làm nhãn pha suy luận khi backend không báo độ trễ; không biết thì bỏ số giây", () => {
     const [bare] = phasesFromChatSteps([chat({ id: "1", kind: "thinking", phase: "context" })]);
-    expect(phaseLabel(bare, { fallbackMs: 3500, onlyPhase: true })).toBe("Đã suy luận trong 3,5 giây");
-    expect(phaseLabel(bare, { fallbackMs: 3500, onlyPhase: false })).toBe("Đã suy luận");
+    expect(phaseLabel(bare, { fallbackMs: 3500 })).toBe("Đã suy luận trong 3,5 giây");
+    expect(phaseLabel(bare, { fallbackMs: 0 })).toBe("Đã suy luận");
+    expect(phaseLabel(bare)).toBe("Đã suy luận");
   });
 
   it("pha đang mở khi chạy là pha có bước đang chạy gần nhất", () => {

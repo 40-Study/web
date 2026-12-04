@@ -45,6 +45,8 @@ export interface PhaseStep {
   output?: string;
   /** Có thật hay không: bước chỉ ghi nhận lỗi, không đổi nhãn pha. */
   isError?: boolean;
+  /** Số bước giống hệt nhau liên tiếp đã gộp vào bước này (từ 2 trở lên mới có). */
+  repeat?: number;
 }
 
 export interface ThinkingPhase {
@@ -151,6 +153,22 @@ function toStudioPhaseStep(step: StudioThinkingStep): PhaseStep {
   };
 }
 
+/** Hai bước liên tiếp hiện y hệt nhau (cùng biểu tượng, tên, chi tiết, trạng thái, không kèm nội dung mở rộng). */
+function isRepeatOf(prev: PhaseStep, next: PhaseStep): boolean {
+  const plain = (s: PhaseStep) => !s.reasoningText && !s.output && !(s.todos && s.todos.length > 0);
+  return (
+    plain(prev) &&
+    plain(next) &&
+    prev.icon === next.icon &&
+    prev.title === next.title &&
+    prev.detail === next.detail &&
+    prev.status === next.status &&
+    prev.agent === next.agent &&
+    !prev.isError &&
+    !next.isError
+  );
+}
+
 /**
  * Gom bước theo nhóm, mỗi nhóm một pha, theo thứ tự nhóm xuất hiện lần đầu. Bước lỗi không thuộc nhóm nào: nối vào
  * pha đang có trước đó (hoặc "reasoning" nếu chưa có pha nào).
@@ -166,7 +184,13 @@ function groupSteps<T>(items: T[], groupOf: (item: T) => PhaseKind, toStep: (ite
       phase = { kind, steps: [], running: false, durationMs: 0 };
       phases.push(phase);
     }
-    phase.steps.push(step);
+    const last = phase.steps[phase.steps.length - 1];
+    if (last && isRepeatOf(last, step)) {
+      last.repeat = (last.repeat ?? 1) + 1;
+      last.latencyMs = (last.latencyMs ?? 0) + (step.latencyMs ?? 0) || undefined;
+    } else {
+      phase.steps.push(step);
+    }
   }
   for (const phase of phases) {
     phase.running = phase.steps.some((s) => s.status === "running");
@@ -180,16 +204,16 @@ export const phasesFromStudioSteps = (steps: StudioThinkingStep[]) =>
   groupSteps(steps, studioGroup, toStudioPhaseStep);
 
 /**
- * Nhãn của pha. `fallbackMs`: tổng thời gian cả lượt, dùng cho pha suy luận khi backend không báo độ trễ từng bước và
- * đó là pha duy nhất (không gán thời gian của cả lượt cho một pha khi còn pha khác).
+ * Nhãn của pha. `fallbackMs`: tổng thời gian cả lượt (đo phía client), dùng cho pha suy luận khi backend không báo độ
+ * trễ từng bước. Lịch sử khôi phục không biết thời gian thì `fallbackMs` là 0 và nhãn không kèm số giây.
  */
-export function phaseLabel(phase: ThinkingPhase, opts: { fallbackMs?: number; onlyPhase?: boolean } = {}): string {
+export function phaseLabel(phase: ThinkingPhase, opts: { fallbackMs?: number } = {}): string {
   const todoDone = phase.steps.flatMap((s) => s.todos ?? []).filter((t) => t.status === "completed").length;
   const todoTotal = phase.steps.flatMap((s) => s.todos ?? []).length;
   switch (phase.kind) {
     case "reasoning": {
       if (phase.running) return "Đang suy luận…";
-      const ms = phase.durationMs || (opts.onlyPhase ? (opts.fallbackMs ?? 0) : 0);
+      const ms = phase.durationMs || (opts.fallbackMs ?? 0);
       const text = formatThinkingDuration(ms);
       return text ? `Đã suy luận trong ${text}` : "Đã suy luận";
     }

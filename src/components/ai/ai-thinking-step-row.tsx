@@ -99,6 +99,9 @@ export function AiThinkingStepRow({ step, last }: { step: PhaseStep; last: boole
           )}
         >
           <span className="min-w-0 break-words">{step.title}</span>
+          {step.repeat && step.repeat > 1 && (
+            <span className="text-xs tabular-nums text-muted-foreground">×{step.repeat}</span>
+          )}
           {step.agent && <span className="text-xs text-muted-foreground">· {step.agent}</span>}
           {!running && latency && <span className="text-xs tabular-nums text-muted-foreground">{latency}</span>}
           {failed && <span className="text-xs font-medium">Lỗi</span>}

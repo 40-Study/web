@@ -144,4 +144,23 @@ describe("AiThinkingProcess", () => {
     render(<AiThinkingProcess steps={steps} running={false} status="error" durationMs={2400} />);
     expect(screen.getByText("Dừng lại khi đang xử lý")).toBeTruthy();
   });
+
+  it("bước lặp liền nhau hiện một dòng kèm ×N; nhãn suy luận dùng thời gian cả lượt khi có nhiều pha", () => {
+    const steps: ChatThinkingStep[] = [
+      { id: "t1", kind: "tool", status: "completed", title: "Tìm khoá học phù hợp", tool: "search_courses" },
+      { id: "a", kind: "thinking", phase: "drafting", status: "completed", title: "Tổng hợp kết quả và suy luận tiếp" },
+      { id: "b", kind: "thinking", phase: "drafting", status: "completed", title: "Tổng hợp kết quả và suy luận tiếp" },
+    ];
+    render(<AiThinkingProcess steps={steps} running={false} status="done" durationMs={4200} />);
+    expect(screen.getByRole("button", { name: /Đã soạn nội dung/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Đã soạn nội dung/ }));
+    expect(screen.getAllByText("Tổng hợp kết quả và suy luận tiếp")).toHaveLength(1);
+    expect(screen.getByText("×2")).toBeTruthy();
+  });
+
+  it("lịch sử khôi phục không biết thời gian: nhãn không kèm số giây", () => {
+    const steps: ChatThinkingStep[] = [{ id: "a", kind: "thinking", phase: "context", status: "completed", title: "Chuẩn bị ngữ cảnh" }];
+    render(<AiThinkingProcess steps={steps} running={false} status="done" />);
+    expect(screen.getByRole("button", { name: "Đã suy luận" })).toBeTruthy();
+  });
 });
