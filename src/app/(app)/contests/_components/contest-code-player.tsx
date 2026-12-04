@@ -287,7 +287,6 @@ export function ContestCodePlayer({
       <Tabs
         value={activeTab}
         onValueChange={(value) => setActiveTab(value as typeof activeTab)}
-        className="contents"
       >
         <TabsList
           aria-label="Nội dung cuộc thi code"
@@ -595,7 +594,7 @@ export function ContestCodePlayer({
               <Tabs
                 value={consoleTab}
                 onValueChange={(value) => setConsoleTab(value as typeof consoleTab)}
-                className="contents"
+                className="code-panel-root"
               >
                 <TabsList
                   aria-label="Bảng điều khiển code"
@@ -617,7 +616,6 @@ export function ContestCodePlayer({
                     )}
                   </TabsTrigger>
                 </TabsList>
-              </Tabs>
               <div className="code-panel-body">
                 {consoleTab === "input" ? (
                   <Textarea
@@ -638,6 +636,7 @@ export function ContestCodePlayer({
                   <p className="code-panel-empty">Chạy thử hoặc nộp bài để xem kết quả tại đây.</p>
                 )}
               </div>
+              </Tabs>
             </section>
           </div>
         )}
