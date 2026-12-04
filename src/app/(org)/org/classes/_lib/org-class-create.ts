@@ -29,6 +29,10 @@ function isNotTeacherError(error: ApiError): boolean {
   return raw.includes("only teachers can create classes");
 }
 
+export function isOrgFeeExpiredError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "PLATFORM_FEE_EXPIRED";
+}
+
 export function describeOrgClassCreateError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "PLATFORM_FEE_EXPIRED") return ORG_CLASS_FEE_LOCKED_MESSAGE;
@@ -37,8 +41,10 @@ export function describeOrgClassCreateError(error: unknown): string {
         return "Tài khoản của bạn chưa có hồ sơ giảng viên nên chưa tạo được lớp. Hãy nhờ giảng viên của tổ chức tạo lớp, rồi gán người dạy ở trang lớp.";
       return "Bạn không có quyền tạo lớp trong tổ chức này. Hãy kiểm tra bạn đang chọn đúng tổ chức.";
     }
-    if (error.status === 400 || error.status === 422)
+    if (error.code === "ERR_VALIDATION")
       return `Thông tin lớp chưa hợp lệ. Hãy kiểm tra tên lớp (${ORG_CLASS_NAME_MIN}–${ORG_CLASS_NAME_MAX} ký tự) và số học viên tối đa.`;
+    // 400 khác (body không đọc được, tổ chức không còn...): dữ liệu trên trang có thể đã cũ.
+    if (error.status === 400) return "Chưa tạo được lớp, hãy tải lại trang và thử lại.";
   }
   return getErrorMessage(error, "Chưa tạo được lớp. Hãy thử lại.");
 }

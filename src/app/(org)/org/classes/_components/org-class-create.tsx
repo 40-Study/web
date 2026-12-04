@@ -16,6 +16,7 @@ import {
   ORG_CLASS_FEE_LOCKED_MESSAGE,
   ORG_CLASS_NAME_MAX,
   describeOrgClassCreateError,
+  isOrgFeeExpiredError,
   validateOrgClassName,
 } from "../_lib/org-class-create";
 
@@ -29,7 +30,11 @@ function useOrgFeeLocked(): boolean {
   return ownerType === "ORG" && fee.data?.subscription?.locked === true;
 }
 
-/** Nút "Tạo lớp" của /org/classes: chỉ hiện khi có ORG_CLASSES_MANAGE ở tổ chức đang chọn. */
+/**
+ * Nút "Tạo lớp" của /org/classes: chỉ hiện khi có ORG_CLASSES_MANAGE ở tổ chức đang chọn. Backend còn cho vai ORG_TEACHER
+ * tạo lớp trong tổ chức (giảng viên tự mở lớp ở khu giảng viên), nhưng nút ở khu tổ chức chỉ dành cho người quản lý lớp
+ * (quyết định sản phẩm GD1 W1c). Đang tải/lỗi quyền hoặc chưa chọn tổ chức thì không hiện (thất bại đóng).
+ */
 export function OrgClassCreateAction() {
   return (
     <OrgCan perm="ORG_CLASSES_MANAGE">
@@ -40,7 +45,10 @@ export function OrgClassCreateAction() {
 
 function OrgClassCreateButton() {
   const orgId = useActiveOrgId();
-  const feeLocked = useOrgFeeLocked();
+  const feeLockedFromStatus = useOrgFeeLocked();
+  // Vai không đọc được phí sàn (vd giáo vụ) chỉ biết tổ chức quá hạn khi lần tạo đầu bị 403 PLATFORM_FEE_EXPIRED.
+  const [feeLockedByServer, setFeeLockedByServer] = useState(false);
+  const feeLocked = feeLockedFromStatus || feeLockedByServer;
   const [open, setOpen] = useState(false);
   const hintId = useId();
 
@@ -48,10 +56,13 @@ function OrgClassCreateButton() {
 
   return (
     <div className="flex flex-col items-end gap-1">
+      {/* aria-disabled thay vì disabled: nút vẫn nhận focus bằng bàn phím để trình đọc màn hình đọc được lời giải thích. */}
       <Button
         type="button"
-        onClick={() => setOpen(true)}
-        disabled={feeLocked}
+        onClick={() => {
+          if (!feeLocked) setOpen(true);
+        }}
+        aria-disabled={feeLocked || undefined}
         aria-describedby={feeLocked ? hintId : undefined}
       >
         <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
@@ -62,12 +73,22 @@ function OrgClassCreateButton() {
           {ORG_CLASS_FEE_LOCKED_MESSAGE}
         </p>
       )}
-      {open && <OrgClassCreateDialog orgId={orgId} onClose={() => setOpen(false)} />}
+      {open && (
+        <OrgClassCreateDialog orgId={orgId} onClose={() => setOpen(false)} onFeeLocked={() => setFeeLockedByServer(true)} />
+      )}
     </div>
   );
 }
 
-function OrgClassCreateDialog({ orgId, onClose }: { orgId: string; onClose: () => void }) {
+function OrgClassCreateDialog({
+  orgId,
+  onClose,
+  onFeeLocked,
+}: {
+  orgId: string;
+  onClose: () => void;
+  onFeeLocked: () => void;
+}) {
   const router = useRouter();
   const create = useCreateOrgClass(orgId);
   const [name, setName] = useState("");
@@ -101,6 +122,7 @@ function OrgClassCreateDialog({ orgId, onClose }: { orgId: string; onClose: () =
       onClose();
       router.push(`/org/classes/${created.id}`);
     } catch (error) {
+      if (isOrgFeeExpiredError(error)) onFeeLocked();
       setFormError(describeOrgClassCreateError(error));
     }
   };
@@ -110,8 +132,8 @@ function OrgClassCreateDialog({ orgId, onClose }: { orgId: string; onClose: () =
       <DialogContent className="sm:max-w-lg">
         <DialogTitle>Tạo lớp</DialogTitle>
         <DialogDescription>
-          Lớp mới thuộc tổ chức, bắt đầu ở trạng thái Nháp và bạn là giảng viên chính. Gán thêm giảng viên, ghi danh học viên
-          và kích hoạt lớp ở trang lớp sau khi tạo.
+          Lớp mới thuộc tổ chức và bắt đầu ở trạng thái Nháp. Sau khi tạo, gán giảng viên, ghi danh học viên và kích hoạt lớp ở
+          trang lớp.
         </DialogDescription>
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Input

@@ -5,6 +5,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { classKeys } from "@/hooks/queries/use-classes";
+import { platformFeeKeys } from "@/hooks/queries/use-platform-fee";
+import { ApiError } from "@/lib/errors";
 import { classService, type CreateClassDTO } from "@/services/class.service";
 import { organizationService } from "@/services/organization.service";
 import { useAuthStore } from "@/stores/auth.store";
@@ -73,6 +75,12 @@ export function useCreateOrgClass(orgId: string) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: orgAreaKeys.classesOf(orgId) });
       void qc.invalidateQueries({ queryKey: classKeys.mine() });
+    },
+    onError: (error) => {
+      // businessRequest không đi qua interceptor nên không có sự kiện phí sàn: tự làm mới /platform-fee/me để banner và
+      // trạng thái khoá của nút theo kịp (không phát lại sự kiện, tránh toast trùng với câu lỗi trong hộp).
+      if (error instanceof ApiError && error.code === "PLATFORM_FEE_EXPIRED")
+        void qc.invalidateQueries({ queryKey: [...platformFeeKeys.all, "my"] });
     },
   });
 }
