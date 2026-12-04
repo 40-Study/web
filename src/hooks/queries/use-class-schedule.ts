@@ -53,6 +53,8 @@ export function useMyTimetableEntries(range?: { from: string; to: string }, sour
     queryKey: [...classScheduleKeys.all, "timetable", range, source ?? "all"] as const,
     queryFn: () => classScheduleService.getMyTimetableEntries(range, source),
     enabled: !!range,
+    // Buổi học trên lịch mang trạng thái phòng live (đang diễn ra/đã kết thúc): quay lại tab là làm mới, như useLiveSessions.
+    refetchOnWindowFocus: true,
   });
 }
 

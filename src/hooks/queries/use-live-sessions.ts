@@ -34,6 +34,9 @@ export function useLiveSessions(params?: LiveSessionListParams) {
   return useQuery({
     queryKey: liveSessionKeys.list(params),
     queryFn: () => liveSessionService.list(params),
+    // Trạng thái buổi live đổi từ máy khác (giáo viên bắt đầu/kết thúc): quay lại tab là làm mới để nút "Vào phòng" không còn
+    // treo trên buổi đã kết thúc (mặc định của app tắt refetch khi focus).
+    refetchOnWindowFocus: true,
   });
 }
 
