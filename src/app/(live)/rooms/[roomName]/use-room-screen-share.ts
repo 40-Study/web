@@ -69,7 +69,14 @@ export function useRoomScreenShare({ isHost, hostId, shareApproved, onShareStart
       setIsScreenSharing(!!screenTrack && !screenTrack.isMuted);
     };
     check();
-    const events = ["trackPublished", "trackUnpublished", "trackMuted", "trackUnmuted"] as const;
+    // LocalParticipant phát LocalTrackPublished/LocalTrackUnpublished; TrackPublished/TrackUnpublished chỉ
+    // RemoteParticipant phát nên không bao giờ tới đây.
+    const events = [
+      ParticipantEvent.LocalTrackPublished,
+      ParticipantEvent.LocalTrackUnpublished,
+      ParticipantEvent.TrackMuted,
+      ParticipantEvent.TrackUnmuted,
+    ] as const;
     events.forEach((e) => localParticipant.on(e, check));
     return () => events.forEach((e) => localParticipant.off(e, check));
   }, [localParticipant]);
