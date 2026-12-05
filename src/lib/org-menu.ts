@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   UserRound,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { OrgPermission } from "@/lib/org-permissions";
@@ -53,6 +54,7 @@ export const ORG_MENU_ITEMS: readonly OrgMenuItem[] = [
   { label: "Thành viên", href: "/org/members", icon: Users, exact: false, group: "people", requires: ["ORG_MEMBERS_MANAGE"], description: "Thêm, gỡ và đổi vai thành viên", keywords: ["member", "giang vien", "hoc vien", "moi"] },
   { label: "Lớp học", href: "/org/classes", icon: GraduationCap, exact: false, group: "training", requires: ["ORG_CLASSES_VIEW", "ORG_CLASSES_MANAGE"], description: "Các lớp học của tổ chức", keywords: ["class", "lop"] },
   { label: "Phí sàn", href: "/org/platform-fee", icon: Receipt, exact: false, group: "finance", requires: ["ORG_PLATFORM_FEE_MANAGE", "ORG_FINANCE_VIEW"], description: "Mức phí, hạn và thanh toán phí sàn của trung tâm", keywords: ["phi san", "platform fee", "gia han", "hoa don"] },
+  { label: "Ví tổ chức", href: "/org/wallet", icon: Wallet, exact: false, group: "finance", requires: ["ORG_FINANCE_VIEW"], description: "Doanh thu bán khoá học của tổ chức và lịch sử giao dịch", keywords: ["vi", "wallet", "doanh thu", "revenue", "so du"] },
   // GD1/GD2: khai báo trước, ẩn tới khi có trang.
   { label: "Khoá học", href: "/org/courses", icon: BookOpen, exact: false, group: "training", requires: ["ORG_COURSES_VIEW", "ORG_COURSES_MANAGE", "COURSES_APPROVE_OWN_ORG"], hidden: true, description: "Khoá học của tổ chức và duyệt khoá học", keywords: ["course", "khoa hoc", "duyet"] },
   { label: "Danh mục", href: "/org/categories", icon: FolderTree, exact: false, group: "training", requires: ["ORG_CATEGORIES_MANAGE"], hidden: true, description: "Danh mục khoá học của tổ chức", keywords: ["category", "danh muc"] },

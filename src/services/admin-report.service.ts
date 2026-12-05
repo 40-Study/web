@@ -18,6 +18,8 @@ export interface RevenueReport {
   net_revenue: number;
   platform_fee_amount: number;
   teacher_share_amount: number;
+  /** Phần sau phí của khoá thuộc tổ chức (vào ví tổ chức). Vắng ở backend cũ: coi như 0. */
+  org_share_amount?: number;
   transaction_count: number;
   completed_count: number;
   refunded_count: number;
