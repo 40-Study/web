@@ -91,6 +91,18 @@ export function useTags() {
   });
 }
 
+/**
+ * Danh sách tag cho ô chọn tag ở form khoá học (GET /tags). Backend mặc định 20 tag/trang, tối đa 100 nên xin
+ * trang lớn nhất để GV thấy đủ tag có sẵn.
+ */
+export function useTagOptions() {
+  return useQuery({
+    queryKey: [...categoryKeys.tags, "options"] as const,
+    queryFn: () => categoryService.getAllTags({ page_size: 100 }),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 /** Create a tag (admin) */
 export function useCreateTag() {
   const qc = useQueryClient();

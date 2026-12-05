@@ -65,7 +65,7 @@ export function CourseEditForm({ course }: { course: ApiCourse }) {
     <div className="space-y-6" data-testid="course-edit-form">
       <Card>
         <CardContent className="p-4 sm:p-6">
-          <CourseBasicInfoStep formData={formData} update={update} />
+          <CourseBasicInfoStep formData={formData} update={update} currentTags={course.tags} />
         </CardContent>
       </Card>
       <Card>

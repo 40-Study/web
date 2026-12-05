@@ -58,6 +58,8 @@ export interface ApiCourse {
   requirements?: string[];
   target_audience?: string[];
   tag_ids?: string[];
+  /** Tag đang gắn với khoá (GET /courses/:id preload; vắng mặt khi khoá chưa có tag). */
+  tags?: { id: string; name: string }[];
   is_featured?: boolean;
   is_free?: boolean;
   status?: string;

@@ -2,7 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/hooks/queries/use-categories", () => ({ useCategoryList: () => ({ data: [] }) }));
+vi.mock("@/hooks/queries/use-categories", () => ({ useCategoryList: () => ({ data: [] }), useTagOptions: () => ({ data: [] }) }));
 
 import { CourseBasicInfoStep } from "./course-basic-info-step";
 import type { CourseFormData } from "./course-form-model";
