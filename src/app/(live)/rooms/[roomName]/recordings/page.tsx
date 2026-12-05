@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import { RecordingList } from "@/components/meet/recording-list";
 import { AddExternalRecordingForm } from "@/components/meet/external-recording-teacher-tools";
@@ -10,6 +11,8 @@ import { useAuthStore } from "@/stores/auth.store";
 import { BackToClassesLink } from "../back-to-classes-link";
 import { canManageLiveRecording, RECORDING_ACTIVE_POLL_MS } from "../recording-state";
 import { useLivestreamRecordings, useRecordingsCanManage } from "../use-livestream-recording";
+import { Button } from "@/components/ui/button";
+import { SessionAnalyticsReport } from "@/components/evaluations/session-analytics-report";
 import { recordingPlaybackNote } from "@/components/meet/recording-playback-note";
 
 /**
@@ -33,6 +36,7 @@ export default function SessionRecordingsPage() {
   // lúc đó chưa có `can_manage` và vai trò "giảng viên" không có nghĩa là quản lý được phiên này.
   const canManage = recordings.isSuccess && mayManage;
   const playbackNote = recordingPlaybackNote(recordings.data);
+  const [reportOpen, setReportOpen] = useState(false);
 
   return (
     <div className="dark h-full overflow-y-auto bg-gray-950 px-4 py-8 text-gray-100">
@@ -58,6 +62,24 @@ export default function SessionRecordingsPage() {
               : undefined
           }
         />
+        {recordings.isSuccess && !canManage && (
+          <section aria-label="Báo cáo tập trung của bạn" className="mt-8">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-expanded={reportOpen}
+              onClick={() => setReportOpen((v) => !v)}
+            >
+              {reportOpen ? "Thu gọn báo cáo tập trung" : "Xem báo cáo tập trung của bạn"}
+            </Button>
+            {reportOpen && (
+              <div className="mt-4">
+                <SessionAnalyticsReport scope={{ session_id: sessionId }} />
+              </div>
+            )}
+          </section>
+        )}
         <BackToClassesLink />
       </div>
     </div>

@@ -1,6 +1,10 @@
 import { studyTimestamp } from "@/lib/study-assist";
 import type { StudyReport } from "@/services/study-assist.service";
 
+/** Mỗi ô heatmap là 1 phút bài học; timeline báo cáo vẫn lưu theo mốc 30 giây nên gộp lại theo phút. */
+export const HEATMAP_BIN_SECONDS = 60;
+const minuteOf = (seconds: number) => Math.floor(seconds / HEATMAP_BIN_SECONDS) * HEATMAP_BIN_SECONDS;
+
 export function StudyClassHeatmap({ reports }: { reports: StudyReport[] }) {
   const bins = new Map<
     number,
@@ -23,24 +27,24 @@ export function StudyClassHeatmap({ reports }: { reports: StudyReport[] }) {
   };
   for (const report of reports) {
     for (const [time, sample] of Object.entries(report.timeline ?? {})) {
-      const bin = get(Number(time));
+      const bin = get(minuteOf(Number(time)));
       bin.seconds += sample.seconds;
       bin.onTab += sample.on_tab_seconds;
       bin.pauses += sample.pauses;
       bin.rewinds += sample.rewinds;
     }
     for (const result of report.results) {
-      const bin = get(Math.floor(result.question.source_start / 30) * 30);
+      const bin = get(minuteOf(result.question.source_start));
       bin.answered++;
       if (!result.correct) bin.wrong++;
     }
   }
   if (!bins.size) return null;
   return (
-    <div className="space-y-3">
-      <h3 className="font-semibold">Nhịp học theo thời gian</h3>
+    <section className="space-y-3 rounded-2xl border border-border/70 bg-card p-4 sm:p-6" data-testid="class-heatmap">
+      <h3 className="font-semibold">Heatmap lớp theo phút</h3>
       <p className="text-sm text-muted-foreground">
-        Mỗi ô là 30 giây bài học. Tỷ lệ ở tab dựa trên tín hiệu thiết bị, không xác nhận người học
+        Mỗi ô là 1 phút bài học của cả lớp. Tỷ lệ ở tab dựa trên tín hiệu thiết bị, không xác nhận người học
         có nhìn màn hình.
       </p>
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
@@ -66,6 +70,6 @@ export function StudyClassHeatmap({ reports }: { reports: StudyReport[] }) {
       <p className="text-sm text-muted-foreground">
         Dừng và xem lại giúp xác định kiến thức cần ôn, không bị tính là lỗi.
       </p>
-    </div>
+    </section>
   );
 }

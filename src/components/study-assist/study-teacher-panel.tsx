@@ -541,6 +541,7 @@ export function StudyTeacherPanel({
                 reports={reports}
                 compact={live}
                 participantNames={participantNames}
+                scope={scope}
               />
             </div>
           )}

@@ -29,6 +29,7 @@ import {
 import { pickCompanionArticle, pickPrimaryContent, quizzesForTab, resolveLessonKind, toPlayerLessonType } from "@/components/player/lesson-kind";
 import { ArticleContentView } from "@/components/lesson/article-content-view";
 import { LessonSessionFeedback } from "@/components/player/lesson-session-feedback";
+import { VodAttentionQuiz } from "@/components/player/vod-attention-quiz";
 import { FocusModeExitButton } from "@/components/player/focus-mode-exit-button";
 import { FOCUS_MODE_SHORTCUT_ROW, useFocusMode } from "@/components/player/use-focus-mode";
 import { useSuppressAiAssistant } from "@/components/ai/global/ai-assistant-suppression";
@@ -267,10 +268,12 @@ function VideoLessonContent({
   // G2/G3: đo hành vi xem (contract C1). API chưa có/không khả dụng thì tracker tự tắt im lặng.
   const tracker = useEngagementTracker({ lessonId, enabled: !!videoSrc && !!lessonId });
   const mediaRef = useRef<HTMLVideoElement | null>(null);
+  const [mediaElement, setMediaElement] = useState<HTMLVideoElement | null>(null);
   const { bindMedia } = tracker;
   const handleMediaElement = useCallback(
     (element: HTMLVideoElement | null) => {
       mediaRef.current = element;
+      setMediaElement(element);
       bindMedia(element);
     },
     [bindMedia]
@@ -345,6 +348,10 @@ function VideoLessonContent({
       </div>
 
       <LessonSessionFeedback tracker={tracker} onRewatch={rewatchFrom} />
+
+      {videoSrc && lessonId && (
+        <VodAttentionQuiz key={lessonId} lessonId={lessonId} media={mediaElement} onSeek={rewatchFrom} />
+      )}
 
       {lessonId && (
         <LessonStudyTools
