@@ -239,17 +239,13 @@ describe("StudyQuizModal", () => {
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("giữ focus trong dialog khi Tab ở nút cuối", () => {
-    setup();
+  it("đưa focus vào dialog khi mở và không đóng khi bấm ra ngoài lúc đang làm bài", () => {
+    const props = setup();
     const dialog = screen.getByRole("dialog");
     expect(document.activeElement).toBe(dialog);
-    const radios = screen.getAllByRole("radio");
-    const submit = screen.getByRole("button", { name: "Nộp bài" });
-    submit.focus();
-    fireEvent.keyDown(submit, { key: "Tab" });
-    expect(document.activeElement).toBe(radios[0]);
-    fireEvent.keyDown(radios[0], { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(submit);
+    fireEvent.pointerDown(document.body);
+    expect(props.onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBe(dialog);
   });
 
   it("nộp lỗi thì báo và cho nộp lại, không tự lặp vô hạn", async () => {

@@ -1,7 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Loader2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { studyTimestamp } from "@/lib/study-assist";
 import { studyAssistService } from "@/services/study-assist.service";
 import type { StudyQuizSet, StudyQuizSubmitResponse } from "@/types/study-session-analytics";
@@ -10,7 +13,6 @@ import { StudyQuizResults } from "./study-quiz-results";
 /** Thời gian làm bài tối đa của một gói quiz can thiệp. */
 export const STUDY_QUIZ_SECONDS = 120;
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 export interface StudyQuizModalProps {
   quizSet: StudyQuizSet;
@@ -48,8 +50,6 @@ export function StudyQuizModal({
   onActiveInteraction,
   onSeek,
 }: StudyQuizModalProps) {
-  const titleId = useId();
-  const descId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const [endsAt] = useState(() => Date.now() + quizDurationMs(quizSet));
   const [secondsLeft, setSecondsLeft] = useState(() => remainingSeconds(endsAt));
@@ -96,37 +96,10 @@ export function StudyQuizModal({
     void submit();
   }, [secondsLeft, phase, submit]);
 
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus();
-    return () => previous?.focus?.();
-  }, []);
-
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // Phím gõ trong quiz không được lọt tới phím tắt toàn trang (Space/K phát video, mũi tên tua, B/N/T...).
     event.stopPropagation();
     callbacks.current.onActiveInteraction();
-    if (event.key === "Escape" && phase === "done") {
-      event.stopPropagation();
-      callbacks.current.onClose();
-      return;
-    }
-    if (event.key !== "Tab") return;
-    const nodes = dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE);
-    if (!nodes?.length) {
-      event.preventDefault();
-      return;
-    }
-    const first = nodes[0];
-    const last = nodes[nodes.length - 1];
-    const active = document.activeElement;
-    if (event.shiftKey && (active === first || active === dialogRef.current)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
   };
 
   const urgent = secondsLeft <= 30;
@@ -141,31 +114,42 @@ export function StudyQuizModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3">
-      <div
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        // Chỉ đóng được sau khi có kết quả; đang làm bài thì Escape/bấm ra ngoài không có tác dụng.
+        if (!open && phase === "done") callbacks.current.onClose();
+      }}
+    >
+      <DialogContent
         ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        tabIndex={-1}
+        showCloseButton={false}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          dialogRef.current?.focus();
+        }}
+        onEscapeKeyDown={(event) => {
+          if (phase !== "done") event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => event.preventDefault()}
+        onInteractOutside={(event) => event.preventDefault()}
         onKeyDown={onKeyDown}
         onKeyUp={(event) => event.stopPropagation()}
         onMouseMove={interactOnMove}
         onMouseDown={interact}
         onTouchStart={interact}
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border bg-card p-5 text-foreground shadow-2xl outline-none sm:p-6"
+        className="max-w-xl p-5 sm:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id={titleId} className="text-lg font-semibold">
+            <DialogTitle className="leading-normal">
               {phase === "done" ? "Kết quả câu hỏi kiểm tra" : "Kiểm tra nhanh 2 phút"}
-            </h2>
-            <p id={descId} className="mt-1 text-sm text-muted-foreground">
+            </DialogTitle>
+            <DialogDescription className="mt-1">
               {phase === "done"
                 ? "Xem đáp án và quay lại đoạn giảng tương ứng nếu cần."
                 : `${quizSet.questions.length} câu về đoạn giảng vừa rồi. Chọn đáp án rồi nộp bài; hết giờ hệ thống tự nộp.`}
-            </p>
+            </DialogDescription>
           </div>
           {phase !== "done" && (
             <span
@@ -182,21 +166,17 @@ export function StudyQuizModal({
         </p>
 
         {phase === "done" && response ? (
-          <div className="mt-4">
+          <div>
             <StudyQuizResults quizSet={quizSet} response={response} onSeek={onSeek} />
             <div className="mt-5 flex justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xl bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-              >
+              <Button type="button" onClick={onClose}>
                 Đóng
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
           <form
-            className="mt-4 space-y-5"
+            className="space-y-5"
             onSubmit={(event) => {
               event.preventDefault();
               void submit();
@@ -207,23 +187,29 @@ export function StudyQuizModal({
                 <legend className="text-sm font-medium">
                   Câu {index + 1}. {q.question}
                 </legend>
-                {q.options.map((option, optionIndex) => (
-                  <label
-                    key={optionIndex}
-                    className="flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted/50 has-[:checked]:border-primary has-[:checked]:bg-primary/5"
-                  >
-                    <input
-                      type="radio"
-                      name={`quiz-${quizSet.id}-${q.id}`}
-                      checked={choices[q.id] === optionIndex}
-                      onChange={() => setChoices((c) => ({ ...c, [q.id]: optionIndex }))}
-                      className="mt-0.5"
-                    />
-                    <span>
-                      {LETTERS[optionIndex]}. {option}
-                    </span>
-                  </label>
-                ))}
+                <RadioGroup
+                  name={`quiz-${quizSet.id}-${q.id}`}
+                  aria-label={`Câu ${index + 1}`}
+                  disabled={phase === "submitting"}
+                  value={choices[q.id] === undefined ? "" : String(choices[q.id])}
+                  onValueChange={(value) => setChoices((c) => ({ ...c, [q.id]: Number(value) }))}
+                >
+                  {q.options.map((option, optionIndex) => {
+                    const id = `quiz-${quizSet.id}-${q.id}-${optionIndex}`;
+                    return (
+                      <Label
+                        key={optionIndex}
+                        htmlFor={id}
+                        className="flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm font-normal hover:bg-muted/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5"
+                      >
+                        <RadioGroupItem id={id} value={String(optionIndex)} className="mt-0.5" />
+                        <span>
+                          {LETTERS[optionIndex]}. {option}
+                        </span>
+                      </Label>
+                    );
+                  })}
+                </RadioGroup>
               </fieldset>
             ))}
             {error && (
@@ -235,18 +221,13 @@ export function StudyQuizModal({
               <span className="text-xs text-muted-foreground">
                 Đã chọn {Object.keys(choices).length}/{quizSet.questions.length} câu
               </span>
-              <button
-                type="submit"
-                disabled={phase === "submitting"}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
-              >
-                {phase === "submitting" && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-                {phase === "submitting" ? "Đang nộp…" : error ? "Thử nộp lại" : "Nộp bài"}
-              </button>
+              <Button type="submit" isLoading={phase === "submitting"} loadingText="Đang nộp…">
+                {error ? "Thử nộp lại" : "Nộp bài"}
+              </Button>
             </div>
           </form>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

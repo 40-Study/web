@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { studyTimestamp } from "@/lib/study-assist";
 import type { AttentionBin, QuizIntervention, StudyChapter } from "@/types/study-session-analytics";
@@ -136,19 +137,20 @@ export function SessionFocusTimeline({
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3 text-sm">
           <span className="text-muted-foreground">Quiz can thiệp:</span>
           {sortedQuizzes.map((qi) => (
-            <button
+            <Button
               key={qi.id}
               type="button"
+              variant="outline"
               aria-pressed={selectedQuizId === qi.id}
               aria-label={`Xem quiz tại ${studyTimestamp(qi.trigger_sec)}`}
               onClick={() => onSelectQuiz?.(qi.id)}
               className={cn(
-                "rounded-full border px-3 py-1 font-mono text-xs font-medium transition-colors",
-                selectedQuizId === qi.id ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted"
+                "h-auto rounded-full px-3 py-1 font-mono text-xs shadow-none",
+                selectedQuizId === qi.id && "border-primary bg-primary/10 text-primary hover:bg-primary/10"
               )}
             >
               [{studyTimestamp(qi.trigger_sec)}] {qi.correct}/{qi.total}
-            </button>
+            </Button>
           ))}
         </div>
       )}

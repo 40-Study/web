@@ -1,4 +1,5 @@
 import { CheckCircle2, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { studyTimestamp } from "@/lib/study-assist";
 import type { StudyQuizSet, StudyQuizSubmitResponse } from "@/types/study-session-analytics";
@@ -18,17 +19,15 @@ export function StudyTimestampLink({
   const label = `[${studyTimestamp(seconds)}]`;
   if (!onSeek) return <span className={cn("font-mono", className)}>{label}</span>;
   return (
-    <button
+    <Button
       type="button"
+      variant="link"
       onClick={() => onSeek(seconds)}
       aria-label={`Xem lại đoạn giảng tại ${studyTimestamp(seconds)}`}
-      className={cn(
-        "rounded font-mono font-medium text-primary underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
-        className
-      )}
+      className={cn("h-auto rounded p-0 font-mono text-[length:inherit] font-medium underline-offset-2", className)}
     >
       {label}
-    </button>
+    </Button>
   );
 }
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/errors";
 import {
   studyAssistService,
@@ -87,9 +88,9 @@ export function SessionAnalyticsReport({
       <p role={hidden ? "status" : "alert"} className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
         {hidden ? "Chưa có báo cáo tập trung cho buổi học này." : "Không tải được báo cáo tập trung."}{" "}
         {!hidden && (
-          <button type="button" onClick={() => void query.refetch()} className="font-medium text-primary underline">
+          <Button type="button" variant="link" onClick={() => void query.refetch()} className="h-auto p-0 text-[length:inherit] underline">
             Thử lại
-          </button>
+          </Button>
         )}
       </p>
     );

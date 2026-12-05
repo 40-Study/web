@@ -11,6 +11,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { BackToClassesLink } from "../back-to-classes-link";
 import { canManageLiveRecording, RECORDING_ACTIVE_POLL_MS } from "../recording-state";
 import { useLivestreamRecordings, useRecordingsCanManage } from "../use-livestream-recording";
+import { Button } from "@/components/ui/button";
 import { SessionAnalyticsReport } from "@/components/evaluations/session-analytics-report";
 import { recordingPlaybackNote } from "@/components/meet/recording-playback-note";
 
@@ -63,14 +64,15 @@ export default function SessionRecordingsPage() {
         />
         {recordings.isSuccess && !canManage && (
           <section aria-label="Báo cáo tập trung của bạn" className="mt-8">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               aria-expanded={reportOpen}
               onClick={() => setReportOpen((v) => !v)}
-              className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-medium hover:bg-gray-800"
             >
               {reportOpen ? "Thu gọn báo cáo tập trung" : "Xem báo cáo tập trung của bạn"}
-            </button>
+            </Button>
             {reportOpen && (
               <div className="mt-4">
                 <SessionAnalyticsReport scope={{ session_id: sessionId }} />

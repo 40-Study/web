@@ -1,3 +1,5 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { studyTimestamp } from "@/lib/study-assist";
 import { StudyTimestampLink } from "@/components/study-assist/study-quiz-results";
@@ -49,11 +51,12 @@ export function SessionQuizDetails({
                   data-testid={`quiz-detail-${qi.id}`}
                   className={cn("rounded-xl border p-4", open && "border-primary bg-primary/5")}
                 >
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     aria-expanded={open}
                     onClick={() => onSelectQuiz?.(qi.id)}
-                    className="flex w-full flex-wrap items-center justify-between gap-2 text-left"
+                    className="h-auto w-full flex-wrap justify-between gap-2 whitespace-normal rounded-none p-0 text-left font-normal hover:bg-transparent"
                   >
                     <span className="text-sm font-medium">
                       <span className="font-mono">[{studyTimestamp(qi.trigger_sec)}]</span> {qi.reason || "Kiểm tra nhanh"}
@@ -63,7 +66,7 @@ export function SessionQuizDetails({
                       {qi.timed_out ? " · hết giờ" : ` · ${Math.round(qi.response_seconds)} giây`}
                       {qi.post_quiz_recovery_score !== null && ` · tập trung lại ${Math.round(qi.post_quiz_recovery_score)}/100`}
                     </span>
-                  </button>
+                  </Button>
                   {open && (
                     <ol className="mt-3 space-y-3 border-t pt-3">
                       {(qi.questions ?? []).map((q, i) => (
@@ -73,7 +76,7 @@ export function SessionQuizDetails({
                               {q.is_correct ? "Đúng" : q.choice === null ? "Chưa chọn" : "Sai"}
                             </span>
                             <span className="text-muted-foreground">Câu {i + 1}</span>
-                            {q.concept_tag && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{q.concept_tag}</span>}
+                            {q.concept_tag && <Badge>{q.concept_tag}</Badge>}
                           </p>
                           {q.explanation && <p className="mt-1 text-muted-foreground">{q.explanation}</p>}
                           <p className="mt-1 text-xs text-muted-foreground">
