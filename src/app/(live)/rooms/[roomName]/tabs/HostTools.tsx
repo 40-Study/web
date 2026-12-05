@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { TimerPresets, TimerSetupField } from './timer-setup-field';
 
 // Unified color palette (same as ExercisePanel and SharedBoardPanel)
 const COLORS = {
@@ -433,7 +434,7 @@ export function TimerModal({
 
   // Drag handlers
   const handleMouseDown = (e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest('button')) return;
+    if ((e.target as HTMLElement).closest('button, input')) return;
     setDragging(true);
     dragOffset.current = { x: e.clientX - position.x, y: e.clientY - position.y };
   };
@@ -544,23 +545,14 @@ export function TimerModal({
         {!timerActive && isHost ? (
           // ===== SETUP =====
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <TimerPresets onPick={(m) => { setMinutes(m); setSeconds(0); }} />
             {/* Time picker */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0', marginBottom: '16px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" type="button" aria-label="Tăng phút" onClick={() => setMinutes(m => Math.min(59, m + 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8l-6 6h12z"/></svg>
                 </Button>
-                <span style={{
-                  fontSize: '48px',
-                  fontWeight: 200,
-                  color: COLORS.text,
-                  fontFamily: "var(--font-ui)",
-                  width: '64px',
-                  textAlign: 'center',
-                  lineHeight: 1,
-                }}>
-                  {minutes.toString().padStart(2, '0')}
-                </span>
+                <TimerSetupField value={minutes} label="Phút" onChange={setMinutes} onEnter={handleStart} />
                 <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" type="button" aria-label="Giảm phút" onClick={() => setMinutes(m => Math.max(0, m - 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 16l6-6H6z"/></svg>
                 </Button>
@@ -570,17 +562,7 @@ export function TimerModal({
                 <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" type="button" aria-label="Tăng giây" onClick={() => setSeconds(s => Math.min(59, s + 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8l-6 6h12z"/></svg>
                 </Button>
-                <span style={{
-                  fontSize: '48px',
-                  fontWeight: 200,
-                  color: COLORS.text,
-                  fontFamily: "var(--font-ui)",
-                  width: '64px',
-                  textAlign: 'center',
-                  lineHeight: 1,
-                }}>
-                  {seconds.toString().padStart(2, '0')}
-                </span>
+                <TimerSetupField value={seconds} label="Giây" onChange={setSeconds} onEnter={handleStart} />
                 <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]" type="button" aria-label="Giảm giây" onClick={() => setSeconds(s => Math.max(0, s - 1))} style={{ background: 'none', border: 'none', color: COLORS.border, cursor: 'pointer', padding: '4px' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 16l6-6H6z"/></svg>
                 </Button>
