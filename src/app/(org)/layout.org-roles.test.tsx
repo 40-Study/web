@@ -106,7 +106,10 @@ describe("(org)/layout — vào khu theo quyền tổ chức", () => {
     mockPermissions(LEGACY_OWNER);
     renderLayout();
     await screen.findByText("NOI DUNG TO CHUC");
-    expect(menuLabels()).toEqual(["Tổng quan", "Lớp học", "Thành viên", "Đơn nghỉ GV", "Phí sàn", "Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]);
+    expect(menuLabels()).toEqual([
+      "Tổng quan", "Lớp học", "Lịch tổng", "Chi nhánh & phòng", "Thành viên", "Đơn nghỉ GV", "Phí sàn", "Nhật ký hoạt động", "Vai trò",
+      "Cài đặt tổ chức",
+    ]);
   });
 
   it("giáo vụ: menu theo quyền (không Thành viên, không Phí sàn), có tiêu đề nhóm", async () => {
@@ -114,7 +117,7 @@ describe("(org)/layout — vào khu theo quyền tổ chức", () => {
     mockPermissions(ACADEMIC);
     renderLayout();
     await screen.findByText("NOI DUNG TO CHUC");
-    expect(menuLabels()).toEqual(["Tổng quan", "Lớp học", "Đơn nghỉ GV"]);
+    expect(menuLabels()).toEqual(["Tổng quan", "Lớp học", "Lịch tổng", "Chi nhánh & phòng", "Đơn nghỉ GV"]);
     expect(screen.getByText("Đào tạo")).toBeTruthy();
   });
 

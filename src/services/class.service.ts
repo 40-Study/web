@@ -13,6 +13,8 @@ export interface Class {
   course_id: string;
   /** Tổ chức mà lớp thuộc về; vắng = lớp cá nhân của giảng viên. */
   organization_id?: string;
+  /** GD1 B1d: phòng mặc định của lớp tổ chức; vắng = chưa gắn phòng. */
+  room_id?: string;
   name: string;
   description?: string;
   max_students?: number;
@@ -94,6 +96,10 @@ export interface UpdateClassDTO {
   /** YYYY-MM-DD; vắng = không đổi. */
   start_date?: string;
   end_date?: string;
+  /** GD1 B1d: đổi phòng mặc định (chỉ lớp tổ chức). */
+  room_id?: string;
+  /** Gỡ phòng mặc định; thắng `room_id`. */
+  clear_room?: true;
 }
 
 export interface ClassTeacher {

@@ -85,6 +85,16 @@ export function useMyPlatformFee() {
   });
 }
 
+/**
+ * Tổ chức đang quá hạn phí sàn (GD0 B0e: vai làm việc chỉ còn đọc). Chỉ biết trước được khi vai này đọc được phí sàn
+ * (ORG_PLATFORM_FEE_MANAGE / ORG_FINANCE_VIEW); vai khác thì biết khi lần ghi đầu bị 403 PLATFORM_FEE_EXPIRED.
+ */
+export function useOrgFeeLocked(): boolean {
+  const { ownerType } = usePlatformFeeScope();
+  const fee = useMyPlatformFee();
+  return ownerType === "ORG" && fee.data?.subscription?.locked === true;
+}
+
 export function useMyPlatformFeeInvoices(page = 1, enabled = true) {
   const { partner, scope } = usePlatformFeeScope();
   return useQuery({

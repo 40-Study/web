@@ -110,3 +110,37 @@ export function useOrgAreaAccess(): { access: OrgAreaAccess; perms: OrgPermissio
         : perms.status;
   return { access, perms, role };
 }
+
+/**
+ * Cổng một trang trong khu /org: chủ tổ chức (vai ORG_OWNER của tổ chức đang chọn) hoặc giữ ít nhất một quyền trong
+ * `required` (any-of). Phiên đang kiểm / quyền đang tải hay lỗi thì chưa mở (thất bại đóng). `can(perms)` dùng cùng luật
+ * cho từng nút ghi trong trang.
+ */
+export function useOrgPageAccess(required: readonly OrgPermission[]): {
+  access: OrgAreaAccess;
+  role: ActiveOrgRole;
+  perms: OrgPermissionsState;
+  can: (perms: readonly OrgPermission[]) => boolean;
+} {
+  const role = useActiveOrgRole();
+  const sessionStatus = useAuthStore((s) => s.sessionStatus);
+  const perms = useOrgPermissions();
+  const { hasAny } = perms;
+  const can = useCallback(
+    (list: readonly OrgPermission[]) => role.isOwner || hasAny(list),
+    [role.isOwner, hasAny]
+  );
+  const access: OrgAreaAccess =
+    sessionStatus === "checking"
+      ? "loading"
+      : role.isOwner
+        ? "allowed"
+        : perms.status === "ready"
+          ? hasAny(required)
+            ? "allowed"
+            : "denied"
+          : perms.status === "none"
+            ? "denied"
+            : perms.status;
+  return { access, role, perms, can };
+}

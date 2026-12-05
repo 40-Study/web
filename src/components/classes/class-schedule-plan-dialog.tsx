@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ClassSchedulePlanEditor } from "@/components/teacher/class-schedule-plan-editor";
 import { classScheduleKeys } from "@/hooks/queries/use-class-schedule";
 import { sessionKeys } from "@/hooks/queries/use-sessions";
+import { orgBranchKeys } from "@/hooks/queries/org-branch-keys";
 import { useClassSchedulePlanSubmit } from "@/hooks/use-class-schedule-plan-submit";
 
 /**
@@ -22,6 +23,7 @@ export function ClassSchedulePlanDialog({ classId, onClose }: { classId: string;
     queryClient.invalidateQueries({ queryKey: sessionKeys.schedules(classId) });
     queryClient.invalidateQueries({ queryKey: sessionKeys.sessions(classId) });
     queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });
+    queryClient.invalidateQueries({ queryKey: orgBranchKeys.scheduleAll() });
     onClose();
   };
 

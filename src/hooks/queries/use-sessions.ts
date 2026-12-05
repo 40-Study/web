@@ -6,6 +6,7 @@ import { describeCheckInError } from "@/components/attendance/check-in-errors";
 import { ApiError } from "@/lib/errors";
 import { scheduleOverlapSummary, scheduleWarningsFrom } from "@/lib/schedule-overlap-warnings";
 import { classScheduleKeys } from "@/hooks/queries/use-class-schedule";
+import { orgBranchKeys } from "@/hooks/queries/org-branch-keys";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { describeCancelResult } from "@/lib/session-cancel-result";
 import { allSkippedSummary, generateSessionsSummary, skippedFromErrorPayload } from "@/lib/generate-sessions-summary";
@@ -132,15 +133,22 @@ export function useClassSession(classId: string, sessionId: string) {
   });
 }
 
-export function useCreateSession(classId: string) {
+/** `inlineError`: lỗi nơi gọi tự hiện trong form (vd. trùng phòng) thì không bật toast. */
+export function useCreateSession(classId: string, options: { inlineError?: (err: unknown) => boolean } = {}) {
   const queryClient = useQueryClient();
+  const { inlineError } = options;
   return useMutation({
     mutationFn: (data: CreateClassSessionDTO) => sessionService.createSession(classId, data),
     onSuccess: () => {
+      // Lịch tổng của tổ chức đọc buổi và phòng của buổi (GD1 W1d).
+      queryClient.invalidateQueries({ queryKey: orgBranchKeys.scheduleAll() });
       queryClient.invalidateQueries({ queryKey: sessionKeys.sessions(classId) });
       toast.success("Đã tạo buổi học");
     },
-    onError: (err) => toast.error("Không thể tạo buổi học", { description: describeScheduleError(err, "session") }),
+    onError: (err) => {
+      if (inlineError?.(err)) return;
+      toast.error("Không thể tạo buổi học", { description: describeScheduleError(err, "session") });
+    },
   });
 }
 
@@ -154,6 +162,8 @@ export function useCreateOneOffClassSession() {
   return useMutation({
     mutationFn: ({ classId, data }: { classId: string; data: CreateClassSessionDTO }) => sessionService.createSession(classId, data),
     onSuccess: (_session, { classId }) => {
+      // Lịch tổng của tổ chức đọc buổi và phòng của buổi (GD1 W1d).
+      queryClient.invalidateQueries({ queryKey: orgBranchKeys.scheduleAll() });
       queryClient.invalidateQueries({ queryKey: sessionKeys.sessions(classId) });
       // Thời khoá biểu (lịch giảng dạy/học viên) đọc buổi học từ đây.
       queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });
@@ -168,6 +178,8 @@ export function useGenerateSessions(classId: string) {
   return useMutation({
     mutationFn: (data: GenerateSessionsDTO) => sessionService.generateSessions(classId, data),
     onSuccess: ({ sessions, skipped }) => {
+      // Lịch tổng của tổ chức đọc buổi và phòng của buổi (GD1 W1d).
+      queryClient.invalidateQueries({ queryKey: orgBranchKeys.scheduleAll() });
       queryClient.invalidateQueries({ queryKey: sessionKeys.sessions(classId) });
       const summary = generateSessionsSummary(sessions.length, skipped);
       // Có buổi bị bỏ qua thì dùng toast cảnh báo để giảng viên không tưởng đã đủ lịch.
@@ -189,6 +201,8 @@ export function useUpdateSession(classId: string) {
     mutationFn: ({ sessionId, data }: { sessionId: string; data: UpdateClassSessionDTO }) =>
       sessionService.updateSession(classId, sessionId, data),
     onSuccess: () => {
+      // Lịch tổng của tổ chức đọc buổi và phòng của buổi (GD1 W1d).
+      queryClient.invalidateQueries({ queryKey: orgBranchKeys.scheduleAll() });
       queryClient.invalidateQueries({ queryKey: sessionKeys.sessions(classId) });
       toast.success("Đã cập nhật buổi học");
     },
@@ -202,6 +216,8 @@ export function useCancelSession(classId: string) {
     mutationFn: ({ sessionId, reason }: { sessionId: string; reason?: string }) =>
       sessionService.cancelSession(classId, sessionId, reason),
     onSuccess: (res) => {
+      // Lịch tổng của tổ chức đọc buổi và phòng của buổi (GD1 W1d).
+      queryClient.invalidateQueries({ queryKey: orgBranchKeys.scheduleAll() });
       queryClient.invalidateQueries({ queryKey: sessionKeys.sessions(classId) });
       // Lịch giảng dạy (/teacher/schedule) đọc buổi từ /me/timetable, không phải danh sách buổi của lớp.
       queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });

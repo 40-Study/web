@@ -45,6 +45,7 @@ vi.mock("@/hooks/queries/use-platform-fee", async (importOriginal) => ({
   platformFeeKeys: (await importOriginal<typeof import("@/hooks/queries/use-platform-fee")>()).platformFeeKeys,
   usePlatformFeeScope: () => ({ ownerType: state.ownerType }),
   useMyPlatformFee: () => ({ data: { subscription: { locked: state.locked } } }),
+  useOrgFeeLocked: () => state.ownerType === "ORG" && state.locked,
 }));
 vi.mock("@/hooks/queries/use-org-area", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/queries/use-org-area")>()),

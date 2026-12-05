@@ -16,7 +16,16 @@ import { vnToday } from "@/lib/class-session-paging";
 import type { ClassSchedule } from "@/services/session.service";
 
 /** Tab "Lịch học" của lớp: lịch lặp hằng tuần, tạo buổi từ lịch tuần theo khoảng ngày, buổi học lẻ và danh sách buổi học. */
-export function ClassScheduleSection({ classId, canWrite }: { classId: string; canWrite: boolean }) {
+export function ClassScheduleSection({
+  classId,
+  canWrite,
+  organizationId,
+}: {
+  classId: string;
+  canWrite: boolean;
+  /** Lớp của tổ chức: form buổi lẻ có thêm ô phòng học. */
+  organizationId?: string;
+}) {
   // undefined = đóng; null = form tạo mới; ClassSchedule = đang sửa lịch đó.
   const [editing, setEditing] = useState<ClassSchedule | null | undefined>(undefined);
   const [generating, setGenerating] = useState(false);
@@ -55,7 +64,9 @@ export function ClassScheduleSection({ classId, canWrite }: { classId: string; c
         <ClassScheduleForm classId={classId} schedule={editing} onClose={() => setEditing(undefined)} />
       )}
       {generating && <ClassGenerateSessionsDialog classId={classId} onClose={() => setGenerating(false)} />}
-      {addingSession && <ClassSessionForm classId={classId} onClose={() => setAddingSession(false)} />}
+      {addingSession && (
+        <ClassSessionForm classId={classId} organizationId={organizationId} onClose={() => setAddingSession(false)} />
+      )}
       {planning && <ClassSchedulePlanDialog classId={classId} onClose={() => setPlanning(false)} />}
     </div>
   );

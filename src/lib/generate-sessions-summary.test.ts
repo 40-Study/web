@@ -95,6 +95,13 @@ describe("Q9 review L2/L4", () => {
     expect(input.map((s) => s.date)).toEqual(["2031-03-10", "2031-01-05"]);
   });
 
+  it("GD1 W1d: ngày phòng của lớp đã có lớp khác dùng (room_busy) có lý do riêng", () => {
+    expect(generateSessionsSummary(2, [{ date: "2031-03-04", reason: "room_busy" }])).toBe(
+      "Đã tạo 2 buổi học. Bỏ qua 1 ngày phòng đã có lớp khác dùng: 04/03",
+    );
+    expect(allSkippedSummary([{ date: "2031-03-04", reason: "room_busy" }])).toBe("Bỏ qua tất cả 1 ngày phòng đã có lớp khác dùng: 04/03");
+  });
+
   it("L4: lý do lạ đọc là 'Bỏ qua 1 ngày (không rõ lý do)'", () => {
     expect(generateSessionsSummary(0, [{ date: "2031-03-31", reason: "holiday" }])).toBe(
       "Đã tạo 0 buổi học. Bỏ qua 1 ngày (không rõ lý do): 31/03",
