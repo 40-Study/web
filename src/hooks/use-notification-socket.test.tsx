@@ -111,5 +111,20 @@ describe("useNotificationSocket — thông báo phòng live", () => {
     expect(keys()).toContain(JSON.stringify(liveSessionKeys.all));
     expect(keys()).toContain(JSON.stringify(classScheduleKeys.all));
   });
-});
 
+  // Bug: giáo viên kết thúc buổi mà trang lịch của học sinh còn nút "Vào phòng" (staleTime 30 giây, không tự tải lại).
+  it("sự kiện live_session_ended làm mới danh sách buổi live và thời khoá biểu ngay", () => {
+    const client = createTestQueryClient();
+    const spy = vi.spyOn(client, "invalidateQueries");
+    renderHook(() => useNotificationSocket(), { wrapper: createWrapper(client) });
+    act(() => FakeWebSocket.instances[0].open());
+    act(() =>
+      FakeWebSocket.instances[0].onmessage?.({
+        data: JSON.stringify({ event: "live_session_ended", payload: { session_id: "s1", class_id: "c1" } }),
+      })
+    );
+    const keys = spy.mock.calls.map((c) => JSON.stringify((c[0] as { queryKey: unknown }).queryKey));
+    expect(keys).toContain(JSON.stringify(liveSessionKeys.all));
+    expect(keys).toContain(JSON.stringify(classScheduleKeys.all));
+  });
+});
