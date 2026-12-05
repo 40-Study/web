@@ -199,4 +199,25 @@ describe("RoomActionBar", () => {
     await Promise.resolve();
     expect(screen.getByRole("alert")).toBeTruthy();
   });
+
+  it("người điều hành (host hoặc đồng giảng viên) có nút Khoá bảng trên thanh điều khiển, bấm thì yêu cầu khoá", () => {
+    const onToggleWhiteboardLock = vi.fn();
+    renderBar({ isHost: false, canManage: true, whiteboardLocked: false, onToggleWhiteboardLock, hostId: "h1" });
+    fireEvent.click(screen.getByRole("button", { name: /Khoá bảng/ }));
+    expect(onToggleWhiteboardLock).toHaveBeenCalledWith(true);
+  });
+
+  it("bảng đang khoá thì nút đổi thành Mở bảng, bấm thì yêu cầu mở", () => {
+    const onToggleWhiteboardLock = vi.fn();
+    renderBar({ canManage: true, whiteboardLocked: true, onToggleWhiteboardLock });
+    const button = screen.getByRole("button", { name: /Mở bảng/ });
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button);
+    expect(onToggleWhiteboardLock).toHaveBeenCalledWith(false);
+  });
+
+  it("học sinh không thấy nút khoá bảng", () => {
+    renderBar({ isHost: false, canManage: false, whiteboardLocked: false, onToggleWhiteboardLock: vi.fn(), hostId: "h1" });
+    expect(screen.queryByRole("button", { name: /Khoá bảng|Mở bảng/ })).toBeNull();
+  });
 });

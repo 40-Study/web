@@ -19,6 +19,7 @@ import {
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { shouldDiscardWhiteboardEvent } from './whiteboard-gate';
+import { isManagerParticipant } from '../room-manager';
 import { publishRoomData } from './room-data-send';
 import { isShareResponseForMe } from '../screen-share-approval';
 import { RoomActionBar } from '../room-action-bar';
@@ -51,6 +52,10 @@ interface VideoTabProps {
   onEndSession?: () => Promise<void>;
   pip?: boolean;
   isHost?: boolean;
+  /** Người điều hành phòng (host, đồng giảng viên, trợ giảng): hiện nút khoá/mở bảng và tắt mic/camera học sinh. */
+  canManage?: boolean;
+  /** Khoá (true) hoặc mở (false) bảng vẽ; chỉ dùng khi `canManage`. */
+  onToggleWhiteboardLock?: (locked: boolean) => void;
   hostId?: string;
   currentUserName?: string;
   /** User id (danh tính LiveKit) của chính mình: khớp phản hồi duyệt chia sẻ màn hình theo danh tính, không theo tên hiển thị. */
@@ -106,6 +111,8 @@ export default function VideoTab({
   onEndSession,
   pip = false,
   isHost = false,
+  canManage = false,
+  onToggleWhiteboardLock,
   hostId,
   currentUserName = 'User',
   currentUserId,
@@ -256,7 +263,7 @@ export default function VideoTab({
               onClose={closeSide}
               hostId={hostId}
               sessionId={sessionId}
-              canModerate={isHost}
+              canModerate={isHost || canManage}
               sideContent={sideContent}
               assistantPanel={assistantPanel}
             />
@@ -266,6 +273,9 @@ export default function VideoTab({
             onParticipantsClick={() => onSideTabChange?.(showParticipants ? null : 'participants')}
             showParticipants={showParticipants}
             isHost={isHost}
+            canManage={canManage}
+            whiteboardLocked={whiteboardLocked}
+            onToggleWhiteboardLock={onToggleWhiteboardLock}
             hostId={hostId}
             handRaised={handRaised}
             onToggleHand={handleToggleHand}
@@ -416,6 +426,7 @@ function WhiteboardReceiver({
             senderIdentity: participant?.identity,
             hostId,
             whiteboardLocked,
+            senderIsManager: isManagerParticipant(participant, hostId),
           })
         ) {
           return;

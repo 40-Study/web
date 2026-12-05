@@ -10,6 +10,7 @@ const video = vi.hoisted(() => ({
   isHost: undefined as boolean | undefined,
   hostId: undefined as string | undefined,
   whiteboardLocked: undefined as boolean | undefined,
+  canManage: undefined as boolean | undefined,
   // Mọi giá trị isHost từng render — để chứng minh host không bao giờ bị lật sang học sinh.
   isHostHistory: [] as Array<boolean | undefined>,
 }));
@@ -28,7 +29,8 @@ vi.mock("./retry-with-backoff", async () => {
 vi.mock("@/services/livestream.service", () => ({ livestreamService: {} }));
 vi.mock("@/lib/meet/use-is-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("./tabs/VideoTab", () => ({
-  default: ({ isHost, hostId, whiteboardLocked }: { isHost?: boolean; hostId?: string; whiteboardLocked?: boolean }) => {
+  default: ({ isHost, hostId, whiteboardLocked, canManage }: { isHost?: boolean; hostId?: string; whiteboardLocked?: boolean; canManage?: boolean }) => {
+    video.canManage = canManage;
     video.isHost = isHost;
     video.hostId = hostId;
     video.whiteboardLocked = whiteboardLocked;
@@ -69,7 +71,7 @@ function mockDetail(impl: () => Promise<unknown>) {
   });
 }
 
-function renderRoom(props: { userId: string; initialHostId?: string | null }) {
+function renderRoom(props: { userId: string; initialHostId?: string | null; initialCanManage?: boolean }) {
   return render(
     <RoomClient
       sessionId="s1"
@@ -78,6 +80,7 @@ function renderRoom(props: { userId: string; initialHostId?: string | null }) {
       livekitRoomName="r"
       initialUser={{ id: props.userId, name: "U" }}
       initialHostId={props.initialHostId}
+      initialCanManage={props.initialCanManage}
     />,
   );
 }
@@ -123,6 +126,17 @@ describe("RoomClient — xác định host", () => {
     await screen.findByRole("alert");
     expect(detailCalls).toBe(3);
     expect(video.whiteboardLocked).toBe(true);
+  });
+
+  it("đồng giảng viên (server báo can_manage): không phải host nhưng được khoá bảng và tắt mic/camera học sinh; học sinh thì không", () => {
+    mockDetail(() => Promise.resolve({ data: { host_id: "teacher1" } }));
+    const coTeacher = renderRoom({ userId: "teacher2", initialHostId: "teacher1", initialCanManage: true });
+    expect(video.isHost).toBe(false);
+    expect(video.canManage).toBe(true);
+    coTeacher.unmount();
+
+    renderRoom({ userId: "student1", initialHostId: "teacher1" });
+    expect(video.canManage).toBe(false);
   });
 
   it("host đã biết, bấm Thử lại: trong lúc tải lại vẫn là host, không lật sang học sinh", async () => {

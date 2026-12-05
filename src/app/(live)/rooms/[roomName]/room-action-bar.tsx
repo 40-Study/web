@@ -2,7 +2,7 @@
 
 import { useConnectionState, useTrackToggle } from "@livekit/components-react";
 import { ConnectionState, Track } from "livekit-client";
-import { Hand, Loader2, LogOut, Mic, MicOff, MonitorUp, Users, Video, VideoOff } from "lucide-react";
+import { Hand, Loader2, Lock, LogOut, Mic, MicOff, MonitorUp, Unlock, Users, Video, VideoOff } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -86,6 +86,12 @@ export interface RoomActionBarProps {
   onParticipantsClick?: () => void;
   showParticipants?: boolean;
   isHost?: boolean;
+  /** Người điều hành phòng (host, đồng giảng viên, trợ giảng): có nút khoá/mở bảng ngay trên thanh này. */
+  canManage?: boolean;
+  /** Bảng đang khoá quyền vẽ của học sinh (trạng thái server). */
+  whiteboardLocked?: boolean;
+  /** Khoá (true) hoặc mở (false) bảng; thiếu thì không hiện nút. */
+  onToggleWhiteboardLock?: (locked: boolean) => void;
   hostId?: string;
   handRaised?: boolean;
   onToggleHand?: () => void;
@@ -105,6 +111,9 @@ export function RoomActionBar({
   onParticipantsClick,
   showParticipants,
   isHost,
+  canManage,
+  whiteboardLocked,
+  onToggleWhiteboardLock,
   hostId,
   handRaised,
   onToggleHand,
@@ -175,6 +184,16 @@ export function RoomActionBar({
           disabled={pendingShareRequest}
           onClick={handleScreenShareClick}
         />
+        {canManage && onToggleWhiteboardLock && (
+          <ActionButton
+            label={whiteboardLocked ? "Mở bảng" : "Khoá bảng"}
+            title={whiteboardLocked ? "Mở bảng: cho học sinh vẽ" : "Khoá bảng: học sinh chỉ xem, không vẽ được"}
+            icon={whiteboardLocked ? <Unlock size={20} aria-hidden="true" /> : <Lock size={20} aria-hidden="true" />}
+            pressed={!!whiteboardLocked}
+            tone={whiteboardLocked ? "warn" : undefined}
+            onClick={() => onToggleWhiteboardLock(!whiteboardLocked)}
+          />
+        )}
         <span className="rl-actions__sep" aria-hidden="true" />
         <ActionButton
           label={handRaised ? "Hạ tay" : "Giơ tay"}

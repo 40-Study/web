@@ -46,4 +46,10 @@ describe("shouldDiscardWhiteboardEvent (I1, review vòng 2 web PR #18)", () => {
       shouldDiscardWhiteboardEvent({ senderIdentity: "host-1", hostId: "host-1", whiteboardLocked: false })
     ).toBe(false);
   });
+
+  it("giữ nét vẽ/điều khiển của đồng giảng viên (thuộc tính manager) khi bảng khoá, bỏ của học sinh", () => {
+    const base = { hostId: "host-1", whiteboardLocked: true };
+    expect(shouldDiscardWhiteboardEvent({ ...base, senderIdentity: "co-teacher", senderIsManager: true })).toBe(false);
+    expect(shouldDiscardWhiteboardEvent({ ...base, senderIdentity: "student-1", senderIsManager: false })).toBe(true);
+  });
 });
