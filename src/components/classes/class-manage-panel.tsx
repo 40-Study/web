@@ -123,8 +123,7 @@ export function ClassManagePanel({
 
   const confirmRemoval = () => {
     if (!pending) return;
-    const mutation = pending.kind === "teacher" ? actions.removeTeacher : actions.removeStudent;
-    mutation.mutate(pending.id, { onSettled: () => setPending(null) });
+    actions.removeTeacher.mutate(pending.id, { onSettled: () => setPending(null) });
   };
 
   return (
@@ -238,11 +237,9 @@ export function ClassManagePanel({
               <ClassStudentsTab
                 query={studentsQuery}
                 students={students}
-                canWrite={canWrite}
                 canEnroll={canEnroll}
                 showMessageButton={showMessageButton}
                 onEnroll={() => setEnrolling(true)}
-                onRemove={(s) => setPending({ kind: "student", id: s.student_id, name: s.name })}
               />
             </TabsContent>
             <TabsContent value="schedule" className="mt-4">
@@ -317,7 +314,7 @@ export function ClassManagePanel({
         onArchive={() => actions.update.mutate({ status: "archived" }, { onSettled: () => setConfirmingArchive(false) })}
         removal={pending}
         onRemovalCancel={() => setPending(null)}
-        removalPending={actions.removeTeacher.isPending || actions.removeStudent.isPending}
+        removalPending={actions.removeTeacher.isPending}
         onRemoveConfirm={confirmRemoval}
       />
     </QueryState>

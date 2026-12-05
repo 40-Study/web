@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Search, UserMinus, UserPlus } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
 import { MessageUserButton } from "@/components/chat/message-user-button";
 import { QueryState } from "@/components/common/query-state";
 import { Button } from "@/components/ui/button";
@@ -11,25 +11,23 @@ import { Input } from "@/components/ui/input";
 import { formatVnDate } from "@/lib/vn-datetime";
 import type { ClassStudentRow } from "@/services/class.service";
 
-/** Tab "Học viên": ô tìm trong lớp, danh sách (tên, ngày ghi danh, Nhắn tin, Gỡ). Ghi danh mở bằng hộp thoại. */
+/**
+ * Tab "Học viên": ô tìm trong lớp, danh sách (tên, ngày ghi danh, Nhắn tin). Ghi danh mở bằng hộp thoại.
+ * Không có nút gỡ học viên: chốt 05/12/2026, giảng viên và tổ chức không được gỡ học viên khỏi lớp (backend trả 403).
+ */
 export function ClassStudentsTab({
   query,
   students,
-  canWrite,
   canEnroll,
   showMessageButton,
   onEnroll,
-  onRemove,
 }: {
   query: UseQueryResult<unknown>;
   students: ClassStudentRow[];
-  /** Gỡ học viên. */
-  canWrite: boolean;
   /** Ghi danh thêm: `canWrite` và lớp chưa kết thúc. */
   canEnroll: boolean;
   showMessageButton: boolean;
   onEnroll: () => void;
-  onRemove: (student: ClassStudentRow) => void;
 }) {
   const [keyword, setKeyword] = useState("");
   const needle = keyword.trim().toLowerCase();
@@ -77,11 +75,6 @@ export function ClassStudentsTab({
                     {s.enrolled_at && <span className="block text-xs text-muted-foreground">Ghi danh {formatVnDate(s.enrolled_at)}</span>}
                   </span>
                   {showMessageButton && <MessageUserButton userId={s.student_id} name={s.name} />}
-                  {canWrite && (
-                    <Button variant="destructiveGhost" size="sm" aria-label={`Gỡ học viên ${s.name}`} onClick={() => onRemove(s)}>
-                      <UserMinus className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  )}
                 </li>
               ))}
             </ul>

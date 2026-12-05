@@ -61,6 +61,9 @@ const BACKEND_AUDIT_ACTIONS = [
   "tag.update",
   "tag.delete",
   "course.delete",
+  // GD2 B2b
+  "leave.approve",
+  "leave.reject",
 ];
 
 describe("nhãn tiếng Việt cho mã hành động nhật ký", () => {

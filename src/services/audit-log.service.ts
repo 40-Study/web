@@ -152,6 +152,9 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "tag.update": "Cập nhật tag",
   "tag.delete": "Xoá tag",
   "course.delete": "Xoá khoá học",
+  // GD2 B2b: duyệt đơn xin nghỉ của giảng viên (ghi kèm tổ chức của lớp).
+  "leave.approve": "Duyệt đơn xin nghỉ của giảng viên",
+  "leave.reject": "Từ chối đơn xin nghỉ của giảng viên",
 };
 
 export function auditActionLabel(code: string): string {
