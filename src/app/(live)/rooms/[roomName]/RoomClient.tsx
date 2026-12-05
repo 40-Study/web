@@ -53,6 +53,7 @@ export default function RoomClient({
   livekitRoomName,
   initialUser,
   initialHostId,
+  initialCanManage = false,
 }: {
   sessionId: string;
   token: string;
@@ -65,6 +66,11 @@ export default function RoomClient({
    * diện — mọi thao tác host vẫn do backend kiểm quyền.
    */
   initialHostId?: string | null;
+  /**
+   * `can_manage` server trả kèm khi vào phòng: host, đồng giảng viên, trợ giảng, admin. Họ được khoá bảng và tắt mic/camera
+   * học sinh như host. Chỉ quyết định giao diện — mọi thao tác vẫn do backend kiểm quyền.
+   */
+  initialCanManage?: boolean;
 }) {
   const router = useRouter();
   const activeRole = useAuthStore((s) => s.activeRole);
@@ -188,6 +194,8 @@ export default function RoomClient({
   }, []);
 
   const isHost = currentUserId !== null && hostId !== null && currentUserId === hostId;
+  // Người điều hành phòng = host + đồng giảng viên/trợ giảng/admin (server báo `can_manage`): khoá bảng, tắt mic học sinh.
+  const isManager = isHost || initialCanManage;
   const randomPicker = useRandomPicker({ isHost, hostId, classId: sessionClassId, participants, broadcastRef: whiteboardBroadcastRef });
   const handleRandomEvent = randomPicker.handleEvent;
   // Ghi hình (C3): backend cho host, GV lớp, instructor khoá và admin (ManageableSession). Web không biết chắc ai là GV
@@ -793,7 +801,7 @@ export default function RoomClient({
     <WhiteboardTab
       sessionId={sessionId}
       remoteWhiteboardEvent={remoteWhiteboardEvent}
-      isHost={isHost}
+      isHost={isManager}
       whiteboardShared={whiteboardShared}
       whiteboardPublished={whiteboardPublished}
       onClose={() => setShowWhiteboard(false)}
@@ -850,6 +858,8 @@ export default function RoomClient({
             onKicked={handleKicked}
             pip={isOverlay}
             isHost={isHost}
+            canManage={isManager}
+            onToggleWhiteboardLock={handleToggleWhiteboardLock}
             hostId={hostId || undefined}
             currentUserName={currentUserName}
             currentUserId={currentUserId || undefined}

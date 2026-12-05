@@ -26,11 +26,13 @@ export function shouldDiscardWhiteboardEvent(params: {
   senderIdentity: string | undefined;
   hostId: string | null | undefined;
   whiteboardLocked: boolean | undefined;
+  /** Người gửi là người điều hành khác host (đồng giảng viên, trợ giảng): thuộc tính `manager` trong token — xem room-manager.ts. */
+  senderIsManager?: boolean;
 }): boolean {
   // Danh tính THẬT của người gửi (LiveKit `participant.identity`, không thể
   // giả mạo từ payload) so với `hostId`. `hostId` chưa xác định (null/undefined,
   // kể cả khi fetch lỗi — I3) coi như "không phải host", tức khi bảng đang
   // khoá thì mọi sự kiện đều bị bỏ — an toàn hơn là mặc định cho qua.
   const senderIsHost = !!params.hostId && params.senderIdentity === params.hostId;
-  return !!params.whiteboardLocked && !senderIsHost;
+  return !!params.whiteboardLocked && !senderIsHost && !params.senderIsManager;
 }

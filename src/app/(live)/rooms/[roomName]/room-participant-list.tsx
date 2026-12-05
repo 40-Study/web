@@ -6,6 +6,7 @@ import { Mic, MicOff, VideoOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getInitials } from "@/lib/initials";
 import { avatarColorClass } from "./room-layout-rules";
+import { isManagerParticipant } from "./room-manager";
 import { livestreamClassroomService } from "@/services/livestream-classroom.service";
 
 interface Row {
@@ -14,6 +15,8 @@ interface Row {
   isLocal: boolean;
   isMicEnabled: boolean;
   isCameraEnabled: boolean;
+  /** Host, đồng giảng viên hoặc trợ giảng: hiện nhãn "Giáo viên" và không bị tắt mic/camera. */
+  isManager: boolean;
 }
 
 /** Danh sách người tham gia trong ngăn bên: giáo viên trước, rồi chính mình, còn lại theo bảng chữ cái. */
@@ -42,15 +45,16 @@ export function RoomParticipantList({ onClose, hostId, sessionId, canModerate = 
       isLocal: true,
       isMicEnabled: localParticipant.isMicrophoneEnabled,
       isCameraEnabled: localParticipant.isCameraEnabled,
+      isManager: isManagerParticipant(localParticipant, hostId),
     },
     ...participants
       .filter((p) => p.identity !== localParticipant.identity)
-      .map((p) => ({ identity: p.identity, name: p.name || p.identity, isLocal: false, isMicEnabled: p.isMicrophoneEnabled, isCameraEnabled: p.isCameraEnabled })),
+      .map((p) => ({ identity: p.identity, name: p.name || p.identity, isLocal: false, isMicEnabled: p.isMicrophoneEnabled, isCameraEnabled: p.isCameraEnabled, isManager: isManagerParticipant(p, hostId) })),
   ];
 
   rows.sort((a, b) => {
-    const aHost = a.identity === hostId ? 1 : 0;
-    const bHost = b.identity === hostId ? 1 : 0;
+    const aHost = a.isManager ? 1 : 0;
+    const bHost = b.isManager ? 1 : 0;
     if (aHost !== bHost) return bHost - aHost;
     if (a.isLocal !== b.isLocal) return a.isLocal ? -1 : 1;
     return a.name.localeCompare(b.name);
@@ -75,7 +79,7 @@ export function RoomParticipantList({ onClose, hostId, sessionId, canModerate = 
               {p.name}
               {p.isLocal && <span style={{ marginLeft: 6, fontSize: "0.6875rem", opacity: 0.7 }}>(Bạn)</span>}
             </span>
-            {p.identity === hostId && <span className="rl-chip">Giáo viên</span>}
+            {p.isManager && <span className="rl-chip">Giáo viên</span>}
             <span
               className="rl-card__mic"
               data-muted={!p.isMicEnabled}
@@ -84,7 +88,7 @@ export function RoomParticipantList({ onClose, hostId, sessionId, canModerate = 
             >
               {p.isMicEnabled ? <Mic size={14} /> : <MicOff size={14} />}
             </span>
-            {canModerate && sessionId && !p.isLocal && p.identity !== hostId && (
+            {canModerate && sessionId && !p.isLocal && !p.isManager && (
               <>
                 <Button type="button" variant="ghost" size="icon" disabled={pending || !p.isMicEnabled} aria-label={`Tắt micro của ${p.name}`} onClick={() => void mute(p.identity, "microphone")}>
                   <MicOff size={16} aria-hidden="true" />

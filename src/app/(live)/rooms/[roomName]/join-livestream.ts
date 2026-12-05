@@ -9,6 +9,8 @@ export interface JoinLivestreamResult {
   host_id?: string;
   /** `true` khi người gọi chính là host (backend tính từ access token). */
   is_host?: boolean;
+  /** `true` khi người gọi điều hành được phòng (host, đồng giảng viên, trợ giảng, admin): hiện công cụ quản lý cho cả họ. */
+  can_manage?: boolean;
 }
 
 export interface CurrentUser {

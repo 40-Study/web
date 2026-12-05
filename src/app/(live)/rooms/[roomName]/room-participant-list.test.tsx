@@ -5,10 +5,11 @@ const state = vi.hoisted(() => ({
   local: { identity: "teacher", name: "Cô giáo", isMicrophoneEnabled: true, isCameraEnabled: true },
   remote: { identity: "student", name: "Học sinh", isMicrophoneEnabled: true, isCameraEnabled: true },
   mute: vi.fn(),
+  remoteAttributes: {} as Record<string, string>,
 }));
 vi.mock("@livekit/components-react", () => ({
   useLocalParticipant: () => ({ localParticipant: state.local }),
-  useParticipants: () => [state.local, state.remote],
+  useParticipants: () => [state.local, { ...state.remote, attributes: state.remoteAttributes }],
 }));
 vi.mock("@/services/livestream-classroom.service", () => ({
   livestreamClassroomService: { muteParticipant: (...args: unknown[]) => state.mute(...args) },
@@ -20,6 +21,7 @@ beforeEach(() => {
   state.mute.mockReset().mockResolvedValue({});
   state.remote.isCameraEnabled = true;
   state.remote.isMicrophoneEnabled = true;
+  state.remoteAttributes = {};
 });
 
 describe("RoomParticipantList media moderation", () => {
@@ -48,5 +50,12 @@ describe("RoomParticipantList media moderation", () => {
     render(<RoomParticipantList onClose={vi.fn()} hostId="teacher" sessionId="session" canModerate />);
     fireEvent.click(screen.getByRole("button", { name: "Tắt micro của Học sinh" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
+  });
+
+  it("co-teacher (manager attribute) is labelled as teacher and cannot be muted by another teacher", () => {
+    state.remoteAttributes = { manager: "true" };
+    render(<RoomParticipantList onClose={vi.fn()} hostId="teacher" sessionId="session" canModerate />);
+    expect(screen.queryByRole("button", { name: /Tắt (camera|micro) của Học sinh/ })).toBeNull();
+    expect(screen.getAllByText("Giáo viên")).toHaveLength(2);
   });
 });
