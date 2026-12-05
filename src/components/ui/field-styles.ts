@@ -5,7 +5,7 @@
  * để viền đổi sang màu vòng thay vì chồng thêm một viền thứ hai.
  */
 export const focusRingClassName =
-  "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/75";
 
 /**
  * Class dùng chung cho mọi control dạng ô nhập (Input, Textarea, SelectTrigger): viền --input, nền card,

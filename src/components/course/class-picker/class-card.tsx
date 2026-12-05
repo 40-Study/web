@@ -113,7 +113,7 @@ export function ClassCard({ openClass, selectable, selected = false }: ClassCard
   return (
     <Label
       className={cn(
-        "flex items-start gap-3 rounded-xl border p-4 transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+        "flex items-start gap-3 rounded-xl border p-4 transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/75",
         disabled ? "cursor-not-allowed border-border bg-muted/50" : "cursor-pointer bg-card hover:border-primary-300",
         selected && "border-primary-600 ring-2 ring-primary-200",
         !selected && !disabled && "border-border"

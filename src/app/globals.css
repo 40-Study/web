@@ -378,12 +378,12 @@ html {
    */
   *:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5);
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.75);
   }
 
   /* Focus within for container elements */
   .focus-within-ring:focus-within {
-    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5);
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.75);
   }
 }
 

@@ -15,7 +15,7 @@ import { Textarea } from "./textarea";
 describe("vòng focus dùng chung", () => {
   it("hằng dùng chung là vòng 3px mềm, không offset", () => {
     expect(focusRingClassName).toContain("focus-visible:ring-[3px]");
-    expect(focusRingClassName).toContain("focus-visible:ring-ring/50");
+    expect(focusRingClassName).toContain("focus-visible:ring-ring/75");
     expect(focusRingClassName).not.toContain("ring-offset");
   });
 
@@ -48,7 +48,9 @@ describe("vòng focus dùng chung", () => {
       screen.getByRole("checkbox", { name: "checkbox" }),
       screen.getByRole("tab", { name: "Tab" }),
     ]) {
-      expect(el.className).toContain("focus-visible:ring-[3px]");
+      // Checkbox 16px dùng ring-2 để vầng sáng không phình to hơn chính điều khiển.
+      const small = el.getAttribute("role") === "checkbox";
+      expect(el.className).toContain(small ? "focus-visible:ring-2" : "focus-visible:ring-[3px]");
       expect(el.className).not.toContain("ring-offset");
     }
   });
