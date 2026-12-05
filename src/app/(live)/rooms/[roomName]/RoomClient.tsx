@@ -23,7 +23,8 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useSuppressAiAssistant } from '@/components/ai/global/ai-assistant-suppression';
 import { resolveRoleAwareHref } from '@/lib/routes';
 import { queryClient } from '@/lib/query-client';
-import { ApiError } from '@/lib/errors';
+import { isAlreadyEndedError } from './session-ended';
+import { toast } from 'sonner';
 import { liveSessionKeys } from '@/hooks/queries/use-live-sessions';
 import { classScheduleKeys } from '@/hooks/queries/use-class-schedule';
 import { mapOrgRoleToSystemRole } from '@/lib/role-resolution';
@@ -285,18 +286,38 @@ export default function RoomClient({
     router.refresh();
   };
 
+  // Đã xử lý "buổi kết thúc" (tự bấm kết thúc, hoặc nhận session_ended / ROOM_DELETED): chỉ báo và rời phòng một lần.
+  const sessionEndedRef = useRef(false);
+
   // Host kết thúc buổi cho cả phòng (cùng API "kết thúc thủ công" của trang lịch). Lỗi để hộp thoại tự báo.
   const handleEndSession = useCallback(async () => {
+    // Phòng bị xoá ngay sau khi API trả về: host đã tự rời qua hộp thoại, không báo thêm "buổi đã kết thúc".
+    sessionEndedRef.current = true;
     try {
       await livestreamService.end(sessionId);
     } catch (err) {
-      // 409: buổi đã kết thúc rồi (host khác, hết giờ, hoặc bấm lần hai): mục tiêu đã đạt nên coi là thành công.
-      if (!(err instanceof ApiError && err.status === 409)) throw err;
+      // Chỉ 409 ERR_LIVE_ALREADY_ENDED (host khác, hết giờ, hoặc bấm lần hai) là mục tiêu đã đạt; 409 "chưa bắt đầu" là lỗi thật.
+      if (!isAlreadyEndedError(err)) {
+        sessionEndedRef.current = false;
+        throw err;
+      }
     }
     // Phòng nằm ngoài các trang lịch: làm mới để buổi hiện "đã kết thúc" khi giáo viên về lịch.
     queryClient.invalidateQueries({ queryKey: liveSessionKeys.all });
     queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });
   }, [sessionId]);
+
+  // Buổi bị kết thúc từ nơi khác (giáo viên bấm kết thúc, job hết giờ): rời phòng, báo "Buổi học đã kết thúc" và làm mới lịch
+  // để nút "Vào phòng" biến mất ngay.
+  const handleSessionEnded = useCallback(() => {
+    if (sessionEndedRef.current) return;
+    sessionEndedRef.current = true;
+    queryClient.invalidateQueries({ queryKey: liveSessionKeys.all });
+    queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });
+    toast.info('Buổi học đã kết thúc');
+    router.push(isHost ? resolveRoleAwareHref('/schedule', mapOrgRoleToSystemRole(activeRole, roles) ?? activeRole) : '/');
+    router.refresh();
+  }, [router, isHost, activeRole, roles]);
 
   // Shared board handlers
   const handleSharedBoardPublishChange = useCallback((published: boolean) => {
@@ -821,6 +842,7 @@ export default function RoomClient({
               }
             }}
             onLeave={handleLeave}
+            onSessionEnded={handleSessionEnded}
             onEndSession={handleEndSession}
             onKicked={handleKicked}
             pip={isOverlay}

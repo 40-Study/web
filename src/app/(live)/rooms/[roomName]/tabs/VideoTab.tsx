@@ -23,6 +23,7 @@ import { RoomHeader, type RoomHeaderInfo } from '../room-header';
 import { RoomSidePanel } from '../room-side-panel';
 import { VideoStage } from '../video-stage';
 import type { SideTab } from '../room-tool-items';
+import { isSessionEndedPacket, SESSION_ENDED_TOPIC } from '../session-ended';
 
 interface AssignmentPublishedEvent {
   type: 'assignment_published';
@@ -67,6 +68,11 @@ interface VideoTabProps {
    * giữa buổi chỉ thấy phòng đứng im.
    */
   onKicked?: () => void;
+  /**
+   * Buổi học đã kết thúc: nhận gói `session_ended` của máy chủ hoặc LiveKit ngắt vì phòng bị xoá (`ROOM_DELETED`).
+   * Có thể được gọi hai lần (gói rồi tới ngắt kết nối); bên nhận tự chặn lần sau.
+   */
+  onSessionEnded?: () => void;
   /** Thông tin hiện trên thanh tiêu đề gọn (tên buổi, tên lớp, giờ bắt đầu). */
   header?: RoomHeaderInfo;
   /** Tab đang mở của ngăn bên cạnh video (chat, hỏi AI, trợ giảng, người tham gia). */
@@ -99,6 +105,7 @@ export default function VideoTab({
   currentUserName = 'User',
   whiteboardLocked = false,
   onKicked,
+  onSessionEnded,
   header,
   sideTab = null,
   onSideTabChange,
@@ -208,6 +215,8 @@ export default function VideoTab({
         // server tắt, mất mạng...) giữ nguyên hành vi cũ.
         if (reason === DisconnectReason.PARTICIPANT_REMOVED) {
           onKicked?.();
+        } else if (reason === DisconnectReason.ROOM_DELETED) {
+          onSessionEnded?.();
         }
       }}
       options={{
@@ -266,6 +275,7 @@ export default function VideoTab({
           />
         </div>
         <AssignmentReceiver onAssignmentReceived={onAssignmentReceived} />
+        <SessionEndedReceiver onSessionEnded={onSessionEnded} />
         <WhiteboardReceiver
           onWhiteboardEvent={onWhiteboardEvent}
           onBroadcasterReady={handleBroadcasterReady}
@@ -301,6 +311,14 @@ function AssignmentReceiver({
     }
   });
 
+  return null;
+}
+
+/** Nghe gói `session_ended` máy chủ gửi trước khi xoá phòng (không chờ LiveKit báo ngắt kết nối). */
+function SessionEndedReceiver({ onSessionEnded }: { onSessionEnded?: () => void }) {
+  useDataChannel(SESSION_ENDED_TOPIC, (msg) => {
+    if (isSessionEndedPacket(msg.payload, msg.topic, msg.from?.identity)) onSessionEnded?.();
+  });
   return null;
 }
 
