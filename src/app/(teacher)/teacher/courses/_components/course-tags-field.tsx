@@ -1,5 +1,6 @@
 "use client";
 
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { Label } from "@/components/ui/label";
 import { Toggle } from "@/components/ui/toggle";
 import { useTagOptions } from "@/hooks/queries/use-categories";
@@ -19,7 +20,7 @@ export function CourseTagsField({
   onChange: (ids: string[]) => void;
   selectedFallback?: { id: string; name: string }[];
 }) {
-  const { data, isLoading, isError } = useTagOptions();
+  const { data, isLoading, isError, refetch } = useTagOptions();
   const loaded = Array.isArray(data) ? data : [];
   const missing = selectedFallback.filter((t) => value.includes(t.id) && !loaded.some((l) => l.id === t.id));
   const tags = [...loaded, ...missing];
@@ -30,6 +31,8 @@ export function CourseTagsField({
   return (
     <div className="space-y-2" data-testid="course-tags-field">
       <Label id="course-tags-label">Thẻ (tag)</Label>
+      {/* Làm mới lỗi nhưng vẫn còn tag đã tải: báo đang hiện danh sách cũ thay vì im lặng. */}
+      {isError && tags.length > 0 && <StaleDataNotice resourceLabel="danh sách thẻ" onRetry={() => refetch()} />}
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Đang tải danh sách thẻ...</p>
       ) : isError && tags.length === 0 ? (
