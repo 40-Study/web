@@ -105,7 +105,7 @@ export function ArtifactPaneHeader({
             <ToggleGroupItem
               key={value}
               value={value}
-              className="h-7 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs"
+              className="h-7 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs"
             >
               <Icon className="h-3.5 w-3.5" />
               {label}

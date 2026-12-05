@@ -136,7 +136,7 @@ export function LessonPickerDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="mt-1">{description}</DialogDescription>
           {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
-          <Label className="mt-4 flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-2 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
+          <Label className="mt-4 flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-2 transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/75">
             <Search className="h-4 w-4 text-muted-foreground" />
             <div className="min-w-0 flex-1">
               <Input
@@ -188,7 +188,7 @@ export function LessonPickerDialog({
                         !selected.includes(lesson.id))
                     }
                     className={cn(
-                      "h-auto w-full justify-start gap-2.5 whitespace-normal px-2.5 py-2 text-left text-sm font-normal focus-visible:ring-primary focus-visible:ring-offset-0",
+                      "h-auto w-full justify-start gap-2.5 whitespace-normal px-2.5 py-2 text-left text-sm font-normal",
                       selected.includes(lesson.id) && "bg-primary/10 ring-1 ring-primary/40"
                     )}
                     onClick={() => toggle(lesson.id)}

@@ -76,7 +76,7 @@ export function StudioChatMessage({
             variant="ghost"
             onClick={onOpen}
             aria-expanded={panelOpen}
-            className="mt-3 h-auto w-full justify-start gap-3 whitespace-normal rounded-xl border bg-card p-3 text-left text-base font-normal shadow-xs hover:border-input hover:bg-muted/50 focus-visible:ring-primary"
+            className="mt-3 h-auto w-full justify-start gap-3 whitespace-normal rounded-xl border bg-card p-3 text-left text-base font-normal shadow-xs hover:border-input hover:bg-muted/50"
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
               <KindIcon kind={artifact.kind} className="h-5 w-5" />

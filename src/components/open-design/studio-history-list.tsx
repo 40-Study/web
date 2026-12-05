@@ -34,7 +34,7 @@ export function StudioHistoryList({
               disabled={locked}
               title={item.title}
               className={cn(
-                "h-auto min-w-0 flex-1 justify-start px-3 py-2.5 text-left text-sm font-normal hover:bg-transparent focus-visible:ring-primary focus-visible:ring-offset-0 disabled:opacity-60",
+                "h-auto min-w-0 flex-1 justify-start px-3 py-2.5 text-left text-sm font-normal hover:bg-transparent disabled:opacity-60",
                 current ? "font-medium text-primary" : "text-foreground"
               )}
               onClick={() => onSelect(item)}
