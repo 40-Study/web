@@ -52,6 +52,8 @@ export interface Message {
     id: string;
     sender_id?: string;
     sender_name: string;
+    /** Họ tên người gửi tin được trả lời; vắng mặt thì dùng `sender_name`. */
+    sender_full_name?: string;
     content?: string;
     type: string;
   };
@@ -190,7 +192,7 @@ export const conversationService = {
     businessRequest<unknown>({ method: "POST", url: `/conversations/${convId}/messages/${messageId}/reactions`, data: { emoji } }),
 
   removeReaction: (convId: string, messageId: string, emoji: string) =>
-    businessRequest<unknown>({ method: "DELETE", url: `/conversations/${convId}/messages/${messageId}/reactions/${emoji}` }),
+    businessRequest<unknown>({ method: "DELETE", url: `/conversations/${convId}/messages/${messageId}/reactions/${encodeURIComponent(emoji)}` }),
 
   // Search & unread
   searchMessages: (params: { q: string; conversation_id?: string; page?: number; limit?: number }) =>
