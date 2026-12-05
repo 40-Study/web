@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   ArrowUp,
   FileText,
@@ -20,12 +20,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { SourceDocument } from "@/lib/open-design/project";
 import type { TeachingSkill } from "@/lib/open-design/skills";
 import { aiNotConfiguredNotice } from "@/lib/open-design/ai-unavailable-copy";
 import { Label } from "@/components/ui/label";
 const MENU_ITEM = "gap-2.5 rounded-lg px-3 py-2 text-sm";
-const SEND = "h-9 w-9 shrink-0 rounded-full p-0";
+const SEND = "h-8 w-8 shrink-0 rounded-full p-0";
+/** Ô nhập một dòng, tự cao lên theo nội dung tới mức này (px) rồi cuộn. */
+const MAX_INPUT_HEIGHT = 160;
 
 export function StudioComposer({
   prompt,
@@ -47,6 +50,7 @@ export function StudioComposer({
   compact = false,
   isAdmin = false,
   contextSlot,
+  contextAction,
 }: {
   prompt: string;
   onPrompt: (s: string) => void;
@@ -71,8 +75,18 @@ export function StudioComposer({
   isAdmin?: boolean;
   /** Chip bối cảnh (bài giảng đang gắn) hiện trên đầu ô nhập. */
   contextSlot?: ReactNode;
+  /** Nút bối cảnh nhỏ (chọn bài giảng) trong hàng nút dưới ô nhập. */
+  contextAction?: ReactNode;
 }) {
   const file = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  // Một dòng mặc định; cao dần theo nội dung tới MAX_INPUT_HEIGHT (jsdom không đo được nên bỏ qua khi scrollHeight = 0).
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = "auto";
+    if (el.scrollHeight > 0) el.style.height = `${Math.min(el.scrollHeight, MAX_INPUT_HEIGHT)}px`;
+  }, [prompt]);
   // Gỡ skill làm nút X biến mất; đưa tiêu điểm sang nút "Gắn skill" để người dùng bàn phím không bị rơi ra ngoài.
   const attachButton = useRef<HTMLButtonElement>(null);
   const focusAttach = useRef(false);
@@ -85,16 +99,16 @@ export function StudioComposer({
   const locked = busy || uploading;
   // Ô số lượng chỉ áp dụng khi skill là slide hoặc trắc nghiệm.
   const counted = skill?.output === "slides" || skill?.output === "quiz";
-  const toolbarButton = "h-9 gap-1.5 px-2.5 text-sm font-normal text-muted-foreground hover:text-foreground";
+  const toolbarButton = "h-8 gap-1.5 px-2 text-sm font-normal text-muted-foreground hover:text-foreground";
   const countLimit = skill?.output === "slides" ? 20 : 30;
   const countInvalid =
     counted && (!Number.isInteger(count) || count < 1 || count > countLimit);
   return (
+    <TooltipProvider delayDuration={200}>
     <form
       className={cn(
-        "relative w-full rounded-2xl border bg-card p-3 shadow-sm transition-shadow",
-        "focus-within:border-primary/50 focus-within:shadow-md focus-within:ring-2 focus-within:ring-primary/20",
-        !compact && "sm:p-4 [@media(min-height:1100px)]:p-5"
+        "relative w-full rounded-xl border bg-card px-2.5 py-2 shadow-sm transition-shadow",
+        "focus-within:border-primary/50 focus-within:shadow-md focus-within:ring-2 focus-within:ring-primary/20"
       )}
       onSubmit={(e) => {
         e.preventDefault();
@@ -108,7 +122,7 @@ export function StudioComposer({
     >
       {contextSlot}
       {(skill || documents.length > 0) && (
-        <div className="mb-2 flex flex-wrap gap-1.5">
+        <div className="mb-1.5 flex flex-wrap gap-1.5">
           {skill && (
             <Badge
               variant="outline"
@@ -162,13 +176,10 @@ export function StudioComposer({
         Nhắn cho AI
       </Label>
       <Textarea
+        ref={input}
         id={compact ? "studio-chat-prompt" : "studio-home-prompt"}
-        rows={compact ? 3 : 4}
-        className={cn(
-          "block min-h-0 border-0 bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground shadow-none outline-none hover:border-0 focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0 disabled:opacity-60",
-          "focus:outline-none focus-visible:outline-none",
-          compact ? "max-h-40" : "max-h-64 min-h-20 sm:text-base [@media(min-height:900px)]:min-h-24 [@media(min-height:1100px)]:min-h-32 [@media(min-height:1100px)]:text-lg"
-        )}
+        rows={1}
+        className="block min-h-0 resize-none border-0 bg-transparent px-1 py-1 text-sm leading-relaxed text-foreground shadow-none outline-none hover:border-0 focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none focus-visible:outline-none disabled:opacity-60 sm:text-[15px]"
         placeholder={
           compact
             ? "Bạn muốn chỉnh sửa gì tiếp?"
@@ -191,7 +202,7 @@ export function StudioComposer({
           Đang đọc tài liệu…
         </p>
       )}
-      <div className="mt-2 flex items-center gap-1.5">
+      <div className="mt-1 flex items-center gap-0.5">
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button
@@ -199,10 +210,10 @@ export function StudioComposer({
               variant="ghost"
               size="icon"
               aria-label="Đính kèm và skills"
-              className={cn(toolbarButton, "w-9 justify-center px-0")}
+              className={cn(toolbarButton, "w-8 justify-center px-0")}
               disabled={locked}
             >
-              <Plus className="h-5 w-5" />
+              <Plus className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" className="w-56 rounded-xl p-1 shadow-raised">
@@ -235,20 +246,26 @@ export function StudioComposer({
           }}
         />
         {!skill && (
-          <Button
-            ref={attachButton}
-            type="button"
-            variant="ghost"
-            disabled={locked}
-            className={cn(toolbarButton, "min-w-0 border bg-muted/40")}
-            onClick={onSkills}
-          >
-            <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <span>Gắn skill</span>
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                ref={attachButton}
+                type="button"
+                variant="ghost"
+                disabled={locked}
+                aria-label="Gắn skill"
+                className={cn(toolbarButton, "w-8 justify-center px-0")}
+                onClick={onSkills}
+              >
+                <Sparkles className="h-4 w-4 shrink-0" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top">Gắn skill</TooltipContent>
+          </Tooltip>
         )}
+        {contextAction}
         {skill && counted && (
-          <Label className="inline-flex h-9 items-center gap-1.5 rounded-lg px-1.5 text-sm text-muted-foreground">
+          <Label className="inline-flex h-8 items-center gap-1.5 rounded-lg px-1.5 text-sm text-muted-foreground">
             <span className="sr-only">{skill.output === "slides" ? "Số slide" : "Số câu hỏi"}</span>
             <div className="w-12">
               <Input
@@ -258,7 +275,7 @@ export function StudioComposer({
                 max={countLimit}
                 value={count}
                 disabled={locked}
-                className="h-8 rounded-md bg-background px-0 text-center text-sm text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                className="h-7 rounded-md bg-background px-0 text-center text-sm text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                 onChange={(e) => onCount(Number(e.target.value))}
               />
             </div>
@@ -266,19 +283,14 @@ export function StudioComposer({
           </Label>
         )}
         <span
-          className={cn(
-            "ml-auto hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground",
-            !compact && "sm:inline-flex"
-          )}
-        >
-          <span
-            className={cn("h-1.5 w-1.5 rounded-full", configured ? "bg-green-500" : "bg-amber-500")}
-          />
-          ForteX AI
-        </span>
+          role="img"
+          aria-label={configured ? "ForteX AI sẵn sàng" : "ForteX AI chưa cấu hình"}
+          title={configured ? "ForteX AI" : "Chưa cấu hình AI"}
+          className={cn("ml-auto mr-1.5 h-1.5 w-1.5 shrink-0 rounded-full", configured ? "bg-green-500" : "bg-amber-500")}
+        />
         {busy ? (
           <Button
-            className={cn(SEND, "bg-foreground text-background hover:bg-foreground/85 dark:hover:bg-foreground/85", compact ? "ml-auto" : "ml-auto sm:ml-0")}
+            className={cn(SEND, "bg-foreground text-background hover:bg-foreground/85 dark:hover:bg-foreground/85")}
             type="button"
             size="icon"
             aria-label="Dừng tạo"
@@ -292,7 +304,6 @@ export function StudioComposer({
           <Button
             className={cn(
               SEND,
-              compact ? "ml-auto" : "ml-auto sm:ml-0",
               "disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none"
             )}
             type="submit"
@@ -304,7 +315,7 @@ export function StudioComposer({
             }}
             disabled={locked || !configured || !prompt.trim() || countInvalid}
           >
-            <ArrowUp className="h-5 w-5" />
+            <ArrowUp className="h-4 w-4" />
           </Button>
         )}
       </div>
@@ -319,5 +330,6 @@ export function StudioComposer({
         </p>
       )}
     </form>
+    </TooltipProvider>
   );
 }
