@@ -28,6 +28,7 @@ import { RoomSidePanel } from '../room-side-panel';
 import { VideoStage } from '../video-stage';
 import type { SideTab } from '../room-tool-items';
 import { isSessionEndedPacket, SESSION_ENDED_TOPIC } from '../session-ended';
+import { StudyRoomReporter, type LocalMicState } from './study-room-reporter';
 
 interface AssignmentPublishedEvent {
   type: 'assignment_published';
@@ -96,6 +97,10 @@ interface VideoTabProps {
   toolRail?: React.ReactNode;
   /** Phủ kín vùng video (bảng vẽ) mà không che ngăn bên và thanh công cụ. */
   stageOverlay?: React.ReactNode;
+  /** Local LiveKit microphone track + mute state, for the browser fallback AI note-taker. */
+  onLocalMicChange?: (mic: LocalMicState) => void;
+  /** Room metadata `ai_notes` flag: true while the server note-taker records the whole room. */
+  onAiNotesChange?: (on: boolean) => void;
 }
 
 export default function VideoTab({
@@ -126,6 +131,8 @@ export default function VideoTab({
   assistantPanel,
   toolRail,
   stageOverlay,
+  onLocalMicChange,
+  onAiNotesChange,
 }: VideoTabProps) {
   const [disconnectReason, setDisconnectReason] = useState<DisconnectReason | undefined>(undefined);
   const [handRaised, setHandRaised] = useState(false);
@@ -304,6 +311,7 @@ export default function VideoTab({
           onLeaveResponse={handleLeaveResponse}
         />
         <ParticipantsReporter onParticipantsChange={onParticipantsChange} />
+        <StudyRoomReporter onLocalMicChange={onLocalMicChange} onAiNotesChange={onAiNotesChange} />
         <ParticipantLeaveNotifier onParticipantLeft={onParticipantLeft} />
       </LayoutContextProvider>
     </LiveKitRoom>

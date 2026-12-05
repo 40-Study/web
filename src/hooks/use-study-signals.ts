@@ -8,12 +8,30 @@ import {
   type CameraSignal,
   type ReviewMoment,
 } from "@/lib/study-assist";
+import type { GazeSnapshot } from "@/lib/attention-pipeline";
+import { subscribeInteractions } from "@/lib/interaction-tracker";
+import { useAttentionReporter, type AttentionReporterOptions } from "./use-attention-reporter";
+
+export interface StudySignalOptions extends Omit<AttentionReporterOptions, "getQuality"> {
+  /** Latest gaze classification from `useAttentionCamera`; absent or null gaze means camera off (no penalty). */
+  gazeRef?: { current: GazeSnapshot };
+}
+
+function cameraSignalFor(gaze: GazeSnapshot["gaze"], active: boolean): CameraSignal {
+  if (!active) return "off";
+  if (gaze === null) return "calibrating";
+  if (gaze === "look_away") return "away";
+  if (gaze === "face_absent") return "no_face";
+  if (gaze === "drowsy") return "eyes_closed";
+  return "present";
+}
 
 export function useStudySignals(
   media: HTMLVideoElement | null,
   live: boolean,
   enabled = true,
-  startedAt?: string | null
+  startedAt?: string | null,
+  options: StudySignalOptions = {}
 ) {
   const [moments, setMoments] = useState<ReviewMoment[]>([]);
   const [suspicion, setSuspicion] = useState(0);
@@ -25,6 +43,16 @@ export function useStudySignals(
   const latest = useRef({ takingNotes, camera });
   latest.current = { takingNotes, camera };
   const suspicionRef = useRef(0);
+  const positionRef = useRef(0);
+  const interactionsRef = useRef(0);
+  const gazeRef = useRef(options.gazeRef);
+  gazeRef.current = options.gazeRef;
+  const reporter = useAttentionReporter({
+    ...options,
+    getQuality: () => gazeRef.current?.current.quality ?? "none",
+  });
+  const onTick = useRef(reporter.onTick);
+  onTick.current = reporter.onTick;
 
   useEffect(() => {
     if (!enabled) return;
@@ -33,6 +61,10 @@ export function useStudySignals(
     let notesUntil = 0;
     let blurred = typeof document.hasFocus === "function" ? !document.hasFocus() : false;
     let wasOffTab = document.visibilityState === "hidden" || blurred;
+
+    const stopInteractions = subscribeInteractions((kind) => {
+      if (kind === "press") interactionsRef.current += 1;
+    });
 
     const applyElapsed = (now: number, offTabDuringInterval: boolean, returnedNow: boolean) => {
       const seconds = Math.min(60, Math.max(0, (now - previous) / 1000));
@@ -43,11 +75,14 @@ export function useStudySignals(
       } else notesUntil = 0;
       if (!live && (!media || media.paused || media.ended || media.readyState < 2 || media.seeking))
         return;
+      const snapshot = gazeRef.current?.current;
+      const cameraSignal = snapshot ? cameraSignalFor(snapshot.gaze, true) : latest.current.camera;
+      if (snapshot) setCamera(cameraSignal);
       const nextSuspicion = updateSuspicion(
         suspicionRef.current,
         seconds,
         offTabDuringInterval,
-        latest.current.camera,
+        cameraSignal,
         latest.current.takingNotes
       );
       suspicionRef.current = nextSuspicion;
@@ -61,10 +96,19 @@ export function useStudySignals(
       }));
       if (live) {
         const epoch = startedAt ? Date.parse(startedAt) : NaN;
-        setPosition(
-          Number.isFinite(epoch) ? Math.max(0, (Date.now() - epoch) / 1000) : (now - start) / 1000
-        );
+        positionRef.current = Number.isFinite(epoch)
+          ? Math.max(0, (Date.now() - epoch) / 1000)
+          : (now - start) / 1000;
+        setPosition(positionRef.current);
       }
+      const tick = {
+        seconds,
+        onTab: !offTabDuringInterval,
+        gaze: snapshot?.gaze ?? null,
+        interactions: interactionsRef.current,
+      };
+      interactionsRef.current = 0;
+      onTick.current(tick, positionRef.current);
     };
 
     const syncFocusState = (nextBlurred: boolean) => {
@@ -95,6 +139,7 @@ export function useStudySignals(
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
+      stopInteractions();
     };
   }, [media, live, enabled, startedAt]);
 
@@ -107,6 +152,7 @@ export function useStudySignals(
     };
     const clock = () => {
       if (!media.seeking) last = media.currentTime;
+      positionRef.current = media.currentTime;
       setPosition(media.currentTime);
     };
     const pause = () => {
@@ -152,5 +198,7 @@ export function useStudySignals(
     observation,
     position,
     resetSuspicion,
+    /** 30 s bin state machine and the running focus score of the current bin. */
+    attention: reporter.attention,
   };
 }

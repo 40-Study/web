@@ -15,6 +15,7 @@ import {
 } from "@/services/study-assist.service";
 import { StudyReportDashboard } from "./study-report-dashboard";
 import { Label } from "@/components/ui/label";
+import { RoomAiNotesToggle } from "./room-ai-notes-toggle";
 
 /** Backend cắt báo cáo ở 1000 học viên (study-assist/report, cờ `truncated`). */
 const STUDY_REPORT_TRUNCATED_NOTICE = "Chỉ hiển thị 1.000 học viên đầu tiên.";
@@ -25,12 +26,25 @@ export function StudyTeacherPanel({
   onTranscriptReady,
   participantNames = {},
   startedAt,
+  micTrack,
+  micMuted = false,
+  serverNotesOn = false,
+  roomName,
+  onRecordingChange,
 }: {
   scope: StudyScope;
   live?: boolean;
   onTranscriptReady?: (file: File) => Promise<void>;
   participantNames?: Record<string, string>;
   startedAt?: string | null;
+  /** The teacher's open LiveKit microphone track; the AI mic clones it instead of asking permission again. */
+  micTrack?: MediaStreamTrack | null;
+  micMuted?: boolean;
+  /** Room-wide server note-taking is on: the browser mic pauses so the lesson is not transcribed twice. */
+  serverNotesOn?: boolean;
+  /** LiveKit room name; enables the room-wide AI notes switch. */
+  roomName?: string;
+  onRecordingChange?: (recording: boolean) => void;
 }) {
   const [open, setOpen] = useState(!live);
   const [segments, setSegments] = useState<StudySegment[]>([]);
@@ -90,8 +104,13 @@ export function StudyTeacherPanel({
       setSegments((s) => [...s, ...incoming].slice(-1000));
       void syncLectureContext(incoming, materialsRef.current, true);
     },
-    startedAt
+    startedAt,
+    { track: micTrack, paused: micMuted || serverNotesOn }
   );
+  useEffect(() => {
+    onRecordingChange?.(microphone.recording && !microphone.paused);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [microphone.recording, microphone.paused]);
   useEffect(() => {
     mounted.current = true;
     if (live && !resolvedLessonId.current) {
@@ -319,6 +338,7 @@ export function StudyTeacherPanel({
       </Button>
       {open && (
         <div className="space-y-5 border-t border-border/60 p-4 sm:p-5">
+          {live && roomName && <RoomAiNotesToggle roomName={roomName} enabledFromRoom={serverNotesOn} />}
           {live && (
             <div className="space-y-2">
               <Button
@@ -332,7 +352,11 @@ export function StudyTeacherPanel({
               </Button>
               <p className="text-sm text-muted-foreground">
                 {microphone.recording
-                  ? "Mic AI đang gửi âm thanh để chép lời, độc lập với nút tắt mic trong lớp. Câu hỏi được tạo nền mỗi 3 phút."
+                  ? microphone.paused
+                    ? serverNotesOn
+                      ? "AI máy chủ đang ghi chép cả lớp nên mic AI trên trình duyệt tạm nghỉ."
+                      : "Mic trong lớp đang tắt nên mic AI tạm dừng và tự chạy lại khi bạn bật mic."
+                    : "Mic AI dùng chính mic đang mở trong lớp để chép lời và tự dừng khi bạn tắt mic. Câu hỏi được tạo nền mỗi 3 phút."
                   : "Chỉ âm thanh của giáo viên được gửi đến Gipformer khi bật mic AI."}
               </p>
               {microphone.error && (

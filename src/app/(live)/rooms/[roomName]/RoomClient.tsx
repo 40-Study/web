@@ -30,6 +30,10 @@ import { classScheduleKeys } from '@/hooks/queries/use-class-schedule';
 import { mapOrgRoleToSystemRole } from '@/lib/role-resolution';
 import { StudyTeacherPanel } from "@/components/study-assist/study-teacher-panel";
 import { LiveAiQaPanel } from "@/components/study-assist/live-ai-qa-panel";
+import { StudentAttentionLayer } from "@/components/study-assist/student-attention-layer";
+import { AiNotesBadge } from "@/components/study-assist/ai-notes-badge";
+import type { LocalMicState } from './tabs/study-room-reporter';
+import { showStudentAttention } from './student-attention-gate';
 import { RoomToolRail } from './room-tool-rail';
 import { useRandomPicker } from './use-random-picker';
 import { buildToolItems, type SideTab } from './room-tool-items';
@@ -80,6 +84,11 @@ export default function RoomClient({
   // mobile mở thành ngăn kéo phủ vùng nội dung — do CSS (room-layout.css) quyết định.
   const [sideTab, setSideTab] = useState<SideTab | null>(null);
   const [sessionInfo, setSessionInfo] = useState<RoomHeaderInfo>({});
+  // Study assist: local mic for the browser note-taker fallback, server note-taker flag from room metadata,
+  // and whether the browser mic is recording (drives the "AI notes on" badge).
+  const [localMic, setLocalMic] = useState<LocalMicState>({ track: null, muted: true });
+  const [serverNotesOn, setServerNotesOn] = useState(false);
+  const [browserNotesOn, setBrowserNotesOn] = useState(false);
   const [showSandbox, setShowSandbox] = useState(false);
   const [showWhiteboard, setShowWhiteboard] = useState(false);
   const [showExercises, setShowExercises] = useState(false);
@@ -800,7 +809,13 @@ export default function RoomClient({
           key={sessionId}
           scope={{ session_id: sessionId }}
           live
+          startedAt={sessionInfo.startedAt ?? null}
           participantNames={Object.fromEntries(participants.map((p) => [p.identity, p.name]))}
+          micTrack={localMic.track}
+          micMuted={localMic.muted}
+          serverNotesOn={serverNotesOn}
+          roomName={livekitRoomName}
+          onRecordingChange={setBrowserNotesOn}
         />
       </div>
     ) : null;
@@ -879,6 +894,8 @@ export default function RoomClient({
             sideContent={sideContent}
             assistantPanel={assistantPanel}
             stageOverlay={whiteboardOverlay}
+            onLocalMicChange={setLocalMic}
+            onAiNotesChange={setServerNotesOn}
             toolRail={
               <RoomToolRail items={toolItems}>
                 {/* Ghi hình thật (contract C3): nút start/stop chỉ host thấy, danh sách bản ghi mọi người trong phòng xem được. */}
@@ -887,6 +904,16 @@ export default function RoomClient({
             }
           />
         </div>
+
+        {(serverNotesOn || browserNotesOn) && (
+          <div className="absolute left-1/2 top-2 z-[80] -translate-x-1/2">
+            <AiNotesBadge />
+          </div>
+        )}
+        {/* Điểm danh chú ý + quiz can thiệp 2 phút (chỉ học sinh); modal căn giữa vùng video */}
+        {showStudentAttention({ hostId, isManager, hasActiveAssignment: !!activeAssignment }) && (
+          <StudentAttentionLayer sessionId={sessionId} startedAt={sessionInfo.startedAt ?? null} />
+        )}
 
         {/* Sandbox - floating panel */}
         {showSandbox && (
