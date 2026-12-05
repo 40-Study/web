@@ -108,7 +108,8 @@ export function StudioComposer({
     <form
       className={cn(
         "relative w-full rounded-xl border bg-card px-2.5 py-2 shadow-sm transition-shadow",
-        "focus-within:border-primary/50 focus-within:shadow-md focus-within:ring-2 focus-within:ring-primary/20"
+        // Một chỉ báo duy nhất: vòng focus chung chỉ hiện quanh khung khi ô nhập đang focus; nút bên trong tự có vòng của nó.
+        "[&:has(textarea:focus)]:border-ring [&:has(textarea:focus)]:shadow-md [&:has(textarea:focus)]:ring-[3px] [&:has(textarea:focus)]:ring-ring/75"
       )}
       onSubmit={(e) => {
         e.preventDefault();

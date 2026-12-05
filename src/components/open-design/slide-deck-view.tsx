@@ -57,7 +57,7 @@ export function SlideDeckView({
   const slide = deck.slides[index];
   return (
     <div
-      className="flex min-h-full flex-col gap-3 p-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:p-5"
+      className="flex min-h-full flex-col gap-3 p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/75 sm:p-5"
       tabIndex={0}
       aria-label="Trình xem slide"
       onKeyDown={(event) => onArrowKeys(event, index, total, onSlideIndex)}
@@ -102,7 +102,7 @@ export function SlideDeckView({
               aria-current={index === i ? "true" : undefined}
               title={`${i + 1}. ${item.title}`}
               onClick={() => onSlideIndex(i)}
-              className="absolute inset-0 h-auto w-full rounded-lg p-0 hover:bg-transparent focus-visible:ring-primary focus-visible:ring-offset-1 active:scale-100"
+              className="absolute inset-0 h-auto w-full rounded-lg p-0 hover:bg-transparent active:scale-100"
             />
           </div>
         ))}
@@ -154,7 +154,7 @@ export function SlideDeckView({
           <div
             data-slide-theme={theme}
             tabIndex={0}
-            className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/75"
             onKeyDown={(event) => onArrowKeys(event, index, total, onSlideIndex)}
           >
             <div className="mx-auto w-full" style={{ maxWidth: FIT_PRESENT }}>

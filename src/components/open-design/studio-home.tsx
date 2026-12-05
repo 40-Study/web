@@ -11,7 +11,7 @@ import { aiNotConfiguredHint } from "@/lib/open-design/ai-unavailable-copy";
 import { KindIcon } from "./kind-icon";
 
 const STARTER =
-  "group h-auto flex-col items-stretch justify-start overflow-hidden whitespace-normal rounded-card border bg-card p-0 text-left text-base font-normal shadow-card transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-input hover:bg-card hover:shadow-raised focus-visible:ring-primary disabled:opacity-60 motion-reduce:transform-none";
+  "group h-auto flex-col items-stretch justify-start overflow-hidden whitespace-normal rounded-card border bg-card p-0 text-left text-base font-normal shadow-card transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-input hover:bg-card hover:shadow-raised disabled:opacity-60 motion-reduce:transform-none";
 const STARTER_VISUAL = "relative grid h-24 place-items-center overflow-hidden px-4 [@media(min-height:900px)]:h-36 [@media(min-height:1100px)]:h-44 [@media(min-height:1300px)]:h-52";
 
 /** Màn hình đầu của AI Studio: ô nhập, chọn loại học liệu và ba gợi ý bắt đầu nhanh. */
@@ -88,7 +88,7 @@ export function StudioHome({
             <ToggleGroupItem
               key={skill.id}
               value={skill.id}
-              className="h-9 gap-2 rounded-full border bg-card px-3.5 font-normal [@media(min-height:1100px)]:h-10 [@media(min-height:1100px)]:px-4 text-muted-foreground data-[state=off]:hover:bg-muted data-[state=off]:hover:text-foreground data-[state=on]:border-primary/40 data-[state=on]:bg-primary/10 data-[state=on]:font-medium data-[state=on]:text-primary data-[state=on]:hover:bg-primary/10 data-[state=on]:hover:text-primary focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60"
+              className="h-9 gap-2 rounded-full border bg-card px-3.5 font-normal [@media(min-height:1100px)]:h-10 [@media(min-height:1100px)]:px-4 text-muted-foreground data-[state=off]:hover:bg-muted data-[state=off]:hover:text-foreground data-[state=on]:border-primary/40 data-[state=on]:bg-primary/10 data-[state=on]:font-medium data-[state=on]:text-primary data-[state=on]:hover:bg-primary/10 data-[state=on]:hover:text-primary disabled:opacity-60"
             >
               <KindIcon kind={skill.output} className="h-4 w-4" />
               {KIND_META[skill.output].label}

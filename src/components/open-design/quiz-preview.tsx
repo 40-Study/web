@@ -76,7 +76,7 @@ export function QuizPreview({
               <ToggleGroupItem
                 key={value}
                 value={value}
-                className="h-auto gap-1.5 rounded-full px-3 py-1 text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs"
+                className="h-auto gap-1.5 rounded-full px-3 py-1 text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs"
               >
                 <Icon className="h-4 w-4" />
                 {label}
@@ -169,7 +169,7 @@ export function QuizPreview({
                     className={cn(
                       OPTION_BASE,
                       "cursor-pointer border-border hover:border-primary/40",
-                      "focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30",
+                      "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/75",
                       chosen && "border-primary bg-primary/5",
                       correct && "border-green-500/60 bg-green-50 dark:bg-green-500/10",
                       wrong && "border-red-500/55 bg-red-50 dark:bg-red-500/10",
