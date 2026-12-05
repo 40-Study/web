@@ -3,12 +3,16 @@
 import { useLocalParticipant, useParticipants } from "@livekit/components-react";
 import { ParticipantEvent, Track, type LocalParticipant } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { canPublishSource } from "./screen-share-approval";
 
 /** Người dùng bấm Huỷ ở hộp chọn màn hình của trình duyệt (getDisplayMedia ném NotAllowedError/AbortError). */
 export function isPickerCancelled(err: unknown): boolean {
   const name = (err as { name?: string } | null)?.name;
   return name === "NotAllowedError" || name === "AbortError";
 }
+
+/** Chờ tối đa bao lâu cho quyền chia sẻ màn hình tới client sau khi được duyệt (tín hiệu quyền đi qua kết nối realtime). */
+export const SCREEN_SHARE_PERMISSION_WAIT_MS = 10_000;
 
 /**
  * Đợi quyền publish màn hình được LiveKit ÁP DỤNG THẬT trên client cục bộ trước khi gọi
@@ -20,11 +24,13 @@ export function isPickerCancelled(err: unknown): boolean {
  * Gọi `setScreenShareEnabled(true)` ngay khi nhận `share_response approved` có thể chạy TRƯỚC khi quyền thật sự áp dụng,
  * khiến LiveKit từ chối publish dù đã được duyệt.
  */
-export function waitForScreenSharePermission(localParticipant: LocalParticipant, timeoutMs = 3000): Promise<boolean> {
-  const hasPermission = () => {
-    const permission = localParticipant.permissions;
-    return !!permission?.canPublish && (!permission.canPublishSources?.length || permission.canPublishSources.includes(Track.sourceToProto(Track.Source.ScreenShare)));
-  };
+export function waitForScreenSharePermission(
+  localParticipant: LocalParticipant,
+  timeoutMs = SCREEN_SHARE_PERMISSION_WAIT_MS
+): Promise<boolean> {
+  // Đợi đúng NGUỒN màn hình: học sinh tự bật micro/camera nên `canPublish` đã true từ lúc vào phòng, chỉ xét nó thì sẽ gọi
+  // setScreenShareEnabled trước khi quyền màn hình tới và LiveKit từ chối.
+  const hasPermission = () => canPublishSource(localParticipant.permissions, Track.Source.ScreenShare);
   if (hasPermission()) return Promise.resolve(true);
 
   return new Promise((resolve) => {
