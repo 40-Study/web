@@ -4,6 +4,7 @@
  */
 
 import { api } from "@/lib/api-client";
+import { businessRequest } from "@/services/business-request";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -75,6 +76,11 @@ export interface CreateClassDTO {
   description?: string;
   /** Tạo lớp trong tổ chức (người tạo phải là thành viên active). Bỏ trống = lớp cá nhân. */
   organization_id?: string;
+  /**
+   * GD1 B1c: giảng viên chính khi tạo lớp tổ chức. Chỉ người có ORG_CLASSES_MANAGE được gửi (khác: 403
+   * PRIMARY_TEACHER_FORBIDDEN); phải là giảng viên thành viên active của tổ chức (khác: 400 INVALID_PRIMARY_TEACHER).
+   */
+  primary_teacher_id?: string;
   max_students?: number;
   start_date?: string;
   end_date?: string;
@@ -179,6 +185,12 @@ export const classService = {
   /** POST /courses/:courseId/classes */
   create: (courseId: string, data: CreateClassDTO) =>
     api.post<R<Class>>(`/courses/${courseId}/classes`, data).then((r) => r.data.data),
+
+  /**
+   * POST /classes — lớp không gắn khoá (khu tổ chức tạo lớp với `organization_id`). Giữ `code`/message của 400/403
+   * (businessRequest) để báo đúng lý do: 403 PLATFORM_FEE_EXPIRED, thiếu quyền tạo lớp trong tổ chức.
+   */
+  createStandalone: (data: CreateClassDTO) => businessRequest<Class>({ method: "POST", url: "/classes", data }),
 
   /** PUT /courses/:courseId/classes/:classId */
   update: (courseId: string, classId: string, data: UpdateClassDTO) =>

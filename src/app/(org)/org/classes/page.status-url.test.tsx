@@ -19,6 +19,9 @@ vi.mock("@/hooks/queries/use-org-area", () => ({
   useOrgClasses: (...args: unknown[]) => query.useOrgClasses(...args),
 }));
 
+// Nút "Tạo lớp" (cổng quyền + phí sàn) có kiểm thử riêng ở _components/org-class-create.test.tsx.
+vi.mock("./_components/org-class-create", () => ({ OrgClassCreateAction: () => null }));
+
 import OrgClassesPage from "./page";
 
 beforeEach(() => {
