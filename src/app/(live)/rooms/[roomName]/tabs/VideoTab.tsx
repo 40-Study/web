@@ -17,7 +17,9 @@ import {
   DisconnectReason,
 } from 'livekit-client';
 import React, { useCallback, useEffect, useState, useRef } from 'react';
+import { toast } from 'sonner';
 import { shouldDiscardWhiteboardEvent } from './whiteboard-gate';
+import { publishRoomData } from './room-data-send';
 import { RoomActionBar } from '../room-action-bar';
 import { RoomHeader, type RoomHeaderInfo } from '../room-header';
 import { RoomSidePanel } from '../room-side-panel';
@@ -409,7 +411,9 @@ function WhiteboardReceiver({
 
         // Forward to whiteboard
         onWhiteboardEventRef.current?.(data);
-      } catch {}
+      } catch (error) {
+        console.warn('[VideoTab] Bỏ qua gói dữ liệu không đọc được:', error);
+      }
     };
 
     room.on(RoomEvent.DataReceived, handleDataReceived);
@@ -425,14 +429,10 @@ function WhiteboardReceiver({
       if (connectionRef.current !== ConnectionState.Connected) return;
       if (!currentRoom?.localParticipant) return;
 
-      try {
-        const encoder = new TextEncoder();
-        const payload = encoder.encode(JSON.stringify(event));
-
-        // Cursor: unreliable (fast), Others: reliable
-        const reliable = event.type !== 'cursor';
-        await currentRoom.localParticipant.publishData(payload, { reliable, topic: 'whiteboard' });
-      } catch {}
+      // Không nuốt lỗi gửi: log + báo người dùng (xem room-data-send.ts).
+      await publishRoomData(currentRoom.localParticipant, event, (message) =>
+        toast.error(message, { id: 'room-data-send-failed' })
+      );
     };
 
     onBroadcasterReadyRef.current?.(broadcast);

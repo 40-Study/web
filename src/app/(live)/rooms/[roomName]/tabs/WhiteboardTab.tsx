@@ -419,7 +419,7 @@ function WhiteboardTabInner({
             color: isHost ? '#a78bfa' : canEdit ? '#4ade80' : '#f87171',
             fontWeight: 500,
           }}>
-            {isHost ? 'Host' : canEdit ? 'Có thể vẽ' : 'Chỉ xem'}
+            {isHost ? 'Host' : canEdit ? 'Có thể vẽ' : 'Bảng đang khoá'}
           </span>
         </div>
 
@@ -462,31 +462,33 @@ function WhiteboardTabInner({
                   )}
                 </svg>
               </Button>
-              {/* Lock button - lock icon */}
-              <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
+              {/* Khoá/mở bảng: nút có chữ (trước đây chỉ icon 16px, GV khó thấy). Nhãn là HÀNH ĐỘNG
+                  sẽ làm: bảng đang mở → "Khoá bảng", bảng đang khoá → "Mở bảng". */}
+              <Button variant="ghost" className="h-auto whitespace-nowrap text-[length:inherit]"
                 type="button"
                 onClick={handlePublish}
-                title={isPublished ? 'Khoá quyền vẽ' : 'Mở khoá quyền vẽ'}
-                aria-label={isPublished ? 'Khoá quyền vẽ của học sinh' : 'Mở khoá quyền vẽ cho học sinh'}
-                aria-pressed={isPublished}
+                title={isPublished ? 'Khoá bảng: học sinh chỉ xem, không vẽ được' : 'Mở bảng: cho học sinh vẽ'}
                 style={{
-                  minWidth: '40px',
                   minHeight: '40px',
-                  background: isPublished ? 'rgba(74,222,128,0.15)' : 'transparent',
-                  border: 'none',
+                  background: isPublished ? 'rgba(255,255,255,0.08)' : 'rgba(248,113,113,0.18)',
+                  border: `1px solid ${isPublished ? 'rgba(255,255,255,0.18)' : 'rgba(248,113,113,0.45)'}`,
                   borderRadius: '6px',
-                  padding: '0.35rem',
-                  color: isPublished ? '#4ade80' : 'rgba(255,255,255,0.4)',
+                  padding: '0.35rem 0.6rem',
+                  color: isPublished ? '#fff' : '#fca5a5',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
+                  gap: '0.35rem',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
                 }}
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                  {isPublished ? <path d="M7 11V7a5 5 0 0 1 9.9-1"/> : <path d="M7 11V7a5 5 0 0 1 10 0v4"/>}
+                  {isPublished ? <path d="M7 11V7a5 5 0 0 1 10 0v4"/> : <path d="M7 11V7a5 5 0 0 1 9.9-1"/>}
                 </svg>
+                {isPublished ? 'Khoá bảng' : 'Mở bảng'}
               </Button>
             </>
           )}
