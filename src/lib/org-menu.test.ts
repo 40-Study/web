@@ -20,16 +20,16 @@ describe("org-menu", () => {
   it("mục GD1/GD2 khai báo sẵn nhưng ẩn, kể cả với người đủ quyền", () => {
     const hidden = ORG_MENU_ITEMS.filter((i) => i.hidden).map((i) => i.label);
     expect(hidden).toEqual([
-      "Khoá học", "Danh mục", "Lịch tổng", "Chi nhánh & phòng", "Học viên", "Đơn nghỉ GV",
+      "Khoá học", "Danh mục", "Lịch tổng", "Chi nhánh & phòng", "Học viên",
       "Nhân sự", "Hợp đồng", "Bảng công",
     ]);
-    expect(labels(ORG_PERMISSIONS)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]);
-    expect(orgMenu.map((i) => i.label)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]);
+    expect(labels(ORG_PERMISSIONS)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Đơn nghỉ GV", "Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]);
+    expect(orgMenu.map((i) => i.label)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Đơn nghỉ GV", "Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]);
   });
 
   it("chủ tổ chức thấy mọi mục đã mở dù chưa có quyền mới (trước backfill)", () => {
-    expect(labels(["ORG_MEMBERS_MANAGE"], true)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]);
-    expect(labels([], true)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]);
+    expect(labels(["ORG_MEMBERS_MANAGE"], true)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Đơn nghỉ GV", "Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]);
+    expect(labels([], true)).toEqual(["Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Đơn nghỉ GV", "Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]);
   });
 
   it("lọc theo quyền any-of: VIEW hoặc MANAGE đều đủ", () => {
@@ -39,6 +39,7 @@ describe("org-menu", () => {
     expect(labels(["ORG_DASHBOARD_VIEW", "ORG_PLATFORM_FEE_MANAGE"])).toEqual(["Tổng quan", "Phí sàn"]);
     expect(labels(["ORG_ROLES_MANAGE"])).toEqual(["Vai trò"]);
     expect(labels(["ORG_AUDIT_VIEW"])).toEqual(["Nhật ký hoạt động"]);
+    expect(labels(["ORG_LEAVE_APPROVE"])).toEqual(["Đơn nghỉ GV"]);
     expect(labels([])).toEqual([]);
   });
 
@@ -47,7 +48,7 @@ describe("org-menu", () => {
     expect(groups.map((g) => [g.label, g.items.map((i) => i.label)])).toEqual([
       [null, ["Tổng quan"]],
       ["Đào tạo", ["Lớp học"]],
-      ["Nhân sự", ["Thành viên"]],
+      ["Nhân sự", ["Thành viên", "Đơn nghỉ GV"]],
       ["Tài chính", ["Phí sàn"]],
       ["Quản trị", ["Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]],
     ]);
