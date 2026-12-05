@@ -8,7 +8,7 @@ const access = (perms: readonly OrgPermission[], isOwner = false) => ({
   hasAny: (req: readonly OrgPermission[]) => req.some((p) => perms.includes(p)),
 });
 const ALL_OPEN = [
-  "Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Lịch tổng", "Chi nhánh & phòng", "Đơn nghỉ GV", "Nhật ký hoạt động", "Vai trò",
+  "Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Ví tổ chức", "Lịch tổng", "Chi nhánh & phòng", "Đơn nghỉ GV", "Nhật ký hoạt động", "Vai trò",
   "Cài đặt tổ chức",
 ];
 const labels = (perms: readonly OrgPermission[], isOwner = false) => visibleOrgMenu(access(perms, isOwner)).map((i) => i.label);
@@ -47,7 +47,7 @@ describe("org-menu", () => {
     expect(labels(["ORG_CLASSES_MANAGE"])).toEqual(["Lớp học", "Lịch tổng", "Chi nhánh & phòng"]);
     expect(labels(["ORG_SCHEDULE_MANAGE"])).toEqual(["Lịch tổng", "Chi nhánh & phòng"]);
     expect(labels(["ORG_BRANCHES_MANAGE"])).toEqual(["Chi nhánh & phòng"]);
-    expect(labels(["ORG_FINANCE_VIEW"])).toEqual(["Phí sàn"]);
+    expect(labels(["ORG_FINANCE_VIEW"])).toEqual(["Phí sàn", "Ví tổ chức"]);
     expect(labels(["ORG_DASHBOARD_VIEW", "ORG_PLATFORM_FEE_MANAGE"])).toEqual(["Tổng quan", "Phí sàn"]);
     expect(labels(["ORG_ROLES_MANAGE"])).toEqual(["Vai trò"]);
     expect(labels(["ORG_AUDIT_VIEW"])).toEqual(["Nhật ký hoạt động"]);
@@ -61,7 +61,7 @@ describe("org-menu", () => {
       [null, ["Tổng quan"]],
       ["Đào tạo", ["Lớp học", "Lịch tổng", "Chi nhánh & phòng"]],
       ["Nhân sự", ["Thành viên", "Đơn nghỉ GV"]],
-      ["Tài chính", ["Phí sàn"]],
+      ["Tài chính", ["Phí sàn", "Ví tổ chức"]],
       ["Quản trị", ["Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]],
     ]);
     expect(groupOrgMenu(visibleOrgMenu(access(["ORG_FINANCE_VIEW"])))).toEqual([
