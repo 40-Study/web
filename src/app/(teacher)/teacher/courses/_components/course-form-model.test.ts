@@ -10,6 +10,7 @@ import {
   initialCourseFormData,
   toApiLevel,
   validateDiscountPrice,
+  validateMinVideoPct,
   validatePrice,
 } from "./course-form-model";
 
@@ -191,6 +192,33 @@ describe("course-form-model — tag của khoá", () => {
     expect(kept.payload?.tag_ids).toEqual(["t1"]);
     const cleared = buildCourseUpdatePayload({ ...courseToFormData(original), tag_ids: [] }, original);
     expect(cleared.payload).toHaveProperty("tag_ids", []);
+  });
+});
+
+describe("course-form-model — học tuần tự và % xem video tối thiểu", () => {
+  it("điền sẵn từ khoá; khoá cũ thiếu trường -> không tuần tự, 90%", () => {
+    const f = courseToFormData(course({ sequential: true, min_video_pct: 75 }));
+    expect(f.sequential).toBe(true);
+    expect(f.min_video_pct).toBe("75");
+    const d = courseToFormData(course());
+    expect(d.sequential).toBe(false);
+    expect(d.min_video_pct).toBe("90");
+  });
+
+  it("payload sửa gửi sequential và min_video_pct dạng số", () => {
+    const original = course({ sequential: false, min_video_pct: 90 });
+    const res = buildCourseUpdatePayload({ ...courseToFormData(original), sequential: true, min_video_pct: " 60 " }, original);
+    expect(res.error).toBeUndefined();
+    expect(res.payload).toMatchObject({ sequential: true, min_video_pct: 60 });
+  });
+
+  it("min_video_pct ngoài 1..100 hoặc không phải số nguyên bị từ chối trước khi gọi API", () => {
+    for (const bad of ["", "0", "101", "-5", "90.5", "1e1", "abc"]) {
+      expect(validateMinVideoPct(bad)).toBeTruthy();
+      const original = course();
+      expect(buildCourseUpdatePayload({ ...courseToFormData(original), min_video_pct: bad }, original).error).toBeTruthy();
+    }
+    for (const ok of ["1", "90", "100"]) expect(validateMinVideoPct(ok)).toBeNull();
   });
 });
 
