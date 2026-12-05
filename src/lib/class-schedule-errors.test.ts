@@ -30,6 +30,12 @@ describe("describeScheduleError", () => {
     expect(describeScheduleError(new ApiError(400, "UNKNOWN", "date range for generating sessions is too long"), "generate")).toMatch(/1 năm/);
   });
 
+  it("GD1 W1d: lỗi phòng có câu riêng, 409 ERR_ROOM_BUSY không thành câu trùng giờ chung", () => {
+    expect(describeScheduleError(new ApiError(409, "ERR_ROOM_BUSY", "room busy"), "schedule")).toMatch(/Phòng đã có buổi học của lớp khác/);
+    expect(describeScheduleError(new ApiError(400, "ERR_ROOM_INVALID", "invalid"), "session")).toMatch(/Phòng đã chọn không dùng được/);
+    expect(describeScheduleError(new ApiError(400, "ERR_ROOM_ORG_CLASS_ONLY", "x"), "session")).toBe("Chỉ lớp của tổ chức mới gắn được phòng học.");
+  });
+
   it("lỗi khác đi qua bảng chung, không in tiếng Anh", () => {
     expect(describeScheduleError(new ApiError(403, "ERR_FORBIDDEN", "forbidden"))).toBe("Bạn không có quyền thực hiện thao tác này");
   });
