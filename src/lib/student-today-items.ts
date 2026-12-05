@@ -1,5 +1,5 @@
 import { addDays, format } from "date-fns";
-import { classifyAssignment, isPastDue } from "@/lib/assignment-status";
+import { classifyAssignment, effectiveEndTime, isPastDue } from "@/lib/assignment-status";
 import type { ClassSessionRoom } from "@/lib/class-session-room";
 import { hasSubmitted } from "@/lib/assignment-submission";
 import { liveSessionToEvent, timetableEntriesToEvents, toVnWallClock } from "@/lib/teacher-schedule-events";
@@ -120,10 +120,14 @@ export function todayLiveItems(
     }));
 }
 
-/** Hạn nộp (ms) hoặc `null` khi vắng hay không đọc được: không để một `end_time` hỏng làm sập khối. */
-export function dueTime(a: Pick<Assignment, "end_time">): number | null {
-  if (!a.end_time) return null;
-  const t = Date.parse(a.end_time);
+/**
+ * Hạn nộp CỦA HỌC VIÊN (ms): hạn riêng đã được duyệt gia hạn (`effective_end_time`), không có thì `end_time`. `null` khi vắng
+ * hay không đọc được: không để một mốc hỏng làm sập khối.
+ */
+export function dueTime(a: Pick<Assignment, "end_time" | "effective_end_time">): number | null {
+  const end = effectiveEndTime(a);
+  if (!end) return null;
+  const t = Date.parse(end);
   return Number.isNaN(t) ? null : t;
 }
 
