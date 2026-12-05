@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useCallback, memo } from 'react';
 import dynamic from 'next/dynamic';
-import { api } from '@/lib/meet/api';
+import { fetchImageAsDataURL, uploadImageToServer } from './whiteboard-image-files';
 import '@excalidraw/excalidraw/index.css';
 
 const Excalidraw = dynamic(
@@ -15,67 +15,6 @@ interface MiniExcalidrawProps {
   files?: Record<string, any>;
   onChange: (elements: any[], files?: Record<string, any>) => void;
   editable?: boolean;
-}
-
-// Track which files have been uploaded to avoid re-uploading
-const uploadedFilesCache = new Set<string>();
-
-// Cache for fetched images (MinIO URL -> data URL)
-const fetchedImagesCache = new Map<string, string>();
-
-// Convert a MinIO URL to a data URL for Excalidraw to render
-async function fetchImageAsDataURL(url: string): Promise<string | null> {
-  try {
-    // Check cache first
-    const cached = fetchedImagesCache.get(url);
-    if (cached) return cached;
-
-    const response = await fetch(url);
-    const blob = await response.blob();
-
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const dataURL = reader.result as string;
-        fetchedImagesCache.set(url, dataURL);
-        resolve(dataURL);
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
-  } catch (err) {
-    console.error('Failed to fetch image:', err);
-    return null;
-  }
-}
-
-// Upload a blob/dataURL to MinIO and return the URL
-async function uploadImageToServer(fileId: string, dataURL: string): Promise<string | null> {
-  try {
-    // Skip if already uploaded
-    if (uploadedFilesCache.has(fileId)) return null;
-
-    // Convert data URL to blob
-    const response = await fetch(dataURL);
-    const blob = await response.blob();
-
-    // Create form data
-    const formData = new FormData();
-    formData.append('file', blob, `whiteboard-${fileId}.png`);
-
-    // Upload to server
-    const result = await api.upload<{ data: { url: string } }>('/upload', formData);
-    const url = result?.data?.url || (result as any)?.url;
-
-    if (url) {
-      uploadedFilesCache.add(fileId);
-      return url;
-    }
-    return null;
-  } catch (err) {
-    console.error('Failed to upload whiteboard image:', err);
-    return null;
-  }
 }
 
 function MiniExcalidrawInner({
