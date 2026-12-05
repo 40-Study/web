@@ -19,32 +19,46 @@ export function validateOrgClassName(name: string): string | null {
 export const ORG_CLASS_FEE_LOCKED_MESSAGE =
   "Tổ chức đang quá hạn phí sàn nên chỉ xem được. Gia hạn phí sàn để tạo lớp mới.";
 
-/**
- * 403 không mang `code` riêng (trừ phí sàn): backend chặn người tạo lớp không gắn khoá mà chưa có hồ sơ giảng viên bằng
- * message "only teachers can create classes" (ErrNotTeacher), kể cả khi có ORG_CLASSES_MANAGE. Tách riêng để người dùng
- * biết đó không phải do thiếu quyền tổ chức.
- */
-function isNotTeacherError(error: ApiError): boolean {
-  const raw = `${error.message} ${String(error.responseBody?.message ?? "")}`.toLowerCase();
-  return raw.includes("only teachers can create classes");
-}
-
 export function isOrgFeeExpiredError(error: unknown): boolean {
   return error instanceof ApiError && error.code === "PLATFORM_FEE_EXPIRED";
 }
 
-export function describeOrgClassCreateError(error: unknown): string {
+export interface OrgClassCreateErrorView {
+  /** Ô nào nhận câu lỗi; vắng = câu chung của hộp. */
+  field?: "teacher";
+  message: string;
+}
+
+/** Câu lỗi theo `code` (GD1 B1c: mọi lỗi tạo lớp đều có code), không đọc message tiếng Anh của máy chủ. */
+export function describeOrgClassCreateError(error: unknown): OrgClassCreateErrorView {
   if (error instanceof ApiError) {
-    if (error.code === "PLATFORM_FEE_EXPIRED") return ORG_CLASS_FEE_LOCKED_MESSAGE;
-    if (error.status === 403) {
-      if (isNotTeacherError(error))
-        return "Tài khoản của bạn chưa có hồ sơ giảng viên nên chưa tạo được lớp. Hãy nhờ giảng viên của tổ chức tạo lớp, rồi gán người dạy ở trang lớp.";
-      return "Bạn không có quyền tạo lớp trong tổ chức này. Hãy kiểm tra bạn đang chọn đúng tổ chức.";
+    switch (error.code) {
+      case "PLATFORM_FEE_EXPIRED":
+        return { message: ORG_CLASS_FEE_LOCKED_MESSAGE };
+      case "INVALID_PRIMARY_TEACHER":
+        return {
+          field: "teacher",
+          message: "Người này không còn là giảng viên đang hoạt động của tổ chức. Chọn người khác hoặc để gán sau.",
+        };
+      case "PRIMARY_TEACHER_FORBIDDEN":
+        return {
+          field: "teacher",
+          message: "Bạn không có quyền chọn giảng viên chính khi tạo lớp. Để trống rồi gán giảng viên ở trang lớp.",
+        };
+      case "NOT_ORG_MEMBER":
+      case "NOT_TEACHER":
+        return { message: "Bạn không có quyền tạo lớp trong tổ chức này. Hãy kiểm tra bạn đang chọn đúng tổ chức." };
+      case "ORG_NOT_FOUND":
+        return { message: "Không tìm thấy tổ chức. Hãy tải lại trang rồi thử lại." };
+      case "ERR_VALIDATION":
+        return {
+          message: `Thông tin lớp chưa hợp lệ. Hãy kiểm tra tên lớp (${ORG_CLASS_NAME_MIN}–${ORG_CLASS_NAME_MAX} ký tự) và số học viên tối đa.`,
+        };
     }
-    if (error.code === "ERR_VALIDATION")
-      return `Thông tin lớp chưa hợp lệ. Hãy kiểm tra tên lớp (${ORG_CLASS_NAME_MIN}–${ORG_CLASS_NAME_MAX} ký tự) và số học viên tối đa.`;
-    // 400 khác (body không đọc được, tổ chức không còn...): dữ liệu trên trang có thể đã cũ.
-    if (error.status === 400) return "Chưa tạo được lớp, hãy tải lại trang và thử lại.";
+    // 400 khác (body không đọc được...): dữ liệu trên trang có thể đã cũ.
+    if (error.status === 400) return { message: "Chưa tạo được lớp, hãy tải lại trang và thử lại." };
+    if (error.status === 403)
+      return { message: "Bạn không có quyền tạo lớp trong tổ chức này. Hãy kiểm tra bạn đang chọn đúng tổ chức." };
   }
-  return getErrorMessage(error, "Chưa tạo được lớp. Hãy thử lại.");
+  return { message: getErrorMessage(error, "Chưa tạo được lớp. Hãy thử lại.") };
 }

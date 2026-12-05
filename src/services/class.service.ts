@@ -76,6 +76,11 @@ export interface CreateClassDTO {
   description?: string;
   /** Tạo lớp trong tổ chức (người tạo phải là thành viên active). Bỏ trống = lớp cá nhân. */
   organization_id?: string;
+  /**
+   * GD1 B1c: giảng viên chính khi tạo lớp tổ chức. Chỉ người có ORG_CLASSES_MANAGE được gửi (khác: 403
+   * PRIMARY_TEACHER_FORBIDDEN); phải là giảng viên thành viên active của tổ chức (khác: 400 INVALID_PRIMARY_TEACHER).
+   */
+  primary_teacher_id?: string;
   max_students?: number;
   start_date?: string;
   end_date?: string;

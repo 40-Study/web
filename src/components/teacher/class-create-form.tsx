@@ -24,6 +24,9 @@ import { parseClassCapacity } from "@/lib/class-capacity";
  * dòng lỗi thì không tạo lớp (sửa hoặc "Bỏ lịch"). Xác nhận lỗi sau khi lớp đã tạo: giữ nguyên bản lịch, giảng viên sửa rồi "Lưu lịch
  * cho lớp" (xác nhận lại cho đúng lớp vừa tạo), hoặc bỏ qua để xếp lịch sau ở tab Lịch.
  */
+const CLASS_NAME_MIN = 2;
+const CLASS_NAME_MAX = 255;
+
 export function ClassCreateForm({
   courseId,
   deliveryMode,
@@ -53,6 +56,10 @@ export function ClassCreateForm({
   const capacity = parseClassCapacity(maxStudents);
   const validCapacity = capacity.kind !== "invalid";
   const capacityError = validCapacity ? null : "Nhập số nguyên lớn hơn 0 hoặc để trống nếu không giới hạn.";
+  // Backend (GD1 B1c) đòi tên 2–255 ký tự sau khi bỏ khoảng trắng hai đầu; ô nhập đã chặn quá 255.
+  const trimmedName = name.trim();
+  const validName = trimmedName.length >= CLASS_NAME_MIN;
+  const nameError = trimmedName.length > 0 && !validName ? `Tên lớp cần ít nhất ${CLASS_NAME_MIN} ký tự.` : null;
 
   const finish = (created: Class) => {
     setPendingClass(null);
@@ -75,7 +82,7 @@ export function ClassCreateForm({
       await savePlanFor(pendingClass);
       return;
     }
-    if (!name.trim() || !validCapacity) return;
+    if (!validName || !validCapacity) return;
     setCreating(true);
     let created: Class;
     try {
@@ -100,7 +107,7 @@ export function ClassCreateForm({
 
   const planBlocked = plan.status === "invalid";
   const submitLabel = pendingClass ? "Lưu lịch cho lớp" : plan.status === "none" ? "Tạo lớp" : "Tạo lớp và xác nhận lịch";
-  const submitDisabled = busy || planBlocked || (pendingClass ? plan.status !== "ready" : !name.trim() || !validCapacity);
+  const submitDisabled = busy || planBlocked || (pendingClass ? plan.status !== "ready" : !validName || !validCapacity);
 
   if (!isCohortCourse(deliveryMode)) {
     // Khoá tự học không có lớp (backend trả 422 COURSE_NOT_COHORT): không mời điền form, chỉ đường đổi hình thức học.
@@ -123,7 +130,10 @@ export function ClassCreateForm({
       <fieldset disabled={pendingClass !== null} className="min-w-0 space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor={`${fieldId}-name`}>Tên lớp *</Label>
-          <Input id={`${fieldId}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Lớp A - K67" />
+          <Input id={`${fieldId}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Lớp A - K67"
+            maxLength={CLASS_NAME_MAX} aria-invalid={nameError ? true : undefined}
+            aria-describedby={nameError ? `${fieldId}-name-error` : undefined} />
+          {nameError && <p id={`${fieldId}-name-error`} role="alert" className="text-sm text-red-600">{nameError}</p>}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${fieldId}-description`}>Mô tả</Label>
