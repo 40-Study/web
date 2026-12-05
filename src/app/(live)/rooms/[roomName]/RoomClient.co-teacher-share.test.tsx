@@ -5,18 +5,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * Đồng giảng viên (không phải host) là người điều hành phòng: thấy và duyệt được "Xin chia sẻ màn hình" của học sinh; học sinh nhận
  * phản hồi từ BẤT KỲ người điều hành nào (VideoTab gắn `senderIdentity`/`senderIsManager` từ participant thật của LiveKit).
  */
-const room = vi.hoisted(() => ({ onEvent: undefined as ((e: unknown) => void) | undefined }));
+const room = vi.hoisted(() => ({
+  onEvent: undefined as ((e: unknown) => void) | undefined,
+  onParticipants: undefined as ((p: Array<{ identity: string; name: string; isManager?: boolean }>) => void) | undefined,
+  stopScreenShare: vi.fn(async (..._args: unknown[]) => undefined),
+}));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/lib/meet/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/meet/api")>("@/lib/meet/api");
   return { ...actual, api: { get: vi.fn(async () => ({ data: { host_id: "teacher1" } })), post: vi.fn() } };
 });
-vi.mock("@/services/livestream.service", () => ({ livestreamService: {} }));
+vi.mock("@/services/livestream.service", () => ({ livestreamService: { stopScreenShare: (...args: unknown[]) => room.stopScreenShare(...args) } }));
 vi.mock("@/lib/meet/use-is-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("./tabs/VideoTab", () => ({
-  default: ({ onWhiteboardEvent }: { onWhiteboardEvent?: (e: unknown) => void }) => {
+  default: ({ onWhiteboardEvent, onParticipantsChange }: { onWhiteboardEvent?: (e: unknown) => void; onParticipantsChange?: typeof room.onParticipants }) => {
     room.onEvent = onWhiteboardEvent;
+    room.onParticipants = onParticipantsChange;
     return null;
   },
 }));
@@ -59,6 +64,8 @@ const fire = (event: Record<string, unknown>) => act(() => room.onEvent?.(event)
 describe("RoomClient — xin chia sẻ màn hình với đồng giảng viên", () => {
   beforeEach(() => {
     room.onEvent = undefined;
+    room.onParticipants = undefined;
+    room.stopScreenShare.mockClear();
     vi.spyOn(window, "alert").mockImplementation(() => {});
   });
   afterEach(() => vi.restoreAllMocks());
@@ -108,5 +115,37 @@ describe("RoomClient — xin chia sẻ màn hình với đồng giảng viên", 
     await waitFor(() => expect(room.onEvent).toBeDefined());
     fire({ type: "share_response", name: "An", targetIdentity: "s1", approved: false, senderIdentity: "teacher1" });
     expect(screen.getByTestId("response").textContent).toBe("share:false");
+  });
+
+  describe("học sinh dừng chia sẻ (share_stopped)", () => {
+    const participants = (ids: Array<[string, boolean]>) => ids.map(([identity, isManager]) => ({ identity, name: identity, isManager }));
+
+    async function stopAs(userId: string, canManage: boolean, inRoom: Array<[string, boolean]>) {
+      renderRoom(userId, canManage);
+      await waitFor(() => expect(room.onParticipants).toBeDefined());
+      act(() => room.onParticipants?.(participants(inRoom)));
+      fire({ type: "share_stopped", senderIdentity: "stu1" });
+    }
+
+    it("host có mặt: chỉ host gọi API thu hồi, đồng giảng viên không gọi", async () => {
+      await stopAs("teacher2", true, [["teacher1", true], ["teacher2", true], ["stu1", false]]);
+      expect(room.stopScreenShare).not.toHaveBeenCalled();
+    });
+
+    it("host vắng: đồng giảng viên đứng đầu (identity nhỏ nhất) gọi, người còn lại không", async () => {
+      await stopAs("teacher2", true, [["teacher2", true], ["teacher3", true], ["stu1", false]]);
+      expect(room.stopScreenShare).toHaveBeenCalledTimes(1);
+      expect(room.stopScreenShare).toHaveBeenCalledWith("s1", "stu1");
+    });
+
+    it("host vắng: đồng giảng viên không đứng đầu thì không gọi", async () => {
+      await stopAs("teacher3", true, [["teacher2", true], ["teacher3", true], ["stu1", false]]);
+      expect(room.stopScreenShare).not.toHaveBeenCalled();
+    });
+
+    it("host gọi như trước", async () => {
+      await stopAs("teacher1", true, [["teacher1", true], ["teacher2", true], ["stu1", false]]);
+      expect(room.stopScreenShare).toHaveBeenCalledTimes(1);
+    });
   });
 });

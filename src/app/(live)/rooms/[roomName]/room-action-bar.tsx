@@ -137,6 +137,7 @@ export function RoomActionBar({
   }, [mediaError]);
   const { isScreenSharing, shareError, hostInRoom, participantCount, handleScreenShareClick } = useRoomScreenShare({
     isHost,
+    canManage,
     hostId,
     shareApproved,
     onShareStarted,
@@ -144,15 +145,17 @@ export function RoomActionBar({
     onDirectShare,
   });
   const canActDirectly = isHost || !hostInRoom;
+  // Người điều hành (đồng giảng viên, trợ giảng) chia sẻ màn hình thẳng như host; chỉ học sinh mới phải xin phép khi có host.
+  const canShareDirectly = canActDirectly || !!canManage;
 
   const shareTitle = pendingShareRequest
     ? "Đang chờ giáo viên cho phép..."
     : isScreenSharing
       ? "Dừng chia sẻ màn hình"
-      : canActDirectly
+      : canShareDirectly
         ? "Chia sẻ màn hình"
         : "Xin chia sẻ màn hình";
-  const shareLabel = pendingShareRequest ? "Đang chờ" : isScreenSharing ? "Dừng chia sẻ" : canActDirectly ? "Chia sẻ" : "Xin chia sẻ";
+  const shareLabel = pendingShareRequest ? "Đang chờ" : isScreenSharing ? "Dừng chia sẻ" : canShareDirectly ? "Chia sẻ" : "Xin chia sẻ";
 
   const leaveTitle = pendingLeaveRequest ? "Đang chờ giáo viên cho phép..." : canActDirectly ? "Rời phòng" : "Xin rời phòng";
   const leaveLabel = pendingLeaveRequest ? "Đang chờ" : canActDirectly ? "Rời phòng" : "Xin rời";

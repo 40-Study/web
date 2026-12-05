@@ -36,6 +36,7 @@ import { buildToolItems, type SideTab } from './room-tool-items';
 import type { RoomHeaderInfo } from './room-header';
 import './room-layout.css';
 import { isFromRoomManager, isShareResponseForMe } from './screen-share-approval';
+import { shouldRevokeScreenShare } from './room-manager';
 import { AssignmentNotificationToast } from './assignment-notification-toast';
 import { StudentAssignmentListModal, type StudentAssignmentItem } from './student-assignment-list-modal';
 
@@ -551,9 +552,11 @@ export default function RoomClient({
     // được phiên gọi (`getManageableSession` trong `StopScreenShare`), học
     // sinh gọi CHẮC CHẮN 403; bản cũ nuốt lỗi đó bằng `.catch(() => {})` nên
     // trông như "best effort" nhưng thực ra không bao giờ thành công. Giờ học
-    // sinh chỉ báo qua data-channel, host (actor hợp lệ) gọi REST hộ.
+    // sinh chỉ báo qua data-channel, một người điều hành (actor hợp lệ) gọi REST hộ.
     if (event?.type === 'share_stopped') {
-      if (isHost && typeof event.senderIdentity === 'string' && event.senderIdentity) {
+      // Gói tới mọi người điều hành nhưng chỉ MỘT người gọi API thu hồi: host nếu có mặt, không thì người điều hành đứng đầu.
+      const shouldRevoke = shouldRevokeScreenShare({ selfId: currentUserId, selfIsManager: isManager, hostId, participants });
+      if (shouldRevoke && typeof event.senderIdentity === 'string' && event.senderIdentity) {
         livestreamService.stopScreenShare(sessionId, event.senderIdentity).catch((err) => {
           console.error('[RoomClient] Failed to revoke screen share permission after student stop:', err);
         });
@@ -650,7 +653,7 @@ export default function RoomClient({
       }
       return;
     }
-  }, [isHost, isManager, hostId, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId, handleRandomEvent, shareRequestUserId]);
+  }, [isHost, isManager, hostId, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId, handleRandomEvent, shareRequestUserId, participants]);
 
   const handleWhiteboardBroadcasterReady = useCallback((broadcast: (event: any) => void) => {
     whiteboardBroadcastRef.current = broadcast;
