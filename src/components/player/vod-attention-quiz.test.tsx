@@ -89,7 +89,7 @@ describe("VodAttentionQuiz", () => {
     fireEvent.click(screen.getAllByRole("radio")[2]);
     setTab(false);
     await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
-    expect((screen.getAllByRole("radio")[2] as HTMLInputElement).checked).toBe(true);
+    expect(screen.getAllByRole("radio")[2].getAttribute("aria-checked")).toBe("true");
   });
 
   it("đổi bài khi đang chờ quiz: không pause video element dùng chung và không mở modal", async () => {
