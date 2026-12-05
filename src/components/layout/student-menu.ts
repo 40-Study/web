@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Home, BookOpen, MessageSquare, Calendar, Award, Users, Trophy, Coins, UsersRound, GraduationCap,
   CalendarCheck, CalendarX, ScrollText, UserCheck, Radio, Bot, ClipboardList, BarChart3, School,
+  MessagesSquare,
 } from "lucide-react";
 import { ROLE_SCOPED_ROUTES, type NavRole } from "@/lib/routes";
 
@@ -72,6 +73,8 @@ export function buildStudentMenuItems(homeHref: string, familyLabel: string): St
     { label: "Tin nhắn", href: "/messages", icon: MessageSquare, roles: rolesFromRouteTable("/messages"), group: "social" },
     { label: "Nhóm", href: "/groups", icon: UsersRound, roles: rolesFromRouteTable("/groups"), group: "social" },
     { label: "Bạn bè", href: "/friends", icon: UserCheck, roles: rolesFromRouteTable("/friends"), group: "social", badge: "friends" },
+    // Diễn đàn là trang công khai (không có trong ROLE_SCOPED_ROUTES) nên khai vai trực tiếp; trước đây chỉ có link ở footer.
+    { label: "Thảo luận", href: "/discussions", icon: MessagesSquare, roles: ["STUDENT"], group: "social" },
     { label: "Xếp hạng", href: "/leaderboard", icon: BarChart3, roles: rolesFromRouteTable("/leaderboard"), group: "social" },
     { label: "Trợ lý AI", href: "/ai-chat", icon: Bot, roles: ["STUDENT"], group: "more" },
     { label: "Xu", href: "/coins", icon: Coins, roles: rolesFromRouteTable("/coins"), group: "more" },
