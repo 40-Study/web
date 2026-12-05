@@ -73,8 +73,11 @@ export default function DiscussionDetailPage({ params }: PageProps) {
   const categoryColor = CATEGORY_COLORS[post?.category ?? ""] ?? "bg-muted text-muted-foreground";
   const initials = getInitials(post?.author_name);
 
+  // Bấm nhanh hai lần gửi hai lượt thích, lượt sau bị API từ chối ("already voted with same type"): khoá nút tới khi lượt trước xong.
+  const isVoting = votePost.isPending || removeVote.isPending;
+
   const handlePostVote = () => {
-    if (!post) return;
+    if (!post || isVoting) return;
     if (hasVoted) {
       removeVote.mutate({ id: post.id });
     } else {
@@ -83,6 +86,7 @@ export default function DiscussionDetailPage({ params }: PageProps) {
   };
 
   const handleCommentVote = (id: string, voted: boolean) => {
+    if (isVoting) return;
     if (voted) {
       removeVote.mutate({ id });
     } else {
@@ -202,6 +206,7 @@ export default function DiscussionDetailPage({ params }: PageProps) {
           <Button
             variant="ghost"
             onClick={handlePostVote}
+            disabled={isVoting}
             aria-pressed={hasVoted}
             aria-label={`${hasVoted ? "Bỏ thích" : "Thích"} bài viết (${post.upvote_count})`}
             className={cn(
@@ -258,6 +263,7 @@ export default function DiscussionDetailPage({ params }: PageProps) {
               key={comment.id}
               comment={comment}
               onVote={handleCommentVote}
+              isVoting={isVoting}
               onReply={handleReply}
               canReply={sessionStatus === "authenticated"}
               isReplying={addComment.isPending}
