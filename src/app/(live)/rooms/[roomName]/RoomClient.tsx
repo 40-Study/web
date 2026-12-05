@@ -35,6 +35,7 @@ import { useRandomPicker } from './use-random-picker';
 import { buildToolItems, type SideTab } from './room-tool-items';
 import type { RoomHeaderInfo } from './room-header';
 import './room-layout.css';
+import { isShareResponseForMe } from './screen-share-approval';
 import { AssignmentNotificationToast } from './assignment-notification-toast';
 import { StudentAssignmentListModal, type StudentAssignmentItem } from './student-assignment-list-modal';
 
@@ -566,7 +567,9 @@ export default function RoomClient({
 
     // Share response events (for students)
     if (event?.type === 'share_response') {
-      if (!isHost && event.name === currentUserName) {
+      // Chỉ phản hồi do host gửi (danh tính LiveKit thật, VideoTab gắn senderIdentity) và dành cho chính mình (khớp theo user id).
+      const fromHost = !!hostId && event.senderIdentity === hostId;
+      if (!isHost && fromHost && isShareResponseForMe(event, { id: currentUserId, name: currentUserName })) {
         playNotificationSound();
         if (event.approved) {
           setResponseMessage({ type: 'share', approved: true });
@@ -633,7 +636,7 @@ export default function RoomClient({
       }
       return;
     }
-  }, [isHost, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId, handleRandomEvent]);
+  }, [isHost, hostId, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId, handleRandomEvent]);
 
   const handleWhiteboardBroadcasterReady = useCallback((broadcast: (event: any) => void) => {
     whiteboardBroadcastRef.current = broadcast;
@@ -849,6 +852,7 @@ export default function RoomClient({
             isHost={isHost}
             hostId={hostId || undefined}
             currentUserName={currentUserName}
+            currentUserId={currentUserId || undefined}
             whiteboardLocked={!whiteboardPublished}
             header={sessionInfo}
             sideTab={sideTab}
@@ -1060,7 +1064,7 @@ export default function RoomClient({
           onClose={() => {
             // Closing notification = rejection — chưa từng gọi screenshare/start
             // nên không cần thu quyền, chỉ cần báo học sinh bị từ chối.
-            whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, approved: false });
+            whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, targetIdentity: shareRequestUserId, approved: false });
             setShareRequestName(null);
             setShareRequestUserId(null);
           }}
@@ -1077,7 +1081,7 @@ export default function RoomClient({
               // hỏng) — không thể gọi đúng target, từ chối an toàn thay vì
               // gọi API với target rỗng (sẽ tự cấp cho actor = host, sai đối
               // tượng).
-              whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, approved: false });
+              whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, targetIdentity: shareRequestUserId, approved: false });
               setShareRequestName(null);
               setShareRequestUserId(null);
               window.alert('Không xác định được người xin chia sẻ (thiếu user_id) — đã từ chối. Học sinh nên tắt/mở lại yêu cầu.');
@@ -1090,9 +1094,9 @@ export default function RoomClient({
                 action: 'start',
                 user_id: shareRequestUserId,
               });
-              whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, approved: true });
+              whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, targetIdentity: shareRequestUserId, approved: true });
             } catch (err) {
-              whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, approved: false });
+              whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, targetIdentity: shareRequestUserId, approved: false });
               if (err instanceof MeetApiError && err.status === 403) {
                 window.alert('Bạn không có quyền duyệt chia sẻ màn hình trong phiên này.');
               } else {
@@ -1105,7 +1109,7 @@ export default function RoomClient({
             }
           }}
           onReject={() => {
-            whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, approved: false });
+            whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, targetIdentity: shareRequestUserId, approved: false });
             setShareRequestName(null);
             setShareRequestUserId(null);
           }}

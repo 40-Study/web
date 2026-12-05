@@ -20,6 +20,7 @@ import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { shouldDiscardWhiteboardEvent } from './whiteboard-gate';
 import { publishRoomData } from './room-data-send';
+import { isShareResponseForMe } from '../screen-share-approval';
 import { RoomActionBar } from '../room-action-bar';
 import { RoomHeader, type RoomHeaderInfo } from '../room-header';
 import { RoomSidePanel } from '../room-side-panel';
@@ -52,6 +53,8 @@ interface VideoTabProps {
   isHost?: boolean;
   hostId?: string;
   currentUserName?: string;
+  /** User id (danh tính LiveKit) của chính mình: khớp phản hồi duyệt chia sẻ màn hình theo danh tính, không theo tên hiển thị. */
+  currentUserId?: string;
   /**
    * Bảng vẽ đang khoá quyền chỉnh sửa — nguồn PHẢI là trạng thái server
    * (`settings.whiteboard_locked` qua GET/lock/unlock, C1 review vòng 2 web PR
@@ -105,6 +108,7 @@ export default function VideoTab({
   isHost = false,
   hostId,
   currentUserName = 'User',
+  currentUserId,
   whiteboardLocked = false,
   onKicked,
   onSessionEnded,
@@ -282,6 +286,7 @@ export default function VideoTab({
           onWhiteboardEvent={onWhiteboardEvent}
           onBroadcasterReady={handleBroadcasterReady}
           currentUserName={currentUserName}
+          currentUserId={currentUserId}
           isHost={isHost}
           hostId={hostId}
           whiteboardLocked={whiteboardLocked}
@@ -329,6 +334,7 @@ function WhiteboardReceiver({
   onWhiteboardEvent,
   onBroadcasterReady,
   currentUserName,
+  currentUserId,
   isHost,
   hostId,
   whiteboardLocked,
@@ -338,6 +344,7 @@ function WhiteboardReceiver({
   onWhiteboardEvent?: (event: any) => void;
   onBroadcasterReady?: (broadcast: (event: any) => void) => void;
   currentUserName?: string;
+  currentUserId?: string;
   isHost?: boolean;
   hostId?: string;
   whiteboardLocked?: boolean;
@@ -385,8 +392,13 @@ function WhiteboardReceiver({
         // thay vì tin một field tự khai trong payload.
         data.senderIdentity = participant?.identity;
 
-        // Handle share_response for students — chỉ nhận khi đúng là host gửi.
-        if (data.type === 'share_response' && !isHost && data.name === currentUserName && senderIsHost) {
+        // Handle share_response for students — chỉ nhận khi đúng là host gửi và dành cho CHÍNH MÌNH (khớp theo danh tính).
+        if (
+          data.type === 'share_response' &&
+          !isHost &&
+          senderIsHost &&
+          isShareResponseForMe(data, { id: currentUserId, name: currentUserName })
+        ) {
           onShareResponseRef.current?.(data.approved);
         }
 
@@ -420,7 +432,7 @@ function WhiteboardReceiver({
     return () => {
       room.off(RoomEvent.DataReceived, handleDataReceived);
     };
-  }, [room, isHost, currentUserName, hostId, whiteboardLocked]);
+  }, [room, isHost, currentUserName, currentUserId, hostId, whiteboardLocked]);
 
   // Register broadcast function
   useEffect(() => {
