@@ -132,15 +132,20 @@ export function useClassSession(classId: string, sessionId: string) {
   });
 }
 
-export function useCreateSession(classId: string) {
+/** `inlineError`: lỗi nơi gọi tự hiện trong form (vd. trùng phòng) thì không bật toast. */
+export function useCreateSession(classId: string, options: { inlineError?: (err: unknown) => boolean } = {}) {
   const queryClient = useQueryClient();
+  const { inlineError } = options;
   return useMutation({
     mutationFn: (data: CreateClassSessionDTO) => sessionService.createSession(classId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: sessionKeys.sessions(classId) });
       toast.success("Đã tạo buổi học");
     },
-    onError: (err) => toast.error("Không thể tạo buổi học", { description: describeScheduleError(err, "session") }),
+    onError: (err) => {
+      if (inlineError?.(err)) return;
+      toast.error("Không thể tạo buổi học", { description: describeScheduleError(err, "session") });
+    },
   });
 }
 

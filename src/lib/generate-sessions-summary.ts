@@ -3,7 +3,7 @@
  * giảng viên. Backend nay trả `skipped: [{ date, reason }]` (hợp đồng QA4 #4); câu báo nói rõ buổi nào bị bỏ.
  */
 
-export type SkippedSessionReason = "overlap" | "duplicate" | "cancelled";
+export type SkippedSessionReason = "overlap" | "duplicate" | "cancelled" | "room_busy";
 
 export interface SkippedSession {
   /** YYYY-MM-DD */
@@ -16,6 +16,8 @@ const REASON_LABEL: Record<string, string> = {
   duplicate: "đã tồn tại",
   // backend#149: buổi của lịch lặp ngày đó đã bị huỷ có chủ ý, không sinh lại.
   cancelled: "đã huỷ",
+  // GD1 B1d: phòng của lớp đã có buổi của lớp khác giao giờ.
+  room_busy: "phòng đã có lớp khác dùng",
 };
 const UNKNOWN_REASON_LABEL = "(không rõ lý do)";
 

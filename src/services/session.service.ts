@@ -72,6 +72,8 @@ export interface ClassSession {
   status: SessionStatus;
   cancel_reason?: string;
   meeting_url?: string;
+  /** GD1 B1d: phòng RIÊNG của buổi; vắng = dùng phòng của lớp. */
+  room_id?: string;
   created_at?: string;
   updated_at?: string;
   /** Tiến độ điểm danh: học viên đang học / số đã có dòng điểm danh. Backend cũ không trả. */
@@ -116,6 +118,8 @@ export interface CreateClassSessionDTO {
   end_time: string;
   topic?: string;
   notes?: string;
+  /** GD1 B1d: phòng riêng của buổi (lớp tổ chức); vắng = dùng phòng của lớp. */
+  room_id?: string;
 }
 
 export interface UpdateClassSessionDTO {
@@ -126,6 +130,10 @@ export interface UpdateClassSessionDTO {
   topic?: string;
   notes?: string;
   status?: SessionStatus;
+  /** GD1 B1d: phòng riêng của buổi (lớp tổ chức). */
+  room_id?: string;
+  /** Bỏ phòng riêng, buổi dùng lại phòng của lớp; thắng `room_id`. */
+  clear_room?: true;
 }
 
 export interface GenerateSessionsDTO {

@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/errors";
 import { HAS_VIETNAMESE_DIACRITICS, getErrorMessage } from "@/lib/error-messages";
+import { describeRoomAssignError } from "@/lib/org-rooms";
 
 /** Nơi lỗi phát sinh: cùng một 409 nghĩa khác nhau khi sinh buổi hàng loạt. */
 export type ScheduleErrorContext = "schedule" | "session" | "generate";
@@ -22,6 +23,9 @@ const BACKEND_MESSAGES: Record<string, string> = {
  * khác đi qua bảng chung `getErrorMessage`.
  */
 export function describeScheduleError(error: unknown, context: ScheduleErrorContext = "schedule"): string {
+  // GD1 B1d: trùng phòng / phòng không dùng được nói rõ, không gộp vào câu trùng giờ chung của 409.
+  const room = describeRoomAssignError(error);
+  if (room) return room;
   if (error instanceof ApiError) {
     const known = BACKEND_MESSAGES[error.message.trim().toLowerCase()];
     if (known) return known;

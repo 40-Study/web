@@ -243,7 +243,7 @@ export function ClassManagePanel({
               />
             </TabsContent>
             <TabsContent value="schedule" className="mt-4">
-              <ClassScheduleSection classId={classId} canWrite={canWrite} />
+              <ClassScheduleSection classId={classId} canWrite={canWrite} organizationId={cls.organization_id} />
             </TabsContent>
             {assignmentsTab && <TabsContent value="assignments" className="mt-4">{assignmentsTab}</TabsContent>}
             {recordingsTab && <TabsContent value="recordings" className="mt-4">{recordingsTab}</TabsContent>}

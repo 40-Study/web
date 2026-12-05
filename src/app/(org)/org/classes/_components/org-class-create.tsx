@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useActiveOrgId, useCreateOrgClass, useOrgMembers } from "@/hooks/queries/use-org-area";
 import { useOrgPermissions } from "@/hooks/queries/use-org-permissions";
-import { useMyPlatformFee, usePlatformFeeScope } from "@/hooks/queries/use-platform-fee";
+import { useOrgFeeLocked } from "@/hooks/queries/use-platform-fee";
 import { parseClassCapacity } from "@/lib/class-capacity";
 import {
   ORG_CLASS_FEE_LOCKED_MESSAGE,
@@ -22,16 +22,6 @@ import {
   isOrgFeeExpiredError,
   validateOrgClassName,
 } from "../_lib/org-class-create";
-
-/**
- * Tổ chức đang quá hạn phí sàn (GD0 B0e: vai làm việc của tổ chức chỉ còn đọc). Chỉ biết được khi vai này đọc được phí sàn
- * (ORG_PLATFORM_FEE_MANAGE / ORG_FINANCE_VIEW); vai khác thì backend vẫn trả 403 PLATFORM_FEE_EXPIRED và hộp báo lỗi đó.
- */
-function useOrgFeeLocked(): boolean {
-  const { ownerType } = usePlatformFeeScope();
-  const fee = useMyPlatformFee();
-  return ownerType === "ORG" && fee.data?.subscription?.locked === true;
-}
 
 /**
  * Nút "Tạo lớp" của /org/classes: chỉ hiện khi có ORG_CLASSES_MANAGE ở tổ chức đang chọn. Backend còn cho vai ORG_TEACHER
