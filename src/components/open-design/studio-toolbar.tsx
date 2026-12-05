@@ -38,7 +38,7 @@ export function StudioToolbar({
       <Button
         variant="ghost"
         size="icon"
-        className="h-9 w-9 shrink-0"
+        className="h-9 w-9 shrink-0 lg:hidden"
         aria-label="Lịch sử hội thoại"
         aria-expanded={historyOpen}
         aria-controls={HISTORY_DRAWER_ID}

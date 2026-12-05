@@ -88,3 +88,7 @@ Mọi trang trong khu đã đăng nhập (học viên, phụ huynh, giảng viê
 Thẻ nội dung dùng `Card`; nếu phải dựng bằng thẻ ngữ nghĩa khác (`section`, `form`, `ul`) thì dùng đúng bộ lớp của `Card`: `rounded-2xl border border-border bg-card shadow-card`. Hàng nhỏ lồng bên trong một thẻ giữ `rounded-xl` để bo nhỏ hơn thẻ chứa.
 
 Tiêu đề của thẻ/khối trong trang là `<h2 className="text-base font-semibold text-foreground">` (không dùng `text-lg`/`text-xl` hay `dark:text-gray-*`). Tên của một đối tượng (khoá học, lớp, đơn), tiêu đề hộp thoại, trạng thái lỗi/rỗng và banner không thuộc quy tắc này.
+
+### Ô nhập gọn và panel lịch sử của AI Studio
+
+`StudioComposer` là ô nhập một dòng (tự cao lên tới 160px rồi cuộn) với một hàng nút biểu tượng nhỏ: thêm tệp, gắn skill (tooltip, chỉ hiện khi chưa gắn skill), gắn bài giảng (`LessonPickButton`, hiện số bài đã chọn) và nút gửi tròn; chip skill, tài liệu và bài giảng đã gắn nằm trên ô nhập. Từ `lg` trở lên, lịch sử hội thoại là panel bên trái (`StudioHistoryPanel`) thay cho nút và ngăn trượt: mở rộng (`w-64`, tìm kiếm, danh sách) hoặc thu gọn thành thanh biểu tượng (`w-12`, tooltip). Trạng thái do `useStudioHistoryCollapsed` giữ, nhớ ở localStorage (try/catch); chưa có lựa chọn thì mở sẵn từ 1440px trở lên, hẹp hơn thì thu gọn. Dưới `lg` vẫn là ngăn trượt (`StudioHistoryDrawer`), cả hai dùng chung `StudioHistoryList`.

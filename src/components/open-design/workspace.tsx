@@ -47,9 +47,12 @@ import { StudioComposer } from "./studio-composer";
 import { SkillsDialog } from "./skills-dialog";
 import { ArtifactPane } from "./artifact-pane";
 import { LessonPickerDialog, type PickedLesson } from "./lesson-picker";
-import { LessonContextChips } from "./lesson-context-chips";
+import { LessonContextChips, LessonPickButton } from "./lesson-context-chips";
 import { StudioConversation } from "./studio-conversation";
 import { StudioHistoryDrawer } from "./studio-history-drawer";
+import { StudioHistoryPanel } from "./studio-history-panel";
+import { useStudioHistoryCollapsed } from "./use-studio-history-collapsed";
+import { useIsDesktop } from "@/hooks/use-media-query";
 import { StudioHome } from "./studio-home";
 import { StudioResultPanel } from "./studio-result-panel";
 import { StudioToolbar } from "./studio-toolbar";
@@ -108,6 +111,8 @@ export function OpenDesignWorkspace() {
   const [selectedSkillID, setSelectedSkillID] = useState<string | null>(null);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const desktop = useIsDesktop();
+  const history = useStudioHistoryCollapsed();
   // Panel kết quả: tự mở khi AI tạo xong bản nháp, đóng được bằng X, mở lại từ thẻ trong hội thoại.
   const [panelOpen, setPanelOpen] = useState(false);
   // Đóng panel thì trả tiêu điểm bàn phím về nơi đã mở nó (thẻ trong hội thoại) hoặc nút "Kết quả" trên thanh công cụ.
@@ -824,8 +829,10 @@ export function OpenDesignWorkspace() {
           lessons={selectedLessons}
           disabled={locked || !project}
           onRemove={(id) => setLessonContext(selectedLessons.filter((l) => l.id !== id))}
-          onPick={() => setPicker("context")}
         />
+      }
+      contextAction={
+        <LessonPickButton count={selectedLessons.length} disabled={locked} onPick={() => setPicker("context")} />
       }
     />
   );
@@ -869,92 +876,115 @@ export function OpenDesignWorkspace() {
           )}
         </div>
       )}
-      {!hasChat ? (
-        <StudioHome
-          composer={composer}
-          configured={!!status.data?.configured}
-          checking={status.isPending || status.isFetching}
-          statusError={status.isError}
-          isAdmin={isAdmin}
-          locked={locked}
-          selectedSkillID={selectedSkill?.id ?? null}
-          onRecheck={() => void status.refetch()}
-          onChooseSkill={(id) => {
-            const skill = BUILTIN_SKILLS.find((s) => s.id === id);
-            if (skill) chooseSkill(skill);
-          }}
-          onSkills={() => setSkillsOpen(true)}
-          onStarter={(starter) => {
-            chooseSkill(starter === "slides" ? BUILTIN_SKILLS[0] : BUILTIN_SKILLS[1]);
-            setPrompt(
-              starter === "slides"
-                ? "Tạo slide từ tài liệu đính kèm, trình bày theo từng ý chính, có ví dụ và câu hỏi thảo luận."
-                : "Tạo bài trắc nghiệm từ tài liệu đính kèm. Mỗi câu có 4 lựa chọn, 1 đáp án đúng và giải thích rõ ràng."
-            );
-          }}
-        />
-      ) : (
-        <div className="flex min-h-0 flex-1">
-          <div className="min-w-0 flex-1">
-            <StudioConversation
-              messages={project?.messages ?? []}
-              draft={draft}
-              busy={busy}
-              liveSteps={liveSteps}
-              runStartedAt={runStartedAt}
-              documentCount={docs.length}
-              lessonCount={selectedLessons.length}
-              notice={notice}
-              composer={composer}
-              panelOpen={panelOpen && !!draft}
-              onOpenResult={openResultPanel}
-            />
-          </div>
-          <StudioResultPanel open={panelOpen && !!draft && !!project} onClose={closeResultPanel} userID={userID}>
-            {draft && project && (
-              <ArtifactPane
-                project={project}
+      <div className="flex min-h-0 flex-1">
+        {desktop && (
+          <StudioHistoryPanel
+            collapsed={history.collapsed}
+            animate={history.animate}
+            onToggle={history.toggle}
+            projects={loadedFor === userID ? projects : []}
+            selectedID={selectedID}
+            locked={locked}
+            canCreate={!!project}
+            onNew={newConversation}
+            onSkills={() => setSkillsOpen(true)}
+            onSelect={(item) => {
+              if (item.id === selectedID) return;
+              if (dirty) setConfirmation({ type: "switch", id: item.id });
+              else selectProject(item);
+            }}
+            onDelete={() => setConfirmation({ type: "delete" })}
+          />
+        )}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {!hasChat ? (
+          <StudioHome
+            composer={composer}
+            configured={!!status.data?.configured}
+            checking={status.isPending || status.isFetching}
+            statusError={status.isError}
+            isAdmin={isAdmin}
+            locked={locked}
+            selectedSkillID={selectedSkill?.id ?? null}
+            onRecheck={() => void status.refetch()}
+            onChooseSkill={(id) => {
+              const skill = BUILTIN_SKILLS.find((s) => s.id === id);
+              if (skill) chooseSkill(skill);
+            }}
+            onSkills={() => setSkillsOpen(true)}
+            onStarter={(starter) => {
+              chooseSkill(starter === "slides" ? BUILTIN_SKILLS[0] : BUILTIN_SKILLS[1]);
+              setPrompt(
+                starter === "slides"
+                  ? "Tạo slide từ tài liệu đính kèm, trình bày theo từng ý chính, có ví dụ và câu hỏi thảo luận."
+                  : "Tạo bài trắc nghiệm từ tài liệu đính kèm. Mỗi câu có 4 lựa chọn, 1 đáp án đúng và giải thích rõ ràng."
+              );
+            }}
+          />
+        ) : (
+          <div className="flex min-h-0 flex-1">
+            <div className="min-w-0 flex-1">
+              <StudioConversation
+                messages={project?.messages ?? []}
                 draft={draft}
-                dirty={dirty}
-                busy={locked}
-                exporting={exporting}
-                valid={validDraft}
-                slideIndex={slideIndex}
-                onSlideIndex={setSlideIndex}
-                tab={tab}
-                onTab={setTab}
-                onClose={closeResultPanel}
-                onChange={(artifact) => {
-                  setDraft(artifact);
-                  setDirty(true);
-                  setQuizKey((k) => k + 1);
-                }}
-                onSave={saveEdits}
-                onRestore={(id) => setConfirmation({ type: "restore", id })}
-                onTheme={(theme) =>
-                  persist(
-                    projectsRef.current.map((p) => (p.id === project.id ? { ...p, theme } : p))
-                  )
-                }
-                onSaveToLesson={() => setPicker("save")}
-                saving={saving}
-                onPowerPoint={() => void downloadPptx()}
-                onHTML={htmlDownload}
-                onJSON={() =>
-                  downloadFile(
-                    `fortex-${draft.kind}.json`,
-                    JSON.stringify(draft, null, 2),
-                    "application/json"
-                  )
-                }
-                quizKey={quizKey}
+                busy={busy}
+                liveSteps={liveSteps}
+                runStartedAt={runStartedAt}
+                documentCount={docs.length}
+                lessonCount={selectedLessons.length}
+                notice={notice}
+                composer={composer}
+                panelOpen={panelOpen && !!draft}
+                onOpenResult={openResultPanel}
               />
-            )}
-          </StudioResultPanel>
+            </div>
+            <StudioResultPanel open={panelOpen && !!draft && !!project} onClose={closeResultPanel} userID={userID}>
+              {draft && project && (
+                <ArtifactPane
+                  project={project}
+                  draft={draft}
+                  dirty={dirty}
+                  busy={locked}
+                  exporting={exporting}
+                  valid={validDraft}
+                  slideIndex={slideIndex}
+                  onSlideIndex={setSlideIndex}
+                  tab={tab}
+                  onTab={setTab}
+                  onClose={closeResultPanel}
+                  onChange={(artifact) => {
+                    setDraft(artifact);
+                    setDirty(true);
+                    setQuizKey((k) => k + 1);
+                  }}
+                  onSave={saveEdits}
+                  onRestore={(id) => setConfirmation({ type: "restore", id })}
+                  onTheme={(theme) =>
+                    persist(
+                      projectsRef.current.map((p) => (p.id === project.id ? { ...p, theme } : p))
+                    )
+                  }
+                  onSaveToLesson={() => setPicker("save")}
+                  saving={saving}
+                  onPowerPoint={() => void downloadPptx()}
+                  onHTML={htmlDownload}
+                  onJSON={() =>
+                    downloadFile(
+                      `fortex-${draft.kind}.json`,
+                      JSON.stringify(draft, null, 2),
+                      "application/json"
+                    )
+                  }
+                  quizKey={quizKey}
+                />
+              )}
+            </StudioResultPanel>
+          </div>
+        )}
         </div>
-      )}
+      </div>
       <StudioHistoryDrawer
-        open={sidebarOpen}
+        open={sidebarOpen && !desktop}
         onClose={() => setSidebarOpen(false)}
         projects={loadedFor === userID ? projects : []}
         selectedID={selectedID}

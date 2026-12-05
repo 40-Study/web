@@ -1,10 +1,10 @@
 "use client";
 import { useRef } from "react";
-import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
 import type { DesignProject } from "@/lib/open-design/project";
+import { StudioHistoryList } from "./studio-history-list";
 
 export const HISTORY_DRAWER_ID = "studio-history-drawer";
 
@@ -65,48 +65,7 @@ export function StudioHistoryDrawer({
           <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
             Hội thoại gần đây
           </p>
-          <ul className="space-y-0.5">
-            {projects.map((item) => {
-              const current = item.id === selectedID;
-              return (
-                <li
-                  key={item.id}
-                  aria-current={current ? "true" : undefined}
-                  className={cn(
-                    "group flex items-center rounded-lg transition-colors",
-                    current ? "bg-primary/10" : "hover:bg-muted"
-                  )}
-                >
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={locked}
-                    title={item.title}
-                    className={cn(
-                      "h-auto min-w-0 flex-1 justify-start px-3 py-2.5 text-left text-sm font-normal hover:bg-transparent focus-visible:ring-primary focus-visible:ring-offset-0 disabled:opacity-60",
-                      current ? "font-medium text-primary" : "text-foreground"
-                    )}
-                    onClick={() => onSelect(item)}
-                  >
-                    <span className="truncate">{item.title}</span>
-                  </Button>
-                  {current && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      disabled={locked}
-                      aria-label="Xoá hội thoại"
-                      className="mr-1 h-8 w-8 shrink-0 text-muted-foreground hover:bg-background hover:text-red-600 disabled:opacity-50"
-                      onClick={onDelete}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <StudioHistoryList projects={projects} selectedID={selectedID} locked={locked} onSelect={onSelect} onDelete={onDelete} />
         </div>
         <div className="border-t p-2">
           <Button variant="ghost" className="w-full justify-start" disabled={locked} onClick={onSkills}>
