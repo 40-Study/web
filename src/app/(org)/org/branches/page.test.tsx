@@ -85,6 +85,7 @@ function setup(opts: Setup = {}) {
     if (opts.writeError) return { status: opts.writeError.status, data: { message: "x", ...opts.writeError }, headers: {} };
     if (config.method === "POST" && config.url === "/organizations/org-1/branches") return ok(branch({ id: "b2" }), 201);
     if (config.method === "PUT" && config.url.startsWith("/organizations/org-1/rooms/")) return ok(room());
+    if (config.method === "PUT" && config.url.startsWith("/organizations/org-1/branches/")) return ok(branch());
     if (config.method === "DELETE") return { status: 200, data: { message: "ok" }, headers: {} };
     throw new Error(`request không mong đợi: ${config.method} ${config.url}`);
   });
@@ -188,6 +189,42 @@ describe("/org/branches", () => {
     await user.click(within(dialog).getByRole("button", { name: "Lưu" }));
     await waitFor(() => expect(calls("PUT")).toHaveLength(1));
     expect(calls("PUT")[0]).toMatchObject({ url: "/organizations/org-1/rooms/r1", data: { clear_capacity: true } });
+  });
+
+  it("sửa chi nhánh: xoá trắng địa chỉ gửi address \"\"", async () => {
+    setup();
+    const user = userEvent.setup();
+    renderWithProviders(<OrgBranchesPage />);
+    await user.click(await screen.findByRole("button", { name: "Sửa chi nhánh Cơ sở Cầu Giấy" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.clear(within(dialog).getByLabelText("Địa chỉ"));
+    await user.click(within(dialog).getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(calls("PUT")).toHaveLength(1));
+    expect(calls("PUT")[0]).toMatchObject({ url: "/organizations/org-1/branches/b1", data: { address: "" } });
+  });
+
+  it("không đổi gì: không gọi PUT, vẫn đóng hộp", async () => {
+    setup();
+    const user = userEvent.setup();
+    renderWithProviders(<OrgBranchesPage />);
+    await user.click(await screen.findByRole("button", { name: "Sửa phòng Phòng 101" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(calls("PUT")).toHaveLength(0);
+  });
+
+  it("bản ghi vừa bị xoá ở nơi khác (404): báo, đóng hộp, làm mới danh sách", async () => {
+    setup({ writeError: { status: 404, code: "ERR_ROOM_NOT_FOUND" } });
+    const user = userEvent.setup();
+    renderWithProviders(<OrgBranchesPage />);
+    await user.click(await screen.findByRole("button", { name: "Sửa phòng Phòng 101" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/Tên phòng/), "x");
+    const before = calls("GET", "/organizations/org-1/rooms").length;
+    await user.click(within(dialog).getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith(expect.stringContaining("Không tìm thấy phòng học này")));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(calls("GET", "/organizations/org-1/rooms").length).toBeGreaterThan(before));
   });
 
   it("sức chứa sai không gọi API", async () => {

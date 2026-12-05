@@ -3,7 +3,7 @@
  * nhánh / phòng / giảng viên nằm trên URL; khoảng tối đa 62 ngày; buổi trùng phòng / trùng giảng viên có huy hiệu và bảng
  * trùng lịch, buổi ở nơi khác chỉ hiện "trùng lịch ở nơi khác".
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,6 +43,7 @@ import OrgSchedulePage from "./page";
 import type { OrgScheduleEntry } from "@/services/org-branch.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { renderWithProviders } from "@/test/utils";
+import { isYmd, parseRange } from "./_lib/schedule-range";
 
 const entry = (o: Partial<OrgScheduleEntry> = {}): OrgScheduleEntry => ({
   session_id: "s1-aaaaaaaa",
@@ -91,6 +92,8 @@ function setup(opts: { permissions?: string[]; entries?: OrgScheduleEntry[]; sch
   });
   api.request.mockImplementation(async (config: RequestConfig) => {
     const ok = (data: unknown) => ({ status: 200, data: { message: "ok", data }, headers: {} });
+    if (config.url === "/organizations/org-2/branches" || config.url === "/organizations/org-2/rooms") return ok([]);
+    if (config.url === "/organizations/org-2/schedule") return ok({ from: config.params?.from, to: config.params?.to, conflict_count: 0, entries: [] });
     if (config.url === "/organizations/org-1/branches")
       return ok([{ id: "b1", organization_id: "org-1", name: "Cầu Giấy", status: "active", room_count: 2, created_at: "", updated_at: "" }]);
     if (config.url === "/organizations/org-1/rooms")
@@ -99,7 +102,9 @@ function setup(opts: { permissions?: string[]; entries?: OrgScheduleEntry[]; sch
       ]);
     if (config.url === "/organizations/org-1/schedule") {
       if (opts.scheduleError) return { status: opts.scheduleError.status, data: { message: "x", ...opts.scheduleError }, headers: {} };
-      const entries = opts.entries ?? [entry()];
+      const entries = (opts.entries ?? [entry()]).filter(
+        (e) => !config.params?.teacher_id || e.teachers.some((t) => t.id === config.params?.teacher_id)
+      );
       return ok({ from: config.params?.from, to: config.params?.to, conflict_count: entries.filter((e) => e.has_conflict).length, entries });
     }
     throw new Error(`request không mong đợi: ${config.method} ${config.url}`);
@@ -209,5 +214,47 @@ describe("/org/schedule", () => {
     setup({ scheduleError: { status: 400, code: "ERR_SCHEDULE_RANGE_INVALID" } });
     renderWithProviders(<OrgSchedulePage />);
     expect(await screen.findByText(/Khoảng ngày không hợp lệ/)).toBeTruthy();
+  });
+
+  it("ô lọc giảng viên lấy từ lịch không lọc giảng viên: đang lọc một người vẫn chọn được người khác", async () => {
+    nav.set("from=2026-12-07&to=2026-12-13&teacher_id=t1");
+    setup({ entries: [entry(), CLASH_B] });
+    const user = userEvent.setup();
+    renderWithProviders(<OrgSchedulePage />);
+    expect(await screen.findByText("Toán 6A")).toBeTruthy();
+    expect(screen.queryByText("Lý 7B")).toBeNull();
+    await user.click(screen.getByRole("combobox", { name: "Giảng viên" }));
+    expect(await screen.findByRole("option", { name: "Trần Bình" })).toBeTruthy();
+    expect(scheduleCalls().some((c) => !c.params?.teacher_id)).toBe(true);
+  });
+
+  it("đổi tổ chức: không gọi lịch của tổ chức mới với bộ lọc của tổ chức cũ, URL được xoá", async () => {
+    nav.set("from=2026-12-07&to=2026-12-13&branch_id=b1&room_id=r1");
+    setup();
+    renderWithProviders(<OrgSchedulePage />);
+    await screen.findByText("Toán 6A");
+    act(() => {
+      useAuthStore.setState({
+        activeUnifiedRole: { id: "ur-2", type: "organization", role_name: "ORG_ACADEMIC", organization_id: "org-2", display_name: "Giáo vụ" },
+        activeOrg: { id: "org-2" } as never,
+      });
+    });
+    await waitFor(() => expect(nav.qs).toBe(""));
+    await waitFor(() =>
+      expect(api.request.mock.calls.some(([c]) => (c as RequestConfig).url === "/organizations/org-2/schedule")).toBe(true)
+    );
+    const org2 = api.request.mock.calls.map(([c]) => c as RequestConfig).filter((c) => c.url === "/organizations/org-2/schedule");
+    for (const c of org2) {
+      expect(c.params?.branch_id).toBeUndefined();
+      expect(c.params?.room_id).toBeUndefined();
+    }
+  });
+
+  it("ngày không có thật hoặc năm đang gõ dở bị bỏ qua", () => {
+    expect(isYmd("2026-02-31")).toBe(false);
+    expect(isYmd("0002-12-07")).toBe(false);
+    expect(isYmd("2026-02-28")).toBe(true);
+    const now = new Date("2026-12-09T03:00:00Z");
+    expect(parseRange("2026-02-31", null, now)).toEqual({ from: "2026-12-07", to: "2026-12-13" });
   });
 });

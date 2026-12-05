@@ -35,6 +35,7 @@ import {
   addDays,
   currentWeek,
   dayHeading,
+  isYmd,
   mondayOf,
   parseRange,
   rangeProblem,
@@ -44,6 +45,7 @@ import {
 
 /** Đọc lịch tổng: cùng tập quyền với GET /organizations/:id/schedule (backend §3d). */
 const READ_PERMS: readonly OrgPermission[] = ["ORG_CLASSES_VIEW", "ORG_CLASSES_MANAGE", "ORG_SCHEDULE_MANAGE"];
+const EMPTY_PARAMS = new URLSearchParams();
 const TOGGLE_CLASS =
   "h-auto min-w-0 rounded-full border border-border px-3 py-1 font-normal text-muted-foreground hover:text-foreground data-[state=on]:border-primary-600 data-[state=on]:bg-primary-50 data-[state=on]:text-primary-700 dark:data-[state=on]:bg-primary-500/10 dark:data-[state=on]:text-primary-300";
 
@@ -54,16 +56,9 @@ const TOGGLE_CLASS =
  */
 export default function OrgSchedulePage() {
   const { access, role, perms } = useOrgPageAccess(READ_PERMS);
-  const router = useRouter();
-  const pathname = usePathname();
-
-  // Đổi tổ chức: bộ lọc trên URL thuộc tổ chức cũ nên xoá hết. Bỏ qua lần render đầu để link chia sẻ giữ nguyên bộ lọc.
-  const prevOrgId = useRef(role.orgId);
-  useEffect(() => {
-    if (prevOrgId.current === role.orgId) return;
-    prevOrgId.current = role.orgId;
-    router.replace(pathname, { scroll: false });
-  }, [role.orgId, pathname, router]);
+  // Tổ chức lúc mở trang: bộ lọc trên URL (link chia sẻ) thuộc về tổ chức này. Đổi sang tổ chức khác thì bộ lọc cũ không còn
+  // nghĩa: ScheduleView bỏ qua chúng ngay từ lần dựng đầu (không gọi lịch với id chi nhánh/phòng của tổ chức cũ) và xoá URL.
+  const [filtersOrgId] = useState(role.orgId);
 
   return (
     <OrgPageGate
@@ -76,16 +71,40 @@ export default function OrgSchedulePage() {
     >
       {/* useSearchParams cần Suspense boundary khi Next prerender trang client. */}
       <Suspense fallback={null}>
-        <ScheduleView key={role.orgId} orgId={role.orgId} onForbidden={perms.refetch} />
+        <ScheduleView
+          key={role.orgId}
+          orgId={role.orgId}
+          discardUrlFilters={role.orgId !== filtersOrgId}
+          onForbidden={perms.refetch}
+        />
       </Suspense>
     </OrgPageGate>
   );
 }
 
-function ScheduleView({ orgId, onForbidden }: { orgId: string; onForbidden: () => void }) {
+function ScheduleView({
+  orgId,
+  discardUrlFilters,
+  onForbidden,
+}: {
+  orgId: string;
+  /** URL còn bộ lọc của tổ chức trước: bỏ qua tới khi URL đã được xoá. */
+  discardUrlFilters: boolean;
+  onForbidden: () => void;
+}) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const urlParams = useSearchParams();
+  const [ignoreUrl, setIgnoreUrl] = useState(discardUrlFilters);
+  useEffect(() => {
+    if (!discardUrlFilters) return;
+    router.replace(pathname, { scroll: false });
+    // Chỉ một lần khi dựng cho tổ chức mới.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // URL đã sạch (lệnh xoá đã tới) hoặc người dùng đã chọn bộ lọc mới: từ đây đọc URL như thường.
+  if (ignoreUrl && urlParams.toString() === "") setIgnoreUrl(false);
+  const searchParams = ignoreUrl ? EMPTY_PARAMS : urlParams;
   const [now] = useState(() => new Date());
   const { from, to } = parseRange(searchParams.get("from"), searchParams.get("to"), now);
   const branchId = searchParams.get("branch_id") ?? "";
@@ -105,6 +124,7 @@ function ScheduleView({ orgId, onForbidden }: { orgId: string; onForbidden: () =
     }
     const qs = next.toString();
     latestQuery.current = qs;
+    setIgnoreUrl(false);
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
   const setRange = (range: { from: string; to: string }) => updateQuery(range);
@@ -212,13 +232,21 @@ function ScheduleView({ orgId, onForbidden }: { orgId: string; onForbidden: () =
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Input type="date" label="Từ ngày" value={from} max={to} onChange={(e) => e.target.value && updateQuery({ from: e.target.value, to })} />
+        <Input
+          type="date"
+          label="Từ ngày"
+          value={from}
+          max={to}
+          onChange={(e) => isYmd(e.target.value) && updateQuery({ from: e.target.value, to })}
+          aria-invalid={problem ? true : undefined}
+          aria-describedby={problem ? "schedule-range-error" : undefined}
+        />
         <Input
           type="date"
           label="Đến ngày"
           value={to}
           min={from}
-          onChange={(e) => e.target.value && updateQuery({ from, to: e.target.value })}
+          onChange={(e) => isYmd(e.target.value) && updateQuery({ from, to: e.target.value })}
           aria-invalid={problem ? true : undefined}
           aria-describedby={problem ? "schedule-range-error" : undefined}
         />
@@ -227,6 +255,7 @@ function ScheduleView({ orgId, onForbidden }: { orgId: string; onForbidden: () =
           <OptionSelect
             id="schedule-branch-filter"
             value={branchId}
+            disabled={branches.isLoading || rooms.isLoading}
             options={branchOptions}
             onValueChange={(next) => {
               const keepRoom = !!roomId && (rooms.data ?? []).some((r) => r.id === roomId && (!next || r.branch_id === next));
@@ -236,7 +265,13 @@ function ScheduleView({ orgId, onForbidden }: { orgId: string; onForbidden: () =
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="schedule-room-filter">Phòng</Label>
-          <OptionSelect id="schedule-room-filter" value={roomId} options={roomOptions} onValueChange={(next) => updateQuery({ room_id: next })} />
+          <OptionSelect
+            id="schedule-room-filter"
+            value={roomId}
+            options={roomOptions}
+            disabled={rooms.isLoading}
+            onValueChange={(next) => updateQuery({ room_id: next })}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="schedule-teacher-filter">Giảng viên</Label>

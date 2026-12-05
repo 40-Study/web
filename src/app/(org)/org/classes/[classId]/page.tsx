@@ -21,7 +21,7 @@ export default function OrgClassDetailPage() {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Danh sách lớp
       </Link>
       {/* Khung tổ chức đã có h1 (tên mục); tên lớp là h2 để trang chỉ có một h1. */}
-      <ClassManagePanel classId={classId} headingLevel="h2" />
+      <ClassManagePanel classId={classId} headingLevel="h2" orgArea />
       <ClassAssignmentsList classId={classId} hrefFor={(id) => `/org/classes/${classId}/assignments/${id}`} />
     </div>
   );

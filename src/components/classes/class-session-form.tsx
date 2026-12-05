@@ -88,8 +88,9 @@ export function ClassSessionForm({ classId, organizationId, onClose }: { classId
                 emptyLabel="Dùng phòng của lớp"
                 hint="Để trống thì buổi dùng phòng mặc định của lớp (nếu có)."
                 error={roomBusy ? null : roomError}
+                externalErrorId={roomBusy ? "session-room-busy" : undefined}
               />
-              {roomBusy && <RoomBusyMessage organizationId={organizationId} info={roomBusy} date={values.date} />}
+              {roomBusy && <RoomBusyMessage id="session-room-busy" organizationId={organizationId} info={roomBusy} date={values.date} />}
             </>
           )}
         </div>

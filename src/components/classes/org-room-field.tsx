@@ -18,6 +18,8 @@ interface OrgRoomFieldProps {
   emptyLabel: string;
   hint: string;
   error?: string | null;
+  /** Lỗi nằm ngoài ô (vd. lời báo trùng phòng): đánh dấu ô sai và trỏ aria-describedby tới phần tử có id này. */
+  externalErrorId?: string;
   disabled?: boolean;
 }
 
@@ -27,7 +29,7 @@ interface OrgRoomFieldProps {
  * Không đọc được thì ô bị khoá kèm lời giải thích, phòng hiện tại giữ nguyên. Phòng (hoặc chi nhánh) ngưng hoạt động không
  * chọn mới được; phòng hiện tại đã ngưng / đã xoá vẫn hiện để người dùng biết và đổi.
  */
-export function OrgRoomField({ id, organizationId, value, onChange, emptyLabel, hint, error, disabled }: OrgRoomFieldProps) {
+export function OrgRoomField({ id, organizationId, value, onChange, emptyLabel, hint, error, externalErrorId, disabled }: OrgRoomFieldProps) {
   const role = useActiveOrgRole();
   const sameOrg = role.orgId === organizationId;
   const rooms = useOrgRooms(organizationId, {}, { enabled: sameOrg });
@@ -55,7 +57,7 @@ export function OrgRoomField({ id, organizationId, value, onChange, emptyLabel, 
       ? "Không tải được danh sách phòng của tổ chức (cần quyền xem lớp, xếp lịch hoặc quản lý chi nhánh). Phòng hiện tại giữ nguyên."
       : "Chọn đúng tổ chức của lớp ở vai đang dùng để đổi phòng. Phòng hiện tại giữ nguyên."
     : hint;
-  const describedBy = [`${id}-hint`, error ? `${id}-error` : null].filter(Boolean).join(" ");
+  const describedBy = [`${id}-hint`, error ? `${id}-error` : null, externalErrorId ?? null].filter(Boolean).join(" ");
 
   return (
     <div className="space-y-1.5">
@@ -66,7 +68,7 @@ export function OrgRoomField({ id, organizationId, value, onChange, emptyLabel, 
         options={options}
         onValueChange={onChange}
         disabled={disabled || unavailable || rooms.isLoading}
-        aria-invalid={error ? true : undefined}
+        aria-invalid={error || externalErrorId ? true : undefined}
         aria-describedby={describedBy}
       />
       {error && (

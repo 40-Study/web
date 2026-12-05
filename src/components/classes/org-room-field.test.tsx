@@ -15,6 +15,7 @@ vi.mock("sonner", () => ({ toast: toastMock }));
 import { ClassInfoEditDialog } from "./class-info-edit-dialog";
 import { ClassSessionForm } from "./class-session-form";
 import { ApiError } from "@/lib/errors";
+import { orgBranchKeys } from "@/hooks/queries/org-branch-keys";
 import { useAuthStore } from "@/stores/auth.store";
 import { renderWithProviders } from "@/test/utils";
 
@@ -87,11 +88,60 @@ describe("ClassInfoEditDialog — phòng của lớp tổ chức", () => {
     expect(api.request).not.toHaveBeenCalled();
   });
 
+  it("khu giảng viên (vai ORG_TEACHER, không bật allowRoom): lớp tổ chức không có ô phòng, không gọi API phòng", () => {
+    useAuthStore.setState({
+      activeUnifiedRole: { id: "ur-t", type: "organization", role_name: "ORG_TEACHER", organization_id: "org-1", display_name: "Giảng viên" },
+    });
+    setup();
+    renderWithProviders(<ClassInfoEditDialog cls={{ ...cls, organization_id: "org-1", room_id: "r1" }} open onOpenChange={vi.fn()} />);
+    expect(screen.queryByRole("combobox", { name: "Phòng học" })).toBeNull();
+    expect(api.request).not.toHaveBeenCalled();
+  });
+
+  it("chỉ đổi phòng vẫn lưu; lưu xong làm mới lịch tổng", async () => {
+    setup();
+    api.put.mockResolvedValue({ data: { message: "ok", data: { ...cls, course_id: "", room_id: "r2" } } });
+    const user = userEvent.setup();
+    const { queryClient } = renderWithProviders(
+      <ClassInfoEditDialog allowRoom cls={{ ...cls, organization_id: "org-1" }} open onOpenChange={vi.fn()} />
+    );
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Phòng học" }).hasAttribute("disabled")).toBe(false));
+    await pickRoom(user, "Cầu Giấy · Phòng 102");
+    await user.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: orgBranchKeys.scheduleAll() }));
+  });
+
+  it("không đổi gì: không gọi PUT", async () => {
+    setup();
+    const onOpenChange = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<ClassInfoEditDialog allowRoom cls={{ ...cls, organization_id: "org-1", room_id: "r1" }} open onOpenChange={onOpenChange} />);
+    await user.click(screen.getByRole("button", { name: "Lưu" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["ERR_ROOM_INVALID", /Phòng đã chọn không dùng được/],
+    ["ERR_ROOM_ORG_CLASS_ONLY", /Chỉ lớp của tổ chức mới gắn được phòng học/],
+  ])("%s: câu lỗi ngay dưới ô phòng", async (code, text) => {
+    setup();
+    api.put.mockRejectedValue(new ApiError(400, code, "x"));
+    const user = userEvent.setup();
+    renderWithProviders(<ClassInfoEditDialog allowRoom cls={{ ...cls, organization_id: "org-1" }} open onOpenChange={vi.fn()} />);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Phòng học" }).hasAttribute("disabled")).toBe(false));
+    await pickRoom(user, "Cầu Giấy · Phòng 102");
+    await user.click(screen.getByRole("button", { name: "Lưu" }));
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Phòng học" }).getAttribute("aria-invalid")).toBe("true");
+  });
+
   it("chọn phòng gửi room_id; phòng ngưng hoạt động không chọn được", async () => {
     setup();
     api.put.mockResolvedValue({ data: { message: "ok", data: { ...cls, course_id: "", room_id: "r2" } } });
     const user = userEvent.setup();
-    renderWithProviders(<ClassInfoEditDialog cls={{ ...cls, organization_id: "org-1" }} open onOpenChange={vi.fn()} />);
+    renderWithProviders(<ClassInfoEditDialog allowRoom cls={{ ...cls, organization_id: "org-1" }} open onOpenChange={vi.fn()} />);
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Phòng học" }).hasAttribute("disabled")).toBe(false));
     await user.click(screen.getByRole("combobox", { name: "Phòng học" }));
     expect(screen.queryByRole("option", { name: /Phòng cũ/ })).toBeNull();
@@ -104,7 +154,7 @@ describe("ClassInfoEditDialog — phòng của lớp tổ chức", () => {
     setup();
     api.put.mockResolvedValue({ data: { message: "ok", data: { ...cls, course_id: "" } } });
     const user = userEvent.setup();
-    renderWithProviders(<ClassInfoEditDialog cls={{ ...cls, organization_id: "org-1", room_id: "r1" }} open onOpenChange={vi.fn()} />);
+    renderWithProviders(<ClassInfoEditDialog allowRoom cls={{ ...cls, organization_id: "org-1", room_id: "r1" }} open onOpenChange={vi.fn()} />);
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Phòng học" }).textContent).toContain("Phòng 101 · 30 chỗ"));
     await pickRoom(user, "Không gắn phòng");
     await user.click(screen.getByRole("button", { name: "Lưu" }));
@@ -115,18 +165,21 @@ describe("ClassInfoEditDialog — phòng của lớp tổ chức", () => {
     setup();
     api.put.mockRejectedValue(busy());
     const user = userEvent.setup();
-    renderWithProviders(<ClassInfoEditDialog cls={{ ...cls, organization_id: "org-1" }} open onOpenChange={vi.fn()} />);
+    renderWithProviders(<ClassInfoEditDialog allowRoom cls={{ ...cls, organization_id: "org-1" }} open onOpenChange={vi.fn()} />);
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Phòng học" }).hasAttribute("disabled")).toBe(false));
     await pickRoom(user, "Cầu Giấy · Phòng 102");
     await user.click(screen.getByRole("button", { name: "Lưu" }));
     const alert = await screen.findByText(/Phòng đã có buổi học của lớp khác trùng giờ/);
     expect(alert.textContent).toContain("Mã buổi trùng: abcdef12");
     expect(within(alert).getByRole("link", { name: "Xem lịch tổng của phòng" }).getAttribute("href")).toBe("/org/schedule?room_id=r2");
+    const field = screen.getByRole("combobox", { name: "Phòng học" });
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(field.getAttribute("aria-describedby")).toContain(alert.id);
   });
 
   it("không xem được danh sách phòng (403): ô khoá kèm lời giải thích, phòng hiện tại giữ nguyên", async () => {
     setup({ roomsStatus: 403 });
-    renderWithProviders(<ClassInfoEditDialog cls={{ ...cls, organization_id: "org-1", room_id: "r1" }} open onOpenChange={vi.fn()} />);
+    renderWithProviders(<ClassInfoEditDialog allowRoom cls={{ ...cls, organization_id: "org-1", room_id: "r1" }} open onOpenChange={vi.fn()} />);
     expect(await screen.findByText(/Không tải được danh sách phòng của tổ chức/)).toBeTruthy();
     const select = screen.getByRole("combobox", { name: "Phòng học" });
     expect(select.hasAttribute("disabled")).toBe(true);
@@ -136,7 +189,7 @@ describe("ClassInfoEditDialog — phòng của lớp tổ chức", () => {
 
   it("lớp của tổ chức khác tổ chức đang chọn: không gọi danh sách phòng", () => {
     setup();
-    renderWithProviders(<ClassInfoEditDialog cls={{ ...cls, organization_id: "org-2" }} open onOpenChange={vi.fn()} />);
+    renderWithProviders(<ClassInfoEditDialog allowRoom cls={{ ...cls, organization_id: "org-2" }} open onOpenChange={vi.fn()} />);
     expect(screen.getByText(/Chọn đúng tổ chức của lớp/)).toBeTruthy();
     expect(api.request).not.toHaveBeenCalled();
   });
@@ -182,6 +235,50 @@ describe("ClassSessionForm — phòng riêng của buổi", () => {
     expect(alert.textContent).toContain("abcdef12");
     expect(within(alert).getByRole("link").getAttribute("href")).toBe("/org/schedule?room_id=r2&from=2026-12-10&to=2026-12-10");
     expect(toastMock.error).not.toHaveBeenCalled();
+  });
+
+  it("ERR_ROOM_INVALID: báo dưới ô phòng, không bật toast", async () => {
+    setup();
+    api.post.mockRejectedValue(new ApiError(400, "ERR_ROOM_INVALID", "x"));
+    const user = userEvent.setup();
+    renderWithProviders(<ClassSessionForm classId="k1" organizationId="org-1" onClose={vi.fn()} />);
+    await fillSession(user);
+    await user.click(screen.getByRole("button", { name: "Thêm buổi học" }));
+    expect(await screen.findByText(/Phòng đã chọn không dùng được/)).toBeTruthy();
+    expect(toastMock.error).not.toHaveBeenCalled();
+  });
+
+  it("lỗi không liên quan tới phòng (trùng giờ) vẫn báo bằng toast", async () => {
+    setup();
+    api.post.mockRejectedValue(new ApiError(409, "UNKNOWN", "overlap"));
+    const user = userEvent.setup();
+    renderWithProviders(<ClassSessionForm classId="k1" organizationId="org-1" onClose={vi.fn()} />);
+    await fillSession(user);
+    await user.click(screen.getByRole("button", { name: "Thêm buổi học" }));
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("Không thể tạo buổi học", expect.anything()));
+  });
+
+  it("lớp cá nhân: cả lỗi phòng cũng đi toast như cũ", async () => {
+    setup();
+    api.post.mockRejectedValue(new ApiError(400, "ERR_ROOM_ORG_CLASS_ONLY", "x"));
+    const user = userEvent.setup();
+    renderWithProviders(<ClassSessionForm classId="k1" onClose={vi.fn()} />);
+    await fillSession(user);
+    await user.click(screen.getByRole("button", { name: "Thêm buổi học" }));
+    await waitFor(() =>
+      expect(toastMock.error).toHaveBeenCalledWith("Không thể tạo buổi học", { description: "Chỉ lớp của tổ chức mới gắn được phòng học." })
+    );
+  });
+
+  it("tạo buổi xong làm mới lịch tổng", async () => {
+    setup();
+    api.post.mockResolvedValue({ data: { message: "ok", data: { id: "s9" } } });
+    const user = userEvent.setup();
+    const { queryClient } = renderWithProviders(<ClassSessionForm classId="k1" organizationId="org-1" onClose={vi.fn()} />);
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    await fillSession(user);
+    await user.click(screen.getByRole("button", { name: "Thêm buổi học" }));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: orgBranchKeys.scheduleAll() }));
   });
 
   it("người không xem được lịch tổng: chỉ có câu lỗi và mã buổi, không có link", async () => {

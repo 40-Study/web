@@ -13,14 +13,10 @@ import {
   type UpdateOrgBranchInput,
   type UpdateOrgRoomInput,
 } from "@/services/org-branch.service";
+import { orgBranchKeys } from "./org-branch-keys";
 import { platformFeeKeys } from "./use-platform-fee";
 
-export const orgBranchKeys = {
-  all: ["org-branches"] as const,
-  branches: (orgId: string) => [...orgBranchKeys.all, "branches", orgId] as const,
-  rooms: (orgId: string, filter: OrgRoomFilter = {}) => [...orgBranchKeys.all, "rooms", orgId, filter] as const,
-  schedule: (orgId: string, query: OrgScheduleQuery) => [...orgBranchKeys.all, "schedule", orgId, query] as const,
-};
+export { orgBranchKeys };
 
 export function useOrgBranches(orgId: string, options: { enabled?: boolean } = {}) {
   return useQuery({
@@ -35,8 +31,6 @@ export function useOrgRooms(orgId: string, filter: OrgRoomFilter = {}, options: 
     queryKey: orgBranchKeys.rooms(orgId, filter),
     queryFn: () => orgBranchService.listRooms(orgId, filter),
     enabled: !!orgId && (options.enabled ?? true),
-    // 403 (không có quyền xem phòng / không đúng tổ chức đang chọn) không thử lại.
-    retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
   });
 }
 

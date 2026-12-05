@@ -8,12 +8,18 @@ export const SCHEDULE_MAX_DAYS = 62;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 86_400_000;
 
-export function isYmd(value: string | null | undefined): value is string {
-  return !!value && DATE_RE.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
-}
-
 const toMs = (ymd: string) => Date.parse(`${ymd}T00:00:00Z`);
 const fromMs = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** Năm nhỏ nhất nhận: ô ngày phát giá trị như "0002-12-07" khi đang gõ năm, bỏ qua tới khi gõ xong. */
+const MIN_YEAR = 1900;
+
+/** Ngày YYYY-MM-DD có thật (đọc ra rồi ghi lại vẫn y nguyên: "2026-02-31" bị loại) và năm từ 1900. */
+export function isYmd(value: string | null | undefined): value is string {
+  if (!value || !DATE_RE.test(value) || Number(value.slice(0, 4)) < MIN_YEAR) return false;
+  const ms = toMs(value);
+  return !Number.isNaN(ms) && fromMs(ms) === value;
+}
 
 export function addDays(ymd: string, days: number): string {
   return fromMs(toMs(ymd) + days * DAY_MS);

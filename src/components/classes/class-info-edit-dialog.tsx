@@ -13,6 +13,7 @@ import { classManageKeys } from "@/hooks/queries/use-class-manage";
 import { classScheduleKeys } from "@/hooks/queries/use-class-schedule";
 import { sessionKeys } from "@/hooks/queries/use-sessions";
 import { openClassKeys } from "@/hooks/queries/open-class-keys";
+import { orgBranchKeys } from "@/hooks/queries/org-branch-keys";
 import { getErrorMessage } from "@/lib/error-messages";
 import { describeRoomAssignError, roomBusyFromError, type RoomBusyInfo } from "@/lib/org-rooms";
 import {
@@ -31,6 +32,8 @@ interface ClassInfoEditDialogProps {
     Partial<Pick<Class, "organization_id" | "room_id">>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Chỉ khu tổ chức bật: lớp của tổ chức có thêm ô phòng học. Khu giảng viên không hiện ô và không gọi API phòng. */
+  allowRoom?: boolean;
 }
 
 /** Phần đổi phòng của PUT /classes/:id: chọn phòng mới gửi `room_id`, bỏ trống khi đang có phòng gửi `clear_room`. */
@@ -44,7 +47,7 @@ export function buildClassRoomUpdate(initialRoomId: string, roomId: string): Pic
  * lỗi hợp lệ hiện ngay dưới ô, lỗi backend hiện trong hộp (không đóng hộp để người dùng sửa tiếp). Lớp của tổ chức có thêm
  * ô phòng học mặc định (GD1 W1d): trùng phòng (409 ERR_ROOM_BUSY) báo ngay dưới ô kèm mã buổi trùng.
  */
-export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDialogProps) {
+export function ClassInfoEditDialog({ cls, open, onOpenChange, allowRoom = false }: ClassInfoEditDialogProps) {
   const qc = useQueryClient();
   // Lớp mới nhất cho lần mở kế tiếp. Nơi gọi có thể dựng object `cls` mới ở mỗi lần render (panel quản lý lớp đọc ~8 query);
   // nếu reset theo `cls` thì mỗi lần refetch sẽ xoá chữ người dùng đang gõ.
@@ -59,7 +62,7 @@ export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDi
   const [roomError, setRoomError] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState<RoomBusyInfo | null>(null);
   const studentCount = cls.student_count ?? 0;
-  const organizationId = cls.organization_id ?? "";
+  const organizationId = allowRoom ? (cls.organization_id ?? "") : "";
   const roomPatch = organizationId ? buildClassRoomUpdate(initialRoomId, roomId) : {};
 
   // CHỈ khi hộp vừa mở (đóng -> mở): chụp thông tin hiện tại của lớp làm giá trị ban đầu, bỏ lỗi cũ.
@@ -87,6 +90,8 @@ export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDi
       qc.invalidateQueries({ queryKey: classScheduleKeys.all });
       qc.invalidateQueries({ queryKey: sessionKeys.all });
       qc.invalidateQueries({ queryKey: openClassKeys.all });
+      // Đổi phòng mặc định / tên lớp: lịch tổng của tổ chức hiện cả hai.
+      qc.invalidateQueries({ queryKey: orgBranchKeys.scheduleAll() });
       toast.success("Đã cập nhật thông tin lớp");
       onOpenChange(false);
     },
@@ -207,8 +212,9 @@ export function ClassInfoEditDialog({ cls, open, onOpenChange }: ClassInfoEditDi
                 emptyLabel="Không gắn phòng"
                 hint="Phòng mặc định của các buổi học; buổi có phòng riêng không bị đổi. Bỏ trống để gỡ phòng."
                 error={roomBusy ? null : roomError}
+                externalErrorId={roomBusy ? "class-info-room-busy" : undefined}
               />
-              {roomBusy && <RoomBusyMessage organizationId={organizationId} info={roomBusy} />}
+              {roomBusy && <RoomBusyMessage id="class-info-room-busy" organizationId={organizationId} info={roomBusy} />}
             </>
           )}
           {serverError && (

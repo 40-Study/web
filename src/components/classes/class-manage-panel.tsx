@@ -58,6 +58,7 @@ export function ClassManagePanel({
   headingLevel,
   assignmentsTab,
   recordingsTab,
+  orgArea = false,
 }: {
   classId: string;
   initialTab?: ClassPanelTab;
@@ -76,6 +77,11 @@ export function ClassManagePanel({
   /** Nội dung tab Bài tập / Bản ghi; không truyền thì không có tab đó. */
   assignmentsTab?: ReactNode;
   recordingsTab?: ReactNode;
+  /**
+   * Đang ở khu tổ chức (/org): bật ô phòng học cho lớp tổ chức (GD1 W1d). Khu giảng viên không truyền nên không hiện ô
+   * phòng và không gọi API phòng của tổ chức.
+   */
+  orgArea?: boolean;
 }) {
   const classQuery = useClassById(classId);
   const teachersQuery = useClassTeachersById(classId);
@@ -243,7 +249,7 @@ export function ClassManagePanel({
               />
             </TabsContent>
             <TabsContent value="schedule" className="mt-4">
-              <ClassScheduleSection classId={classId} canWrite={canWrite} organizationId={cls.organization_id} />
+              <ClassScheduleSection classId={classId} canWrite={canWrite} organizationId={orgArea ? cls.organization_id : undefined} />
             </TabsContent>
             {assignmentsTab && <TabsContent value="assignments" className="mt-4">{assignmentsTab}</TabsContent>}
             {recordingsTab && <TabsContent value="recordings" className="mt-4">{recordingsTab}</TabsContent>}
@@ -303,6 +309,7 @@ export function ClassManagePanel({
         <ClassInfoEditDialog
           cls={{ ...cls, student_count: studentsQuery.data ? studentTotal : cls.student_count }}
           open={editingInfo}
+          allowRoom={orgArea}
           onOpenChange={setEditingInfo}
         />
       )}
