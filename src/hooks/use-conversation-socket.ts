@@ -19,6 +19,8 @@ export const CONVERSATION_WS_EVENTS = {
   message: "conversation_message",
   edited: "message_edited",
   deleted: "message_deleted",
+  /** Thả/gỡ cảm xúc (`action`: "add" | "remove"): payload không mang danh sách cảm xúc đầy đủ nên nơi gọi tải lại tin. */
+  reaction: "message_reaction",
   /**
    * Chặn/bỏ chặn làm khoá của một DM đổi. Backend gửi tới kênh `user:<id>` (tự đăng ký khi nối), không phải kênh
    * `conversation:<id>`, nên về cùng kết nối này và có thể thuộc DM khác DM đang mở: nơi gọi phải so `conversation_id`.
@@ -40,11 +42,21 @@ export interface ConversationBlockedChangedPayload {
  */
 export type ConversationSocketStatus = "connecting" | "open" | "reconnecting" | "unavailable";
 
+/** Payload `message_reaction`. */
+export interface MessageReactionPayload {
+  message_id: string;
+  conversation_id: string;
+  user_id: string;
+  emoji: string;
+  action: "add" | "remove";
+}
+
 export interface ConversationSocketHandlers {
   onMessage?: (message: Message) => void;
   onEdited?: (message: Message) => void;
   onDeleted?: (payload: { message_id: string; conversation_id: string }) => void;
   onBlockedChanged?: (payload: ConversationBlockedChangedPayload) => void;
+  onReaction?: (payload: MessageReactionPayload) => void;
   /** Gọi mỗi lần nối lại thành công sau khi rớt — nơi gọi nạp bù tin đã lỡ. */
   onReconnected?: () => void;
 }
@@ -136,6 +148,9 @@ export function useConversationSocket(
             break;
           case CONVERSATION_WS_EVENTS.deleted:
             h.onDeleted?.(msg.payload as { message_id: string; conversation_id: string });
+            break;
+          case CONVERSATION_WS_EVENTS.reaction:
+            h.onReaction?.(msg.payload as MessageReactionPayload);
             break;
           case CONVERSATION_WS_EVENTS.blockedChanged:
             h.onBlockedChanged?.(msg.payload as ConversationBlockedChangedPayload);

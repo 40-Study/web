@@ -1,8 +1,9 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Paperclip, Send, WifiOff } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { QueryState } from "@/components/common/query-state";
@@ -17,10 +18,16 @@ import {
   useSendMessage,
 } from "@/hooks/queries/use-conversations";
 import { useConversationSocket } from "@/hooks/use-conversation-socket";
-import type { Conversation } from "@/services/conversation.service";
+import type { Conversation, Message } from "@/services/conversation.service";
 import { useMarkConversationRead } from "@/app/(app)/messages/use-mark-conversation-read";
 import { readDraft, writeDraft } from "@/lib/chat-draft";
 import { MessageBubble, MessageDayDivider } from "./message-bubble";
+import { ConversationChatMenu } from "./conversation-chat-menu";
+import { MessageSearchPanel } from "./message-search-panel";
+import { ComposerReplyPreview } from "./message-reply-quote";
+import { useMessageBubbleActions } from "./use-message-bubble-actions";
+import { scrollToMessage } from "./scroll-to-message";
+import { replyPreviewOf, type ReplyPreview } from "@/lib/chat-message-actions";
 import { CHAT_ATTACHMENT_ACCEPT } from "@/lib/chat-attachment";
 import { ComposerAttachments } from "./composer-attachments";
 import { useChatAttachmentUploads } from "./use-chat-attachment-uploads";
@@ -86,8 +93,23 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
   const sendMessage = useSendMessage(conversationId);
   const uploads = useChatAttachmentUploads();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const composerRef = useRef<HTMLInputElement>(null);
+  // Tin đang được trả lời (hiện ở ô soạn, gửi kèm `reply_to_id`) và ô tìm tin của khung chat.
+  const [replyTo, setReplyTo] = useState<ReplyPreview | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const handleReply = useCallback((message: Message) => {
+    setReplyTo(replyPreviewOf(message));
+    composerRef.current?.focus();
+  }, []);
 
   const messagesKey = conversationKeys.messages(conversationId, PAGE_PARAMS.page);
+
+  const messageActions = useMessageBubbleActions({
+    conversationId,
+    currentUserId,
+    readOnly: blocked,
+    onReply: handleReply,
+  });
 
   const { status } = useConversationSocket(conversationId, {
     onMessage: (message) => {
@@ -95,6 +117,10 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
       qc.invalidateQueries({ queryKey: conversationKeys.list() });
       // Đang mở khung chat thì tin của người khác coi như đã đọc.
       if (message.sender_id !== currentUserId) markAsRead(conversationId);
+    },
+    // Người khác thả/gỡ cảm xúc: payload không đủ để dựng lại danh sách cảm xúc nên tải lại các trang tin.
+    onReaction: () => {
+      void qc.invalidateQueries({ queryKey: conversationKeys.messagesOf(conversationId) });
     },
     onEdited: (message) => qc.setQueryData<MessageListData>(messagesKey, (data) => replaceMessage(data, message)),
     onDeleted: ({ message_id }) =>
@@ -166,8 +192,13 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
     if (!canSend) return;
     const content = messageInput.trim();
     const attachments = uploads.uploadIds;
+    const replying = replyTo;
     sendMessage.mutate(
-      { content: content || undefined, attachments: attachments.length > 0 ? attachments : undefined },
+      {
+        content: content || undefined,
+        attachments: attachments.length > 0 ? attachments : undefined,
+        reply_to_id: replying?.messageId,
+      },
       {
         // Chèn ngay tin vừa gửi (server trả về nguyên tin) vào cache thay vì chờ lượt tải lại: hội thoại MỚI chưa có
         // tin nào, trong lúc chờ khung chat nháy "Chưa có tin nhắn nào" ~2 giây dù tin đã gửi xong. Tin về lại qua
@@ -183,16 +214,31 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
           // Trả lại bản nháp để người dùng không mất chữ vừa gõ — trừ khi họ đã gõ chữ mới trong lúc chờ.
           // (Callback của mutate không chạy sau khi unmount nên không cần xử lý trường hợp đã đổi hội thoại.)
           if (!messageInputRef.current) setMessageInput(content);
+          // Cùng lý do với bản nháp: gửi lỗi thì giữ lại tin đang trả lời, trừ khi họ đã chọn trả lời tin khác.
+          setReplyTo((current) => current ?? replying);
         },
       }
     );
     // Xoá nháp ngay khi gửi (không chờ phản hồi): chờ thì nháp cũ còn trong storage nếu khung chat unmount giữa chừng
     // và lần mở sau sẽ hiện lại tin đã gửi. Gửi lỗi thì onError ở trên trả lại. (Chuỗi rỗng = xoá khỏi storage.)
     setMessageInput("");
+    setReplyTo(null);
+  };
+
+  const handleSearchSelect = (messageId: string) => {
+    if (!scrollToMessage(messageId)) toast.info("Tin nhắn này cũ hơn các tin đang hiển thị nên chưa cuộn tới được.");
   };
 
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
+      <ConversationChatMenu conversationId={conversationId} isDirect={isDirect} onSearch={() => setSearchOpen(true)} />
+      {searchOpen && (
+        <MessageSearchPanel
+          conversationId={conversationId}
+          onSelect={handleSearchSelect}
+          onClose={() => setSearchOpen(false)}
+        />
+      )}
       {status === "reconnecting" && (
         <div
           role="status"
@@ -241,6 +287,7 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
                     message={msg}
                     isOwn={msg.sender_id === currentUserId}
                     onAttachmentExpired={() => qc.invalidateQueries({ queryKey: conversationKeys.messagesOf(conversationId) })}
+                    actions={messageActions}
                   />
                 </Fragment>
               ));
@@ -260,9 +307,10 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
           <p className="text-xs">Cuộc trò chuyện này đang bị chặn. Ô nhập sẽ tự mở lại khi không còn bị chặn.</p>
         </div>
       )}
+      {replyTo && <ComposerReplyPreview preview={replyTo} onCancel={() => setReplyTo(null)} />}
       <ComposerAttachments items={uploads.items} onRemove={uploads.remove} />
       {/* Chừa chỗ bên phải cho nút nổi trợ lý AI (fixed, góc dưới phải, 48px) để nó không che nút Gửi. */}
-      <div className={cn("flex gap-2 py-3 pl-3 pr-[4.75rem] lg:pr-[5.5rem]", uploads.items.length === 0 && "border-t")}>
+      <div className={cn("flex gap-2 py-3 pl-3 pr-[4.75rem] lg:pr-[5.5rem]", uploads.items.length === 0 && !replyTo && "border-t")}>
         {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được nút Đính kèm (Button) kích hoạt */}
         <input
           ref={fileInputRef}
@@ -289,6 +337,7 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
           <Paperclip className="h-4 w-4" />
         </Button>
         <Input
+          ref={composerRef}
           placeholder={blocked ? "Không thể gửi tin nhắn" : "Nhập tin nhắn..."}
           disabled={blocked}
           value={messageInput}

@@ -82,6 +82,17 @@ describe("useConversationSocket", () => {
     expect(onDeleted).toHaveBeenCalledWith({ message_id: "m1", conversation_id: "conv-1" });
   });
 
+  it("message_reaction tới onReaction với payload nguyên vẹn", () => {
+    const onReaction = vi.fn();
+    renderHook(() => useConversationSocket("conv-1", { onReaction }));
+    act(() => last().open());
+
+    const payload = { message_id: "m1", conversation_id: "conv-1", user_id: "u2", emoji: "👍", action: "add" };
+    act(() => last().emit(CONVERSATION_WS_EVENTS.reaction, payload));
+
+    expect(onReaction).toHaveBeenCalledWith(payload);
+  });
+
   it("conversation_blocked_changed (kênh người dùng) tới onBlockedChanged với payload nguyên vẹn", () => {
     const onBlockedChanged = vi.fn();
     renderHook(() => useConversationSocket("conv-1", { onBlockedChanged }));
