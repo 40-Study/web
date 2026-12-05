@@ -370,15 +370,20 @@ html {
 
 /* ─── Accessibility: Focus Ring Styles ─────────────────────────────────────── */
 @layer base {
-  /* Global focus-visible styles for keyboard navigation */
+  /*
+   * Dự phòng cho phần tử không tự định kiểu focus (link, div tabindex...): cùng một vòng mềm 3px sát mép như
+   * `focusRingClassName` (components/ui/field-styles.ts), không khoảng hở nên không tạo "viền đôi". Nằm ở layer base
+   * nên mọi class `focus-visible:ring-*` của primitive ghi đè hẳn box-shadow này, không cộng dồn. Phần tử bọc
+   * (`focus-within:ring-*`) chứa ô nhập bên trong phải đặt `focus-visible:shadow-none` cho ô nhập để chỉ còn một vòng.
+   */
   *:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring));
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5);
   }
 
   /* Focus within for container elements */
   .focus-within-ring:focus-within {
-    box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring));
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5);
   }
 }
 

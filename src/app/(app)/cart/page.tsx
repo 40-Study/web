@@ -201,7 +201,7 @@ export default function CartPage() {
                 key={item.id}
                 className={cn(
                   "overflow-hidden transition-colors",
-                  selectedIds.includes(item.course_id) && "ring-2 ring-primary-500"
+                  selectedIds.includes(item.course_id) && "border-primary ring-1 ring-primary"
                 )}
               >
                 <CardContent className="p-4">

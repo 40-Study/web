@@ -101,7 +101,7 @@ export default function AdminPermissionsPage() {
                   {items.map((perm) => (
                     <div
                       key={perm.id}
-                      className={`rounded-lg border border-border px-3 py-2 ${selected?.id === perm.id ? "ring-2 ring-primary-200" : ""}`}
+                      className={`rounded-lg border px-3 py-2 ${selected?.id === perm.id ? "border-primary ring-1 ring-primary" : "border-border"}`}
                     >
                       <Button
                         type="button"

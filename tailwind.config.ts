@@ -127,7 +127,7 @@ const config: Config = {
           foreground: "hsl(var(--accent-foreground))",
         },
         input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
+        ring: "hsl(var(--ring) / <alpha-value>)", // <alpha-value>: ring-ring/50 cho vòng focus mềm
         border: "hsl(var(--border))",
       },
       borderRadius: {

@@ -65,6 +65,17 @@ Mọi primitive lấy nguồn shadcn new-york (Tabs, Checkbox, Switch, Table ngu
 
 Biểu đồ dùng recharts qua `ChartContainer` (mẫu shadcn `chart`): khai `config` (nhãn + màu `hsl(var(--chart-N))`, token sáng/tối trong globals.css), series dùng `fill="var(--color-<key>)"`, tooltip/legend là `ChartTooltipContent`/`ChartLegendContent`. Mỗi biểu đồ nằm trong thẻ có trạng thái rỗng riêng (xem `app/(teacher)/teacher/analytics/overview-*.tsx`). Không import `ui/chart` từ `ui/index.ts` để recharts chỉ vào bundle của trang cần.
 
+## Vòng focus và "viền đôi"
+
+Cả app có MỘT chỉ báo focus bàn phím: vòng mềm 3px sát mép (`focusRingClassName` trong `components/ui/field-styles.ts`: `focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50`), điều khiển có viền thêm `focus-visible:border-ring` để viền đổi màu thay vì chồng một viền thứ hai (`fieldBaseClassName` của Input/Textarea/SelectTrigger và variant `outline` của Button đã có). Mọi primitive (Button, Input, Select, Tabs, Switch, Checkbox, RadioGroup, Toggle, Slider, nút đóng Dialog/Sheet) dùng chung hằng này; đổi diện mạo focus ở đó, không ghi đè ở chỗ gọi.
+
+- Không dùng `ring-offset-*` cho focus: khoảng hở giữa viền và vòng chính là "viền đôi". Không dùng `outline` cùng lúc với `ring`.
+- Rule `*:focus-visible` trong `globals.css` chỉ là dự phòng cho phần tử không tự định kiểu focus (link, `div tabindex`): cùng vòng mềm, nằm ở layer base nên mọi `focus-visible:ring-*` đè hẳn `box-shadow` của nó, không cộng dồn. Rule `forced-colors` giữ nguyên (viền CanvasText).
+- Khung bọc có `focus-within:ring-*` chứa ô nhập bên trong: ô nhập phải tắt vòng của chính nó (`border-0 focus-visible:ring-0 focus-visible:shadow-none`) để chỉ còn một vòng ở khung (xem `global-search.tsx`).
+- Mục đang chọn (thẻ, hàng danh sách) có viền trung tính: đổi viền sang màu nhấn rồi thêm đúng một vòng mảnh (`border-primary ring-1 ring-primary`), không để viền xám nằm trong vòng xanh.
+- Thẻ lồng thẻ: thẻ con trong `Card` dùng nền `bg-muted/…` hoặc ngăn cách bằng `Separator`, không thêm một `Card`/`border rounded` sát mép thẻ cha.
+- CSS tuỳ biến (FullCalendar, phòng live) không tự thêm `outline` cho `button`/`select` đã là primitive.
+
 ## Tầng z-index của overlay
 
 Hộp thoại/ngăn kéo (`Dialog`, `AlertDialog`, `Sheet`: overlay + content) cùng tầng `z-[1100]`, nằm trên các panel nổi của phòng live (bộ đếm z-index bắt đầu từ 200, tối đa khoảng 1000). Popup (`Select`, `DropdownMenu`, `Popover`, `Tooltip`) ở `z-[1200]` để luôn nằm trên hộp thoại chứa chúng; toast (sonner) cao hơn cả hai. Cần tầng khác thì đổi cả hai: `className` cho content và `overlayClassName` cho lớp nền mờ.

@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/utils";
+import { focusRingClassName } from "./field-styles";
 
 const Tabs = TabsPrimitive.Root;
 
@@ -28,7 +29,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium ring-offset-background transition-all hover:bg-background/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs",
+      `inline-flex items-center justify-center whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-all hover:bg-background/50 hover:text-foreground ${focusRingClassName} disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs`,
       className
     )}
     {...props}
@@ -45,7 +46,7 @@ const TabsContent = React.forwardRef<
     className={cn(
       // data-[state=inactive]:hidden: Radix chỉ gắn thuộc tính `hidden` (display:none của UA) khi forceMount; class display (flex/grid) của
       // chỗ gọi sẽ đè nó và panel ẩn vẫn chiếm chỗ.
-      "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=inactive]:hidden",
+      `mt-2 ${focusRingClassName} data-[state=inactive]:hidden`,
       className
     )}
     {...props}

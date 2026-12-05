@@ -6,6 +6,7 @@ import { Star } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 import { formatLessonProgress } from "@/lib/lesson-progress-label";
 import { Card } from "@/components/ui/card";
+import { focusRingClassName } from "@/components/ui/field-styles";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
@@ -66,9 +67,9 @@ export function CourseCard({ course, className, priority = false, showWishlist =
   const card = (
     <Link
       href={`/courses/${course.slug}`}
-      className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className={cn("group block h-full rounded-2xl", focusRingClassName)}
     >
-      <Card hoverable className={cn("flex h-full flex-col overflow-hidden", className)}>
+      <Card hoverable className={cn("flex h-full flex-col overflow-hidden group-focus-visible:border-ring", className)}>
         {/* Thumbnail */}
         <div className="relative aspect-video overflow-hidden bg-muted">
           {!imgError && course.thumbnail ? (

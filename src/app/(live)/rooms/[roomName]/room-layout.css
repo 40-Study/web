@@ -231,12 +231,6 @@ button.rl-act {
 }
 button.rl-tool:hover,
 button.rl-act:hover { background: hsl(var(--muted)); }
-button.rl-tool:focus-visible,
-button.rl-act:focus-visible,
-button.rl-icon-btn:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
 button.rl-tool[aria-pressed="true"],
 button.rl-act[aria-pressed="true"] {
   background: hsl(var(--primary) / 0.18);
@@ -319,9 +313,11 @@ button.rl-icon-btn:hover { background: hsl(var(--muted)); color: hsl(var(--foreg
   cursor: pointer;
 }
 
+/* Nền thông báo có màu: dùng viền currentColor thay vì vòng --ring của Button để chỉ còn một chỉ báo focus. */
 .rl-notice-action:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+  box-shadow: none !important;
 }
 
 /* Trạng thái ghi hình hiện thẳng trong thanh công cụ (không dùng bong bóng nổi vì thanh cuộn sẽ cắt mất). */

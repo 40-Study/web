@@ -7,8 +7,8 @@ describe("Switch", () => {
     render(<Switch checked={false} onCheckedChange={() => {}} aria-label="Bật thông báo" />);
     const control = screen.getByRole("switch", { name: "Bật thông báo" });
     expect(control.getAttribute("aria-checked")).toBe("false");
-    expect(control.className).toContain("focus-visible:ring-2");
-    expect(control.className).toContain("focus-visible:ring-ring");
+    expect(control.className).toContain("focus-visible:ring-[3px]");
+    expect(control.className).toContain("focus-visible:ring-ring/50");
   });
 
   it("bấm hoặc Space đổi giá trị qua onCheckedChange; disabled thì không đổi", () => {

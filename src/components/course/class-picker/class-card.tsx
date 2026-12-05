@@ -113,7 +113,7 @@ export function ClassCard({ openClass, selectable, selected = false }: ClassCard
   return (
     <Label
       className={cn(
-        "flex items-start gap-3 rounded-xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-primary-500",
+        "flex items-start gap-3 rounded-xl border p-4 transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
         disabled ? "cursor-not-allowed border-border bg-muted/50" : "cursor-pointer bg-card hover:border-primary-300",
         selected && "border-primary-600 ring-2 ring-primary-200",
         !selected && !disabled && "border-border"
@@ -125,7 +125,7 @@ export function ClassCard({ openClass, selectable, selected = false }: ClassCard
         aria-labelledby={nameId}
         aria-describedby={seatsId}
         className={cn(
-          "mt-0.5 h-5 w-5 shrink-0 border-2 border-gray-400 shadow-none data-[state=checked]:border-primary-600",
+          "mt-0.5 h-5 w-5 shrink-0 border-2 border-gray-400 shadow-none focus-visible:ring-0 data-[state=checked]:border-primary-600",
           disabled && "border-gray-300"
         )}
       />

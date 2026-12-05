@@ -39,7 +39,7 @@ export function ChildCard({
       className={cn(
         "p-4 transition-all cursor-pointer",
         isSelected
-          ? "ring-2 ring-primary-500 bg-primary-50/50 dark:bg-primary-900/20"
+          ? "border-primary ring-1 ring-primary bg-primary-50/50 dark:bg-primary-900/20"
           : "hover:shadow-md",
         className
       )}

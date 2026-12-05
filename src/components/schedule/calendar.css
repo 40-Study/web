@@ -35,7 +35,6 @@
 .school-calendar > .grid { border-top: 1px solid #edf0f4; gap: 0; padding: 0 16px; }
 .school-calendar [data-testid="schedule-stat"] { border: 0; box-shadow: none; padding: 14px 10px; }
 .school-calendar [data-testid="schedule-stat"] p:last-child { font-size: 14px; }
-.school-calendar button:focus-visible, .school-calendar select:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
 @media (max-width: 1200px) { .calendar-rail { display: none; } .calendar-layout { grid-template-columns: minmax(0, 1fr); } .calendar-heading { display: none; } }
 @media (max-width: 640px) {
   .calendar-toolbar { flex-wrap: wrap; gap: 7px; padding: 12px; }
