@@ -134,7 +134,7 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
     },
     // Nạp bù tin đã lỡ trong lúc mất kết nối.
     onReconnected: () => {
-      qc.invalidateQueries({ queryKey: conversationKeys.messages(conversationId) });
+      qc.invalidateQueries({ queryKey: conversationKeys.messagesOf(conversationId) });
       // Event chặn/bỏ chặn xảy ra lúc rớt kết nối đã mất (server không phát lại): nạp lại cờ is_blocked (contract).
       qc.invalidateQueries({ queryKey: conversationKeys.detail(conversationId) });
     },
@@ -284,7 +284,7 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
                   <MessageBubble
                     message={msg}
                     isOwn={msg.sender_id === currentUserId}
-                    onAttachmentExpired={() => qc.invalidateQueries({ queryKey: conversationKeys.messages(conversationId) })}
+                    onAttachmentExpired={() => qc.invalidateQueries({ queryKey: conversationKeys.messagesOf(conversationId) })}
                     actions={messageActions}
                   />
                 </Fragment>

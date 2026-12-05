@@ -83,6 +83,12 @@ describe("RoomActionBar", () => {
     expect(onLeave).not.toHaveBeenCalled();
   });
 
+  it("đồng giảng viên: có host trong phòng vẫn chia sẻ thẳng, còn rời phòng thì giữ nguyên luồng xin phép", () => {
+    renderBar({ isHost: false, canManage: true, hostId: "t1" });
+    expect(screen.getByRole("button", { name: "Chia sẻ màn hình" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Xin rời phòng" })).toBeTruthy();
+  });
+
   it("có giáo viên: học sinh bấm rời phòng là xin phép (không rời thẳng)", () => {
     const onDirectLeave = vi.fn();
     const onLeave = vi.fn();

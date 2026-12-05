@@ -100,7 +100,7 @@ export function useSendMessage(convId: string) {
   return useMutation({
     mutationFn: (data: SendMessageData) => conversationService.sendMessage(convId, data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: conversationKeys.messages(convId) });
+      qc.invalidateQueries({ queryKey: conversationKeys.messagesOf(convId) });
       qc.invalidateQueries({ queryKey: conversationKeys.list() });
     },
     // 403 ERR_CONVERSATION_BLOCKED (DM bị chặn) có câu riêng từ getErrorMessage; lỗi khác giữ câu chung.

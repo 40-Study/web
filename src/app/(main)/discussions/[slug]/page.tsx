@@ -202,12 +202,14 @@ export default function DiscussionDetailPage({ params }: PageProps) {
           <Button
             variant="ghost"
             onClick={handlePostVote}
+            aria-pressed={hasVoted}
+            aria-label={`${hasVoted ? "Bỏ thích" : "Thích"} bài viết (${post.upvote_count})`}
             className={cn(
               "h-auto gap-1.5 p-0 text-sm font-normal hover:bg-transparent",
               hasVoted ? "text-rose-500 hover:text-rose-500" : "text-muted-foreground hover:text-rose-400"
             )}
           >
-            <Heart className={cn("w-4 h-4", hasVoted && "fill-rose-500")} />
+            <Heart className={cn("w-4 h-4", hasVoted && "fill-rose-500")} aria-hidden="true" />
             <span>{post.upvote_count}</span>
           </Button>
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">

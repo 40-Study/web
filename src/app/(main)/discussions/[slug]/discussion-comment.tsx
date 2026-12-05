@@ -95,12 +95,14 @@ export function DiscussionComment({
             <Button
               variant="ghost"
               onClick={() => onVote(comment.id, hasVoted)}
+              aria-pressed={hasVoted}
+              aria-label={`${hasVoted ? "Bỏ thích" : "Thích"} bình luận (${comment.upvote_count})`}
               className={cn(
                 "h-auto gap-1 p-0 text-xs font-normal hover:bg-transparent",
                 hasVoted ? "text-rose-500 hover:text-rose-500" : "text-muted-foreground hover:text-rose-400"
               )}
             >
-              <Heart className={cn("w-3.5 h-3.5", hasVoted && "fill-rose-500")} />
+              <Heart className={cn("w-3.5 h-3.5", hasVoted && "fill-rose-500")} aria-hidden="true" />
               <span>{comment.upvote_count}</span>
             </Button>
 

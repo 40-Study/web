@@ -52,6 +52,8 @@ export function waitForScreenSharePermission(
 
 interface ScreenShareOptions {
   isHost?: boolean;
+  /** Đồng giảng viên/trợ giảng: như host, bật/tắt chia sẻ thẳng, không phải xin phép. */
+  canManage?: boolean;
   hostId?: string;
   shareApproved?: boolean;
   onShareStarted?: () => void;
@@ -63,7 +65,7 @@ interface ScreenShareOptions {
  * Toàn bộ luồng chia sẻ màn hình của thanh hành động: theo dõi trạng thái đang chia sẻ, tự bật khi giáo viên duyệt,
  * và quyết định bấm nút nghĩa là bật thẳng, xin phép hay dừng.
  */
-export function useRoomScreenShare({ isHost, hostId, shareApproved, onShareStarted, onRequestShare, onDirectShare }: ScreenShareOptions) {
+export function useRoomScreenShare({ isHost, canManage, hostId, shareApproved, onShareStarted, onRequestShare, onDirectShare }: ScreenShareOptions) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
   const [isScreenSharing, setIsScreenSharing] = useState(false);
@@ -135,8 +137,8 @@ export function useRoomScreenShare({ isHost, hostId, shareApproved, onShareStart
   }, [shareError]);
 
   const handleScreenShareClick = useCallback(async () => {
-    if (isHost) {
-      // Host bật/tắt thẳng — baseline CanPublish của host luôn đầy đủ từ lúc join (backend D3), không cần screenshare/start.
+    if (isHost || canManage) {
+      // Host (và người điều hành khác) bật/tắt thẳng — baseline CanPublish của host luôn đầy đủ từ lúc join (backend D3), không cần screenshare/start.
       try {
         await localParticipant?.setScreenShareEnabled(!isScreenSharing);
       } catch (err) {
@@ -165,7 +167,7 @@ export function useRoomScreenShare({ isHost, hostId, shareApproved, onShareStart
     } else {
       onRequestShare?.(); // có host: phải xin phép
     }
-  }, [isHost, isScreenSharing, localParticipant, hostInRoom, onDirectShare, onRequestShare]);
+  }, [isHost, canManage, isScreenSharing, localParticipant, hostInRoom, onDirectShare, onRequestShare]);
 
   return { isScreenSharing, shareError, hostInRoom, participantCount: participants.length, handleScreenShareClick };
 }

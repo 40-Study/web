@@ -2,6 +2,8 @@
 export interface PickerPerson {
   identity: string;
   name: string;
+  /** Người điều hành phòng (đồng giảng viên, trợ giảng) theo thuộc tính `manager` của token LiveKit: không bao giờ trúng. */
+  isManager?: boolean;
 }
 
 /** "room": học sinh đang trong phòng live. "class": cả danh sách lớp của buổi học. */
@@ -16,8 +18,9 @@ export const SPIN_DURATION_MS = 6000;
 /**
  * Danh sách người có thể trúng. Chỉ tính học sinh:
  *  - "class": toàn bộ học sinh của lớp (roster).
- *  - "room": người đang trong phòng, bỏ host. Có roster thì chỉ giữ người thuộc lớp, nên giáo viên đồng giảng, trợ giảng
- *    hay quản trị viên vào xem cũng không trúng; chưa có roster (chưa tải xong/lỗi/buổi không gắn lớp) thì chỉ bỏ host.
+ *  - "room": người đang trong phòng, bỏ host và mọi người điều hành (thuộc tính `manager`). Có roster thì còn chỉ giữ người
+ *    thuộc lớp, nên quản trị viên vào xem cũng không trúng; chưa có roster (chưa tải xong/lỗi/buổi không gắn lớp) thì vẫn bỏ
+ *    host và đồng giảng viên nhờ thuộc tính `manager`, không phụ thuộc việc tải danh sách lớp.
  */
 export function buildCandidates(input: {
   mode: PickerMode;
@@ -27,10 +30,10 @@ export function buildCandidates(input: {
 }): PickerPerson[] {
   const { mode, participants, hostId, roster } = input;
   if (mode === "class") return roster ?? [];
-  const withoutHost = participants.filter((p) => !hostId || p.identity !== hostId);
-  if (!roster) return withoutHost;
+  const students = participants.filter((p) => !p.isManager && (!hostId || p.identity !== hostId));
+  if (!roster) return students;
   const studentIds = new Set(roster.map((s) => s.identity));
-  return withoutHost.filter((p) => studentIds.has(p.identity));
+  return students.filter((p) => studentIds.has(p.identity));
 }
 
 export function pickWinnerIndex(count: number, random: () => number = Math.random): number {
