@@ -65,7 +65,7 @@ const SkipLink = React.forwardRef<HTMLAnchorElement, SkipLinkProps>(
                     "focus:font-medium focus:text-sm",
                     "focus:shadow-lg",
                     // Focus ring
-                    "focus:outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-2",
+                    "focus:outline-none focus:ring-[3px] focus:ring-ring/75",
                     // Animation
                     "focus:animate-in focus:fade-in focus:slide-in-from-top-2",
                     "motion-reduce:focus:animate-none",

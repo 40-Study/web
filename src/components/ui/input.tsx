@@ -3,6 +3,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Label } from "./label";
 import { fieldBaseClassName, fieldInvalidClassName } from "./field-styles";
+import { focusRingClassName } from "./field-styles";
 
 export interface InputProps
     extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -65,7 +66,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                             aria-label={isPasswordVisible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                             aria-pressed={isPasswordVisible}
                             aria-controls={inputId}
-                            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+                            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/75 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {isPasswordVisible ? (
                                 <EyeOff className="h-4 w-4" aria-hidden="true" />

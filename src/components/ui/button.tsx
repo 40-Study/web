@@ -3,9 +3,10 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Slot } from "@radix-ui/react-slot";
 import { Loader2 } from "lucide-react";
+import { focusRingClassName } from "./field-styles";
 
 const buttonVariants = cva(
-    "inline-flex items-center justify-center whitespace-nowrap text-[15px] font-medium ring-offset-background transition-all duration-200 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
+    `inline-flex items-center justify-center whitespace-nowrap text-[15px] font-medium transition-all duration-200 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none ${focusRingClassName} disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50`,
     {
         variants: {
             variant: {
@@ -17,7 +18,7 @@ const buttonVariants = cva(
                 // Đỏ đặc chỉ dành cho nút xác nhận cuối trong hộp thoại xoá.
                 destructiveGhost: "text-red-600 hover:bg-red-50 hover:text-red-700 rounded-lg dark:text-red-400 dark:hover:bg-red-950/50 dark:hover:text-red-300",
                 // Outline: White with border
-                outline: "border border-border bg-card hover:bg-muted/50 text-foreground rounded-lg shadow-xs dark:bg-transparent",
+                outline: "border border-border bg-card focus-visible:border-ring hover:bg-muted/50 text-foreground rounded-lg shadow-xs dark:bg-transparent",
                 // Secondary: Light blue
                 secondary: "bg-primary-50 text-primary-700 hover:bg-primary-100 rounded-lg dark:bg-slate-800 dark:text-slate-50 dark:hover:bg-slate-700",
                 // Ghost

@@ -211,7 +211,7 @@ export function CourseBannerCarousel() {
           >
             <span
               className={cn(
-                "h-1.5 rounded-full transition-colors group-focus-visible:ring-2 group-focus-visible:ring-white group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-primary-700",
+                "h-1.5 rounded-full transition-colors group-focus-visible:ring-2 group-focus-visible:ring-white",
                 i === current
                   ? "w-1.5 bg-white"
                   : "w-1.5 bg-white/40 group-hover:bg-white/70"

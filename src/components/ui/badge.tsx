@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { focusRingClassName } from "./field-styles";
 
 const badgeVariants = cva(
   "inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors",
@@ -73,7 +74,7 @@ export function BadgeRemoveButton({ className, type = "button", ...props }: Badg
     <button
       type={type}
       className={cn(
-        "-my-1 -mr-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-white/10",
+        `-my-1 -mr-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-black/10 ${focusRingClassName} disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-white/10`,
         className
       )}
       {...props}

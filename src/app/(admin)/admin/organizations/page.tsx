@@ -95,7 +95,7 @@ export default function OrganizationsPage() {
                 key={org.id}
                 className={cn(
                   "rounded-xl border border-border bg-card p-4 shadow-sm",
-                  selectedFresh?.id === org.id && "ring-2 ring-primary-300"
+                  selectedFresh?.id === org.id && "border-primary ring-1 ring-primary"
                 )}
               >
                 <Button
