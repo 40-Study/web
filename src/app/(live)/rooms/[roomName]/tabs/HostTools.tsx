@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { computeWheelRotation, pickerEmptyMessage, type PickerMode, type PickerPerson, type RosterStatus } from '../random-picker-logic';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
@@ -731,8 +732,14 @@ export function TimerModal({
 // ===== RANDOM PICKER MODAL (Wheel Spinner) =====
 export function RandomPickerModal({
   isHost,
-  participants,
+  items: participants,
+  winnerIndex,
+  spinId,
   position,
+  mode,
+  rosterStatus,
+  onModeChange,
+  onReloadRoster,
   onPick,
   onClose,
   onPositionChange,
@@ -742,8 +749,16 @@ export function RandomPickerModal({
   onFocus,
 }: {
   isHost: boolean;
-  participants: { identity: string; name: string }[];
+  /** Các ô trên bánh xe (đã lọc, chỉ học sinh). */
+  items: PickerPerson[];
+  /** Chỉ số ô trúng của lần quay hiện tại; kim dừng đúng ô này. */
+  winnerIndex: number | null;
+  spinId: number;
   position: { x: number; y: number };
+  mode: PickerMode;
+  rosterStatus: RosterStatus;
+  onModeChange?: (mode: PickerMode) => void;
+  onReloadRoster?: () => void;
   onPick?: () => void;
   onClose: () => void;
   onPositionChange?: (pos: { x: number; y: number }) => void;
@@ -764,16 +779,21 @@ export function RandomPickerModal({
 
   // Calculate segment angle
   const segmentAngle = participants.length > 0 ? 360 / participants.length : 360;
+  const emptyMessage = pickerEmptyMessage(mode, rosterStatus, participants.length);
 
-  // Spin the wheel when picking starts
+  // Mỗi lần quay mới (spinId đổi) tính góc dừng theo chỉ số ô trúng để kim chỉ đúng tên.
   useEffect(() => {
-    if (isSpinning && participants.length > 0) {
-      // More rotations (8-12 full spins) for smoother feel + random stop position
-      const extraSpins = (8 + Math.random() * 4) * 360;
-      const randomOffset = Math.random() * 360;
-      setRotation(prev => prev + extraSpins + randomOffset);
-    }
-  }, [isSpinning, participants.length]);
+    if (spinId === 0 || winnerIndex === null || winnerIndex < 0 || winnerIndex >= participants.length) return;
+    setRotation(prev => computeWheelRotation({
+      currentRotation: prev,
+      winnerIndex,
+      total: participants.length,
+      fullSpins: 8 + Math.random() * 4,
+      jitter: (Math.random() - 0.5) * 0.7,
+    }));
+    // Chỉ quay lại khi có lần quay mới; đổi danh sách ô giữa hai lần quay không được làm bánh xe nhảy.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spinId]);
 
   // Draw wheel segment path
   const getSegmentPath = (index: number, total: number) => {
@@ -813,6 +833,24 @@ export function RandomPickerModal({
     >
 
       <div style={{ textAlign: 'center', padding: '8px' }}>
+        {/* Chọn phạm vi quay (chỉ giáo viên) */}
+        {isHost && (
+          <div role="group" aria-label="Phạm vi quay" style={{ display: 'flex', gap: '6px', justifyContent: 'center', marginBottom: '12px' }}>
+            {([['room', 'Trong phòng'], ['class', 'Cả lớp']] as const).map(([value, label]) => (
+              <Button key={value} variant="ghost" className="h-auto whitespace-normal rounded-full text-[length:inherit]"
+                type="button" aria-pressed={mode === value} disabled={isSpinning}
+                onClick={() => onModeChange?.(value)}
+                style={{
+                  background: mode === value ? COLORS.primary : COLORS.surfaceHigh,
+                  color: mode === value ? COLORS.bg : COLORS.textMuted,
+                  padding: '4px 12px', fontSize: '12px', fontWeight: 600,
+                }}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        )}
         {/* Wheel container */}
         <div style={{
           position: 'relative',
@@ -961,6 +999,19 @@ export function RandomPickerModal({
         }}>
           {participants.length} học sinh
         </div>
+        {emptyMessage && (
+          <div role="status" style={{ fontSize: '0.75rem', color: COLORS.textMuted, marginTop: '6px' }}>
+            {emptyMessage}
+            {isHost && mode === 'class' && rosterStatus === 'error' && (
+              <Button variant="ghost" className="h-auto whitespace-normal text-[length:inherit]"
+                type="button" onClick={onReloadRoster}
+                style={{ color: COLORS.primary, padding: '0 6px', fontSize: '0.75rem' }}
+              >
+                Thử lại
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </DraggableModal>
   );

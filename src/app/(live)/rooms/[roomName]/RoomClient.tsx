@@ -30,6 +30,7 @@ import { mapOrgRoleToSystemRole } from '@/lib/role-resolution';
 import { StudyTeacherPanel } from "@/components/study-assist/study-teacher-panel";
 import { LiveAiQaPanel } from "@/components/study-assist/live-ai-qa-panel";
 import { RoomToolRail } from './room-tool-rail';
+import { useRandomPicker } from './use-random-picker';
 import { buildToolItems, type SideTab } from './room-tool-items';
 import type { RoomHeaderInfo } from './room-header';
 import './room-layout.css';
@@ -123,12 +124,6 @@ export default function RoomClient({
   const [timerPosition, setTimerPosition] = useState({ x: 100, y: 100 });
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Random picker state
-  const [showRandom, setShowRandom] = useState(false);
-  const [randomResult, setRandomResult] = useState<string | null>(null);
-  const [randomSpinning, setRandomSpinning] = useState(false);
-  const [randomPosition, setRandomPosition] = useState({ x: 150, y: 150 });
-
   // Hand state
   const [handRaisedName, setHandRaisedName] = useState<string | null>(null);
   const [leaveRequestName, setLeaveRequestName] = useState<string | null>(null);
@@ -142,6 +137,8 @@ export default function RoomClient({
   // Duyệt chia sẻ màn hình đang gọi backend — chặn double-click trong lúc chờ.
   const [approvingShare, setApprovingShare] = useState(false);
   const [responseMessage, setResponseMessage] = useState<{ type: 'leave' | 'share'; approved: boolean } | null>(null);
+  // Lớp của buổi học (để công cụ Quay ngẫu nhiên lấy danh sách cả lớp).
+  const [sessionClassId, setSessionClassId] = useState<string | null>(null);
   const [participants, setParticipants] = useState<{identity: string; name: string}[]>([]);
   const [participantLeftName, setParticipantLeftName] = useState<string | null>(null);
 
@@ -189,6 +186,8 @@ export default function RoomClient({
   }, []);
 
   const isHost = currentUserId !== null && hostId !== null && currentUserId === hostId;
+  const randomPicker = useRandomPicker({ isHost, hostId, classId: sessionClassId, participants, broadcastRef: whiteboardBroadcastRef });
+  const handleRandomEvent = randomPicker.handleEvent;
   // Ghi hình (C3): backend cho host, GV lớp, instructor khoá và admin (ManageableSession). Web không biết chắc ai là GV
   // lớp/instructor, nên hiện nút cho host + vai TEACHER/SYSTEM_ADMIN; người không đủ quyền nhận 403 có câu riêng.
   // Học viên đang mở bài tập/trắc nghiệm được giao trong phòng: ẩn trợ lý AI nổi cho tới khi đóng bài.
@@ -217,6 +216,7 @@ export default function RoomClient({
       detailSessionRef.current = sessionId;
       setHostId(initialHostId || null);
       setSessionInfo({});
+      setSessionClassId(null);
     }
     setDetailError(false);
     retryWithBackoff(
@@ -229,6 +229,7 @@ export default function RoomClient({
         if (hid) setHostId(hid);
         const detail = res?.data ?? res;
         setSessionInfo({ title: detail?.title, className: detail?.class_name, startedAt: detail?.started_at });
+        setSessionClassId(detail?.class_id || null);
         setDetailError(false);
         const { whiteboardLocked: locked } = parseSessionSettings(res?.data?.settings ?? res?.settings);
         setWhiteboardPublished(!locked);
@@ -472,27 +473,7 @@ export default function RoomClient({
     }
 
     // Random picker events
-    if (event?.type === 'random') {
-      if (event.action === 'show') {
-        setShowRandom(true);
-        setRandomResult(null);
-        setRandomSpinning(false);
-        if (event.position) setRandomPosition(event.position);
-      } else if (event.action === 'hide') {
-        setShowRandom(false);
-        setRandomResult(null);
-      } else if (event.action === 'spin') {
-        setShowRandom(true);
-        setRandomSpinning(true);
-        setRandomResult(event.name || '...');
-      } else if (event.action === 'result') {
-        setRandomSpinning(false);
-        setRandomResult(event.name);
-      } else if (event.action === 'move' && event.position) {
-        setRandomPosition(event.position);
-      }
-      return;
-    }
+    if (handleRandomEvent(event)) return;
 
     // Hand raised events
     if (event?.type === 'hand_raised') {
@@ -631,7 +612,7 @@ export default function RoomClient({
       }
       return;
     }
-  }, [isHost, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId]);
+  }, [isHost, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId, handleRandomEvent]);
 
   const handleWhiteboardBroadcasterReady = useCallback((broadcast: (event: any) => void) => {
     whiteboardBroadcastRef.current = broadcast;
@@ -721,47 +702,6 @@ export default function RoomClient({
     }
   }, [showTimer, timerPosition, handleTimerStop]);
 
-  // Random picker handlers
-  const handleToggleRandom = useCallback(() => {
-    if (showRandom) {
-      setShowRandom(false);
-      setRandomResult(null);
-      whiteboardBroadcastRef.current?.({ type: 'random', action: 'hide' });
-    } else {
-      setShowRandom(true);
-      setRandomResult(null);
-      whiteboardBroadcastRef.current?.({ type: 'random', action: 'show', position: randomPosition });
-    }
-  }, [showRandom, randomPosition]);
-
-  const handleRandomPick = useCallback(() => {
-    if (participants.length === 0) return;
-    setRandomSpinning(true);
-
-    let count = 0;
-    const maxCount = 15;
-    const interval = setInterval(() => {
-      const randomIdx = Math.floor(Math.random() * participants.length);
-      const name = participants[randomIdx].name;
-      setRandomResult(name);
-      whiteboardBroadcastRef.current?.({ type: 'random', action: 'spin', name });
-      count++;
-      if (count >= maxCount) {
-        clearInterval(interval);
-        const finalIdx = Math.floor(Math.random() * participants.length);
-        const finalName = participants[finalIdx].name;
-        setRandomResult(finalName);
-        setRandomSpinning(false);
-        whiteboardBroadcastRef.current?.({ type: 'random', action: 'result', name: finalName });
-      }
-    }, 100);
-  }, [participants]);
-
-  const handleRandomPositionChange = useCallback((pos: { x: number; y: number }) => {
-    setRandomPosition(pos);
-    whiteboardBroadcastRef.current?.({ type: 'random', action: 'move', position: pos });
-  }, []);
-
   useEffect(() => {
     if (!notification) return;
     const timer = setTimeout(() => setNotification(null), 12000);
@@ -788,8 +728,8 @@ export default function RoomClient({
     pendingAssignmentCount,
     showTimer,
     toggleTimer: handleToggleTimer,
-    showRandom,
-    toggleRandom: handleToggleRandom,
+    showRandom: randomPicker.show,
+    toggleRandom: randomPicker.toggle,
     sharedBoardActive: showSharedBoard || sharedBoardPublished,
     openSharedBoard: () => setShowSharedBoard(true),
   });
@@ -945,22 +885,9 @@ export default function RoomClient({
         )}
 
         {/* Random Picker Modal */}
-        {showRandom && (
+        {randomPicker.show && (
           <RandomPickerModal
-            isHost={isHost}
-            participants={participants}
-            position={randomPosition}
-            onPick={handleRandomPick}
-            onClose={() => {
-              if (isHost) {
-                whiteboardBroadcastRef.current?.({ type: 'random', action: 'hide' });
-              }
-              setShowRandom(false);
-              setRandomResult(null);
-            }}
-            onPositionChange={isHost ? handleRandomPositionChange : undefined}
-            result={randomResult}
-            isSpinning={randomSpinning}
+            {...randomPicker.modalProps}
             zIndex={panelZIndex.randomPicker}
             onFocus={() => bringToFront('randomPicker')}
           />
