@@ -105,7 +105,12 @@ export default function AdminReportsPage() {
               <MetricCard
                 label="Phần giảng viên"
                 value={formatVnd(report.teacher_share_amount)}
-                hint="Doanh thu ròng trừ phí nền tảng."
+                hint="Doanh thu ròng trừ phí nền tảng và phần của tổ chức."
+              />
+              <MetricCard
+                label="Phần tổ chức"
+                value={formatVnd(report.org_share_amount ?? 0)}
+                hint="Doanh thu khoá học của tổ chức sau phí nền tảng, vào ví tổ chức."
               />
               <MetricCard
                 label="Tỷ lệ thành công"
