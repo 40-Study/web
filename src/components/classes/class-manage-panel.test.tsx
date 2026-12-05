@@ -87,7 +87,7 @@ describe("ClassManagePanel", () => {
     // Ô chọn người không bung sẵn: chỉ có sau khi bấm nút.
     await screen.findByText("Lớp A");
     expect(screen.queryByPlaceholderText("Tìm học viên để ghi danh")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Ghi danh học viên" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi danh học viên" }));
     await userEvent.click(await screen.findByRole("button", { name: "Ghi danh Bé Hoa" }));
     await waitFor(() => expect(mockApi.post).toHaveBeenCalledWith(`/classes/${CLASS_ID}/students`, { student_id: "s2" }));
     await userEvent.keyboard("{Escape}");
@@ -117,7 +117,8 @@ describe("ClassManagePanel", () => {
   });
 
   it("người quản lý chỉ được lưu trữ lớp: 'Lưu trữ lớp' nằm trong menu ⋯ (hộp xác nhận, PUT status=archived), không có nút xoá", async () => {
-    serve({ status: "active", can_manage: true, can_assign_teachers: true });
+    // Lớp còn học viên chỉ lưu trữ được khi đã qua ngày kết thúc (chốt 05/12/2026).
+    serve({ status: "active", can_manage: true, can_assign_teachers: true, is_ended: true });
     renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
 
     // Không còn nút "Lưu trữ lớp" bày sẵn ở đầu trang: phải mở menu.
@@ -402,8 +403,8 @@ describe("ClassManagePanel: bố cục tab + header", () => {
     expect(screen.queryByTestId("page-header-actions")).toBeNull();
   });
 
-  it("hộp xác nhận lưu trữ: đóng bằng Huỷ thì focus quay về nút ⋯; hộp chọn người có mô tả", async () => {
-    serve({ status: "active", can_manage: true, can_assign_teachers: true });
+  it("hộp xác nhận lưu trữ: đóng bằng Huỷ thì focus quay về nút ⋯", async () => {
+    serve({ status: "active", can_manage: true, can_assign_teachers: true, is_ended: true });
     renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
 
     const more = await screen.findByRole("button", { name: "Thao tác khác" });
@@ -411,7 +412,26 @@ describe("ClassManagePanel: bố cục tab + header", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Lưu trữ lớp" }));
     await userEvent.click(await screen.findByRole("button", { name: "Huỷ" }));
     await waitFor(() => expect(document.activeElement).toBe(more));
+  });
 
+  it("lớp còn học viên chưa kết thúc: 'Lưu trữ lớp' bị khoá kèm lý do, không mở hộp xác nhận (chốt 05/12/2026)", async () => {
+    serve({ status: "active", can_manage: true, can_assign_teachers: true });
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Thao tác khác" }));
+    const item = await screen.findByRole("menuitem", { name: /Lưu trữ lớp/ });
+    expect(item.getAttribute("aria-disabled")).toBe("true");
+    expect(item.textContent).toContain("lưu trữ được sau ngày kết thúc");
+    await userEvent.click(item);
+    expect(screen.queryByRole("button", { name: "Huỷ" })).toBeNull();
+    expect(mockApi.put).not.toHaveBeenCalled();
+  });
+
+  it("hộp chọn người để ghi danh có mô tả", async () => {
+    serve({ status: "active", can_manage: true, can_assign_teachers: true });
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} />);
+
+    await screen.findByText("Lớp A");
     await userEvent.click(screen.getByRole("button", { name: "Ghi danh học viên" }));
     expect(await screen.findByText(/bấm Ghi danh để thêm học viên vào lớp/)).toBeTruthy();
   });

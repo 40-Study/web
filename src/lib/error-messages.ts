@@ -61,6 +61,12 @@ const CODE_MESSAGES: Record<string, string> = {
   SYSTEM_ROLE_PROTECTED: "Đây là vai trò hệ thống dựng sẵn, không thể xoá. Chỉ có thể xoá vai trò tự tạo.",
   // Ghi vào lớp lưu trữ (409): message của backend là lý do thật nên được ưu tiên (GENERIC_CODES), câu này chỉ là dự phòng.
   CLASS_ARCHIVED: "Lớp đã lưu trữ nên chỉ xem được. Hãy mở lại lớp để chỉnh sửa.",
+  // Chốt 05/12/2026: bảo vệ học viên đã vào lớp (backend có câu tiếng Việt, được ưu tiên; câu dưới là dự phòng).
+  CLASS_STUDENT_REMOVE_FORBIDDEN: "Giảng viên và tổ chức không được gỡ học viên khỏi lớp.",
+  CLASS_STUDENT_PAID: "Học viên đã thanh toán khoá học của lớp này nên không thể gỡ khỏi lớp.",
+  CLASS_HAS_STUDENTS: "Lớp đang có học viên nên không thể đóng hoặc xoá. Lớp đã qua ngày kết thúc thì có thể lưu trữ.",
+  CLASS_HAS_PAID_STUDENTS: "Lớp có học viên đã thanh toán khoá học nên không thể đóng hoặc xoá.",
+  CLASS_END_DATE_PAST_WITH_STUDENTS: "Lớp đang có học viên nên không thể đặt ngày kết thúc về quá khứ.",
   // Sổ điểm theo cột (backend grades.column_id, 409). Message backend là tiếng Anh nên câu của web luôn được dùng.
   GRADE_ALREADY_IN_COLUMN: "Học viên đã có điểm ở cột này. Hãy sửa điểm hiện có thay vì nhập điểm mới.",
   GRADES_FINALIZED: "Điểm của lớp đã chốt nên không thể sửa điểm, cột điểm hay điểm tổng kết nữa.",
@@ -190,6 +196,11 @@ const GENERIC_CODES = new Set([
   "ERR_UPGRADE_REQUIRED",
   "ERR_NOT_IMPLEMENTED",
   "CLASS_ARCHIVED",
+  "CLASS_STUDENT_REMOVE_FORBIDDEN",
+  "CLASS_STUDENT_PAID",
+  "CLASS_HAS_STUDENTS",
+  "CLASS_HAS_PAID_STUDENTS",
+  "CLASS_END_DATE_PAST_WITH_STUDENTS",
   "ASSIGNMENT_DEADLINE_PASSED",
   "ASSIGNMENT_LATE_WINDOW_CLOSED",
   "JUDGE_BUSY",
