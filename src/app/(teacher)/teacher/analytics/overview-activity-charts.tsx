@@ -62,13 +62,13 @@ export function AssignmentSubmissionChart({ data, submissionRate, onTimeRate }: 
       title="Nộp bài tập"
       description={
         data.length > 0
-          ? `Tỉ lệ nộp ${formatRate(submissionRate)}, nộp đúng hạn ${formatRate(onTimeRate)} (tính lần nộp đầu của mỗi học viên).`
-          : "Học viên nộp đúng hạn, nộp trễ và chưa nộp ở các bài tập mới nhất."
+          ? `Tỉ lệ nộp ${formatRate(submissionRate)}, nộp đúng hạn ${formatRate(onTimeRate)} (lần nộp đầu của mỗi học viên, bài tạo trong khoảng đã chọn).`
+          : "Học viên nộp đúng hạn, nộp trễ và chưa nộp ở các bài tập mới tạo trong khoảng đã chọn."
       }
       icon={ClipboardCheck}
       isEmpty={data.length === 0}
       emptyTitle="Chưa có bài tập đã xuất bản"
-      emptyDescription="Xuất bản bài tập cho lớp để theo dõi tỉ lệ nộp và nộp đúng hạn."
+      emptyDescription="Không có bài tập xuất bản nào tạo trong khoảng đã chọn. Xuất bản bài tập cho lớp để theo dõi tỉ lệ nộp và nộp đúng hạn."
     >
       <ChartContainer config={assignmentConfig} className="w-full aspect-auto" style={{ height: horizontalBarsHeight(data.length) }}>
         <BarChart data={data} layout="vertical" margin={{ left: 0, right: 8 }}>
@@ -93,7 +93,7 @@ export function TopLessonsChart({ data }: { data: TeacherOverviewTopLesson[] }) 
   return (
     <OverviewChartCard
       title="Bài học được xem nhiều"
-      description="Số học viên đã mở từng bài học trong các khoá của bạn."
+      description="Số học viên đã mở từng bài học trong các khoá của bạn, trong khoảng đã chọn."
       icon={PlayCircle}
       isEmpty={data.length === 0}
       emptyTitle="Chưa có lượt học"

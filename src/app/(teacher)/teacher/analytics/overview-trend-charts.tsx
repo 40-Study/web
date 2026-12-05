@@ -52,13 +52,13 @@ export function QuizScoreChart({ data }: { data: TeacherOverviewQuizScores }) {
       title="Phân bố điểm bài kiểm tra"
       description={
         data.attempts > 0
-          ? `${data.attempts} lượt làm bài, điểm trung bình ${Math.round(data.average_percent ?? 0)}%, tỉ lệ đạt ${formatRate(data.pass_rate)}.`
-          : "Số lượt làm bài theo khoảng điểm (%)."
+          ? `${data.attempts} lượt làm chính thức, điểm trung bình ${Math.round(data.average_percent ?? 0)}%, tỉ lệ đạt ${formatRate(data.pass_rate)}.`
+          : "Số lượt làm bài chính thức theo khoảng điểm (%), trong khoảng đã chọn."
       }
       icon={ListChecks}
       isEmpty={data.attempts === 0}
       emptyTitle="Chưa có lượt làm bài kiểm tra"
-      emptyDescription="Khi học viên nộp bài kiểm tra bạn tạo, phân bố điểm sẽ hiện ở đây."
+      emptyDescription="Khi học viên nộp bài kiểm tra chính thức của bạn trong khoảng này, phân bố điểm sẽ hiện ở đây."
     >
       <ChartContainer config={quizConfig} className="h-64 w-full aspect-auto">
         <BarChart data={data.buckets} margin={{ left: 0, right: 8, top: 8 }}>

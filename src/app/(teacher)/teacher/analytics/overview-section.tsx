@@ -35,9 +35,9 @@ function KpiRow({ s, months }: { s: TeacherOverviewSummary; months: number }) {
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6" aria-label="Chỉ số chính">
       <Kpi icon={GraduationCap} label="Học viên" value={String(s.total_students)} hint={`${s.class_count} lớp`} />
       <Kpi icon={CalendarCheck} label="Có mặt" value={formatRate(s.attendance_rate)} hint={`${s.sessions_completed} buổi trong ${months} tháng`} />
-      <Kpi icon={ClipboardCheck} label="Tỉ lệ nộp bài" value={formatRate(s.submission_rate)} hint="Bài tập đã xuất bản" />
-      <Kpi icon={ClipboardCheck} label="Nộp đúng hạn" value={formatRate(s.on_time_rate)} hint="Trên số bài đã nộp" />
-      <Kpi icon={ListChecks} label="Điểm kiểm tra TB" value={s.quiz_average_percent == null ? "—" : `${Math.round(s.quiz_average_percent)}%`} hint={`${s.quiz_attempts} lượt làm bài`} />
+      <Kpi icon={ClipboardCheck} label="Tỉ lệ nộp bài" value={formatRate(s.submission_rate)} hint={`Bài tập tạo trong ${months} tháng`} />
+      <Kpi icon={ClipboardCheck} label="Nộp đúng hạn" value={formatRate(s.on_time_rate)} hint="Trên số bài đã nộp (lần nộp đầu)" />
+      <Kpi icon={ListChecks} label="Điểm kiểm tra TB" value={s.quiz_average_percent == null ? "—" : `${Math.round(s.quiz_average_percent)}%`} hint={`${s.quiz_attempts} lượt làm chính thức`} />
       <Kpi icon={CircleDollarSign} label="Doanh thu" value={formatVnd(s.revenue_net)} hint={`Thực nhận ${months} tháng`} />
     </div>
   );
