@@ -124,6 +124,7 @@ import {
 import { applyExerciseEditPlan } from "@/components/teacher/exercise-edit-plan";
 import { DeleteDraftCourseButton } from "../_components/delete-draft-course-button";
 import { EditSectionDialog } from "./_components/edit-section-dialog";
+import { EditLessonDialog } from "./_components/edit-lesson-dialog";
 
 // ─── Content type config ────────────────────────────────────────────────────
 
@@ -357,6 +358,7 @@ function SortableLessonRow({
   });
   const style = { transform: CSS.Transform.toString(transform), transition };
   const [expanded, setExpanded] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   return (
     <div ref={setNodeRef} style={style} className={cn(isDragging && "opacity-50")}>
@@ -395,6 +397,16 @@ function SortableLessonRow({
         {!readOnly && (
           <Button
             variant="ghost"
+            onClick={() => setEditing(true)}
+            aria-label="Sửa bài học"
+            className={cn("h-auto w-auto rounded p-1 text-gray-300 hover:bg-transparent hover:text-gray-600 transition-all", ROW_CONTROL_REVEAL, ROW_CONTROL_TOUCH_TARGET)}
+          >
+            <Pencil className="w-3.5 h-3.5" />
+          </Button>
+        )}
+        {!readOnly && (
+          <Button
+            variant="ghost"
             onClick={onDelete}
             aria-label="Xoá bài học"
             className={cn("h-auto w-auto rounded p-1 text-gray-300 hover:bg-transparent hover:text-red-500 transition-all", ROW_CONTROL_REVEAL, ROW_CONTROL_TOUCH_TARGET)}
@@ -403,6 +415,8 @@ function SortableLessonRow({
           </Button>
         )}
       </div>
+
+      {editing && <EditLessonDialog courseId={courseId} lesson={lesson} onClose={() => setEditing(false)} />}
 
       {/* Expanded: show contents */}
       {expanded && (
