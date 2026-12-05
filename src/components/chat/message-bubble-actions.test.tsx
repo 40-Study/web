@@ -115,14 +115,13 @@ describe("MessageBubble — menu thao tác", () => {
     expect(actions.onToggleReaction).toHaveBeenCalledWith(message, "👍", true);
   });
 
-  it("DM bị chặn (readOnly): ẩn trả lời + cảm xúc, tin của mình vẫn xoá được", async () => {
+  it("DM bị chặn (readOnly): không có nút menu, chuột phải không mở gì", () => {
     render(
       <MessageBubble message={{ ...base, sender_id: "me" }} isOwn actions={makeActions({ readOnly: true })} />
     );
-    await openMenu();
-    expect(item("Trả lời")).toBeNull();
-    expect(item("Thả cảm xúc 👍")).toBeNull();
-    expect(item("Xoá")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Tuỳ chọn tin nhắn" })).toBeNull();
+    fireEvent.contextMenu(document.getElementById("message-m1") as HTMLElement);
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("sửa tại chỗ: Sửa -> ô nhập có nội dung cũ -> Enter gọi onEdit, done đóng ô sửa", async () => {
@@ -188,7 +187,7 @@ describe("MessageBubble — trích dẫn tin được trả lời", () => {
 
   it("hiện tên người gửi + nội dung tin gốc phía trên nội dung trả lời", () => {
     render(<MessageBubble message={replied} isOwn />);
-    expect(screen.getByRole("button", { name: /Tin được trả lời của Lan/ }).textContent).toContain("xin chào");
+    expect(screen.getByRole("button", { name: "Tin được trả lời của Lan: xin chào" }).textContent).toContain("xin chào");
     expect(screen.getByText(/đồng ý/)).toBeTruthy();
   });
 

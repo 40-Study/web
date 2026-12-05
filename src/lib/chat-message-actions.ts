@@ -18,7 +18,8 @@ export interface MessageActionFlags {
 
 /**
  * Menu nào hiện cho tin nào. Sửa/xoá thuộc người gửi; trả lời, cảm xúc, ghim dành cho mọi người trong hội thoại.
- * `readOnly` (DM đang bị chặn): server từ chối gửi/cảm xúc nên ẩn trả lời + cảm xúc, vẫn cho ghim và xoá tin của mình.
+ * `readOnly` (DM đang bị chặn): server từ chối (403) gửi, cảm xúc, sửa, xoá và ghim/bỏ ghim tin trong DM bị chặn nên
+ * ẩn hết; khung chat chỉ còn đọc lịch sử.
  */
 export function messageActionFlags(
   message: Pick<Message, "type" | "content">,
@@ -27,10 +28,10 @@ export function messageActionFlags(
 ): MessageActionFlags {
   return {
     canEdit: isOwn && message.type === "TEXT" && !!message.content?.trim() && !readOnly,
-    canDelete: isOwn,
+    canDelete: isOwn && !readOnly,
     canReply: !readOnly,
     canReact: !readOnly,
-    canPin: true,
+    canPin: !readOnly,
   };
 }
 

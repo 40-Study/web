@@ -20,7 +20,7 @@ export function ReplyQuote({
       type="button"
       variant="ghost"
       onClick={() => onJump?.(preview.messageId)}
-      aria-label={`Tin được trả lời của ${preview.senderName}`}
+      aria-label={`Tin được trả lời của ${preview.senderName}: ${preview.snippet}`}
       className={cn(
         "mb-1 block h-auto w-full whitespace-normal rounded-none border-l-2 bg-transparent p-0 pl-2 text-left text-xs font-normal hover:bg-transparent",
         isOwn ? "border-primary-foreground/60 text-primary-foreground/90" : "border-primary/60 text-muted-foreground"

@@ -44,10 +44,17 @@ export function ConversationChatMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuItem onSelect={() => pinConversation.mutate(!pinned)} disabled={pinConversation.isPending}>
+          {/* Chưa nạp xong chi tiết (chat nhóm nạp khi mở menu): chưa biết đang ghim/tắt hay không nên khoá hai mục, tránh gửi nhầm chiều. */}
+          <DropdownMenuItem
+            onSelect={() => pinConversation.mutate(!pinned)}
+            disabled={!conversation || pinConversation.isPending}
+          >
             {pinned ? <PinOff /> : <Pin />} {pinned ? "Bỏ ghim cuộc trò chuyện" : "Ghim cuộc trò chuyện"}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => muteConversation.mutate(!muted)} disabled={muteConversation.isPending}>
+          <DropdownMenuItem
+            onSelect={() => muteConversation.mutate(!muted)}
+            disabled={!conversation || muteConversation.isPending}
+          >
             {muted ? <Bell /> : <BellOff />} {muted ? "Bật thông báo" : "Tắt thông báo"}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onSearch}>

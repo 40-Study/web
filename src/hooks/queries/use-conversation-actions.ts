@@ -1,8 +1,9 @@
 /**
  * Hook thao tác trên tin nhắn / hội thoại mà `use-conversations.ts` chưa có: gỡ cảm xúc, ghim tin, ghim và tắt
  * thông báo hội thoại, tìm tin. Sửa / xoá / thả cảm xúc dùng lại `useEditMessage`, `useDeleteMessage`,
- * `useAddReaction` ở file đó. Server không phát sự kiện realtime cho cảm xúc / ghim nên mọi thao tác làm mới
- * cache ngay khi xong để giao diện đổi không cần tải lại trang.
+ * `useAddReaction` ở file đó. Mọi thao tác làm mới cache ngay khi xong để giao diện đổi không cần tải lại trang.
+ * Cảm xúc của người khác về qua WebSocket (`message_reaction`, xử lý ở khung chat); ghim tin chưa có sự kiện
+ * realtime nên người khác thấy ở lượt tải lại sau.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";

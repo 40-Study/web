@@ -2,15 +2,19 @@
  * ConversationChat: trả lời (xem trước trong ô soạn + trích dẫn trên bong bóng đã gửi), sửa/xoá/cảm xúc/ghim gọi đúng
  * API và làm mới khung chat, menu hội thoại (ghim, tắt thông báo, tìm tin).
  */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/test-utils/query-wrapper";
 import type { ConversationSocketHandlers } from "@/hooks/use-conversation-socket";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
+const socket = vi.hoisted(() => ({ handlers: {} as ConversationSocketHandlers }));
 vi.mock("@/hooks/use-conversation-socket", () => ({
-  useConversationSocket: (_id: string, _handlers: ConversationSocketHandlers) => ({ status: "open" }),
+  useConversationSocket: (_id: string, handlers: ConversationSocketHandlers) => {
+    socket.handlers = handlers;
+    return { status: "open" };
+  },
 }));
 
 import { conversationService, type Conversation, type Message } from "@/services/conversation.service";
@@ -45,6 +49,12 @@ const detail = (extra: Partial<Conversation> = {}): Conversation => ({
 
 const openMessageMenu = (id: string) => fireEvent.contextMenu(document.getElementById(`message-${id}`) as HTMLElement);
 const menuItem = (name: RegExp | string) => screen.findByRole("menuitem", { name });
+/** Mục menu hội thoại đã bấm được: chờ chi tiết hội thoại nạp xong (mục bị khoá tới lúc đó). */
+const enabledMenuItem = async (name: RegExp | string) => {
+  const el = await menuItem(name);
+  await waitFor(() => expect(el.getAttribute("aria-disabled")).not.toBe("true"));
+  return el;
+};
 const openChatMenu = () =>
   fireEvent.keyDown(screen.getByRole("button", { name: "Tuỳ chọn cuộc trò chuyện" }), { key: "Enter" });
 
@@ -185,6 +195,24 @@ describe("ConversationChat — thao tác trên tin", () => {
   });
 });
 
+describe("ConversationChat — cảm xúc của người khác (realtime)", () => {
+  it("message_reaction tải lại danh sách tin để hiện cảm xúc mới", async () => {
+    renderWithQuery(<ConversationChat conversationId="c1" currentUserId="me" />);
+    await screen.findByText("tin gốc");
+    expect(conversationService.getMessages).toHaveBeenCalledTimes(1);
+
+    vi.mocked(conversationService.getMessages).mockResolvedValue({
+      messages: [msg("m2", "tin của tôi", "me"), msg("m1", "tin gốc", "u-other", { reactions: [{ emoji: "😂", count: 1, users: ["u-other"] }] })],
+      total_count: 2,
+    });
+    act(() =>
+      socket.handlers.onReaction?.({ message_id: "m1", conversation_id: "c1", user_id: "u-other", emoji: "😂", action: "add" })
+    );
+
+    expect(await screen.findByRole("button", { name: "😂 1" })).toBeTruthy();
+  });
+});
+
 describe("ConversationChat — menu hội thoại", () => {
   it("Ghim cuộc trò chuyện gọi pin; đã ghim thì mục đổi thành Bỏ ghim và gọi unpin", async () => {
     vi.spyOn(conversationService, "getById").mockResolvedValue(detail({ is_pinned: true }));
@@ -194,7 +222,7 @@ describe("ConversationChat — menu hội thoại", () => {
 
     expect(await screen.findByRole("img", { name: "Đã ghim" })).toBeTruthy();
     openChatMenu();
-    fireEvent.click(await menuItem("Bỏ ghim cuộc trò chuyện"));
+    fireEvent.click(await enabledMenuItem("Bỏ ghim cuộc trò chuyện"));
     await waitFor(() => expect(unpin).toHaveBeenCalledWith("c1"));
   });
 
@@ -209,13 +237,13 @@ describe("ConversationChat — menu hội thoại", () => {
     await screen.findByText("tin gốc");
 
     openChatMenu();
-    fireEvent.click(await menuItem("Tắt thông báo"));
+    fireEvent.click(await enabledMenuItem("Tắt thông báo"));
     await waitFor(() => expect(mute).toHaveBeenCalledWith("c1"));
 
     const unmute = vi.spyOn(conversationService, "unmute").mockResolvedValue({});
     expect(await screen.findByRole("img", { name: "Đã tắt thông báo" })).toBeTruthy();
     openChatMenu();
-    fireEvent.click(await menuItem("Bật thông báo"));
+    fireEvent.click(await enabledMenuItem("Bật thông báo"));
     await waitFor(() => expect(unmute).toHaveBeenCalledWith("c1"));
   });
 
@@ -228,6 +256,25 @@ describe("ConversationChat — menu hội thoại", () => {
     openChatMenu();
     await menuItem("Ghim cuộc trò chuyện");
     await waitFor(() => expect(getById).toHaveBeenCalledWith("c1"));
+  });
+
+  it("chat nhóm: ghim và tắt thông báo bị khoá tới khi chi tiết hội thoại nạp xong", async () => {
+    let resolveDetail: (c: Conversation) => void = () => {};
+    vi.spyOn(conversationService, "getById").mockReturnValue(
+      new Promise<Conversation>((resolve) => {
+        resolveDetail = resolve;
+      })
+    );
+    renderWithQuery(<ConversationChat conversationId="c1" currentUserId="me" />);
+    await screen.findByText("tin gốc");
+
+    openChatMenu();
+    expect((await menuItem("Ghim cuộc trò chuyện")).getAttribute("aria-disabled")).toBe("true");
+    expect((await menuItem("Tắt thông báo")).getAttribute("aria-disabled")).toBe("true");
+
+    await act(async () => resolveDetail(detail({ is_muted: true })));
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Bật thông báo" }).getAttribute("aria-disabled")).not.toBe("true"));
+    expect(screen.getByRole("menuitem", { name: "Ghim cuộc trò chuyện" }).getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("Tìm tin nhắn: gõ từ khoá, liệt kê kết quả, bấm kết quả cuộn tới tin đã nạp", async () => {

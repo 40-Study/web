@@ -51,14 +51,10 @@ describe("messageActionFlags — ai được làm gì với tin nào", () => {
     });
   });
 
-  it("DM đang bị chặn: ẩn trả lời, cảm xúc, sửa; vẫn ghim và xoá tin của mình", () => {
-    expect(messageActionFlags(base, true, true)).toEqual({
-      canEdit: false,
-      canDelete: true,
-      canReply: false,
-      canReact: false,
-      canPin: true,
-    });
+  it("DM đang bị chặn: ẩn mọi thao tác (server trả 403 cho gửi, cảm xúc, sửa, xoá, ghim)", () => {
+    const flags = messageActionFlags(base, true, true);
+    expect(flags).toEqual({ canEdit: false, canDelete: false, canReply: false, canReact: false, canPin: false });
+    expect(hasAnyMessageAction(flags)).toBe(false);
   });
 
   it("hasAnyMessageAction: có ít nhất một thao tác thì hiện nút menu", () => {

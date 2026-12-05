@@ -118,6 +118,8 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
       // Đang mở khung chat thì tin của người khác coi như đã đọc.
       if (message.sender_id !== currentUserId) markAsRead(conversationId);
     },
+    // Người khác thả/gỡ cảm xúc: payload không đủ để dựng lại danh sách cảm xúc nên tải lại các trang tin.
+    onReaction: () => qc.invalidateQueries({ queryKey: conversationKeys.messagesOf(conversationId) }),
     onEdited: (message) => qc.setQueryData<MessageListData>(messagesKey, (data) => replaceMessage(data, message)),
     onDeleted: ({ message_id }) =>
       qc.setQueryData<MessageListData>(messagesKey, (data) => removeMessage(data, message_id)),
