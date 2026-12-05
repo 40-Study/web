@@ -189,6 +189,9 @@ export function ClassManagePanel({
                   onReopen={() => actions.reopen.mutate()}
                   onEnroll={() => setEnrolling(true)}
                   onArchive={() => setConfirmingArchive(true)}
+                  archiveBlockedReason={
+                    studentTotal > 0 && cls.is_ended !== true ? "Lớp còn học viên: lưu trữ được sau ngày kết thúc." : undefined
+                  }
                   onEditInfo={() => setEditingInfo(true)}
                 />
                 )

@@ -26,6 +26,7 @@ export function ClassHeaderActions({
   onReopen,
   onEnroll,
   onArchive,
+  archiveBlockedReason,
   onEditInfo,
 }: {
   status?: string;
@@ -43,6 +44,8 @@ export function ClassHeaderActions({
   onReopen: () => void;
   onEnroll: () => void;
   onArchive: () => void;
+  /** Có lý do thì mục "Lưu trữ lớp" bị khoá và hiện lý do (lớp còn học viên mà chưa kết thúc, chốt 05/12/2026). */
+  archiveBlockedReason?: string;
   /** "Sửa thông tin lớp" (tên, mô tả, sĩ số, ngày) trong menu "⋯" (chỉ có khi `canWrite`); vắng thì không có mục. */
   onEditInfo?: () => void;
 }) {
@@ -120,6 +123,8 @@ export function ClassHeaderActions({
             )}
             <DropdownMenuItem
               className="gap-2 px-3 py-2"
+              disabled={!!archiveBlockedReason}
+              title={archiveBlockedReason}
               onSelect={() => {
                 // Đưa focus về nút ⋯ trước khi mở hộp xác nhận: mục menu sắp bị gỡ khỏi DOM nên Dialog không có
                 // chỗ để trả focus; nhờ vậy đóng hộp xác nhận (Huỷ/Esc/xong) focus quay về nút ⋯.
@@ -128,7 +133,10 @@ export function ClassHeaderActions({
               }}
             >
               <Archive className="h-4 w-4" aria-hidden="true" />
-              Lưu trữ lớp
+              <span className="flex flex-col">
+                Lưu trữ lớp
+                {archiveBlockedReason && <span className="text-xs text-muted-foreground">{archiveBlockedReason}</span>}
+              </span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

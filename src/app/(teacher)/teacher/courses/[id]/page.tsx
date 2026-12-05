@@ -1484,8 +1484,8 @@ function ClassManagementDialog({
       await classService.delete(courseId, classId);
       toast.success("Đã xoá lớp học");
       setClasses((prev) => prev.filter((c) => c.id !== classId));
-    } catch {
-      toast.error("Không thể xoá lớp học");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Không thể xoá lớp học"));
     } finally {
       setDeleting(null);
     }
@@ -1541,6 +1541,8 @@ function ClassManagementDialog({
                 <Button asChild variant="outline" size="sm" className="h-auto rounded-md px-2.5 py-1.5 text-xs shadow-none">
                   <Link href={`/teacher/classes/${cls.id}/attendance`}>Điểm danh</Link>
                 </Button>
+                {/* Chốt 05/12/2026: lớp còn học viên không xoá được (backend 409 CLASS_HAS_STUDENTS) nên không hiện nút xoá. */}
+                {(cls.student_count ?? 0) === 0 && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -1555,6 +1557,7 @@ function ClassManagementDialog({
                     <Trash2 className="w-4 h-4" />
                   )}
                 </Button>
+                )}
               </div>
             ))}
 
