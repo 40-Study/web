@@ -111,6 +111,8 @@ export function useAttentionCamera(enabled: boolean) {
         stream.getVideoTracks()[0]?.addEventListener("ended", () => fail("Camera đã bị ngắt."));
         video.srcObject = stream;
         await video.play();
+        // Unmounted or switched off while play() was pending: the cleanup already ran, so do not start a worker nobody terminates.
+        if (disposed) return;
         worker = new Worker(new URL("../workers/attention-tracker.worker.ts", import.meta.url));
         worker.onmessage = onMessage;
         worker.onerror = () => fail("Chưa khởi động được theo dõi sự chú ý.");

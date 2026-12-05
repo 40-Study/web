@@ -33,6 +33,7 @@ import { LiveAiQaPanel } from "@/components/study-assist/live-ai-qa-panel";
 import { StudentAttentionLayer } from "@/components/study-assist/student-attention-layer";
 import { AiNotesBadge } from "@/components/study-assist/ai-notes-badge";
 import type { LocalMicState } from './tabs/study-room-reporter';
+import { showStudentAttention } from './student-attention-gate';
 import { RoomToolRail } from './room-tool-rail';
 import { useRandomPicker } from './use-random-picker';
 import { buildToolItems, type SideTab } from './room-tool-items';
@@ -910,7 +911,9 @@ export default function RoomClient({
           </div>
         )}
         {/* Điểm danh chú ý + quiz can thiệp 2 phút (chỉ học sinh); modal căn giữa vùng video */}
-        {hostId && !isHost && <StudentAttentionLayer sessionId={sessionId} startedAt={sessionInfo.startedAt ?? null} />}
+        {showStudentAttention({ hostId, isManager, hasActiveAssignment: !!activeAssignment }) && (
+          <StudentAttentionLayer sessionId={sessionId} startedAt={sessionInfo.startedAt ?? null} />
+        )}
 
         {/* Sandbox - floating panel */}
         {showSandbox && (
