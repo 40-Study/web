@@ -127,6 +127,12 @@ export function useNotificationSocket() {
               // Khoản chuyển khoản vừa được xác nhận: hộp thanh toán đang mở chuyển màn ngay, dữ liệu liên quan làm mới.
               handlePaymentStatusMessage(queryClient, message.payload);
               break;
+            case "live_session_ended":
+              // Buổi live vừa kết thúc: làm mới lịch/phiên live ngay để học viên (staleTime 30 giây, không tự tải lại khi quay lại
+              // tab) không còn thấy nút "Vào phòng" của buổi đã đóng.
+              queryClient.invalidateQueries({ queryKey: liveSessionKeys.all });
+              queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });
+              break;
             case "pong":
               // Heartbeat response
               break;
