@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { ApiError } from "@/lib/errors";
 import { roomAiNotesService } from "@/services/study-attention.service";
 
@@ -60,17 +62,10 @@ export function RoomAiNotesToggle({
   if (hidden) return null;
   return (
     <div className="space-y-1">
-      <label className="flex items-center justify-between gap-3 text-sm font-medium">
+      <Label className="flex items-center justify-between gap-3 text-sm font-medium">
         <span>Ghi chép AI toàn phòng</span>
-        <input
-          type="checkbox"
-          role="switch"
-          checked={enabled}
-          disabled={busy}
-          onChange={() => void toggle()}
-          className="size-5 accent-primary"
-        />
-      </label>
+        <Switch checked={enabled} disabled={busy} onCheckedChange={() => void toggle()} />
+      </Label>
       <p className="text-sm text-muted-foreground">
         {enabled
           ? "AI máy chủ đang ghi chép lời giáo viên và học sinh đang bật mic. Mọi người trong phòng đều thấy thông báo."

@@ -14,9 +14,9 @@ describe("RoomAiNotesToggle", () => {
     render(<RoomAiNotesToggle roomName="room-1" enabledFromRoom={false} />);
     const toggle = screen.getByRole("switch");
     await waitFor(() => expect(roomAiNotesService.get).toHaveBeenCalledWith("room-1"));
-    expect((toggle as HTMLInputElement).checked).toBe(false);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(toggle);
-    await waitFor(() => expect((toggle as HTMLInputElement).checked).toBe(true));
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
     expect(set).toHaveBeenCalledWith("room-1", true);
   });
 
@@ -24,11 +24,11 @@ describe("RoomAiNotesToggle", () => {
     const set = vi.spyOn(roomAiNotesService, "set").mockResolvedValue(false);
     const { rerender } = render(<RoomAiNotesToggle roomName="r" enabledFromRoom={false} />);
     rerender(<RoomAiNotesToggle roomName="r" enabledFromRoom />);
-    const toggle = screen.getByRole("switch") as HTMLInputElement;
-    await waitFor(() => expect(toggle.checked).toBe(true));
+    const toggle = screen.getByRole("switch");
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
     fireEvent.click(toggle);
     await waitFor(() => expect(set).toHaveBeenCalledWith("r", false));
-    await waitFor(() => expect(toggle.checked).toBe(false));
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
   });
 
   it("keeps the old state and shows an error when the call fails", async () => {
@@ -36,7 +36,7 @@ describe("RoomAiNotesToggle", () => {
     render(<RoomAiNotesToggle roomName="r" enabledFromRoom={false} />);
     fireEvent.click(screen.getByRole("switch"));
     expect((await screen.findByRole("alert")).textContent).toContain("Chưa đổi được");
-    expect((screen.getByRole("switch") as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("false");
   });
 
   it.each([404, 403])("hides the switch when loading it fails with %s", async (status) => {

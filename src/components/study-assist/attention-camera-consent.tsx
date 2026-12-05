@@ -1,6 +1,7 @@
 "use client";
 
 import { Camera, CameraOff, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { AttentionCameraStatus } from "@/hooks/use-attention-camera";
 
 /** Opt-in card for the attention camera. Everything keeps working with the camera off. */
@@ -21,8 +22,9 @@ export function AttentionCameraConsent({
   onDisable: () => void;
   onDismiss: () => void;
 }) {
+  // Thẻ nằm trên nền video tối nên nút outline dùng viền/chữ sáng, không theo theme.
   const button =
-    "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-white/20 px-3 py-1.5 text-xs font-medium hover:bg-white/10";
+    "h-auto min-h-9 gap-2 border-white/20 bg-transparent px-3 py-1.5 text-xs text-white shadow-none hover:bg-white/10 hover:text-white";
   if (enabled) {
     return (
       <div className="w-72 space-y-2 rounded-xl border border-white/15 bg-neutral-900/95 p-3 text-xs text-white shadow-xl">
@@ -33,19 +35,19 @@ export function AttentionCameraConsent({
               ? error
               : "Đang hiệu chuẩn 3 giây: hãy nhìn thẳng vào giữa khung video."}
         </p>
-        <button onClick={onDisable} className={button}>
+        <Button type="button" variant="outline" onClick={onDisable} className={button}>
           <CameraOff size={14} />
           Tắt camera
-        </button>
+        </Button>
       </div>
     );
   }
   if (dismissed)
     return (
-      <button onClick={onEnable} className={`${button} bg-neutral-900/90 text-white`}>
+      <Button type="button" variant="outline" onClick={onEnable} className={`${button} bg-neutral-900/90`}>
         <Camera size={14} />
         Bật theo dõi chú ý
-      </button>
+      </Button>
     );
   return (
     <section
@@ -54,9 +56,16 @@ export function AttentionCameraConsent({
     >
       <div className="flex items-start justify-between gap-2">
         <strong className="text-sm">Theo dõi sự chú ý bằng camera (tuỳ chọn)</strong>
-        <button onClick={onDismiss} aria-label="Đóng" className="rounded p-1 hover:bg-white/10">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={onDismiss}
+          aria-label="Đóng"
+          className="size-auto rounded p-1 text-white hover:bg-white/10 hover:text-white"
+        >
           <X size={14} />
-        </button>
+        </Button>
       </div>
       <p className="leading-relaxed text-white/80">
         Camera chỉ chạy ngay trên trình duyệt của bạn để ước lượng hướng nhìn. Không có hình ảnh
@@ -69,13 +78,13 @@ export function AttentionCameraConsent({
         </p>
       )}
       <div className="flex gap-2">
-        <button onClick={onEnable} className={`${button} bg-primary text-primary-foreground`}>
+        <Button type="button" onClick={onEnable} className="h-auto min-h-9 gap-2 px-3 py-1.5 text-xs">
           <Camera size={14} />
           Bật camera
-        </button>
-        <button onClick={onDismiss} className={button}>
+        </Button>
+        <Button type="button" variant="outline" onClick={onDismiss} className={button}>
           Không, cảm ơn
-        </button>
+        </Button>
       </div>
     </section>
   );
