@@ -423,6 +423,7 @@ function WhiteboardTabInner({
           }}
           viewModeEnabled={!canEdit || !snapshotReady}
           theme="dark"
+          langCode="vi-VN"
         />
       </div>
     </div>
