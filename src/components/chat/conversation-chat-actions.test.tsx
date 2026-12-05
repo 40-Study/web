@@ -200,7 +200,11 @@ describe("ConversationChat — menu hội thoại", () => {
 
   it("tắt thông báo gọi mute; đã tắt thì mục là Bật thông báo và gọi unmute", async () => {
     const getById = vi.spyOn(conversationService, "getById").mockResolvedValue(detail());
-    const mute = vi.spyOn(conversationService, "mute").mockResolvedValue({});
+    // Server đổi cờ ngay khi nhận lệnh mute: lượt tải lại chi tiết sau đó phải thấy is_muted.
+    const mute = vi.spyOn(conversationService, "mute").mockImplementation(async () => {
+      getById.mockResolvedValue(detail({ is_muted: true }));
+      return {};
+    });
     renderWithQuery(<ConversationChat conversationId="c1" currentUserId="me" isDirect />);
     await screen.findByText("tin gốc");
 
@@ -208,7 +212,6 @@ describe("ConversationChat — menu hội thoại", () => {
     fireEvent.click(await menuItem("Tắt thông báo"));
     await waitFor(() => expect(mute).toHaveBeenCalledWith("c1"));
 
-    getById.mockResolvedValue(detail({ is_muted: true }));
     const unmute = vi.spyOn(conversationService, "unmute").mockResolvedValue({});
     expect(await screen.findByRole("img", { name: "Đã tắt thông báo" })).toBeTruthy();
     openChatMenu();

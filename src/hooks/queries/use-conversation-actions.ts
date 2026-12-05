@@ -15,7 +15,7 @@ export function useRemoveReaction(convId: string) {
   return useMutation({
     mutationFn: ({ messageId, emoji }: { messageId: string; emoji: string }) =>
       conversationService.removeReaction(convId, messageId, emoji),
-    onSuccess: () => qc.invalidateQueries({ queryKey: conversationKeys.messages(convId) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: conversationKeys.messagesOf(convId) }),
     onError: (error) => toast.error(getErrorMessage(error, "Không thể gỡ cảm xúc")),
   });
 }
@@ -29,7 +29,7 @@ export function usePinMessage(convId: string) {
         ? conversationService.pinMessage(convId, messageId)
         : conversationService.unpinMessage(convId, messageId),
     onSuccess: (_, { pinned }) => {
-      qc.invalidateQueries({ queryKey: conversationKeys.messages(convId) });
+      qc.invalidateQueries({ queryKey: conversationKeys.messagesOf(convId) });
       toast.success(pinned ? "Đã ghim tin nhắn" : "Đã bỏ ghim tin nhắn");
     },
     onError: (error, { pinned }) =>

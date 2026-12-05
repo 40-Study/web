@@ -47,7 +47,7 @@ export function useMessageBubbleActions({
           {
             onSuccess: (updated) => {
               if (updated?.id) {
-                qc.setQueriesData<MessageListData>({ queryKey: conversationKeys.messages(conversationId) }, (data) =>
+                qc.setQueriesData<MessageListData>({ queryKey: conversationKeys.messagesOf(conversationId) }, (data) =>
                   replaceMessage(data, updated)
                 );
               }
@@ -58,7 +58,7 @@ export function useMessageBubbleActions({
       onDelete: (message) =>
         del(message.id, {
           onSuccess: () =>
-            qc.setQueriesData<MessageListData>({ queryKey: conversationKeys.messages(conversationId) }, (data) =>
+            qc.setQueriesData<MessageListData>({ queryKey: conversationKeys.messagesOf(conversationId) }, (data) =>
               removeMessage(data, message.id)
             ),
         }),

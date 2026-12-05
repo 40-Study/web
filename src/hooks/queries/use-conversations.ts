@@ -11,6 +11,11 @@ export const conversationKeys = {
   detail: (id: string) => [...conversationKeys.all, "detail", id] as const,
   messages: (convId: string, page?: number) =>
     [...conversationKeys.all, "messages", convId, page] as const,
+  /**
+   * Tiền tố của MỌI trang tin của hội thoại, dùng cho invalidate / setQueriesData. KHÔNG dùng `messages(convId)`
+   * cho việc đó: phần tử cuối `undefined` được so khớp như một giá trị thật nên không khớp key đã có `page`.
+   */
+  messagesOf: (convId: string) => [...conversationKeys.all, "messages", convId] as const,
   unread: () => [...conversationKeys.all, "unread"] as const,
   search: (q: string) => [...conversationKeys.all, "search", q] as const,
 };
@@ -113,7 +118,7 @@ export function useEditMessage(convId: string) {
     mutationFn: ({ messageId, content }: { messageId: string; content: string }) =>
       conversationService.editMessage(convId, messageId, content),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: conversationKeys.messages(convId) });
+      qc.invalidateQueries({ queryKey: conversationKeys.messagesOf(convId) });
     },
     onError: (error) => toast.error(getErrorMessage(error, "Không thể sửa tin nhắn")),
   });
@@ -124,7 +129,7 @@ export function useDeleteMessage(convId: string) {
   return useMutation({
     mutationFn: (messageId: string) => conversationService.deleteMessage(convId, messageId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: conversationKeys.messages(convId) });
+      qc.invalidateQueries({ queryKey: conversationKeys.messagesOf(convId) });
       qc.invalidateQueries({ queryKey: conversationKeys.list() });
     },
     onError: (error) => toast.error(getErrorMessage(error, "Không thể xoá tin nhắn")),
@@ -149,7 +154,7 @@ export function useAddReaction(convId: string) {
     mutationFn: ({ messageId, emoji }: { messageId: string; emoji: string }) =>
       conversationService.addReaction(convId, messageId, emoji),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: conversationKeys.messages(convId) });
+      qc.invalidateQueries({ queryKey: conversationKeys.messagesOf(convId) });
     },
     // DM bị chặn: 403 ERR_CONVERSATION_BLOCKED -> câu cố định (contract §4).
     onError: (error) => toast.error(getErrorMessage(error, "Không thể thả cảm xúc")),
