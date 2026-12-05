@@ -111,6 +111,12 @@ function ConversationItem({
   );
 }
 
+/** Khung chứa danh sách + hội thoại: thẻ bo góc trong trang thường, hoặc mặt phẳng sát mép ở không gian làm việc của giảng viên. */
+function MessagesSurface({ workspace, children }: { workspace: boolean; children: React.ReactNode }) {
+  if (workspace) return <div className="flex min-h-0 flex-1 overflow-hidden bg-card">{children}</div>;
+  return <Card className="flex min-h-0 flex-1 overflow-hidden">{children}</Card>;
+}
+
 function MessagesContent() {
   const { user, activeRole } = useAuthStore();
   const role = normalizeRole(activeRole);
@@ -118,6 +124,8 @@ function MessagesContent() {
   const newConvAudience =
     role === "STUDENT" ? "student" : role === "PARENT" ? "parent" : role === "TEACHER" ? "teacher" : null;
   const isTeacher = role === "TEACHER";
+  // Giảng viên: không gian làm việc tràn khung (danh sách + hội thoại sát mép, cao hết vùng nội dung) như AI Studio; học viên và phụ huynh giữ thẻ trong khung trang.
+  const workspace = isTeacher;
   // Màn hiển thị theo `?conversation=`: lần render đầu lấy luôn từ query (đọc trong effect thì lần vẽ đầu còn là danh
   // sách rồi mới nhảy sang khung chat, nháy trên điện thoại). Phải đọc qua useSearchParams chứ không phải
   // `window.location`: khi điều hướng phía client (router.push từ nút "Nhắn giảng viên"/"Nhắn tin") trang được render
@@ -188,10 +196,13 @@ function MessagesContent() {
   };
 
   return (
-    <div className="container mx-auto flex h-app-main max-w-6xl flex-col px-4 py-6">
-      <div className="mb-4 flex shrink-0 items-center justify-between">
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <MessageSquare className="h-7 w-7 text-primary" />
+    <div
+      data-testid="messages-page"
+      className={workspace ? "flex h-app-main flex-col" : "container mx-auto flex h-app-main max-w-6xl flex-col px-4 py-6"}
+    >
+      <div className={cn("flex shrink-0 items-center justify-between", workspace ? "h-14 border-b bg-card px-4" : "mb-4")}>
+        <h1 className={cn("flex items-center gap-2 font-bold", workspace ? "text-lg" : "text-2xl")}>
+          <MessageSquare className={cn("text-primary", workspace ? "h-5 w-5" : "h-7 w-7")} />
           Tin nhắn
         </h1>
         {/* Nút "+ Tin nhắn mới" — học sinh, phụ huynh và giáo viên (xem new-conversation-dialog.tsx). */}
@@ -218,7 +229,7 @@ function MessagesContent() {
       )}
 
       {/* Chiều cao do khung ứng dụng quyết định (--app-main-h, đã trừ header và thanh tab dưới); Card chỉ lấp phần còn lại. */}
-      <Card className="flex min-h-0 flex-1 overflow-hidden">
+      <MessagesSurface workspace={workspace}>
         {/*
           Bố cục theo màn hình: dưới md chỉ hiện MỘT trong hai khung (chưa chọn => danh sách, đã chọn
           => khung chat) vì cạnh nhau ở 390px khung chat bị bóp còn ~70px. Từ md trở lên luôn hai cột.
@@ -229,7 +240,7 @@ function MessagesContent() {
         <div
           data-testid="conversation-list-panel"
           className={cn(
-            "w-full md:w-80 border-r flex-col shrink-0",
+            "w-full md:w-80 xl:w-96 border-r flex-col shrink-0",
             selectedConvId ? "hidden md:flex" : "flex"
           )}
         >
@@ -355,7 +366,7 @@ function MessagesContent() {
             </>
           )}
         </div>
-      </Card>
+      </MessagesSurface>
     </div>
   );
 }
@@ -365,15 +376,23 @@ function MessagesContent() {
  * khoảng trắng; nay giữ tiêu đề + spinner trong khung trang.
  */
 function MessagesFallback() {
+  const { activeRole } = useAuthStore();
+  const workspace = normalizeRole(activeRole) === "TEACHER";
   return (
-    <div className="container mx-auto flex h-app-main max-w-6xl flex-col px-4 py-6" role="status" aria-label="Đang tải tin nhắn">
-      <h1 className="mb-4 flex shrink-0 items-center gap-2 text-2xl font-bold">
-        <MessageSquare className="h-7 w-7 text-primary" />
+    <div
+      className={workspace ? "flex h-app-main flex-col" : "container mx-auto flex h-app-main max-w-6xl flex-col px-4 py-6"}
+      role="status"
+      aria-label="Đang tải tin nhắn"
+    >
+      <h1 className={cn("flex shrink-0 items-center gap-2 font-bold", workspace ? "h-14 border-b bg-card px-4 text-lg" : "mb-4 text-2xl")}>
+        <MessageSquare className={cn("text-primary", workspace ? "h-5 w-5" : "h-7 w-7")} />
         Tin nhắn
       </h1>
-      <Card className="flex min-h-0 flex-1 items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </Card>
+      <MessagesSurface workspace={workspace}>
+        <div className="flex flex-1 items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      </MessagesSurface>
     </div>
   );
 }

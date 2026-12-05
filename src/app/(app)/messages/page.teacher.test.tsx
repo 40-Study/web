@@ -135,6 +135,30 @@ beforeEach(() => {
   mocks.dialogAudience = [];
 });
 
+describe("Trang Tin nhắn — khung trang", () => {
+  it("giáo viên: không gian làm việc tràn khung, cao hết vùng nội dung, không thẻ hẹp ở giữa", () => {
+    mocks.role = "TEACHER";
+    renderPage({ seed: true });
+    const root = screen.getByTestId("messages-page");
+    expect(root.className).toContain("h-app-main");
+    expect(root.className).not.toContain("container");
+    expect(root.className).not.toContain("max-w-6xl");
+    // Danh sách và hội thoại nằm trong cùng một mặt phẳng sát mép, không bọc trong thẻ có viền bo góc.
+    const list = screen.getByTestId("conversation-list-panel");
+    expect(list.parentElement?.className).toContain("flex-1");
+    expect(list.parentElement?.className).not.toContain("rounded-2xl");
+  });
+
+  it("học viên giữ thẻ trong khung trang", () => {
+    mocks.role = "STUDENT";
+    renderPage({ seed: false });
+    const root = screen.getByTestId("messages-page");
+    expect(root.className).toContain("container");
+    expect(root.className).toContain("max-w-6xl");
+    expect(screen.getByTestId("conversation-list-panel").parentElement?.className).toContain("rounded-2xl");
+  });
+});
+
 describe("Trang Tin nhắn — giáo viên", () => {
   it("giáo viên thấy 'Tin nhắn mới' và nút mở hộp với audience teacher", () => {
     renderPage({ seed: true });

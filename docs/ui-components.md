@@ -61,6 +61,10 @@ Mọi primitive lấy nguồn shadcn new-york (Tabs, Checkbox, Switch, Table ngu
 | `ProgressBar` | màu theo ngữ cảnh, dựng trên `Progress` gốc | 12 chỗ gọi |
 | `EmptyState`, `LoadingScreen`, `SafeImage`, `SkipLink`, `VisuallyHidden`, `TimeInput24h` | không có trong shadcn | Thành phần riêng của app |
 
+## Biểu đồ (`ui/chart.tsx`)
+
+Biểu đồ dùng recharts qua `ChartContainer` (mẫu shadcn `chart`): khai `config` (nhãn + màu `hsl(var(--chart-N))`, token sáng/tối trong globals.css), series dùng `fill="var(--color-<key>)"`, tooltip/legend là `ChartTooltipContent`/`ChartLegendContent`. Mỗi biểu đồ nằm trong thẻ có trạng thái rỗng riêng (xem `app/(teacher)/teacher/analytics/overview-*.tsx`). Không import `ui/chart` từ `ui/index.ts` để recharts chỉ vào bundle của trang cần.
+
 ## Tầng z-index của overlay
 
 Hộp thoại/ngăn kéo (`Dialog`, `AlertDialog`, `Sheet`: overlay + content) cùng tầng `z-[1100]`, nằm trên các panel nổi của phòng live (bộ đếm z-index bắt đầu từ 200, tối đa khoảng 1000). Popup (`Select`, `DropdownMenu`, `Popover`, `Tooltip`) ở `z-[1200]` để luôn nằm trên hộp thoại chứa chúng; toast (sonner) cao hơn cả hai. Cần tầng khác thì đổi cả hai: `className` cho content và `overlayClassName` cho lớp nền mờ.
@@ -76,6 +80,8 @@ Khung ứng dụng (`TeacherFrame`, `AppShellLayout`) đặt biến CSS `--app-m
 ### AI Studio là không gian làm việc, không phải trang
 
 `/teacher/ai` tràn sát mép: `TeacherMain` (`components/layout/teacher-main.tsx`, vùng `main` của `TeacherFrame`) bỏ đệm `p-4 md:p-6` cho đường dẫn này và đặt lại `--app-main-h` chỉ trừ header, banner phí sàn và (mobile) thanh tab dưới. Studio không dùng `PageHeader`/`page-shell`: đầu trang là một thanh mảnh (`StudioToolbar`: lịch sử, tiêu đề, trạng thái AI, Tạo mới, Skills, Kết quả); hội thoại và panel kết quả liền sát nhau và sát mép (panel chỉ có viền trái, không lề, không bo góc). Mỗi lượt trả lời chỉ có một thẻ kết quả. Lưu vào bài giảng nằm ở nút "Lưu vào bài giảng" của panel (đã lưu thì header panel đổi "Bản nháp" thành "Đã lưu vào bài giảng" kèm link "Mở khoá học") và chip bài giảng ở ô nhập. Màn hình đầu của Studio lớn dần theo chiều cao có sẵn (`[@media(min-height:...)]`), không theo chiều rộng, để laptop thấp không bị cắt.
+
+Tin nhắn của giảng viên (`/messages` trong khung giảng viên) cũng là không gian làm việc: `TeacherMain` bỏ đệm cho `/messages`, trang dùng thanh mảnh (h-14) và đặt danh sách + hội thoại sát mép trên một mặt phẳng `bg-card` cao hết vùng nội dung (`MessagesSurface`). Học viên và phụ huynh vẫn dùng thẻ `Card` trong `page-shell`.
 
 ### Sidebar giảng viên thu gọn được
 
