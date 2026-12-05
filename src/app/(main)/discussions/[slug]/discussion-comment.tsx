@@ -19,6 +19,8 @@ interface DiscussionCommentProps {
   comment: ForumComment;
   depth?: number;
   onVote: (id: string, hasVoted: boolean) => void;
+  /** Đang có lượt thích/bỏ thích chờ API: khoá nút để bấm đúp không gửi hai lần. */
+  isVoting?: boolean;
   onReply: (parentId: string, content: string) => void;
   isReplying?: boolean;
   /** Khách (chưa đăng nhập) không trả lời được (API 401) nên ẩn nút "Trả lời" (G-03). */
@@ -44,6 +46,7 @@ export function DiscussionComment({
   comment,
   depth = 0,
   onVote,
+  isVoting = false,
   onReply,
   isReplying = false,
   canReply = true,
@@ -95,6 +98,7 @@ export function DiscussionComment({
             <Button
               variant="ghost"
               onClick={() => onVote(comment.id, hasVoted)}
+              disabled={isVoting}
               aria-pressed={hasVoted}
               aria-label={`${hasVoted ? "Bỏ thích" : "Thích"} bình luận (${comment.upvote_count})`}
               className={cn(
@@ -160,6 +164,7 @@ export function DiscussionComment({
           comment={reply}
           depth={depth + 1}
           onVote={onVote}
+          isVoting={isVoting}
           onReply={onReply}
           isReplying={isReplying}
           canReply={canReply}
