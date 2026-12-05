@@ -24,6 +24,7 @@ import {
 import { CourseBasicInfoStep } from "./course-basic-info-step";
 import { CourseMediaStep } from "./course-media-step";
 import { CoursePricingStep } from "./course-pricing-step";
+import { CourseLearningSettingsStep } from "./course-learning-settings-step";
 
 export function CourseEditForm({ course }: { course: ApiCourse }) {
   const router = useRouter();
@@ -79,6 +80,7 @@ export function CourseEditForm({ course }: { course: ApiCourse }) {
         </CardContent>
       </Card>
       <CoursePricingStep formData={formData} update={update} />
+      <CourseLearningSettingsStep formData={formData} update={update} />
 
       {error && (
         <div
