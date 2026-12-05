@@ -10,6 +10,8 @@ export const openClassKeys = {
 export const myClassKeys = {
   all: ["my-class"] as const,
   course: (courseId: string) => [...myClassKeys.all, courseId] as const,
+  /** Danh sách mọi lớp của học viên (GET /me/classes), trang "Lớp của tôi". */
+  mine: ["my-class", "mine"] as const,
 };
 
 /** Tiền tố key chi tiết khoá (`courseKeys.detail(slug)` trong use-courses dựng từ đây): đặt ở file này để không import vòng. */
@@ -38,4 +40,6 @@ export function invalidateAfterEnrollment(qc: QueryClient, courseIds?: string[])
     qc.invalidateQueries({ queryKey: openClassKeys.course(id) });
     qc.invalidateQueries({ queryKey: myClassKeys.course(id) });
   }
+  // Danh sách mọi lớp của học viên ("Lớp của tôi") cũng đổi khi vừa được xếp vào lớp.
+  qc.invalidateQueries({ queryKey: myClassKeys.mine });
 }

@@ -1,6 +1,6 @@
 /**
- * Mô hình thuần cho trang "Lớp của tôi" (học viên, chỉ đọc). Dựng từ API sẵn có, không gọi thêm backend:
- * khoá đã ghi danh + `GET /courses/:id/my-class` (lớp của học viên trong khoá), thời khoá biểu `/me/timetable`,
+ * Mô hình thuần cho trang "Lớp của tôi" (học viên, chỉ đọc). Dựng từ API sẵn có:
+ * `GET /me/classes` (mọi lớp của học viên, kể cả lớp không gắn khoá) + khoá đã ghi danh (để hiện khoá/giảng viên), thời khoá biểu `/me/timetable`,
  * `/me/assignments` (có `class_id`), `/livestream` (có `class_id`) và `/me/attendances` (có `class_name`).
  */
 import { classifyAssignment } from "@/lib/assignment-status";
@@ -8,7 +8,7 @@ import { hasSubmitted } from "@/lib/assignment-submission";
 import { dueAssignments, todayClassItems, upcomingClassItems } from "@/lib/student-today-items";
 import type { Assignment } from "@/services/livestream-classroom.service";
 import type { LiveSession } from "@/services/live-session.service";
-import type { MyClassResult } from "@/services/my-class.service";
+import type { MyClassListItem } from "@/services/my-class.service";
 import type { SessionAttendance } from "@/services/session.service";
 import type { EnrolledCourse } from "@/types/course";
 import type { TimetableEntry, TimetableOccurrence } from "@/types/class-schedule";
@@ -20,29 +20,31 @@ export interface StudentClassRef {
   isEnded: boolean;
   /** Trung tâm của lớp hết hạn phí sàn: trang lớp hiện thông báo tạm khoá thay cho nội dung. */
   partnerLocked: boolean;
-  course: EnrolledCourse;
+  /** Khoá đã ghi danh của lớp (tên, slug, giảng viên). Vắng khi lớp không gắn khoá hoặc học viên không còn ghi danh khoá. */
+  course?: EnrolledCourse;
+  /** Tên khoá theo backend, dùng khi không có `course`; vắng với lớp không gắn khoá. */
+  courseTitle?: string;
 }
 
-/** Khoá có thể có lớp: theo lớp, hoặc backend cũ chưa trả hình thức học (để `/my-class` trả lời). Khoá tự học thì không. */
-export const mayHaveClass = (course: Pick<EnrolledCourse, "deliveryMode">) => course.deliveryMode !== "self_paced";
+/** Tên khoá để hiển thị: khoá đã ghi danh, không thì tên khoá backend trả; lớp không gắn khoá thì không có. */
+export const classCourseTitle = (ref: Pick<StudentClassRef, "course" | "courseTitle">) => ref.course?.title ?? ref.courseTitle;
 
-/** Lớp của học viên, một lớp mỗi khoá; lớp đang học trước, lớp đã kết thúc sau, trong nhóm theo tên. */
-export function buildStudentClassRefs(
-  courses: EnrolledCourse[],
-  myClassByCourse: Record<string, MyClassResult | undefined>,
-): StudentClassRef[] {
+/** Mọi lớp học viên đang học (kể cả lớp không gắn khoá, nhiều lớp cùng khoá); lớp đang học trước, lớp đã kết thúc sau, trong nhóm theo tên. */
+export function buildStudentClassRefs(items: MyClassListItem[], courses: EnrolledCourse[]): StudentClassRef[] {
+  const courseById = new Map(courses.map((c) => [String(c.id), c]));
   const refs: StudentClassRef[] = [];
   const seen = new Set<string>();
-  for (const course of courses) {
-    const result = myClassByCourse[String(course.id)];
-    if (!result?.supported || !result.myClass || seen.has(result.myClass.class_id)) continue;
-    seen.add(result.myClass.class_id);
+  for (const item of items) {
+    if (seen.has(item.class_id)) continue;
+    seen.add(item.class_id);
+    const course = item.course_id ? courseById.get(String(item.course_id)) : undefined;
     refs.push({
-      classId: result.myClass.class_id,
-      className: result.myClass.class_name?.trim() || course.title,
-      isEnded: result.myClass.is_ended,
-      partnerLocked: result.myClass.partner_locked === true,
+      classId: item.class_id,
+      className: item.class_name?.trim() || course?.title || item.course_title?.trim() || "Lớp học",
+      isEnded: item.is_ended,
+      partnerLocked: item.partner_locked === true,
       course,
+      courseTitle: item.course_title?.trim() || undefined,
     });
   }
   return refs.sort((a, b) => Number(a.isEnded) - Number(b.isEnded) || a.className.localeCompare(b.className, "vi"));

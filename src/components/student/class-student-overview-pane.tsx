@@ -12,7 +12,7 @@ import { useAllMyAttendances } from "@/hooks/queries/use-sessions";
 import { relativeDayLabel, timeRangeLabel } from "@/lib/teacher-class-date-label";
 import { upcomingRange } from "@/lib/student-today-items";
 import { useClassLiveSessions } from "./class-student-live-pane";
-import { classActiveLives, classAttendances, classUpcomingSessions, groupClassAssignments, sessionTitleInClass, type StudentClassRef } from "./class-student-model";
+import { classActiveLives, classAttendances, classUpcomingSessions, groupClassAssignments, sessionTitleInClass, classCourseTitle, type StudentClassRef } from "./class-student-model";
 import type { ClassStudentTab } from "./class-student-tabs";
 
 interface Props {
@@ -57,21 +57,28 @@ export function ClassStudentOverviewPane({ item, vnNow, realNow, onOpenTab }: Pr
   const summary = attendances.data ? summarizeAttendances(classAttendances(attendances.data, item)) : undefined;
   const lives = live.data ? classActiveLives(live.data.sessions, item.classId) : undefined;
   const liveNow = lives?.filter((s) => s.status === "live").length;
-  const teacher = item.course.instructor?.name?.trim();
+  const teacher = item.course?.instructor?.name?.trim();
+  const courseTitle = classCourseTitle(item);
 
   return (
     <div className="space-y-4">
       <dl className="grid gap-3 rounded-2xl border bg-card p-4 text-sm sm:grid-cols-3">
-        <div className="min-w-0">
-          <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <GraduationCap className="h-4 w-4" aria-hidden="true" /> Khoá học
-          </dt>
-          <dd className="mt-0.5">
-            <Link href={`/courses/${item.course.slug}`} className="inline-flex min-h-[44px] items-center font-medium text-primary-600 hover:underline sm:min-h-0 dark:text-primary-400">
-              {item.course.title}
-            </Link>
-          </dd>
-        </div>
+        {courseTitle && (
+          <div className="min-w-0">
+            <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <GraduationCap className="h-4 w-4" aria-hidden="true" /> Khoá học
+            </dt>
+            <dd className="mt-0.5">
+              {item.course ? (
+                <Link href={`/courses/${item.course.slug}`} className="inline-flex min-h-[44px] items-center font-medium text-primary-600 hover:underline sm:min-h-0 dark:text-primary-400">
+                  {courseTitle}
+                </Link>
+              ) : (
+                <span className="font-medium text-foreground">{courseTitle}</span>
+              )}
+            </dd>
+          </div>
+        )}
         {teacher && (
           <div className="min-w-0">
             <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">

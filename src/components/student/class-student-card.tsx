@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CalendarClock, ChevronRight, ClipboardList, GraduationCap, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { relativeDayLabel, timeRangeLabel } from "@/lib/teacher-class-date-label";
-import type { ClassSessionItem, StudentClassRef } from "./class-student-model";
+import { classCourseTitle, type ClassSessionItem, type StudentClassRef } from "./class-student-model";
 
 interface ClassStudentCardProps {
   item: StudentClassRef;
@@ -17,7 +17,8 @@ interface ClassStudentCardProps {
 
 /** Thẻ một lớp trong "Lớp của tôi": tên lớp, khoá, giảng viên, buổi sắp tới, số bài cần làm. Cả thẻ là liên kết. */
 export function ClassStudentCard({ item, nextSession, openAssignments, scheduleKnown, vnNow }: ClassStudentCardProps) {
-  const teacher = item.course.instructor?.name?.trim();
+  const teacher = item.course?.instructor?.name?.trim();
+  const courseTitle = classCourseTitle(item);
   return (
     <Link
       href={`/my-classes/${encodeURIComponent(item.classId)}`}
@@ -26,10 +27,12 @@ export function ClassStudentCard({ item, nextSession, openAssignments, scheduleK
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="line-clamp-2 break-words font-semibold text-foreground">{item.className}</h2>
-          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-            <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{item.course.title}</span>
-          </p>
+          {courseTitle && (
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+              <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{courseTitle}</span>
+            </p>
+          )}
         </div>
         {item.partnerLocked ? (
           <Badge variant="warning" className="shrink-0 whitespace-nowrap">Tạm khoá</Badge>

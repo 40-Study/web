@@ -10,7 +10,7 @@ import {
   classAttendances,
   classUpcomingSessions,
   groupClassAssignments,
-  mayHaveClass,
+  classCourseTitle,
   sessionTitleInClass,
 } from "./class-student-model";
 
@@ -19,7 +19,6 @@ const vnNow = new Date(2026, 11, 2, 15, 0);
 const realNow = new Date("2026-12-02T08:00:00Z");
 
 const course = (id: string, over: Partial<EnrolledCourse> = {}) => ({ id, title: `Khoá ${id}`, slug: id, deliveryMode: "cohort", ...over }) as EnrolledCourse;
-const mine = (class_id: string, class_name: string, is_ended = false) => ({ supported: true as const, myClass: { class_id, class_name, status: "active", is_ended } });
 
 const entry = (over: Partial<TimetableEntry>): TimetableEntry => ({
   class_name: "Lớp A",
@@ -47,36 +46,61 @@ const assignment = (over: Partial<Assignment>): Assignment =>
   }) as Assignment;
 
 describe("buildStudentClassRefs", () => {
-  it("một lớp mỗi khoá, bỏ khoá không có lớp / backend cũ / chưa tải; lớp đang học trước lớp đã kết thúc", () => {
-    const courses = [course("c1"), course("c2"), course("c3"), course("c4"), course("c5")];
-    const refs = buildStudentClassRefs(courses, {
-      c1: mine("K1", "Lớp Python K3", true),
-      c2: mine("K2", "Lớp ReactJS K12"),
-      c3: { supported: true, myClass: null },
-      c4: { supported: false },
-      c5: undefined,
-    });
-    expect(refs.map((r) => [r.classId, r.className, r.isEnded, r.course.id])).toEqual([
+  const item = (class_id: string, class_name: string, over: Record<string, unknown> = {}) => ({
+    class_id,
+    class_name,
+    status: "active",
+    is_ended: false,
+    course_id: null,
+    course_title: null,
+    ...over,
+  });
+
+  it("hiện mọi lớp: lớp không gắn khoá và hai lớp cùng khoá; lớp đang học trước lớp đã kết thúc", () => {
+    const refs = buildStudentClassRefs(
+      [
+        item("K1", "Lớp Python K3", { is_ended: true, course_id: "c1", course_title: "Khoá c1" }),
+        item("K2", "Lớp ReactJS K12", { course_id: "c2", course_title: "Khoá c2" }),
+        item("K3", "Lớp ReactJS K13", { course_id: "c2", course_title: "Khoá c2" }),
+        item("K4", "Lớp danh bạ"),
+      ],
+      [course("c1"), course("c2")],
+    );
+    expect(refs.map((r) => [r.classId, r.className, r.isEnded, r.course?.id ?? null])).toEqual([
+      ["K4", "Lớp danh bạ", false, null],
       ["K2", "Lớp ReactJS K12", false, "c2"],
+      ["K3", "Lớp ReactJS K13", false, "c2"],
       ["K1", "Lớp Python K3", true, "c1"],
     ]);
   });
 
+  it("lớp không gắn khoá không có khoá; khoá không còn ghi danh vẫn giữ tên khoá của backend", () => {
+    const [free, orphan] = buildStudentClassRefs(
+      [item("A", "Lớp A"), item("B", "Lớp B", { course_id: "gone", course_title: "Khoá đã hết hạn" })],
+      [course("c1")],
+    );
+    expect(classCourseTitle(free)).toBeUndefined();
+    expect(orphan.course).toBeUndefined();
+    expect(classCourseTitle(orphan)).toBe("Khoá đã hết hạn");
+  });
+
+  it("lớp trùng id chỉ hiện một lần; tên lớp rỗng lấy tên khoá", () => {
+    const refs = buildStudentClassRefs(
+      [item("K1", "Lớp A"), item("K1", "Lớp A"), item("K2", "  ", { course_id: "c1", course_title: "Khoá c1" })],
+      [course("c1")],
+    );
+    expect(refs.map((r) => [r.classId, r.className])).toEqual([
+      ["K2", "Khoá c1"],
+      ["K1", "Lớp A"],
+    ]);
+  });
+
   it("lớp của trung tâm hết hạn phí sàn vẫn nằm trong danh sách, đánh dấu tạm khoá", () => {
-    const refs = buildStudentClassRefs([course("c1"), course("c2")], {
-      c1: { supported: true, myClass: { class_id: "K1", class_name: "Lớp A", status: "active", is_ended: false, partner_locked: true } },
-      c2: mine("K2", "Lớp B"),
-    });
+    const refs = buildStudentClassRefs([item("K1", "Lớp A", { partner_locked: true }), item("K2", "Lớp B")], []);
     expect(refs.map((r) => [r.classId, r.partnerLocked])).toEqual([
       ["K1", true],
       ["K2", false],
     ]);
-  });
-
-  it("khoá tự học không hỏi lớp; backend cũ chưa trả hình thức học thì vẫn hỏi", () => {
-    expect(mayHaveClass({ deliveryMode: "self_paced" })).toBe(false);
-    expect(mayHaveClass({ deliveryMode: undefined })).toBe(true);
-    expect(mayHaveClass({ deliveryMode: "cohort" })).toBe(true);
   });
 });
 
