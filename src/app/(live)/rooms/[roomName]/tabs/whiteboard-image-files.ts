@@ -20,7 +20,7 @@ const inFlightUploads = new Map<string, Promise<string | null>>();
 
 /**
  * Origin của file ảnh do hệ thống upload (MinIO public endpoint). Trình duyệt người xem chỉ được tải URL nằm trên các
- * origin này, nếu không bất kỳ thành viên nào cũng bắt được trình duyệt của cả phòng GET một URL tùy ý (lộ IP/presence,
+ * origin này, nếu không bất kỳ thành viên nào cũng bắt được trình duyệt của cả phòng GET một URL tuỳ ý (lộ IP/presence,
  * chạm vào mạng nội bộ của người xem). Nguồn tin cậy: biến NEXT_PUBLIC_UPLOAD_ORIGIN (nhiều origin cách nhau bằng dấu
  * phẩy), URL do chính lần upload của mình trả về, và (khi chưa cấu hình biến) file trong snapshot do backend đã kiểm.
  */
