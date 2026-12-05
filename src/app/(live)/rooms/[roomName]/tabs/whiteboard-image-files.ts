@@ -15,8 +15,67 @@ export const ONLY_IMAGES_MESSAGE =
 
 // fileId đã upload thành công -> URL (tránh upload lại khi onChange chạy nhiều lần)
 const uploadedUrlCache = new Map<string, string>();
+// fileId đang upload dở -> promise chung, để các lần onChange chồng nhau không upload lại cùng một ảnh
+const inFlightUploads = new Map<string, Promise<string | null>>();
+
+/**
+ * Origin của file ảnh do hệ thống upload (MinIO public endpoint). Trình duyệt người xem chỉ được tải URL nằm trên các
+ * origin này, nếu không bất kỳ thành viên nào cũng bắt được trình duyệt của cả phòng GET một URL tùy ý (lộ IP/presence,
+ * chạm vào mạng nội bộ của người xem). Nguồn tin cậy: biến NEXT_PUBLIC_UPLOAD_ORIGIN (nhiều origin cách nhau bằng dấu
+ * phẩy), URL do chính lần upload của mình trả về, và (khi chưa cấu hình biến) file trong snapshot do backend đã kiểm.
+ */
+const trustedImageOrigins = new Set<string>();
+const configuredImageOrigins = (process.env.NEXT_PUBLIC_UPLOAD_ORIGIN ?? '')
+  .split(',')
+  .map((o) => httpOrigin(o.trim()))
+  .filter((o): o is string => !!o);
+configuredImageOrigins.forEach((o) => trustedImageOrigins.add(o));
 // URL -> data URL đã tải
 const fetchedImagesCache = new Map<string, string>();
+
+function httpOrigin(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Ghi nhận origin của URL ảnh do hệ thống trả về (kết quả upload của mình). */
+export function trustImageOrigin(url: string): void {
+  const origin = httpOrigin(url);
+  if (origin) trustedImageOrigins.add(origin);
+}
+
+/**
+ * Tin các origin trong snapshot đã tải từ backend (backend chỉ lưu URL dưới MINIO_PUBLIC_ENDPOINT). Khi đã cấu hình
+ * NEXT_PUBLIC_UPLOAD_ORIGIN thì chỉ tin danh sách đó.
+ */
+export function trustSnapshotImageOrigins(files: Record<string, any> | undefined): void {
+  if (configuredImageOrigins.length > 0) return;
+  for (const f of Object.values(files ?? {})) {
+    if (isRemoteUrl(f?.dataURL)) trustImageOrigin(f.dataURL);
+  }
+}
+
+export const isTrustedImageUrl = (url: unknown): boolean => {
+  const origin = typeof url === 'string' ? httpOrigin(url) : null;
+  return !!origin && trustedImageOrigins.has(origin);
+};
+
+/** Chỉ nhận ảnh nhúng dạng `data:image/`; blob:/data:text/html/... từ người khác bị bỏ. */
+export const isImageDataUrl = (dataURL: unknown): dataURL is string =>
+  typeof dataURL === 'string' && dataURL.startsWith('data:image/');
+
+/** Test: xoá trạng thái module (origin tin cậy, cache, upload dở) giữa các test. */
+export function resetBoardImageStateForTests(): void {
+  trustedImageOrigins.clear();
+  configuredImageOrigins.forEach((o) => trustedImageOrigins.add(o));
+  uploadedUrlCache.clear();
+  fetchedImagesCache.clear();
+  inFlightUploads.clear();
+}
 
 export const isLocalDataUrl = (dataURL: unknown): dataURL is string =>
   typeof dataURL === 'string' && (dataURL.startsWith('data:') || dataURL.startsWith('blob:'));
@@ -31,7 +90,9 @@ export async function fetchImageAsDataURL(url: string): Promise<string | null> {
     if (cached) return cached;
 
     const response = await fetch(url);
+    if (response.ok === false) return null;
     const blob = await response.blob();
+    if (!blob.type.startsWith('image/')) return null;
 
     return new Promise((resolve) => {
       const reader = new FileReader();
@@ -49,10 +110,21 @@ export async function fetchImageAsDataURL(url: string): Promise<string | null> {
   }
 }
 
-/** Upload data URL lên server, trả URL (null nếu lỗi). Đã upload trước đó thì trả lại URL cũ. */
-export async function uploadImageToServer(fileId: string, dataURL: string): Promise<string | null> {
+/**
+ * Upload data URL lên server, trả URL (null nếu lỗi). Đã upload trước đó thì trả lại URL cũ; đang upload dở cùng fileId
+ * thì dùng chung promise đó (onChange liên tiếp không tạo thêm object trên MinIO).
+ */
+export function uploadImageToServer(fileId: string, dataURL: string): Promise<string | null> {
   const known = uploadedUrlCache.get(fileId);
-  if (known) return known;
+  if (known) return Promise.resolve(known);
+  const pending = inFlightUploads.get(fileId);
+  if (pending) return pending;
+  const task = doUpload(fileId, dataURL).finally(() => inFlightUploads.delete(fileId));
+  inFlightUploads.set(fileId, task);
+  return task;
+}
+
+async function doUpload(fileId: string, dataURL: string): Promise<string | null> {
   try {
     const response = await fetch(dataURL);
     const blob = await response.blob();
@@ -65,6 +137,7 @@ export async function uploadImageToServer(fileId: string, dataURL: string): Prom
 
     if (url) {
       uploadedUrlCache.set(fileId, url);
+      trustImageOrigin(url);
       return url;
     }
     return null;
@@ -107,15 +180,26 @@ export async function syncBoardFiles(
   return { synced, uploaded, failed };
 }
 
-/** Chuyển file có URL máy chủ thành data URL để `addFiles` của Excalidraw dùng. */
+/** Id các file mang URL http(s) nằm ngoài origin upload tin cậy (không được tải trực tiếp). */
+export function untrustedBoardFileIds(files: Record<string, any>): string[] {
+  return Object.entries(files)
+    .filter(([, f]) => isRemoteUrl(f?.dataURL) && !isTrustedImageUrl(f.dataURL))
+    .map(([id]) => id);
+}
+
+/**
+ * Chuyển file có URL máy chủ thành data URL để `addFiles` của Excalidraw dùng. Chỉ tải URL trên origin upload tin cậy
+ * và chỉ nhận data URL `data:image/`; mục khác bị bỏ.
+ */
 export async function resolveBoardFilesForExcalidraw(files: Record<string, any>): Promise<BoardFile[]> {
   const resolved: BoardFile[] = [];
   for (const [fileId, fileData] of Object.entries(files)) {
     const dataURL = (fileData as any)?.dataURL;
     if (isRemoteUrl(dataURL)) {
+      if (!isTrustedImageUrl(dataURL)) continue;
       const fetched = await fetchImageAsDataURL(dataURL);
       if (fetched) resolved.push({ ...fileData, id: fileId, dataURL: fetched });
-    } else if (dataURL) {
+    } else if (isImageDataUrl(dataURL)) {
       resolved.push({ ...fileData, id: fileId });
     }
   }

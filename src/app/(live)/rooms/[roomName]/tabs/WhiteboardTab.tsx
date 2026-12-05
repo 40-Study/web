@@ -4,7 +4,15 @@ import dynamic from 'next/dynamic';
 import { useEffect, useRef, memo, useCallback, useState } from 'react';
 import { api, MeetApiError } from '@/lib/meet/api';
 import { Button } from '@/components/ui/button';
-import { ONLY_IMAGES_MESSAGE, resolveBoardFilesForExcalidraw, syncBoardFiles, type BoardFiles } from './whiteboard-image-files';
+import {
+  ONLY_IMAGES_MESSAGE,
+  isRemoteUrl,
+  resolveBoardFilesForExcalidraw,
+  syncBoardFiles,
+  trustSnapshotImageOrigins,
+  untrustedBoardFileIds,
+  type BoardFiles,
+} from './whiteboard-image-files';
 import { CursorManager, CursorData, ViewportState } from '@/lib/meet/realtime-cursors';
 import '@excalidraw/excalidraw/index.css';
 
@@ -74,6 +82,14 @@ function WhiteboardTabInner({
   useEffect(() => {
     isPublishedRef.current = isPublished;
   }, [isPublished]);
+  // Bảng còn mở không: lần upload ảnh chạy lâu hơn việc đóng bảng thì không được broadcast/lưu nữa.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+  // Số thứ tự lần broadcastChanges: lần cũ chạy xong sau lần mới là bản cũ, không được ghi đè snapshot/broadcast.
+  const broadcastSeqRef = useRef(0);
 
   // ===== CURSOR MANAGER =====
   useEffect(() => {
@@ -128,9 +144,14 @@ function WhiteboardTabInner({
     const serialized = JSON.stringify(elements);
     if (serialized === lastBroadcastRef.current) return;
     lastBroadcastRef.current = serialized;
+    const seq = ++broadcastSeqRef.current;
 
     // Ảnh mới chèn: upload trước, rồi gửi URL (không gửi base64) kèm phần tử ảnh để người khác thấy đúng ảnh.
     const { synced, uploaded, failed } = await syncBoardFiles(files, syncedFilesRef.current);
+    // Trong lúc upload bảng có thể đã đóng/khoá, hoặc có lần onChange mới hơn (nó sẽ tự broadcast/lưu bản mới nhất).
+    if (!mountedRef.current || !loadedRef.current || (!isHost && !isPublishedRef.current)) return;
+    // Ảnh upload dở do lần mới dùng chung promise (uploadImageToServer) nên lần mới vẫn gửi đủ ảnh.
+    if (seq !== broadcastSeqRef.current) return;
     syncedFilesRef.current = synced;
     // Dùng notice (không phải saveError) vì lần lưu snapshot ngay sau đó thành công sẽ xoá saveError.
     if (failed > 0) setNotice('Không tải được ảnh lên máy chủ nên người khác chưa thấy ảnh. Hãy thử chèn lại.');
@@ -194,6 +215,7 @@ function WhiteboardTabInner({
         isRemoteRef.current = true;
         lastBroadcastRef.current = JSON.stringify(elements);
         syncedFilesRef.current = { ...savedFiles };
+        trustSnapshotImageOrigins(savedFiles);
         excalidrawRef.current.updateScene({ elements });
         if (Object.keys(savedFiles).length > 0) {
           void resolveBoardFilesForExcalidraw(savedFiles).then((list) => {
@@ -220,6 +242,27 @@ function WhiteboardTabInner({
     };
   }, [sessionId, editorReady]);
 
+  // Ảnh của người khác nằm ngoài origin upload đã biết: đọc lại snapshot (người gửi lưu ngay sau khi gửi, nên thử vài lần).
+  const addFilesFromSnapshot = useCallback(async (fileIds: string[]) => {
+    for (let attempt = 0; attempt < 3 && mountedRef.current; attempt++) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 800));
+      try {
+        const res = await api.get(`/whiteboard/${sessionId}/snapshot`);
+        const snapshot = res as { data?: { files?: BoardFiles }; files?: BoardFiles };
+        const saved = (snapshot.data ?? snapshot).files ?? {};
+        trustSnapshotImageOrigins(saved);
+        const wanted = Object.fromEntries(fileIds.filter((id) => saved[id]).map((id) => [id, saved[id]])) as BoardFiles;
+        if (Object.keys(wanted).length === 0) continue;
+        syncedFilesRef.current = { ...syncedFilesRef.current, ...wanted };
+        const list = await resolveBoardFilesForExcalidraw(wanted);
+        if (mountedRef.current && list.length > 0) excalidrawRef.current?.addFiles(list);
+        return;
+      } catch {
+        // thử lại ở vòng sau; hết lượt thì thôi (người xem tải lại bảng sẽ thấy ảnh từ snapshot)
+      }
+    }
+  }, [sessionId]);
+
   // ===== HANDLE REMOTE EVENTS =====
   useEffect(() => {
     if (!remoteWhiteboardEvent) return;
@@ -242,11 +285,17 @@ function WhiteboardTabInner({
     if (type === 'whiteboard_event' && action === 'files' && payload) {
       try {
         const data = typeof payload === 'string' ? JSON.parse(payload) : payload;
-        const incoming = (data.files ?? {}) as BoardFiles;
-        syncedFilesRef.current = { ...syncedFilesRef.current, ...incoming };
-        void resolveBoardFilesForExcalidraw(incoming).then((list) => {
+        const incoming = (data.files && typeof data.files === 'object' ? data.files : {}) as BoardFiles;
+        // URL ngoài origin upload không được tải/lưu theo lời người gửi: lấy lại từ snapshot (backend đã kiểm URL).
+        const untrusted = new Set(untrustedBoardFileIds(incoming));
+        const accepted = Object.fromEntries(
+          Object.entries(incoming).filter(([id, f]) => !untrusted.has(id) && isRemoteUrl(f?.dataURL)),
+        ) as BoardFiles;
+        syncedFilesRef.current = { ...syncedFilesRef.current, ...accepted };
+        void resolveBoardFilesForExcalidraw(accepted).then((list) => {
           if (list.length > 0) excalidrawRef.current?.addFiles(list);
         });
+        if (untrusted.size > 0) void addFilesFromSnapshot([...untrusted]);
       } catch {}
       return;
     }
@@ -287,7 +336,7 @@ function WhiteboardTabInner({
       if (action === 'publish') setIsPublished(true);
       if (action === 'unpublish') setIsPublished(false);
     }
-  }, [remoteWhiteboardEvent, currentUserId]);
+  }, [remoteWhiteboardEvent, currentUserId, addFilesFromSnapshot]);
 
   // Sync props
   useEffect(() => {
