@@ -141,11 +141,38 @@ describe("TeacherAbsenceRequestsPage", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/chỉ có thể từ chối/)));
   });
 
-  it("403 ERR_FORBIDDEN khi từ chối -> báo không có quyền, không gửi body note rỗng", async () => {
+  it("403 ERR_FORBIDDEN khi từ chối (đã nhập lý do) -> báo không có quyền", async () => {
     reviewResponse = { status: 403, data: { code: "ERR_FORBIDDEN", message: "x" }, headers: {} };
     renderWithProviders(<TeacherAbsenceRequestsPage />);
-    fireEvent.click(within(await screen.findByTestId("teacher-absence-list")).getByRole("button", { name: "Từ chối" }));
+    const card = within(await screen.findByTestId("teacher-absence-list"));
+    fireEvent.change(card.getByLabelText(/Ghi chú cho phụ huynh/), { target: { value: " Trùng giờ kiểm tra " } });
+    fireEvent.click(card.getByRole("button", { name: "Từ chối" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/không có quyền điểm danh lớp này/)));
-    expect(api.request).toHaveBeenCalledWith(expect.objectContaining({ url: "/absence-requests/r1/reject", data: {} }));
+    expect(api.request).toHaveBeenCalledWith(expect.objectContaining({ url: "/absence-requests/r1/reject", data: { note: "Trùng giờ kiểm tra" } }));
+  });
+
+  it("từ chối không ghi lý do (trống hoặc chỉ khoảng trắng): báo lỗi tại ô ghi chú, không gọi API; nhập lý do thì gửi", async () => {
+    renderWithProviders(<TeacherAbsenceRequestsPage />);
+    const card = within(await screen.findByTestId("teacher-absence-list"));
+    const note = card.getByLabelText(/Ghi chú cho phụ huynh/);
+    fireEvent.click(card.getByRole("button", { name: "Từ chối" }));
+    expect((await card.findByRole("alert")).textContent).toMatch(/nhập lý do từ chối/);
+    expect(note.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(note, { target: { value: "   " } });
+    fireEvent.click(card.getByRole("button", { name: "Từ chối" }));
+    expect(api.request).not.toHaveBeenCalledWith(expect.objectContaining({ url: "/absence-requests/r1/reject" }));
+    // Nhập lý do: lỗi biến mất và đơn được từ chối kèm lý do.
+    fireEvent.change(note, { target: { value: "Trùng giờ kiểm tra" } });
+    expect(card.queryByRole("alert")).toBeNull();
+    fireEvent.click(card.getByRole("button", { name: "Từ chối" }));
+    await waitFor(() =>
+      expect(api.request).toHaveBeenCalledWith(expect.objectContaining({ url: "/absence-requests/r1/reject", data: { note: "Trùng giờ kiểm tra" } }))
+    );
+  });
+
+  it("cho phép vắng vẫn không cần ghi chú", async () => {
+    renderWithProviders(<TeacherAbsenceRequestsPage />);
+    fireEvent.click(within(await screen.findByTestId("teacher-absence-list")).getByRole("button", { name: "Cho phép vắng" }));
+    await waitFor(() => expect(api.request).toHaveBeenCalledWith(expect.objectContaining({ url: "/absence-requests/r1/approve" })));
   });
 });
