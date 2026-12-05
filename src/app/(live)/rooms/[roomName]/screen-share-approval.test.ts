@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@livekit/components-react", () => ({ useLocalParticipant: () => ({}), useParticipants: () => [] }));
 
-import { canPublishSource, isShareResponseForMe } from "./screen-share-approval";
+import { canPublishSource, isFromRoomManager, isShareResponseForMe } from "./screen-share-approval";
 import { waitForScreenSharePermission } from "./use-room-screen-share";
 
 const CAMERA = 1;
@@ -72,5 +72,20 @@ describe("waitForScreenSharePermission", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("isFromRoomManager", () => {
+  it("host (khớp hostId) hoặc người mang cờ manager đều là người điều hành", () => {
+    expect(isFromRoomManager({ senderIdentity: "teacher1" }, "teacher1")).toBe(true);
+    expect(isFromRoomManager({ senderIdentity: "teacher2", senderIsManager: true }, "teacher1")).toBe(true);
+    expect(isFromRoomManager({ senderIdentity: "teacher2", senderIsManager: true }, null)).toBe(true);
+  });
+
+  it("người thường, hostId chưa biết, cờ không phải true thì không", () => {
+    expect(isFromRoomManager({ senderIdentity: "s1" }, "teacher1")).toBe(false);
+    expect(isFromRoomManager({ senderIdentity: "teacher1" }, null)).toBe(false);
+    expect(isFromRoomManager({ senderIdentity: undefined }, undefined)).toBe(false);
+    expect(isFromRoomManager({ senderIdentity: "s1", senderIsManager: "true" }, "teacher1")).toBe(false);
   });
 });

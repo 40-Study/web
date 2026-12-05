@@ -101,4 +101,22 @@ describe("useRoomScreenShare với LocalParticipant thật", () => {
     expect(new TextDecoder().decode(publishData.mock.calls[0][0] as Uint8Array)).toContain("share_stopped");
     await waitFor(() => expect(result.current.isScreenSharing).toBe(false));
   });
+  it("đồng giảng viên (canManage) có host trong phòng vẫn bật/tắt thẳng, không xin phép cũng không báo share_stopped", async () => {
+    const publishData = vi.spyOn(ctx.p, "publishData").mockResolvedValue(undefined);
+    const onRequestShare = vi.fn();
+    const { result } = renderHook(() => useRoomScreenShare({ isHost: false, canManage: true, hostId: "teacher-1", onRequestShare }));
+
+    await act(async () => {
+      await result.current.handleScreenShareClick();
+    });
+    expect(ctx.setScreenShareEnabled).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(result.current.isScreenSharing).toBe(true));
+
+    await act(async () => {
+      await result.current.handleScreenShareClick();
+    });
+    expect(ctx.setScreenShareEnabled).toHaveBeenLastCalledWith(false);
+    expect(onRequestShare).not.toHaveBeenCalled();
+    expect(publishData).not.toHaveBeenCalled();
+  });
 });

@@ -43,3 +43,16 @@ export function isShareResponseForMe(
   if (typeof event.targetIdentity === "string" && event.targetIdentity) return !!me.id && event.targetIdentity === me.id;
   return !!me.name && event.name === me.name;
 }
+
+/**
+ * Gói data channel có phải do người điều hành phòng gửi không: host (so `hostId` với danh tính LiveKit thật) hoặc người có
+ * thuộc tính `manager` trong token (đồng giảng viên, trợ giảng). `senderIdentity` và `senderIsManager` do VideoTab gắn từ
+ * `participant` của LiveKit chứ không lấy từ payload tự khai, nên client khác không giả mạo được.
+ */
+export function isFromRoomManager(
+  event: { senderIdentity?: unknown; senderIsManager?: unknown },
+  hostId?: string | null
+): boolean {
+  if (event.senderIsManager === true) return true;
+  return !!hostId && typeof event.senderIdentity === "string" && event.senderIdentity === hostId;
+}

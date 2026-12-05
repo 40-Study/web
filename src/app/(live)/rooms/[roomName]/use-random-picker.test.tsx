@@ -51,6 +51,14 @@ describe("useRandomPicker (host)", () => {
     expect(broadcast).not.toHaveBeenCalled();
   });
 
+  it("roster tải lỗi: đồng giảng viên mang cờ manager vẫn không có trong bánh xe", async () => {
+    svc.getStudentsByClassId.mockRejectedValue(new Error("boom"));
+    const { result } = setup({ participants: [p("teacher", "Cô Lan"), { ...p("co", "Thầy Nam"), isManager: true }, p("s1", "An")] });
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.modalProps.rosterStatus).toBe("error"));
+    expect(result.current.modalProps.items.map((i) => i.identity)).toEqual(["s1"]);
+  });
+
   it("roster tải xong sau khi mở: gửi lại danh sách ô đã lọc cho học sinh", async () => {
     const { result, broadcast } = setup({ participants: [p("teacher", "Cô Lan"), p("co", "Thầy Nam"), p("s1", "An"), p("s2", "Bình")] });
     act(() => result.current.toggle());
