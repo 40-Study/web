@@ -35,7 +35,7 @@ import { useRandomPicker } from './use-random-picker';
 import { buildToolItems, type SideTab } from './room-tool-items';
 import type { RoomHeaderInfo } from './room-header';
 import './room-layout.css';
-import { isShareResponseForMe } from './screen-share-approval';
+import { isFromRoomManager, isShareResponseForMe } from './screen-share-approval';
 import { AssignmentNotificationToast } from './assignment-notification-toast';
 import { StudentAssignmentListModal, type StudentAssignmentItem } from './student-assignment-list-modal';
 
@@ -147,7 +147,7 @@ export default function RoomClient({
   const [responseMessage, setResponseMessage] = useState<{ type: 'leave' | 'share'; approved: boolean } | null>(null);
   // Lớp của buổi học (để công cụ Quay ngẫu nhiên lấy danh sách cả lớp).
   const [sessionClassId, setSessionClassId] = useState<string | null>(null);
-  const [participants, setParticipants] = useState<{identity: string; name: string}[]>([]);
+  const [participants, setParticipants] = useState<{identity: string; name: string; isManager?: boolean}[]>([]);
   const [participantLeftName, setParticipantLeftName] = useState<string | null>(null);
 
   // Shared board state
@@ -531,7 +531,8 @@ export default function RoomClient({
 
     // Share request events
     if (event?.type === 'share_request') {
-      if (isHost && event.name) {
+      // Mọi người điều hành (host, đồng giảng viên) đều thấy và duyệt được; backend kiểm quyền thật khi gọi screenshare/start.
+      if (isManager && event.name) {
         setShareRequestName(event.name);
         // R2-I1 (re-review vòng 2 PR #18 lần 2): lấy `user_id` từ
         // `senderIdentity` — danh tính THẬT của người gửi mà `VideoTab`'s
@@ -575,9 +576,14 @@ export default function RoomClient({
 
     // Share response events (for students)
     if (event?.type === 'share_response') {
-      // Chỉ phản hồi do host gửi (danh tính LiveKit thật, VideoTab gắn senderIdentity) và dành cho chính mình (khớp theo user id).
-      const fromHost = !!hostId && event.senderIdentity === hostId;
-      if (!isHost && fromHost && isShareResponseForMe(event, { id: currentUserId, name: currentUserName })) {
+      // Người điều hành khác đã duyệt/từ chối đúng yêu cầu này: bỏ thông báo của mình, tránh hai người cùng duyệt.
+      if (isManager && isFromRoomManager(event, hostId) && event.targetIdentity && event.targetIdentity === shareRequestUserId) {
+        setShareRequestName(null);
+        setShareRequestUserId(null);
+      }
+      // Chỉ nhận phản hồi do host hoặc người điều hành gửi (danh tính LiveKit thật, VideoTab gắn senderIdentity/senderIsManager)
+      // và dành cho chính mình (khớp theo user id).
+      if (!isHost && isFromRoomManager(event, hostId) && isShareResponseForMe(event, { id: currentUserId, name: currentUserName })) {
         playNotificationSound();
         if (event.approved) {
           setResponseMessage({ type: 'share', approved: true });
@@ -644,7 +650,7 @@ export default function RoomClient({
       }
       return;
     }
-  }, [isHost, hostId, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId, handleRandomEvent]);
+  }, [isHost, isManager, hostId, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId, handleRandomEvent, shareRequestUserId]);
 
   const handleWhiteboardBroadcasterReady = useCallback((broadcast: (event: any) => void) => {
     whiteboardBroadcastRef.current = broadcast;
@@ -1067,7 +1073,7 @@ export default function RoomClient({
         />
       )}
 
-      {shareRequestName && isHost && (
+      {shareRequestName && isManager && (
         <ShareRequestNotification
           name={shareRequestName}
           approving={approvingShare}

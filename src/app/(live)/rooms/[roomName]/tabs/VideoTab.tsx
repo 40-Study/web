@@ -45,7 +45,7 @@ interface VideoTabProps {
   onAssignmentReceived?: (event: AssignmentPublishedEvent) => void;
   onWhiteboardEvent?: (event: any) => void;
   onWhiteboardBroadcasterReady?: (broadcast: (event: any) => void) => void;
-  onParticipantsChange?: (participants: {identity: string; name: string}[]) => void;
+  onParticipantsChange?: (participants: {identity: string; name: string; isManager?: boolean}[]) => void;
   onParticipantLeft?: (participant: {identity: string; name: string}) => void;
   onLeave?: () => void;
   /** Chỉ host: kết thúc buổi cho cả phòng (hộp "Rời phòng" của host). */
@@ -395,18 +395,22 @@ function WhiteboardReceiver({
         // trong payload) nên bất kỳ participant nào cũng tự phê duyệt được
         // yêu cầu share/leave của chính mình.
         const senderIsHost = !!hostId && participant?.identity === hostId;
+        // Người điều hành khác host (đồng giảng viên, trợ giảng): thuộc tính `manager` trong token LiveKit — xem room-manager.ts.
+        const senderIsManager = isManagerParticipant(participant, hostId);
 
         // R2-I1 (re-review vòng 2 PR #18 lần 2): đính kèm danh tính THẬT của
         // người gửi (không thể giả mạo từ payload) vào mọi event forward lên
         // — dùng cho `share_request` để lấy đúng `user_id` cấp quyền publish,
         // thay vì tin một field tự khai trong payload.
         data.senderIdentity = participant?.identity;
+        // Ghi đè cả cờ này để payload tự khai không giả được vai người điều hành.
+        data.senderIsManager = senderIsManager;
 
-        // Handle share_response for students — chỉ nhận khi đúng là host gửi và dành cho CHÍNH MÌNH (khớp theo danh tính).
+        // Handle share_response for students — chỉ nhận khi do host hoặc người điều hành gửi và dành cho CHÍNH MÌNH (khớp theo danh tính).
         if (
           data.type === 'share_response' &&
           !isHost &&
-          senderIsHost &&
+          senderIsManager &&
           isShareResponseForMe(data, { id: currentUserId, name: currentUserName })
         ) {
           onShareResponseRef.current?.(data.approved);
@@ -426,7 +430,7 @@ function WhiteboardReceiver({
             senderIdentity: participant?.identity,
             hostId,
             whiteboardLocked,
-            senderIsManager: isManagerParticipant(participant, hostId),
+            senderIsManager,
           })
         ) {
           return;
@@ -468,7 +472,7 @@ function WhiteboardReceiver({
 function ParticipantsReporter({
   onParticipantsChange,
 }: {
-  onParticipantsChange?: (participants: {identity: string; name: string}[]) => void;
+  onParticipantsChange?: (participants: {identity: string; name: string; isManager?: boolean}[]) => void;
 }) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
@@ -477,12 +481,13 @@ function ParticipantsReporter({
 
   useEffect(() => {
     // Start with local participant
-    const list: {identity: string; name: string}[] = [];
+    const list: {identity: string; name: string; isManager?: boolean}[] = [];
 
     if (localParticipant) {
       list.push({
         identity: localParticipant.identity,
         name: localParticipant.name || localParticipant.identity || 'You',
+        isManager: isManagerParticipant(localParticipant),
       });
     }
 
@@ -492,6 +497,7 @@ function ParticipantsReporter({
         list.push({
           identity: p.identity,
           name: p.name || p.identity,
+          isManager: isManagerParticipant(p),
         });
       }
     });

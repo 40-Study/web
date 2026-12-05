@@ -13,6 +13,12 @@ describe("buildCandidates", () => {
   it("trong phòng, chưa có roster: chỉ bỏ host", () => {
     expect(buildCandidates({ mode: "room", participants, hostId: "teacher", roster: null }).map((x) => x.identity)).toEqual(["co-teacher", "s1", "s2", "guest"]);
   });
+  it("trong phòng: đồng giảng viên mang cờ manager không bao giờ trúng, kể cả khi roster tải lỗi", () => {
+    const withManager = [p("teacher"), { ...p("co-teacher"), isManager: true }, p("s1"), p("s2")];
+    expect(buildCandidates({ mode: "room", participants: withManager, hostId: "teacher", roster: null }).map((x) => x.identity)).toEqual(["s1", "s2"]);
+    expect(buildCandidates({ mode: "room", participants: withManager, hostId: null, roster: null }).map((x) => x.identity)).toEqual(["teacher", "s1", "s2"]);
+    expect(buildCandidates({ mode: "room", participants: withManager, hostId: "teacher", roster }).map((x) => x.identity)).toEqual(["s1", "s2"]);
+  });
   it("phòng chỉ có giáo viên thì rỗng", () => {
     expect(buildCandidates({ mode: "room", participants: [p("teacher")], hostId: "teacher", roster })).toEqual([]);
   });
