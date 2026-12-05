@@ -126,6 +126,47 @@ describe("StartClassNowDialog", () => {
     expect(mocks.start).toHaveBeenCalledTimes(2);
   });
 
+  it("room not open with a session_id: shows the LiveKit reason and retries the SAME session instead of creating another", async () => {
+    mocks.start.mockRejectedValueOnce(
+      new ApiError(503, "ERR_ROOM_NOT_OPEN", "Chưa mở được phòng học. Hãy thử lại sau ít giây.", undefined, {
+        code: "ERR_ROOM_NOT_OPEN",
+        reason: "LIVEKIT_UNREACHABLE",
+        session_id: "sess-1",
+        class_id: "c1",
+      })
+    );
+    renderDialog({ fixedClassId: "c1" });
+    fireEvent.change(screen.getByLabelText(/Chủ đề/), { target: { value: "Ôn tập" } });
+    fireEvent.click(submitButton());
+    const alert = (await screen.findByRole("alert")).textContent ?? "";
+    expect(alert).toContain("không kết nối được");
+    expect(alert).toContain("Thử mở lại");
+    expect(mocks.push).not.toHaveBeenCalled();
+
+    const retry = screen.getByRole("button", { name: /Thử mở lại/ });
+    expect(screen.queryByRole("button", { name: /Bắt đầu và vào phòng/ })).toBeNull();
+    mocks.start.mockResolvedValueOnce({ session_id: "sess-1", livestream_id: "live-7", already_running: true });
+    fireEvent.click(retry);
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/rooms/live-7"));
+    expect(mocks.start).toHaveBeenLastCalledWith("c1", { duration_minutes: 60, session_id: "sess-1" });
+  });
+
+  it("retrying a session that is no longer running goes back to starting a new one", async () => {
+    mocks.start.mockRejectedValueOnce(
+      new ApiError(503, "ERR_ROOM_NOT_OPEN", "room not open", undefined, { session_id: "sess-2" })
+    );
+    renderDialog({ fixedClassId: "c1" });
+    fireEvent.click(submitButton());
+    const retry = await screen.findByRole("button", { name: /Thử mở lại/ });
+    mocks.start.mockRejectedValueOnce(
+      new ApiError(409, "ERR_START_NOW_SESSION_GONE", "Buổi học này không còn diễn ra nên không mở lại phòng được.")
+    );
+    fireEvent.click(retry);
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("không còn diễn ra"));
+    expect(submitButton()).toBeTruthy();
+    expect(mocks.start).toHaveBeenLastCalledWith("c1", { duration_minutes: 60, session_id: "sess-2" });
+  });
+
   it("overlap with the teacher's other class shows the server message without a shorten hint; class overlap adds the hint", async () => {
     mocks.start.mockRejectedValueOnce(new ApiError(409, "ERR_START_NOW_TEACHER_OVERLAP", "Bạn đang dạy lớp Vue K3 vào giờ này."));
     renderDialog({ fixedClassId: "c1" });

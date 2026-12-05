@@ -10,6 +10,11 @@ export interface StartClassNowDTO {
   /** 30..240 phút. */
   duration_minutes: number;
   topic?: string;
+  /**
+   * "Thử mở lại": `session_id` trong body lỗi 503 ERR_ROOM_NOT_OPEN. Có thì backend chỉ mở lại phòng của đúng buổi đó, không
+   * tạo buổi mới (buổi không còn diễn ra thì 409 ERR_START_NOW_SESSION_GONE).
+   */
+  session_id?: string;
 }
 
 export interface StartClassNowResult {

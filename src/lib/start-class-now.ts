@@ -60,6 +60,16 @@ export function startedRoomHref(result: { livestream_id: string; join_url?: stri
   return `/rooms/${encodeURIComponent(result.livestream_id)}`;
 }
 
+/**
+ * Buổi đã được tạo nhưng phòng chưa mở (503 ERR_ROOM_NOT_OPEN): trả `session_id` của buổi đó để "Thử mở lại" đúng buổi, không
+ * tạo buổi mới. null khi không phải lỗi này hoặc backend cũ không gửi `session_id`.
+ */
+export function roomNotOpenSessionId(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.code !== "ERR_ROOM_NOT_OPEN") return null;
+  const id = error.responseBody?.session_id;
+  return typeof id === "string" && id ? id : null;
+}
+
 /** Backend cũ trả 409 ERR_CONFLICT chung cho cả trùng lớp lẫn trùng giờ của giảng viên: không biết là loại nào thì nói trung lập. */
 const NEUTRAL_OVERLAP =
   "Giờ này trùng với một buổi học khác của lớp hoặc của bạn. Hãy kết thúc buổi đang diễn ra hoặc chọn giờ khác.";
@@ -78,5 +88,10 @@ export function startClassNowErrorMessage(error: unknown): string {
     }
     if (!CONTRACT_CODE_MESSAGES[error.code]) return NEUTRAL_OVERLAP;
   }
-  return liveStartErrorMessage(error).message;
+  const message = liveStartErrorMessage(error).message;
+  // Phòng chưa mở vì LiveKit: câu theo lý do (reason) và nhắc rằng buổi đã được tạo, chỉ cần thử mở lại.
+  if (roomNotOpenSessionId(error) && !/đã được tạo/.test(message)) {
+    return `${message} Buổi học đã được tạo, bấm "Thử mở lại" để mở phòng cho đúng buổi này.`;
+  }
+  return message;
 }

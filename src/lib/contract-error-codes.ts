@@ -29,8 +29,10 @@ export const CONTRACT_CODE_MESSAGES: Record<string, string> = {
   // 409 "Dạy ngay": trùng giờ với một buổi khác CỦA LỚP / CỦA GIẢNG VIÊN ở lớp khác (câu của backend được ưu tiên).
   ERR_START_NOW_CLASS_OVERLAP: "Giờ này trùng với một buổi khác của lớp.",
   ERR_START_NOW_TEACHER_OVERLAP: "Giờ này trùng với một buổi khác của bạn ở lớp khác. Hãy kết thúc buổi đang diễn ra hoặc chọn giờ khác.",
-  // 503: buổi đã được tạo nhưng phòng chưa mở; bấm lại sẽ thử mở tiếp trên cùng buổi đó.
+  // 503: buổi đã được tạo nhưng phòng chưa mở; body mang session_id để "Thử mở lại" đúng buổi đó.
   ERR_ROOM_NOT_OPEN: "Phòng học chưa mở được. Buổi học đã được tạo, hãy thử lại sau ít giây.",
+  // 409: "Thử mở lại" cho buổi không còn diễn ra (hết giờ, bị huỷ).
+  ERR_START_NOW_SESSION_GONE: "Buổi học này không còn diễn ra nên không mở lại phòng được. Hãy bấm Dạy ngay để mở buổi mới.",
   // QA7 C14: tạo/sửa vai trò hệ thống trùng tên hoặc tên dành riêng -> 409.
   ERR_ROLE_NAME_EXISTS: "Tên vai trò đã tồn tại, hãy chọn tên khác.",
 };
