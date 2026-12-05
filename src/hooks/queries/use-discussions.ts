@@ -10,7 +10,9 @@ import { discussionService } from "@/services/discussion.service";
 export const discussionKeys = {
   all: ["discussions"] as const,
   list: (category?: string) => [...discussionKeys.all, "list", category] as const,
-  detail: (slug: string) => ["discussion", slug] as const,
+  /** Tiền tố của mọi query chi tiết bài. Không nằm dưới `all` (["discussions"]) nên phải invalidate riêng. */
+  details: ["discussion"] as const,
+  detail: (slug: string) => [...discussionKeys.details, slug] as const,
 };
 
 // ─── Queries ─────────────────────────────────────────────────────────────────
@@ -102,6 +104,8 @@ export function useVoteDiscussion() {
       discussionService.vote(id, voteType),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: discussionKeys.all });
+      // Vote cả bài lẫn bình luận đều đổi số hiển thị trong trang chi tiết (["discussion", slug]).
+      queryClient.invalidateQueries({ queryKey: discussionKeys.details });
     },
   });
 }
@@ -113,6 +117,8 @@ export function useRemoveVoteDiscussion() {
     mutationFn: ({ id }: { id: string }) => discussionService.removeVote(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: discussionKeys.all });
+      // Vote cả bài lẫn bình luận đều đổi số hiển thị trong trang chi tiết (["discussion", slug]).
+      queryClient.invalidateQueries({ queryKey: discussionKeys.details });
     },
   });
 }
