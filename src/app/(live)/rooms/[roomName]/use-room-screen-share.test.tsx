@@ -9,7 +9,7 @@ vi.mock("@livekit/components-react", () => ({
   useParticipants: () => [],
 }));
 
-import { useRoomScreenShare } from "./use-room-screen-share";
+import { useRoomScreenShare, waitForScreenSharePermission } from "./use-room-screen-share";
 
 // Sự kiện local của livekit-client mang theo publication; test chỉ cần đúng tên sự kiện.
 const emitLocal = (p: LocalParticipant, event: ParticipantEvent.LocalTrackPublished | ParticipantEvent.LocalTrackUnpublished) =>
@@ -28,6 +28,25 @@ function makeParticipant() {
   p.setScreenShareEnabled = setScreenShareEnabled as unknown as LocalParticipant["setScreenShareEnabled"];
   return { p, setScreenShareEnabled, setPublication: (v: typeof publication) => (publication = v) };
 }
+
+describe("waitForScreenSharePermission", () => {
+  it("camera/microphone permission alone does not approve screen sharing", async () => {
+    const { p } = makeParticipant();
+    Object.defineProperty(p, "permissions", { configurable: true, value: {
+      canPublish: true,
+      canPublishSources: [Track.sourceToProto(Track.Source.Camera), Track.sourceToProto(Track.Source.Microphone)],
+    }});
+    expect(await waitForScreenSharePermission(p, 1)).toBe(false);
+  });
+
+  it("screen source approval allows sharing", async () => {
+    const { p } = makeParticipant();
+    Object.defineProperty(p, "permissions", { configurable: true, value: {
+      canPublish: true, canPublishSources: [Track.sourceToProto(Track.Source.ScreenShare)],
+    }});
+    expect(await waitForScreenSharePermission(p, 1)).toBe(true);
+  });
+});
 
 describe("useRoomScreenShare với LocalParticipant thật", () => {
   let ctx: ReturnType<typeof makeParticipant>;

@@ -34,6 +34,7 @@ interface AssignmentPublishedEvent {
 }
 
 interface VideoTabProps {
+  sessionId?: string;
   token: string;
   serverUrl: string;
   onAssignmentReceived?: (event: AssignmentPublishedEvent) => void;
@@ -82,6 +83,7 @@ interface VideoTabProps {
 }
 
 export default function VideoTab({
+  sessionId,
   token,
   serverUrl,
   onAssignmentReceived,
@@ -192,6 +194,8 @@ export default function VideoTab({
       serverUrl={serverUrl}
       token={token}
       connect={true}
+      audio={false}
+      video={false}
       // Theme LiveKit (stylesheet nạp ở layout (live)) chỉ áp trong phần tử này nhờ thuộc tính data-lk-theme.
       data-lk-theme="default"
       className="rl-livekit"
@@ -236,6 +240,8 @@ export default function VideoTab({
               sideTab={pip ? null : sideTab}
               onClose={closeSide}
               hostId={hostId}
+              sessionId={sessionId}
+              canModerate={isHost}
               sideContent={sideContent}
               assistantPanel={assistantPanel}
             />

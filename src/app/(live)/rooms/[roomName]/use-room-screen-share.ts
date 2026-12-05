@@ -21,7 +21,10 @@ export function isPickerCancelled(err: unknown): boolean {
  * khiến LiveKit từ chối publish dù đã được duyệt.
  */
 export function waitForScreenSharePermission(localParticipant: LocalParticipant, timeoutMs = 3000): Promise<boolean> {
-  const hasPermission = () => !!localParticipant.permissions?.canPublish;
+  const hasPermission = () => {
+    const permission = localParticipant.permissions;
+    return !!permission?.canPublish && (!permission.canPublishSources?.length || permission.canPublishSources.includes(Track.sourceToProto(Track.Source.ScreenShare)));
+  };
   if (hasPermission()) return Promise.resolve(true);
 
   return new Promise((resolve) => {

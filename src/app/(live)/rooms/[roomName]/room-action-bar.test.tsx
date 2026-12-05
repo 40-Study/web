@@ -38,10 +38,10 @@ beforeEach(() => {
 });
 
 describe("RoomActionBar", () => {
-  it("học sinh không có nút mic/camera (quyền publish bị cấm) nhưng có chia sẻ, giơ tay, người tham gia, rời phòng", () => {
+  it("học sinh có nút mic/camera mặc định cùng chia sẻ, giơ tay và rời phòng", () => {
     renderBar({ isHost: false, hostId: "t1" });
-    expect(screen.queryByRole("button", { name: /micro/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /camera/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Tắt micro" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Bật camera" })).toBeTruthy();
     for (const name of ["Xin chia sẻ màn hình", "Giơ tay", "Người tham gia (3)", "Xin rời phòng"]) {
       expect(screen.getByRole("button", { name })).toBeTruthy();
     }

@@ -44,7 +44,7 @@ function ActionButton({ label, title, icon, pressed, tone, disabled, badge, onCl
 }
 
 /**
- * Mic/camera (chỉ giáo viên): nhãn nói rõ đang bật hay tắt, nút đổi màu khi tắt.
+ * Mic/camera cho mọi thành viên: nhãn nói rõ đang bật hay tắt, nút đổi màu khi tắt.
  * Nút khoá kèm vòng xoay cho tới khi phòng thật sự kết nối: bấm trước đó thì LiveKit chưa có phiên để phát, và thư viện
  * nuốt lỗi nên người dùng thấy "bấm mà không có gì xảy ra". Lỗi bật thiết bị (bị chặn quyền, không có thiết bị) được báo
  * ra thay vì im lặng.
@@ -164,18 +164,8 @@ export function RoomActionBar({
         </div>
       )}
       <div className="rl-actions" role="toolbar" aria-label="Điều khiển buổi học" data-testid="room-action-bar">
-        {/*
-          PR #18: học sinh KHÔNG được bật cam/mic (quyết định đã chốt với user) — chỉ được chia sẻ MÀN HÌNH sau khi host
-          duyệt. `isHost` lấy từ vai trò server-verify (so `currentUserId` với `hostId`, cả hai đến từ response REST),
-          không suy từ tín hiệu data-channel có thể bị giả mạo. Ẩn hẳn thay vì chỉ disable — học sinh baseline
-          CanPublish=false ở backend nên nút bật cũng sẽ luôn thất bại, hiện nút chỉ gây nhầm lẫn.
-        */}
-        {isHost && (
-          <>
-            <MediaToggle source={Track.Source.Microphone} onError={setMediaError} onSuccess={() => setMediaError(null)} />
-            <MediaToggle source={Track.Source.Camera} onError={setMediaError} onSuccess={() => setMediaError(null)} />
-          </>
-        )}
+        <MediaToggle source={Track.Source.Microphone} onError={setMediaError} onSuccess={() => setMediaError(null)} />
+        <MediaToggle source={Track.Source.Camera} onError={setMediaError} onSuccess={() => setMediaError(null)} />
         <ActionButton
           label={shareLabel}
           title={shareTitle}

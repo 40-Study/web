@@ -807,6 +807,7 @@ export default function RoomClient({
         {/* Không đổi key khi thu nhỏ: đổi key sẽ dựng lại LiveKitRoom (kết nối lại cuộc gọi) và gỡ bảng vẽ, trợ giảng. */}
         <div className={isOverlay ? 'rl-pip' : 'rl-live'}>
           <VideoTab
+            sessionId={sessionId}
             token={token}
             serverUrl={serverUrl}
             onAssignmentReceived={handleAssignmentReceived}

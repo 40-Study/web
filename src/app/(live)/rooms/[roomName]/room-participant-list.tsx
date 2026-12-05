@@ -1,22 +1,39 @@
 "use client";
 
 import { useLocalParticipant, useParticipants } from "@livekit/components-react";
-import { Mic, MicOff, X } from "lucide-react";
+import { useState } from "react";
+import { Mic, MicOff, VideoOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getInitials } from "@/lib/initials";
 import { avatarColorClass } from "./room-layout-rules";
+import { livestreamClassroomService } from "@/services/livestream-classroom.service";
 
 interface Row {
   identity: string;
   name: string;
   isLocal: boolean;
   isMicEnabled: boolean;
+  isCameraEnabled: boolean;
 }
 
 /** Danh sách người tham gia trong ngăn bên: giáo viên trước, rồi chính mình, còn lại theo bảng chữ cái. */
-export function RoomParticipantList({ onClose, hostId }: { onClose: () => void; hostId?: string }) {
+export function RoomParticipantList({ onClose, hostId, sessionId, canModerate = false }: { onClose: () => void; hostId?: string; sessionId?: string; canModerate?: boolean }) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const mute = async (identity: string, source: "microphone" | "camera") => {
+    if (!sessionId || !canModerate || pending) return;
+    setPending(true);
+    setError(null);
+    try {
+      await livestreamClassroomService.muteParticipant(sessionId, identity, source);
+    } catch {
+      setError("Không tắt được thiết bị của học sinh. Vui lòng thử lại.");
+    } finally {
+      setPending(false);
+    }
+  };
 
   const rows: Row[] = [
     {
@@ -24,10 +41,11 @@ export function RoomParticipantList({ onClose, hostId }: { onClose: () => void; 
       name: localParticipant.name || localParticipant.identity || "Bạn",
       isLocal: true,
       isMicEnabled: localParticipant.isMicrophoneEnabled,
+      isCameraEnabled: localParticipant.isCameraEnabled,
     },
     ...participants
       .filter((p) => p.identity !== localParticipant.identity)
-      .map((p) => ({ identity: p.identity, name: p.name || p.identity, isLocal: false, isMicEnabled: p.isMicrophoneEnabled })),
+      .map((p) => ({ identity: p.identity, name: p.name || p.identity, isLocal: false, isMicEnabled: p.isMicrophoneEnabled, isCameraEnabled: p.isCameraEnabled })),
   ];
 
   rows.sort((a, b) => {
@@ -46,6 +64,7 @@ export function RoomParticipantList({ onClose, hostId }: { onClose: () => void; 
           <X size={18} aria-hidden="true" />
         </Button>
       </div>
+      {error && <p role="alert">{error}</p>}
       <ul style={{ flex: 1, overflowY: "auto", margin: 0, padding: "0.25rem 0", listStyle: "none" }}>
         {rows.map((p) => (
           <li key={p.identity} className="rl-plist__row">
@@ -59,12 +78,22 @@ export function RoomParticipantList({ onClose, hostId }: { onClose: () => void; 
             {p.identity === hostId && <span className="rl-chip">Giáo viên</span>}
             <span
               className="rl-card__mic"
-              data-muted={!p.isMicEnabled && p.identity === hostId}
+              data-muted={!p.isMicEnabled}
               role="img"
               aria-label={p.isMicEnabled ? "Mic đang bật" : "Mic đang tắt"}
             >
               {p.isMicEnabled ? <Mic size={14} /> : <MicOff size={14} />}
             </span>
+            {canModerate && sessionId && !p.isLocal && p.identity !== hostId && (
+              <>
+                <Button type="button" variant="ghost" size="icon" disabled={pending || !p.isMicEnabled} aria-label={`Tắt micro của ${p.name}`} onClick={() => void mute(p.identity, "microphone")}>
+                  <MicOff size={16} aria-hidden="true" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" disabled={pending || !p.isCameraEnabled} aria-label={`Tắt camera của ${p.name}`} onClick={() => void mute(p.identity, "camera")}>
+                  <VideoOff size={16} aria-hidden="true" />
+                </Button>
+              </>
+            )}
           </li>
         ))}
       </ul>

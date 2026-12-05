@@ -136,11 +136,12 @@ export const livestreamClassroomService = {
    * (issue #58 review vòng 2, §7.3) — chưa component nào gọi hàm này nên
    * không lộ lỗi ở runtime.
    */
-  muteParticipant: (sessionId: string, userId: string) =>
+  muteParticipant: (sessionId: string, userId: string, source: "microphone" | "camera" = "microphone") =>
     api
       .post<{ message: string }>(`/livestream/${sessionId}/mute`, {
         user_id: userId,
         action: "mute",
+        source,
       })
       .then((r) => r.data),
 

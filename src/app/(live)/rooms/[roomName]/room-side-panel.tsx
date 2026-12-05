@@ -13,6 +13,8 @@ interface RoomSidePanelProps {
   sideTab: SideTab | null;
   onClose: () => void;
   hostId?: string;
+  sessionId?: string;
+  canModerate?: boolean;
   /** Nội dung của tab đang mở (chat, hỏi AI). Gỡ khỏi cây khi đổi tab, như trước. */
   sideContent?: ReactNode;
   /**
@@ -43,7 +45,7 @@ function useMobileDrawerFocus(open: boolean, isMobile: boolean, ref: React.RefOb
   }, [open, isMobile, ref]);
 }
 
-export function RoomSidePanel({ sideTab, onClose, hostId, sideContent, assistantPanel }: RoomSidePanelProps) {
+export function RoomSidePanel({ sideTab, onClose, hostId, sessionId, canModerate, sideContent, assistantPanel }: RoomSidePanelProps) {
   const isMobile = useIsMobile();
   const ref = useRef<HTMLElement>(null);
   const open = sideTab !== null;
@@ -72,7 +74,7 @@ export function RoomSidePanel({ sideTab, onClose, hostId, sideContent, assistant
       data-testid="side-panel"
       data-tab={sideTab ?? undefined}
     >
-      {sideTab === "participants" && <RoomParticipantList onClose={onClose} hostId={hostId} />}
+      {sideTab === "participants" && <RoomParticipantList onClose={onClose} hostId={hostId} sessionId={sessionId} canModerate={canModerate} />}
       {sideTab !== "participants" && sideTab !== "assistant" && sideContent && (
         <div className="rl-side__content">{sideContent}</div>
       )}
