@@ -205,9 +205,9 @@ describe("ConversationChat — cảm xúc của người khác (realtime)", () =
       messages: [msg("m2", "tin của tôi", "me"), msg("m1", "tin gốc", "u-other", { reactions: [{ emoji: "😂", count: 1, users: ["u-other"] }] })],
       total_count: 2,
     });
-    act(() =>
-      socket.handlers.onReaction?.({ message_id: "m1", conversation_id: "c1", user_id: "u-other", emoji: "😂", action: "add" })
-    );
+    act(() => {
+      socket.handlers.onReaction?.({ message_id: "m1", conversation_id: "c1", user_id: "u-other", emoji: "😂", action: "add" });
+    });
 
     expect(await screen.findByRole("button", { name: "😂 1" })).toBeTruthy();
   });
