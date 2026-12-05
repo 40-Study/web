@@ -142,4 +142,17 @@ describe("getNotificationHref — thông báo của giảng viên (Q4-T12)", () 
     expect(getNotificationHref({ notification_type: "payment_success" }, "STUDENT")).toBeNull();
     expect(getNotificationHref({ notification_type: "course_update", reference_type: "course", reference_id: "c1" })).toBeNull();
   });
+
+  it("bài tập / điểm: xin gia hạn -> tab Gia hạn của bài, công bố -> Bài tập của tôi, có điểm -> Điểm của tôi, phụ huynh -> tab Điểm số của con", () => {
+    expect(
+      getNotificationHref({ notification_type: "assignment_extension_requested", reference_type: "extension_request", reference_id: "r1", data: { assignment_id: "a1" } }, "TEACHER"),
+    ).toBe("/teacher/assignments/a1?tab=extensions");
+    expect(getNotificationHref({ notification_type: "assignment_extension_requested", reference_type: "extension_request", reference_id: "r1" }, "TEACHER")).toBeNull();
+    expect(getNotificationHref({ notification_type: "assignment_published", reference_type: "assignment", reference_id: "a1" }, "STUDENT")).toBe("/my-assignments");
+    expect(getNotificationHref({ notification_type: "grade_published", reference_type: "grade", reference_id: "g1" }, "STUDENT")).toBe("/my-grades");
+    expect(getNotificationHref({ notification_type: "child_grade_published", reference_type: "user", reference_id: "c1", data: { child_id: "c1" } }, "PARENT")).toBe(
+      "/parent/children/c1?tab=grades",
+    );
+    expect(getNotificationHref({ notification_type: "child_grade_published" }, "PARENT")).toBe("/settings/family");
+  });
 });

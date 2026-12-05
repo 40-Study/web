@@ -8,7 +8,7 @@
  * Luật (backend KHÔNG tự chặn nộp theo hạn — không có logic `EndTime` ở phần nộp bài, nên
  * đây là luật hiển thị phía web, dựa đúng vào các trường cấu hình nộp muộn):
  * - chưa công bố, hoặc `start_time` còn ở tương lai → `upcoming`
- * - quá thời điểm đóng → `ended`. Thời điểm đóng = `end_time` + `grace_period_minutes`
+ * - quá thời điểm đóng → `ended`. Thời điểm đóng = hạn nộp của người xem (`effective_end_time`, vắng thì `end_time`) + `grace_period_minutes`
  *   + (`allow_late_submission` ? `max_late_days` ngày : 0)
  * - còn lại → `active` (kể cả đang trong khoảng nộp muộn — xem `isPastDue`)
  *
@@ -24,6 +24,7 @@ type DeadlineFields = Pick<
   | "is_published"
   | "start_time"
   | "end_time"
+  | "effective_end_time"
   | "allow_late_submission"
   | "max_late_days"
   | "grace_period_minutes"
@@ -39,9 +40,14 @@ function parseTime(value: string | undefined): number | null {
   return Number.isNaN(ms) ? null : ms;
 }
 
+/** Hạn nộp của người xem: hạn riêng đã được duyệt gia hạn (`effective_end_time`), không có thì hạn chung `end_time`. */
+export function effectiveEndTime(a: Pick<DeadlineFields, "end_time" | "effective_end_time">): string | undefined {
+  return a.effective_end_time || a.end_time;
+}
+
 /** Thời điểm hết nhận bài (ms), hoặc `null` nếu bài không có hạn. */
 export function assignmentCloseAt(a: DeadlineFields): number | null {
-  const end = parseTime(a.end_time);
+  const end = parseTime(effectiveEndTime(a));
   if (end === null) return null;
   const grace = Math.max(0, a.grace_period_minutes ?? 0) * MINUTE_MS;
   const late = a.allow_late_submission ? Math.max(0, a.max_late_days ?? 0) * DAY_MS : 0;
@@ -59,7 +65,7 @@ export function classifyAssignment(a: DeadlineFields, now: Date): AssignmentStat
 
 /** Đã qua hạn chính (kể cả thời gian ân hạn) nhưng vẫn còn trong khoảng nộp muộn. */
 export function isPastDue(a: DeadlineFields, now: Date): boolean {
-  const end = parseTime(a.end_time);
+  const end = parseTime(effectiveEndTime(a));
   if (end === null) return false;
   const grace = Math.max(0, a.grace_period_minutes ?? 0) * MINUTE_MS;
   return now.getTime() > end + grace && classifyAssignment(a, now) === "active";

@@ -5,6 +5,7 @@ import { ClipboardList } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { effectiveEndTime } from "@/lib/assignment-status";
 import { submissionLabel } from "@/lib/assignment-submission";
 import { assignmentKindLabel, type ClassifiedAssignment, type StudentAssignment } from "@/lib/student-assignment-grouping";
 import { formatVnDateTime } from "@/lib/vn-datetime";
@@ -29,7 +30,8 @@ export function StudentAssignmentRow({
 }) {
   const { item, status, pastDue, submitted } = entry;
   const label = submissionLabel(item.my_submission);
-  const deadline = formatDeadline(item.end_time);
+  const deadline = formatDeadline(effectiveEndTime(item));
+  const extended = Boolean(item.has_extension);
   const className = item.class_name?.trim();
   const overdueUnsent = pastDue && !submitted;
 
@@ -88,7 +90,7 @@ export function StudentAssignmentRow({
             {!item.is_published && <span className="text-muted-foreground">Chưa công bố</span>}
             {deadline && (
               <span className={cn(overdueUnsent ? "font-medium text-orange-600 dark:text-orange-400" : "text-muted-foreground")}>
-                {overdueUnsent ? "Quá hạn, còn nộp muộn · " : "Hạn: "}
+                {overdueUnsent ? "Quá hạn, còn nộp muộn · " : extended ? "Hạn riêng (đã gia hạn): " : "Hạn: "}
                 {deadline}
               </span>
             )}

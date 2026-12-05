@@ -31,7 +31,14 @@ export type NotificationType =
   | "absence_request_created"
   | "absence_request_approved"
   | "absence_request_rejected"
-  | "child_absence_requested";
+  | "child_absence_requested"
+  // Bài tập / điểm (backend #281, #283, #284). assignment_published -> học viên; assignment_extension_requested -> giảng
+  // viên lớp (reference extension_request, data.assignment_id); grade_published -> học viên; child_grade_published ->
+  // phụ huynh có quyền xem điểm (data.child_id).
+  | "assignment_published"
+  | "assignment_extension_requested"
+  | "grade_published"
+  | "child_grade_published";
 
 export interface Notification {
   id: string;

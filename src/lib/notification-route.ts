@@ -5,7 +5,7 @@
  */
 
 import { resolveRoleAwareHref } from "@/lib/routes";
-import { childNotificationHref, isChildNotificationType } from "@/components/parent/child-notification";
+import { childIdOfNotification, childNotificationHref, isChildNotificationType } from "@/components/parent/child-notification";
 
 export interface NotificationTarget {
   notification_type: string;
@@ -73,6 +73,19 @@ export function getNotificationHref(n: NotificationTarget, role?: string | null,
       if (childId) return `/parent/children/${childId}?tab=absence`;
       // Thông báo cũ không có data: học sinh không có trang Gia đình để chọn con.
       return role === "STUDENT" && n.notification_type !== "child_absence_requested" ? "/my-absence-requests" : "/settings/family";
+    }
+    // Học viên xin gia hạn bài: giảng viên mở thẳng tab "Gia hạn" của bài (data.assignment_id) để duyệt.
+    case "assignment_extension_requested": {
+      const assignmentId = typeof n.data?.assignment_id === "string" ? n.data.assignment_id : "";
+      return assignmentId ? `/teacher/assignments/${encodeURIComponent(assignmentId)}?tab=extensions` : null;
+    }
+    case "assignment_published":
+      return resolveRoleAwareHref("/my-assignments", role);
+    case "grade_published":
+      return resolveRoleAwareHref("/my-grades", role);
+    case "child_grade_published": {
+      const childId = childIdOfNotification(n);
+      return childId ? `/parent/children/${encodeURIComponent(childId)}?tab=grades` : "/settings/family";
     }
     case "friend_request":
       return "/friends?tab=requests";

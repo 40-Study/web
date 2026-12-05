@@ -146,6 +146,16 @@ describe("dueAssignments / todayAssignmentItems", () => {
     expect(todayAssignmentItems(withBad, realNow, vnNow).map((i) => i.id)).toEqual(["assignment-late", "assignment-today"]);
     expect(dueTime({ end_time: "not-a-date" })).toBeNull();
   });
+
+  it("được duyệt gia hạn riêng: hạn của học viên là hạn riêng (sắp xếp, khối Hôm nay, nhãn hạn)", () => {
+    // Hạn chung đã qua hôm qua, hạn riêng 22:04 hôm nay: không còn "quá hạn", rơi vào khối Hôm nay theo hạn riêng.
+    const extended = assignment({ id: "ext", end_time: "2026-12-01T10:00:00Z", effective_end_time: "2026-12-02T15:04:00Z", has_extension: true });
+    expect(dueTime(extended)).toBe(Date.parse("2026-12-02T15:04:00Z"));
+    const items = todayAssignmentItems([extended], realNow, vnNow);
+    expect(items.map((i) => [i.id, i.overdue])).toEqual([["assignment-ext", false]]);
+    expect(items[0].start).toEqual(new Date(2026, 11, 2, 22, 4));
+    expect(dueAssignments([assignment({ id: "later", end_time: "2026-12-05T15:00:00Z" }), extended], realNow).map((a) => a.id)).toEqual(["ext", "later"]);
+  });
 });
 
 describe("buildStudentTodayItems", () => {

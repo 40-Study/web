@@ -212,3 +212,13 @@ describe("assignmentKindLabel", () => {
     expect(assignmentKindLabel({ type: "homework", language: [], starter_code: "print(1)" })).toBe("Bài tập");
   });
 });
+
+describe("gia hạn riêng trong nhóm hạn", () => {
+  it("sắp và nhóm theo hạn riêng, bài hết hạn chung nhưng còn hạn riêng vẫn ở tab Cần làm", () => {
+    const extended = c({ title: "Có gia hạn", end_time: "2026-11-20T10:00:00Z", effective_end_time: "2026-12-02T14:00:00Z", has_extension: true });
+    const plain = c({ title: "Không gia hạn", end_time: "2026-12-03T10:00:00Z" });
+    expect(extended.tab).toBe("todo");
+    expect(dueGroupOf(extended, NOW)).toBe("today");
+    expect(sortForTab([plain, extended], "todo").map((x) => x.item.title)).toEqual(["Có gia hạn", "Không gia hạn"]);
+  });
+});
