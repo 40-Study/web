@@ -5,6 +5,7 @@ import { getErrorMessage } from "@/lib/error-messages";
 import { normalizeRole } from "@/lib/routes";
 import { useActiveOrgRole, useOrgPermissions } from "@/hooks/queries/use-org-permissions";
 import { useAuthStore } from "@/stores/auth.store";
+import { isFeatureUnavailableError } from "@/services/analytics.service";
 import {
   platformFeeService,
   type PlatformFeeAssignInput,
@@ -19,6 +20,7 @@ import {
 export const platformFeeKeys = {
   all: ["platform-fee"] as const,
   my: (scope: string) => [...platformFeeKeys.all, "my", scope] as const,
+  myTiers: (scope: string) => [...platformFeeKeys.all, "my-tiers", scope] as const,
   myInvoices: (scope: string, page: number) => [...platformFeeKeys.all, "my-invoices", scope, page] as const,
   verify: (id: string) => [...platformFeeKeys.all, "verify", id] as const,
   adminTiers: () => [...platformFeeKeys.all, "admin", "tiers"] as const,
@@ -93,6 +95,18 @@ export function useOrgFeeLocked(): boolean {
   const { ownerType } = usePlatformFeeScope();
   const fee = useMyPlatformFee();
   return ownerType === "ORG" && fee.data?.subscription?.locked === true;
+}
+
+/** Các mức phí đang mở cho loại đối tác của mình; chỉ tải khi chưa có mức nào được gán (`enabled`). */
+export function useMyPlatformFeeTiers(enabled = true) {
+  const { partner, scope } = usePlatformFeeScope();
+  return useQuery({
+    queryKey: platformFeeKeys.myTiers(scope),
+    // Máy chủ bản cũ chưa có route xem mức phí (404/501/503): là "chưa có mức nào để xem", không phải lỗi tải.
+    queryFn: () => platformFeeService.getMyTiers().catch((e: unknown) => (isFeatureUnavailableError(e) ? [] : Promise.reject(e))),
+    enabled: partner && enabled,
+    staleTime: 5 * 60_000,
+  });
 }
 
 export function useMyPlatformFeeInvoices(page = 1, enabled = true) {

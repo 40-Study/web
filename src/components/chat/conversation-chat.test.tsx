@@ -167,6 +167,15 @@ describe("ConversationChat", () => {
     expect((screen.getByRole("button", { name: "Gửi tin nhắn" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("ô soạn tin chừa chỗ bên phải cho nút nổi trợ lý AI để nó không che nút Gửi", async () => {
+    renderWithQuery(<ConversationChat conversationId="c1" currentUserId="me" />);
+    await screen.findByText("tin thứ hai");
+
+    const composer = screen.getByRole("button", { name: "Gửi tin nhắn" }).parentElement;
+    expect(composer?.className).toContain("pr-[4.75rem]");
+    expect(composer?.className).toContain("lg:pr-[5.5rem]");
+  });
+
   it("tải tin lỗi và chưa có gì để hiển thị: hiện lỗi + Thử lại, không phải khung trống", async () => {
     vi.spyOn(conversationService, "getMessages").mockRejectedValue(new ApiError(500, "UNKNOWN", "boom"));
     renderWithQuery(<ConversationChat conversationId="c1" currentUserId="me" />);

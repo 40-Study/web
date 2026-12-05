@@ -309,7 +309,8 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
       )}
       {replyTo && <ComposerReplyPreview preview={replyTo} onCancel={() => setReplyTo(null)} />}
       <ComposerAttachments items={uploads.items} onRemove={uploads.remove} />
-      <div className={cn("flex gap-2 p-3", uploads.items.length === 0 && !replyTo && "border-t")}>
+      {/* Chừa chỗ bên phải cho nút nổi trợ lý AI (fixed, góc dưới phải, 48px) để nó không che nút Gửi. */}
+      <div className={cn("flex gap-2 py-3 pl-3 pr-[4.75rem] lg:pr-[5.5rem]", uploads.items.length === 0 && !replyTo && "border-t")}>
         {/* eslint-disable-next-line react/forbid-elements -- ô chọn tệp ẩn, được nút Đính kèm (Button) kích hoạt */}
         <input
           ref={fileInputRef}

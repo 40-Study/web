@@ -17,7 +17,7 @@ vi.mock("@/lib/api-client", async () => {
 import TeacherAnalyticsPage from "./page";
 import { useAuthStore } from "@/stores/auth.store";
 import { envelope, mockApi, resetMockApi } from "@/test/mock-api";
-import { renderWithProviders } from "@/test/utils";
+import { clickTab, renderWithProviders } from "@/test/utils";
 
 const SESSION = "83868f4c-be86-42e9-90db-9e4b57d4fefe";
 const OLDER_SESSION = "11111111-aaaa-bbbb-cccc-222222222222";
@@ -52,6 +52,13 @@ async function pick(title: RegExp | string) {
   fireEvent.click(await screen.findByRole("option", { name: title }));
 }
 
+/** Trang mở ở tab Tổng quan; các test dưới đây là của tab "Buổi học trực tiếp". */
+async function renderLivePage() {
+  const view = renderWithProviders(<TeacherAnalyticsPage />);
+  clickTab(await screen.findByRole("tab", { name: "Buổi học trực tiếp" }));
+  return view;
+}
+
 describe("TeacherAnalyticsPage", () => {
   it("chọn buổi từ danh sách (không còn ô gõ Session ID) và hiện số liệu theo tên trường của backend", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -59,7 +66,7 @@ describe("TeacherAnalyticsPage", () => {
       { session_id: SESSION, peak_viewers: 7, total_viewers: 12, total_messages: 5, avg_watch_time_secs: 125 },
       { session_id: SESSION, active_count: 2, total_joined: 9, by_role: { teacher: 1, student: 8 } },
     );
-    renderWithProviders(<TeacherAnalyticsPage />);
+    await renderLivePage();
     expect(screen.queryByPlaceholderText("Nhập Session ID...")).toBeNull();
 
     await pick(/Giải thuật cơ bản/);
@@ -77,7 +84,7 @@ describe("TeacherAnalyticsPage", () => {
 
   it("danh sách chỉ có buổi đã/đang diễn ra của mình, lọc theo host_id; buổi sắp diễn ra không có để chọn", async () => {
     mockBackend({ session_id: SESSION }, { session_id: SESSION });
-    renderWithProviders(<TeacherAnalyticsPage />);
+    await renderLivePage();
     const trigger = (await screen.findByRole("combobox", { name: /Chọn buổi học/ })) as HTMLButtonElement;
     await waitFor(() => expect(trigger.disabled).toBe(false));
     fireEvent.click(trigger);
@@ -90,7 +97,7 @@ describe("TeacherAnalyticsPage", () => {
 
   it("buổi chưa có số liệu (backend trả toàn số 0 / thiếu trường) vẫn hiển thị, không crash", async () => {
     mockBackend({ session_id: SESSION }, { session_id: SESSION, active_count: 0, total_joined: 0 });
-    renderWithProviders(<TeacherAnalyticsPage />);
+    await renderLivePage();
     await pick(/Giải thuật cơ bản/);
 
     expect(await screen.findByText("Tổng lượt xem")).toBeTruthy();
@@ -103,7 +110,7 @@ describe("TeacherAnalyticsPage", () => {
         ? Promise.resolve({ data: { data: LIVE_SESSIONS, total: 3, page: 1, page_size: 100 } })
         : Promise.reject(Object.assign(new Error("Request failed"), { response: { status: 404 } })),
     );
-    renderWithProviders(<TeacherAnalyticsPage />);
+    await renderLivePage();
     await pick(/Giải thuật cơ bản/);
 
     expect(await screen.findByText(/Không thể tải thống kê|Không tìm thấy dữ liệu/)).toBeTruthy();
@@ -111,7 +118,7 @@ describe("TeacherAnalyticsPage", () => {
 
   it("chưa có buổi học nào: nói rõ thay vì bắt nhập ID", async () => {
     mockApi.get.mockResolvedValue({ data: { data: [], total: 0, page: 1, page_size: 100 } });
-    renderWithProviders(<TeacherAnalyticsPage />);
+    await renderLivePage();
     expect(await screen.findByText("Chưa có buổi học nào để xem thống kê")).toBeTruthy();
   });
 
@@ -127,7 +134,7 @@ describe("TeacherAnalyticsPage", () => {
       }
       return Promise.resolve(envelope({}));
     });
-    renderWithProviders(<TeacherAnalyticsPage />);
+    await renderLivePage();
 
     expect(await screen.findByText("Không tải được danh sách buổi học.")).toBeTruthy();
     expect(screen.queryByText(/Chưa có buổi học nào/)).toBeNull();
@@ -150,7 +157,7 @@ describe("TeacherAnalyticsPage", () => {
       }
       return Promise.resolve(envelope({}));
     });
-    const { queryClient } = renderWithProviders(<TeacherAnalyticsPage />);
+    const { queryClient } = await renderLivePage();
     expect(await screen.findAllByText(/Chọn buổi học/)).not.toHaveLength(0);
 
     await queryClient.refetchQueries({ predicate: (q) => JSON.stringify(q.queryKey).includes("list") }).catch(() => {});
@@ -176,7 +183,7 @@ describe("TeacherAnalyticsPage", () => {
       }
       return Promise.resolve(envelope({}));
     });
-    const { queryClient } = renderWithProviders(<TeacherAnalyticsPage />);
+    const { queryClient } = await renderLivePage();
     expect(await screen.findByText("Chưa có buổi học nào để xem thống kê")).toBeTruthy();
 
     await queryClient.refetchQueries({ predicate: (q) => JSON.stringify(q.queryKey).includes("list") }).catch(() => {});
@@ -186,5 +193,17 @@ describe("TeacherAnalyticsPage", () => {
     expect(screen.getByText("Chưa có buổi học nào để xem thống kê")).toBeTruthy();
     // Q10 #148 H1/L2: danh sách rỗng đã cache vẫn là dữ liệu, lỗi refetch vẫn phải báo.
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Không làm mới được danh sách buổi học"));
+  });
+});
+
+describe("TeacherAnalyticsPage — tab", () => {
+  it("mở ở Tổng quan; giữ ba góc nhìn chi tiết (buổi học, bài kiểm tra, video) làm tab", async () => {
+    mockApi.get.mockImplementation((url: string) =>
+      Promise.resolve(url === "/teacher/analytics/overview" ? { data: { data: {} } } : { data: { data: [] } }),
+    );
+    renderWithProviders(<TeacherAnalyticsPage />);
+    const tabs = await screen.findAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(["Tổng quan", "Buổi học trực tiếp", "Bài kiểm tra", "Video bài học"]);
+    expect(screen.getByRole("tab", { name: "Tổng quan" }).getAttribute("aria-selected")).toBe("true");
   });
 });

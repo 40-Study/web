@@ -197,6 +197,9 @@ export const platformFeeService = {
   // ─── Đối tác ──────────────────────────────────────────────────────────────
   getMy: () => api.get<R<PlatformFeeMy>>("/platform-fee/me").then((r) => r.data.data),
 
+  /** GET /platform-fee/tiers — các mức phí đang mở cho loại đối tác của mình (xem trước khi được gán). */
+  getMyTiers: () => api.get<R<PlatformFeeTier[]>>("/platform-fee/tiers").then((r) => r.data.data ?? []),
+
   listMyInvoices: (params?: { status?: PlatformInvoiceStatus; page?: number; page_size?: number }) =>
     api
       .get<R<Paged<PlatformFeeInvoice>>>("/platform-fee/invoices", { params })

@@ -8,6 +8,7 @@ import { PaginationControls } from "@/components/common/pagination-controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PlatformFeePaymentDialog } from "@/components/platform-fee/platform-fee-payment-dialog";
+import { AvailableTiersSection, HowItWorksSection } from "@/components/platform-fee/platform-fee-info-sections";
 import {
   useCreatePlatformFeeInvoice,
   useMyPlatformFee,
@@ -209,7 +210,7 @@ export function PlatformFeePage() {
 
   const data = my.data;
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
         title="Phí sàn"
         description="Phí duy trì tài khoản giảng dạy trên ForteX, đóng theo tháng, quý hoặc năm."
@@ -222,13 +223,22 @@ export function PlatformFeePage() {
         onRetry={() => my.refetch()}
       >
         {data && !data.enforced && (
-          <section className="flex items-start gap-3 rounded-xl border bg-card p-4 text-sm shadow-sm">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 text-green-600" aria-hidden="true" />
-            <p>
-              {data.owner_name ? <strong>{data.owner_name}</strong> : "Tài khoản này"} chưa được áp phí sàn theo kỳ. Khi
-              quản trị viên gán mức phí, bạn sẽ nhận thông báo và có ít nhất 30 ngày để thanh toán.
-            </p>
-          </section>
+          <div className="space-y-6">
+            <section
+              className="flex items-start justify-between gap-3 rounded-xl border bg-card p-4 shadow-sm"
+              aria-label="Trạng thái phí sàn"
+            >
+              <div className="flex min-w-0 flex-1 items-start gap-3 text-sm">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-600" aria-hidden="true" />
+                <p>
+                  {data.owner_name ? <strong>{data.owner_name}</strong> : "Tài khoản này"} chưa được áp phí sàn theo kỳ, nên không phải
+                  đóng phí và không bị khoá. Khi quản trị viên gán mức phí, bạn sẽ nhận thông báo và có ít nhất 30 ngày để thanh toán.
+                </p>
+              </div>
+              <Badge variant="outline" className="shrink-0">Chưa áp phí</Badge>
+            </section>
+            <AvailableTiersSection />
+          </div>
         )}
         {data?.subscription && (
           <div className="space-y-6">
@@ -240,6 +250,11 @@ export function PlatformFeePage() {
                 Bạn chỉ xem được hạn phí sàn. Việc gia hạn do chủ trung tâm hoặc người có quyền quản lý phí sàn thực hiện.
               </p>
             )}
+          </div>
+        )}
+        {data && (
+          <div className="mt-6 space-y-6">
+            <HowItWorksSection />
             {(canPay || canViewInvoices) && <InvoiceList onOpen={canPay ? setInvoice : undefined} />}
           </div>
         )}
