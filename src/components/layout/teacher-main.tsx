@@ -3,13 +3,14 @@
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-/** AI Studio là không gian làm việc: nội dung tràn sát mép khung, không đệm của trang thường. */
-const isFullBleed = (pathname: string) => pathname === "/teacher/ai" || pathname.startsWith("/teacher/ai/");
+/** Không gian làm việc tràn sát mép khung (không đệm của trang thường): AI Studio và Tin nhắn (danh sách + hội thoại). */
+const FULL_BLEED_ROOTS = ["/teacher/ai", "/messages"];
+const isFullBleed = (pathname: string) => FULL_BLEED_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`));
 
 /**
  * Vùng nội dung của khung giảng viên. Đặt `--app-main-h` (chiều cao còn lại cho trang lấp đầy màn hình, `h-app-main`)
  * = 100dvh - header - đệm của vùng này - banner phí sàn (khi hiện). Trang thường có đệm p-4/md:p-6 và chừa chỗ cho
- * BottomNav ở mobile; AI Studio bỏ đệm, chỉ còn chừa BottomNav ở mobile (7rem) nên cao đúng phần còn lại.
+ * BottomNav ở mobile; không gian làm việc (AI Studio, Tin nhắn) bỏ đệm, chỉ còn chừa BottomNav ở mobile (7rem) nên cao đúng phần còn lại.
  */
 export function TeacherMain({ children }: { children: React.ReactNode }) {
   const fullBleed = isFullBleed(usePathname() ?? "");

@@ -57,6 +57,13 @@
   --success: 142 71% 45%;
   --warning: 38 92% 50%;
 
+  /* Biểu đồ (ui/chart.tsx): 5 sắc phân biệt được cả với mù màu, bản sáng hơn ở .dark */
+  --chart-1: 221 83% 53%;
+  --chart-2: 173 80% 32%;
+  --chart-3: 38 92% 50%;
+  --chart-4: 262 70% 55%;
+  --chart-5: 0 72% 51%;
+
   /* Spacing scale (8px base) */
   --space-0: 0;
   --space-1: 0.25rem;
@@ -108,6 +115,11 @@
   --border: 217 33% 17%; /* #1e293b slate-800 — khớp dark:border-slate-800 của Card */
   --input: 215 19% 35%; /* #475569 slate-600 — viền input trên nền slate-900 */
   --ring: 213 94% 68%;
+  --chart-1: 213 94% 68%;
+  --chart-2: 172 66% 50%;
+  --chart-3: 43 96% 56%;
+  --chart-4: 258 90% 76%;
+  --chart-5: 0 91% 71%;
 
   /* Gamification Colors (brighter for dark mode) */
   --xp-green: 142 71% 55%;
