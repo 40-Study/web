@@ -3,14 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import CheckoutSuccessPage from "./page";
 import type { OrderItem } from "@/services/order.service";
 
-const state = vi.hoisted(() => ({ items: [] as unknown[] }));
+const state = vi.hoisted(() => ({ items: [] as unknown[], refetch: vi.fn() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams({ order_id: "order-1" }) }));
 vi.mock("@/hooks/queries/use-orders", () => ({
   useOrder: () => ({
     data: { id: "order-1", status: "completed", total_amount: 500000, order_number: "ORD-1", items: state.items },
     isLoading: false,
     isError: false,
-    refetch: vi.fn(),
+    refetch: state.refetch,
   }),
 }));
 
@@ -29,6 +29,7 @@ const LEARN_NOW = "Bạn có thể bắt đầu học ngay";
 describe("Trang thanh toán thành công: kết quả xếp lớp theo từng khoá", () => {
   beforeEach(() => {
     state.items = [];
+    state.refetch.mockReset();
   });
 
   it("assigned: nêu lớp, buổi đầu tiên và nút Vào lớp", () => {
@@ -66,5 +67,30 @@ describe("Trang thanh toán thành công: kết quả xếp lớp theo từng kh
     expect(screen.getByText(new RegExp(LEARN_NOW))).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Vào lớp" })).toBeNull();
     expect(screen.queryByText(/chờ xếp lớp/)).toBeNull();
+  });
+
+  it("pending vừa thanh toán: tải lại đơn định kỳ để lấy kết quả xếp lớp", () => {
+    vi.useFakeTimers();
+    try {
+      state.items = [item({ class_placement: "pending" })];
+      render(<CheckoutSuccessPage />);
+      expect(state.refetch).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(3000);
+      expect(state.refetch).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("đã xếp lớp (assigned): không tải lại", () => {
+    vi.useFakeTimers();
+    try {
+      state.items = [item({ class_id: "cl-1", class_name: "Lớp tối", class_placement: "assigned" })];
+      render(<CheckoutSuccessPage />);
+      vi.advanceTimersByTime(10000);
+      expect(state.refetch).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

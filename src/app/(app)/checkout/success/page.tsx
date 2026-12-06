@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, BookOpen, ArrowRight, Clock3, ReceiptText } from "lucide-react";
@@ -10,6 +11,9 @@ import { ORDER_STATUS_LABEL } from "@/services/order.service";
 import { formatCurrency } from "@/lib/utils";
 import { hasClassPlacement, OrderClassPlacementNotice } from "@/components/checkout/order-class-placement-notice";
 import "@/components/commerce/commerce.css";
+const PLACEMENT_POLL_MS = 3000;
+const PLACEMENT_MAX_POLLS = 6;
+
 export default function CheckoutSuccessPage() {
   const roleAwareHref = useRoleAwareHref();
   const orderId = useSearchParams().get("order_id");
@@ -19,6 +23,19 @@ export default function CheckoutSuccessPage() {
   const free = paid && Number(order?.total_amount) === 0;
   // Có khoá học theo lớp với kết quả xếp lớp: nói theo từng lớp thay vì câu chung "học ngay" (khoá chờ xếp lớp chưa học được).
   const placementItems = paid ? (order?.items ?? []).filter(hasClassPlacement) : [];
+  // Vừa thanh toán xong, backend có thể còn đang xếp lớp (`pending` tạm thời): tải lại vài lần cho tới khi kết quả chốt.
+  const pendingPlacement = placementItems.some((item) => item.class_placement === "pending");
+  const refetchOrder = query.refetch;
+  useEffect(() => {
+    if (!pendingPlacement) return;
+    let polls = 0;
+    const timer = setInterval(() => {
+      polls += 1;
+      void refetchOrder();
+      if (polls >= PLACEMENT_MAX_POLLS) clearInterval(timer);
+    }, PLACEMENT_POLL_MS);
+    return () => clearInterval(timer);
+  }, [pendingPlacement, refetchOrder]);
   if (!orderId)
     return (
       <div className="commerce-page max-w-xl py-16 text-center">
