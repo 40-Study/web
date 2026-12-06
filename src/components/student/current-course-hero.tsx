@@ -8,6 +8,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { formatLessonProgress } from "@/lib/lesson-progress-label";
 import type { EnrolledCourse } from "@/types/course";
 import { formatProgressPercent } from "@/lib/format-progress-percent";
+import { courseLearnHref } from "@/lib/course-learn-href";
 import { Button } from "@/components/ui/button";
 
 interface CurrentCourseHeroProps {
@@ -87,7 +88,7 @@ export function CurrentCourseHero({
           </div>
 
           <Button asChild size="lg" className="gap-2 rounded-xl px-6 py-3 font-semibold">
-            <Link href={`/courses/${course.slug}/learn`}>
+            <Link href={courseLearnHref(course.slug)}>
               Tiếp tục học ngay
               <Play className="w-4 h-4 fill-current" />
             </Link>

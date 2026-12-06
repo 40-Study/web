@@ -62,6 +62,7 @@ import { formatVnDate } from "@/lib/vn-datetime";
 import { staleQueries } from "@/components/common/stale-queries";
 import { RetryButton } from "@/components/common/retry-button";
 import { Label } from "@/components/ui/label";
+import { courseLearnHref } from "@/lib/course-learn-href";
 
 /**
  * Nguồn mà khối "Hôm nay" tự báo lỗi trên trang chủ: chỉ các query trang không tải. Thời khoá biểu và bài tập đã nằm
@@ -335,7 +336,7 @@ export function HomeDashboard() {
                     <ProgressBar value={current.progress} size="sm" />
                   </div>
                   <Link
-                    href={`/courses/${current.slug}/learn`}
+                    href={courseLearnHref(current.slug)}
                     className={cn(buttonVariants({ size: "sm" }), "mt-auto self-start")}
                   >
                     Tiếp tục học
@@ -548,7 +549,7 @@ export function HomeDashboard() {
                   {courses.slice(0, 3).map((course) => (
                     <li key={String(course.id)}>
                       <Link
-                        href={`/courses/${course.slug}/learn`}
+                        href={courseLearnHref(course.slug)}
                         className="flex items-center gap-3 rounded-lg py-3 hover:bg-muted/50"
                       >
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">

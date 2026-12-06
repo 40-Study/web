@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { SafeImage } from "@/components/ui/safe-image";
 import { Badge } from "@/components/ui/badge";
 import { CourseDeliveryModeBadge } from "@/components/course/course-delivery-mode-badge";
@@ -23,7 +24,8 @@ export function EnrolledCourseCard({ course, classLabel, priority = false }: Enr
   const isEnrolled = course.progress === 0;
 
   return (
-    <Link href={`/courses/${course.slug}`} className="group block">
+    // Link tới khoá phủ cả thẻ (stretched link trên tiêu đề); link "Vào lớp" nằm trên lớp phủ nên không lồng <a> trong <a>.
+    <div className="group relative block" data-testid="enrolled-course-card">
       <div className="bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
         {/* Thumbnail */}
         <div className="relative aspect-[16/10] bg-muted">
@@ -49,13 +51,21 @@ export function EnrolledCourseCard({ course, classLabel, priority = false }: Enr
         <div className="p-4">
           {course.deliveryMode && <CourseDeliveryModeBadge mode={course.deliveryMode} size="sm" className="mb-2" />}
           <h3 className="font-semibold text-foreground line-clamp-2 group-hover:text-primary-600 transition-colors mb-2 dark:group-hover:text-primary-400">
-            {course.title}
+            <Link href={`/courses/${course.slug}`} className="after:absolute after:inset-0 after:content-['']">
+              {course.title}
+            </Link>
           </h3>
 
           {classLabel?.kind === "member" && (
-            <p className="mb-2 truncate text-xs text-foreground/85">
-              Lớp: {classLabel.name}
-              {classLabel.ended && " (đã kết thúc)"}
+            <p className="relative z-10 mb-2 truncate text-xs">
+              <Link
+                href={`/my-classes/${encodeURIComponent(classLabel.classId)}`}
+                className="inline-flex min-h-[44px] items-center gap-1 font-medium text-primary-600 hover:underline sm:min-h-0 dark:text-primary-400"
+              >
+                Vào lớp: {classLabel.name}
+                {classLabel.ended && " (đã kết thúc)"}
+                <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </Link>
             </p>
           )}
           {classLabel?.kind === "pending" && (
@@ -84,6 +94,6 @@ export function EnrolledCourseCard({ course, classLabel, priority = false }: Enr
           </div>
         </div>
       </div>
-    </Link>
+    </div>
   );
 }

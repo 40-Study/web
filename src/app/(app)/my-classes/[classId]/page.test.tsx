@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders, clickTab } from "@/test/utils";
 
 const replace = vi.fn();
-const nav = vi.hoisted(() => ({ search: "", classId: "K2" }));
+const nav = vi.hoisted(() => ({ search: "", classId: "K2", now: "2026-12-02T08:00:00Z" }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace }),
@@ -30,7 +30,7 @@ vi.mock("@/hooks/queries/use-class-schedule", () => ({
   useMyTimetableEntries: () =>
     ok({
       entries: [
-        { class_id: "K2", class_name: "Lớp ReactJS K12", session_id: "s1", date: "2026-12-02", day_of_week: 3, start_time: "19:00", end_time: "21:00", status: "scheduled", room: "P.201", topic: "Hooks nâng cao" },
+        { class_id: "K2", class_name: "Lớp ReactJS K12", session_id: "s1", date: "2026-12-02", day_of_week: 3, start_time: "19:00", end_time: "21:00", status: "scheduled", room: "P.201", topic: "Hooks nâng cao", livestream_session_id: "r1", livestream_status: "scheduled" },
         { class_id: "K9", class_name: "Lớp khác", session_id: "s9", date: "2026-12-02", day_of_week: 3, start_time: "17:00", end_time: "18:00", status: "scheduled" },
       ],
       cancelled: [],
@@ -70,12 +70,15 @@ import MyClassDetailPage from "./page";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-12-02T08:00:00Z")); // 15:00 VN
+  vi.setSystemTime(new Date(nav.now)); // mặc định 15:00 VN
   replace.mockClear();
   nav.search = "";
   nav.classId = "K2";
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  nav.now = "2026-12-02T08:00:00Z";
+});
 
 describe("/my-classes/[classId]", () => {
   it("Tổng quan: tên lớp là h1, khoá + giảng viên + buổi tới, ô số liệu, buổi hôm nay", async () => {
@@ -88,6 +91,29 @@ describe("/my-classes/[classId]", () => {
     expect(screen.getByRole("button", { name: /Chuyên cần\s*67% có mặt/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Buổi live\s*1 đang diễn ra/ })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Tổng quan" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("Tổng quan: thẻ 'Buổi tới' chưa tới giờ vào phòng thì không có nút, hiện giờ mở phòng + đếm ngược + 'Học bài'", async () => {
+    renderWithProviders(<MyClassDetailPage />);
+    await screen.findByRole("heading", { level: 1, name: "Lớp ReactJS K12" });
+    expect(screen.queryByRole("link", { name: "Vào phòng" })).toBeNull();
+    // Thẻ "Buổi tới" và dòng "Hôm nay" đều báo giờ mở phòng (19:00 - 15 phút).
+    expect(screen.getAllByText("Phòng mở lúc 18:45").length).toBe(2);
+    expect(screen.getByText("Bắt đầu sau 4 giờ")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Học bài" }).getAttribute("href")).toBe("/courses/reactjs/learn");
+  });
+
+  it("Tổng quan: trong cửa sổ vào phòng (từ 15 phút trước giờ) thẻ 'Buổi tới' và dòng 'Hôm nay' đều có 'Vào phòng' tới /rooms/:id", async () => {
+    nav.now = "2026-12-02T11:50:00Z"; // 18:50 VN
+    // beforeEach đã đặt giờ hệ thống theo giá trị mặc định trước khi test đổi `nav.now`, nên phải đặt lại ở đây.
+    vi.setSystemTime(new Date(nav.now));
+    renderWithProviders(<MyClassDetailPage />);
+    // Tiêu đề lớp hiện trước khi thời khoá biểu về, nên phải chờ chính nút "Vào phòng" (cho thời gian dài hơn mặc định 1s vì CI chậm).
+    const links = await screen.findAllByRole("link", { name: "Vào phòng" }, { timeout: 5000 });
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link.getAttribute("href")).toBe("/rooms/r1");
+    expect(screen.queryByText(/Phòng mở lúc/)).toBeNull();
+    expect(screen.getByText("Bắt đầu sau 10 phút")).toBeTruthy();
   });
 
   it("bấm tab hoặc ô số liệu ghi ?tab= vào URL", async () => {
@@ -125,6 +151,14 @@ describe("/my-classes/[classId]", () => {
     expect(screen.getByText("Bản ghi của K2")).toBeTruthy();
     // Backend lọc theo lớp, không tải mọi lớp rồi lọc ở web.
     expect(liveParams.calls.at(-1)).toEqual({ class_id: "K2", page_size: 50 });
+  });
+
+  it("tab live gọi 'Buổi live & bản ghi'; ?tab=recordings (đồng nghĩa) mở đúng tab đó", async () => {
+    nav.search = "tab=recordings";
+    renderWithProviders(<MyClassDetailPage />);
+    const tab = await screen.findByRole("tab", { name: "Buổi live & bản ghi" });
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("link", { name: "Xem tất cả buổi live" }).getAttribute("href")).toBe("/livestream");
   });
 
   it("?tab=attendance: chỉ bản ghi của lớp này", async () => {

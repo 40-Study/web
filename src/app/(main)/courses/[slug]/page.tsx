@@ -20,6 +20,7 @@ import { resolveCourseRatingSummary } from "@/components/course/course-rating-su
 import { useAuthStore } from "@/stores/auth.store";
 import { getErrorMessage } from "@/lib/error-messages";
 import { normalizeDeliveryMode } from "@/lib/course-delivery-mode";
+import { courseLearnHref } from "@/lib/course-learn-href";
 import { RetryButton } from "@/components/common/retry-button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 
@@ -119,7 +120,8 @@ export default function CourseDetailPage() {
   const courseSlug = course.slug;
 
   const handleStartLearning = () => {
-    if (firstLessonId) router.push(`/learn/${courseSlug}/${firstLessonId}`);
+    // Vào bài chưa học đầu tiên (như "Tiếp tục học" ở các trang khác), không luôn mở bài 1.
+    router.push(courseLearnHref(courseSlug));
   };
 
   const handleEnroll = async () => {

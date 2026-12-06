@@ -17,9 +17,18 @@ const course = {
 
 describe("EnrolledCourseCard — lớp của học viên", () => {
   it("đã vào lớp: hiện tên lớp", () => {
-    render(<EnrolledCourseCard course={course} classLabel={{ kind: "member", name: "Lớp tối thứ 2" }} />);
-    expect(screen.getByText("Lớp: Lớp tối thứ 2")).toBeTruthy();
+    render(<EnrolledCourseCard course={course} classLabel={{ kind: "member", classId: "k7", name: "Lớp tối thứ 2" }} />);
+    expect(screen.getByText("Vào lớp: Lớp tối thứ 2")).toBeTruthy();
     expect(screen.queryByText("Chờ xếp lớp")).toBeNull();
+  });
+
+  it("đã vào lớp: tên lớp là link tới /my-classes/:id, link khoá vẫn trỏ tới trang khoá", () => {
+    render(<EnrolledCourseCard course={course} classLabel={{ kind: "member", classId: "k7", name: "Lớp tối thứ 2", ended: true }} />);
+    const classLink = screen.getByText("Vào lớp: Lớp tối thứ 2 (đã kết thúc)").closest("a");
+    expect(classLink?.getAttribute("href")).toBe("/my-classes/k7");
+    expect(screen.getByRole("link", { name: "Toán 9" }).getAttribute("href")).toBe("/courses/toan-9");
+    // Không lồng <a> trong <a>.
+    expect(document.querySelectorAll("a a").length).toBe(0);
   });
 
   it("khoá có lớp mà chưa được xếp: badge 'Chờ xếp lớp'", () => {
@@ -30,7 +39,7 @@ describe("EnrolledCourseCard — lớp của học viên", () => {
   it("khoá không có lớp: không hiện gì thêm", () => {
     render(<EnrolledCourseCard course={course} classLabel={null} />);
     expect(screen.queryByText("Chờ xếp lớp")).toBeNull();
-    expect(screen.queryByText(/^Lớp:/)).toBeNull();
+    expect(screen.queryByText(/^Vào lớp/)).toBeNull();
   });
 });
 

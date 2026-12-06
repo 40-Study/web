@@ -199,6 +199,8 @@ describe("CourseClassSection — đã ghi danh / phụ huynh", () => {
     state.data = [makeOpenClass({ id: "k1", name: "Lớp tối", is_member: true }), makeOpenClass({ id: "k3", name: "Lớp khác" })];
     render(<Harness isEnrolled />);
     expect(screen.getByRole("status").textContent).toContain("Lớp của bạn: Lớp tối");
+    // Tên lớp dẫn vào trang lớp của học viên.
+    expect(screen.getByRole("link", { name: "Lớp tối" }).getAttribute("href")).toBe("/my-classes/k1");
     expect(screen.queryByRole("radio")).toBeNull();
     expect(pickState().required).toBe(false);
   });

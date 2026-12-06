@@ -179,9 +179,10 @@ describe("enrolledClassLabel", () => {
   const mine = { class_id: "k1", class_name: "Lớp cũ", status: "active", is_ended: false };
 
   it("my-class có lớp: member (kèm ended khi lớp đã kết thúc), bất kể danh sách lớp mở", () => {
-    expect(enrolledClassLabel({ supported: true, myClass: mine }, undefined)).toEqual({ kind: "member", name: "Lớp cũ" });
+    expect(enrolledClassLabel({ supported: true, myClass: mine }, undefined)).toEqual({ kind: "member", classId: "k1", name: "Lớp cũ" });
     expect(enrolledClassLabel({ supported: true, myClass: { ...mine, is_ended: true } }, [])).toEqual({
       kind: "member",
+      classId: "k1",
       name: "Lớp cũ",
       ended: true,
     });
@@ -200,7 +201,7 @@ describe("enrolledClassLabel", () => {
   });
 
   it("backend cũ (404): quay về is_member; không có thì pending", () => {
-    expect(enrolledClassLabel({ supported: false }, [openClass({ is_member: true })])).toEqual({ kind: "member", name: "Lớp tối" });
+    expect(enrolledClassLabel({ supported: false }, [openClass({ is_member: true })])).toEqual({ kind: "member", classId: "k1", name: "Lớp tối" });
     expect(enrolledClassLabel({ supported: false }, [openClass()])).toEqual({ kind: "pending" });
   });
 });
