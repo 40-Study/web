@@ -35,6 +35,7 @@ import {
   zeroGradeVisible,
 } from "./assignment-manage-format";
 import { ZeroGradesAction } from "./assignment-actions";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 export const LIST_PAGE_SIZE = 20;
 
@@ -170,7 +171,7 @@ export function AllAssignmentsList({ scope }: { scope: ManageScope }) {
       </div>
 
       {isLoading ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Đang tải danh sách bài tập…</p>
+        <SectionSkeleton kind="table" label="Đang tải danh sách bài tập" />
       ) : error ? (
         <div role="alert" className="space-y-2 py-8 text-center text-sm">
           <p className="text-muted-foreground">{getErrorMessage(error, "Không tải được danh sách bài tập")}</p>

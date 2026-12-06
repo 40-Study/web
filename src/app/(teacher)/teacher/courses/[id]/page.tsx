@@ -435,6 +435,7 @@ function SortableLessonRow({
 // ─── Quiz icon helpers ──────────────────────────────────────────────────────
 
 import { FileQuestion, FileCode2, FileText as DocIcon, Clock } from "lucide-react";
+import { PageHeaderSkeleton, SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const QUIZ_TRIGGER_LABELS: Record<string, string> = {
   scheduled: "Trắc nghiệm",
@@ -1147,8 +1148,9 @@ export default function CourseDetailPage() {
 
   if (courseLoading || sectionsLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="mx-auto max-w-5xl space-y-6">
+        <PageHeaderSkeleton />
+        <SectionSkeleton kind="list" label="Đang tải khoá học" />
       </div>
     );
   }

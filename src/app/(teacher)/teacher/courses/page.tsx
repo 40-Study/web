@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/safe-image";
-import { Search, Plus, Users, Star, FileEdit, Loader2, Trash2 } from "lucide-react";
+import { Search, Plus, Users, Star, FileEdit, Trash2 } from "lucide-react";
 import { useMyCourses, useDeleteCourse } from "@/hooks/queries/use-courses";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,6 +27,7 @@ import { CourseDeliveryModeBadge } from "@/components/course/course-delivery-mod
 import { normalizeDeliveryMode, type DeliveryMode } from "@/lib/course-delivery-mode";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 // Phase 3: đủ 5 trạng thái backend + "other" cho giá trị lạ. Trước đây mọi status không phải
 // published/archived bị ép thành "draft" — khoá chờ duyệt/bị từ chối sẽ hiện sai là bản nháp.
@@ -258,14 +259,6 @@ export default function TeacherCoursesPage() {
   // Tab "Khác" chỉ hiện khi backend trả trạng thái web chưa biết — không để khoá "biến mất".
   const tabs: CourseStatus[] = counts.other > 0 ? [...TAB_ORDER, "other"] : TAB_ORDER;
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
   const pageHeader = (
     <PageHeader
       title="Khoá học của tôi"
@@ -280,6 +273,16 @@ export default function TeacherCoursesPage() {
       }
     />
   );
+
+  // Lần tải đầu: giữ tiêu đề + nút tạo (không phụ thuộc dữ liệu), khung chờ theo hình lưới thẻ khoá học.
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        {pageHeader}
+        <SectionSkeleton kind="cards" label="Đang tải khoá học" />
+      </div>
+    );
+  }
 
   // Q9-T-02: GET lỗi (và chưa có dữ liệu cũ) không được trông như "0 khoá học". Tạo khoá học không phụ thuộc
   // danh sách nên nút "Tạo khoá học mới" vẫn hiện.

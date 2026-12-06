@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Loader2, Search, Users } from "lucide-react";
+import { ArrowLeft, Search, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ import { matchesSearchQuery } from "@/lib/text-search";
 import { MessageUserButton } from "@/components/chat/message-user-button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ResourceLoadError, ResourceUnavailable, isResourceUnavailableError, unavailableStatus } from "@/components/common/resource-unavailable";
+import { PageHeaderSkeleton, SectionSkeleton } from "@/components/ui/page-skeletons";
 
 export default function TeacherCourseMembersPage() {
   const params = useParams<{ id: string }>();
@@ -51,8 +52,9 @@ export default function TeacherCourseMembersPage() {
 
   if (courseLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="space-y-6">
+        <PageHeaderSkeleton withAction={false} />
+        <SectionSkeleton kind="table" label="Đang tải thành viên khoá học" />
       </div>
     );
   }
@@ -66,8 +68,9 @@ export default function TeacherCourseMembersPage() {
   // Store chưa có user thì chưa so được chủ khoá: chờ, không nháy "Không có quyền".
   if (!isAdmin && !teacherId) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="space-y-6">
+        <PageHeaderSkeleton withAction={false} />
+        <SectionSkeleton kind="table" label="Đang tải thành viên khoá học" />
       </div>
     );
   }
@@ -110,9 +113,7 @@ export default function TeacherCourseMembersPage() {
       <Card>
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="flex items-center justify-center py-16">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
+            <SectionSkeleton kind="table" label="Đang tải thành viên" className="p-4" />
           ) : (
             <Table>
               <TableHeader>

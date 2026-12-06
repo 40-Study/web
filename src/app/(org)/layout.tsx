@@ -13,7 +13,6 @@ import { OrgAreaGate } from "@/components/org/org-area-gate";
 import { PlatformFeeLockGuard } from "@/components/platform-fee/platform-fee-lock-guard";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { LoadingScreen } from "@/components/ui/loading-screen";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useLogout } from "@/hooks/queries/use-auth";
 import { useOrgAreaAccess } from "@/hooks/queries/use-org-permissions";
@@ -21,6 +20,7 @@ import { canSeeOrgMenuItem, groupOrgMenu, orgMenu, visibleOrgMenu, type OrgMenuI
 import { normalizeRole } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
+import { OrgAreaLoadingSkeleton } from "@/components/org/org-area-loading-skeleton";
 
 /**
  * Khu quản lý tổ chức, tách khỏi khu /admin của quản trị hệ thống: vai tổ chức chỉ có quyền phạm vi tổ chức nên /admin/**
@@ -54,7 +54,7 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
   if (sessionStatus === "authenticated" && normalizedRole) {
     if (access === "denied") return <OrgAreaGate />;
     if (access === "error") return <OrgAreaGate reason="error" onRetry={perms.refetch} />;
-    if (access === "loading") return <LoadingScreen variant="minimal" text="Đang kiểm tra quyền…" />;
+    if (access === "loading") return <OrgAreaLoadingSkeleton />;
   }
 
   return (

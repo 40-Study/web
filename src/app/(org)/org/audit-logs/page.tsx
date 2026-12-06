@@ -8,11 +8,11 @@ import { AuditLogView } from "@/components/audit-logs/audit-log-view";
 import { QueryState } from "@/components/common/query-state";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveOrgId } from "@/hooks/queries/use-org-area";
 import { useOrgPermissions, type OrgAreaAccess } from "@/hooks/queries/use-org-permissions";
 import { useAuthStore } from "@/stores/auth.store";
 import { describeOrgAuditError } from "./_lib/org-audit-errors";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /**
  * Nhật ký hoạt động của tổ chức đang chọn (GD0 W0b): cùng bảng/bộ lọc với /admin/audit-logs nhưng đọc
@@ -47,12 +47,7 @@ export default function OrgAuditLogsPage() {
 
   if (access === "loading") {
     return (
-      <div className="space-y-3" role="status">
-        <span className="sr-only">Đang kiểm tra quyền</span>
-        {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-14 w-full" />
-        ))}
-      </div>
+      <SectionSkeleton kind="table" label="Đang kiểm tra quyền" />
     );
   }
   if (!orgId) {
@@ -87,7 +82,7 @@ export default function OrgAuditLogsPage() {
   }
   return (
     // useSearchParams cần Suspense boundary khi Next prerender trang client.
-    <Suspense fallback={null}>
+    <Suspense fallback={<SectionSkeleton kind="table" label="Đang tải nhật ký" />}>
       <AuditLogView
         // Đổi tổ chức thì dựng lại từ đầu: ô nhập ID người thao tác và dòng đang mở chi tiết không mang sang tổ chức
         // khác (bộ lọc trên URL được effect phía trên xoá).

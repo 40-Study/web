@@ -14,7 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveOrgId } from "@/hooks/queries/use-org-area";
 import { useOrgPermissions, type OrgAreaAccess } from "@/hooks/queries/use-org-permissions";
 import {
@@ -38,6 +37,7 @@ import {
   isOrgOwnerRole,
   orgRoleDisplayName,
 } from "./_lib/org-roles";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 type EditorState =
   | { kind: "create" }
@@ -67,12 +67,7 @@ export default function OrgRolesPage() {
 
   if (access === "loading") {
     return (
-      <div className="space-y-3" role="status">
-        <span className="sr-only">Đang kiểm tra quyền</span>
-        {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-14 w-full" />
-        ))}
-      </div>
+      <SectionSkeleton kind="table" label="Đang kiểm tra quyền" />
     );
   }
   if (access === "error") {

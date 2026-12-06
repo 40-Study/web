@@ -34,6 +34,7 @@ import {
   formatShortDateTime,
   studentHref,
 } from "./assignment-manage-format";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 export type QueueFilter = Extract<RosterStateFilter, "awaiting_finalization" | "needs_manual_grading" | "finalized" | "submitted">;
 
@@ -104,7 +105,7 @@ export function QuickGrade({ assignment, initialStudentId }: QuickGradeProps) {
     [rows, index, select]
   );
 
-  if (pages.isLoading) return <p className="py-10 text-center text-sm text-muted-foreground">Đang tải hàng chờ…</p>;
+  if (pages.isLoading) return <SectionSkeleton kind="list" label="Đang tải hàng chờ" />;
   if (pages.error)
     return (
       <p role="alert" className="py-10 text-center text-sm text-muted-foreground">

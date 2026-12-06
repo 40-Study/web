@@ -30,7 +30,7 @@ export function CourseBasicInfoStep({
   /** Tag đang gắn với khoá (form sửa) — giữ hiện dù nằm ngoài trang tag tải về. */
   currentTags?: { id: string; name: string }[];
 }) {
-  const { data: categoriesRaw } = useCategoryList();
+  const { data: categoriesRaw, isLoading: categoriesLoading } = useCategoryList();
   const categories = Array.isArray(categoriesRaw) ? categoriesRaw : [];
 
   return (
@@ -63,9 +63,9 @@ export function CourseBasicInfoStep({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>Danh mục</Label>
-          <Select value={formData.category_id} onValueChange={(v) => update("category_id", v)}>
+          <Select value={formData.category_id} onValueChange={(v) => update("category_id", v)} disabled={categoriesLoading}>
             <SelectTrigger className="h-11">
-              <SelectValue placeholder="Chọn danh mục" />
+              <SelectValue placeholder={categoriesLoading ? "Đang tải danh mục..." : "Chọn danh mục"} />
             </SelectTrigger>
             <SelectContent>
               {categories?.map((cat) => (

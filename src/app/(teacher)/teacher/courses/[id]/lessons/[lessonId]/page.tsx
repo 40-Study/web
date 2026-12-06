@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
-import { ArrowLeft, Loader2, MessageSquare } from "lucide-react";
+import { ArrowLeft, MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,6 +21,8 @@ import {
 import { LessonAttachmentsManager } from "./lesson-attachments-manager";
 import type { Section } from "@/types/section";
 import type { Lesson } from "@/types/lesson";
+import { PageHeaderSkeleton, SectionSkeleton } from "@/components/ui/page-skeletons";
+import { ResourceLoadError } from "@/components/common/resource-unavailable";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -125,11 +127,7 @@ function LessonDetailContent({
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <LessonPageSkeleton />;
   }
 
   if (!found) {
@@ -199,9 +197,7 @@ function LessonDetailContent({
         <CardContent className="space-y-4 p-6">
           <h2 className="text-base font-semibold text-foreground">Nội dung bài viết</h2>
           {contentsLoading ? (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Đang tải nội dung...
-            </div>
+            <SectionSkeleton kind="list" count={2} label="Đang tải nội dung" />
           ) : readOnly ? (
             article ? (
               <div className="space-y-2">
@@ -283,19 +279,31 @@ function LessonDetailContent({
 
 // ─── Page entry point ─────────────────────────────────────────────────────────
 
+function LessonPageSkeleton() {
+  return (
+    <div className="space-y-6">
+      <PageHeaderSkeleton withAction={false} />
+      <SectionSkeleton kind="detail" label="Đang tải bài học" />
+    </div>
+  );
+}
+
 export default function TeacherLessonDetailPage() {
   const params = useParams<{ id: string; lessonId: string }>();
   const courseId = params.id;
   const lessonId = params.lessonId;
 
-  const { data: sections, isLoading: sectionsLoading } = useSections(courseId);
-  const { data: course } = useCourse(courseId);
+  const { data: sections, isLoading: sectionsLoading, isError: sectionsError, refetch: refetchSections } = useSections(courseId);
+  const { data: course, isLoading: courseLoading } = useCourse(courseId);
 
-  if (sectionsLoading || !sections) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+  // Chờ cả khoá học: trạng thái "chờ duyệt" quyết định trang chỉ xem hay sửa được, không nháy giao diện sửa rồi khoá.
+  if (sectionsLoading || courseLoading) return <LessonPageSkeleton />;
+  if (!sections) {
+    // Lỗi tải chương: báo lỗi + Thử lại, không để khung chờ quay mãi.
+    return sectionsError ? (
+      <ResourceLoadError resourceLabel="khoá học" onRetry={() => void refetchSections()} />
+    ) : (
+      <LessonPageSkeleton />
     );
   }
 

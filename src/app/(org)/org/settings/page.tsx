@@ -3,7 +3,6 @@
 import { Building2 } from "lucide-react";
 import { QueryState } from "@/components/common/query-state";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveOrgId } from "@/hooks/queries/use-org-area";
 import {
   useActiveOrgRole,
@@ -13,6 +12,7 @@ import {
 import { useAuthStore } from "@/stores/auth.store";
 import { OrgProfileSection } from "./_components/org-profile-section";
 import { OwnershipTransferSection } from "./_components/ownership-transfer-section";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /**
  * Cài đặt tổ chức (GD0 W0d): hồ sơ tổ chức (sửa khi có ORG_PROFILE_MANAGE ở tổ chức đang chọn, đọc qua
@@ -38,12 +38,7 @@ export default function OrgSettingsPage() {
 
   if (access === "loading") {
     return (
-      <div className="space-y-3" role="status">
-        <span className="sr-only">Đang kiểm tra quyền</span>
-        {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-14 w-full" />
-        ))}
-      </div>
+      <SectionSkeleton kind="table" label="Đang kiểm tra quyền" />
     );
   }
   if (!orgId) {

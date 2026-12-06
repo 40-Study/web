@@ -6,6 +6,7 @@
  * quản trị tổ chức của lớp); 403/404 hiện trang "không xem được" như các trang bài tập khác.
  */
 
+import { PageHeaderSkeleton, SectionSkeleton } from "@/components/ui/page-skeletons";
 import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -60,9 +61,10 @@ export default function TeacherAssignmentDetailPage() {
 
   if (isLoading) {
     return (
-      <p className="py-16 text-center text-sm text-muted-foreground" aria-busy="true">
-        Đang tải bài tập…
-      </p>
+      <div className="space-y-4">
+        <PageHeaderSkeleton withAction={false} />
+        <SectionSkeleton kind="detail" label="Đang tải bài tập" />
+      </div>
     );
   }
 

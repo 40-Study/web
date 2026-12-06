@@ -47,6 +47,7 @@ import {
   visibleWalletTransactions,
 } from "./transaction-display";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /** Backend chấp nhận limit 1..100; ngoài khoảng đó nó âm thầm đổi về 20. */
 const EXPORT_PAGE_SIZE = 100;
@@ -169,9 +170,7 @@ export default function TeacherWalletPage() {
 
       {/* Balance Cards */}
       {isWalletLoading ? (
-        <div className="flex justify-center p-8">
-          <Loader2 className="animate-spin h-6 w-6 text-muted-foreground" />
-        </div>
+        <SectionSkeleton kind="stats" count={3} label="Đang tải ví" />
       ) : isWalletError && !wallet ? (
         // Q9-T-01: ví không tải được thì KHÔNG hiện "0 ₫" / "Chưa có tài khoản ngân hàng" như dữ liệu thật
         // (giảng viên có thể nhập đè tài khoản đã lưu). Một hộp lỗi thay cho cả thẻ số dư lẫn thẻ ngân hàng.
@@ -312,9 +311,7 @@ export default function TeacherWalletPage() {
 
           {/* Table */}
           {isTxLoading ? (
-            <div className="flex justify-center p-8">
-              <Loader2 className="animate-spin h-6 w-6 text-muted-foreground" />
-            </div>
+            <SectionSkeleton kind="table" label="Đang tải giao dịch" />
           ) : txLoadFailed ? (
             <QueryState isError error={txError} onRetry={() => refetchTx()}>
               {null}
@@ -401,7 +398,7 @@ export default function TeacherWalletPage() {
           )}
 
           {/* Pagination */}
-          {!txLoadFailed && (
+          {!txLoadFailed && !isTxLoading && (
           <div className="flex items-center justify-between mt-4 pt-4 border-t">
             <p className="text-sm text-muted-foreground">
               Trang {page}/{totalPages} · {txResponse?.total_count ?? 0} giao dịch

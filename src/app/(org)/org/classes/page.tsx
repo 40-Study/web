@@ -12,6 +12,7 @@ import { OrgClassCreateAction } from "./_components/org-class-create";
 import { CLASS_STATUS_LABELS, getClassStatusLabel, getClassStatusVariant } from "@/lib/class-status";
 import { cn } from "@/lib/utils";
 import { Toggle } from "@/components/ui/toggle";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const PAGE_SIZE = 20;
 const STATUS_FILTERS = [{ value: "", label: "Tất cả" }, ...Object.entries(CLASS_STATUS_LABELS).map(([value, label]) => ({ value, label }))];
@@ -128,7 +129,7 @@ function OrgClassesList() {
 
 export default function OrgClassesPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SectionSkeleton kind="table" label="Đang tải danh sách lớp" />}>
       <OrgClassesList />
     </Suspense>
   );
