@@ -4,7 +4,7 @@ import {
   artifactSummary,
   contextLessons,
 } from "@/lib/open-design/project";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -72,7 +72,15 @@ const DELETE_BACKUPS_CONFIRM =
 const UNREADABLE_NOT_BACKED_UP_NOTICE =
   "Không đọc được bản lưu cũ và chưa sao lưu được, nên chưa lưu thay đổi mới vào trình duyệt để giữ bản cũ. Hãy tải kết quả trước khi đóng trang.";
 
-export function OpenDesignWorkspace() {
+export function OpenDesignWorkspace({
+  topBarActions,
+  banner,
+}: {
+  /** Hành động bên phải thanh trên (khi trang không có Header chung). */
+  topBarActions?: ReactNode;
+  /** Banner toàn cục (vd. hạn phí sàn) đặt ngay dưới thanh trên, rộng bằng vùng chính. */
+  banner?: ReactNode;
+} = {}) {
   const { user, activeRole, sessionStatus } = useAuthStore();
   const userID = user?.id;
   // AI Studio đã là bề mặt AI; nút trợ lý nổi chỉ đè lên thumbnail và ghi chú.
@@ -903,7 +911,9 @@ export function OpenDesignWorkspace() {
           onHistory={() => setSidebarOpen(!sidebarOpen)}
           onNew={newConversation}
           onSkills={() => setSkillsOpen(true)}
+          actions={topBarActions}
         />
+        {banner && <div className="shrink-0 px-3 sm:px-4">{banner}</div>}
         {!hasChat ? (
           <StudioHome
             composer={composer}

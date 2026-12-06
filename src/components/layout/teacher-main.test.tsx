@@ -21,14 +21,14 @@ describe("TeacherMain", () => {
     expect(main().className).toContain("md:[--app-main-h:calc(100dvh-7rem-var(--app-banner-h,0px))]");
   });
 
-  it("AI Studio (và trang con): bỏ đệm, chiều cao chỉ trừ header, banner phí sàn và BottomNav ở mobile", () => {
+  it("AI Studio (và trang con): bỏ đệm, không có Header chung nên chiều cao chỉ trừ BottomNav ở mobile", () => {
     for (const pathname of ["/teacher/ai", "/teacher/ai/anything"]) {
       nav.pathname = pathname;
       const view = render(<TeacherMain>nội dung</TeacherMain>);
       expect(main().className).toContain("p-0 pb-28 md:pb-0");
       expect(main().className).not.toContain("md:p-6");
-      expect(main().className).toContain("[--app-main-h:calc(100dvh-11rem-var(--app-banner-h,0px))]");
-      expect(main().className).toContain("md:[--app-main-h:calc(100dvh-4rem-var(--app-banner-h,0px))]");
+      expect(main().className).toContain("[--app-main-h:calc(100dvh-7rem)]");
+      expect(main().className).toContain("md:[--app-main-h:100dvh]");
       view.unmount();
     }
   });

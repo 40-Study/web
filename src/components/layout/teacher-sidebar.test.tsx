@@ -94,6 +94,18 @@ describe("TeacherSidebar thu gọn", () => {
     expect(aside().className).toContain("w-64");
   });
 
+  it("chỉ ở AI Studio thanh chạy từ đỉnh màn hình và có logo; trang khác dưới Header, không logo", () => {
+    nav.pathname = "/teacher/ai";
+    const studio = render(<TeacherSidebar />);
+    expect(aside().className).toContain("top-0 h-dvh");
+    expect(screen.getByRole("link", { name: "ForteX" })).toBeTruthy();
+    studio.unmount();
+    nav.pathname = "/teacher/classes";
+    render(<TeacherSidebar />);
+    expect(aside().className).toContain("top-16");
+    expect(screen.queryByRole("link", { name: "ForteX" })).toBeNull();
+  });
+
   it("thu gọn: rê chuột lên một biểu tượng hiện nhãn trong tooltip", async () => {
     nav.pathname = "/teacher/ai";
     render(<TeacherSidebar />);
@@ -105,6 +117,9 @@ describe("TeacherSidebar thu gọn", () => {
   it("thu gọn: lấy nét bằng bàn phím cũng hiện tooltip, nút mở rộng có nhãn riêng", async () => {
     nav.pathname = "/teacher/ai";
     render(<TeacherSidebar />);
+    // Ở Studio, logo ForteX là điểm dừng đầu tiên của thanh.
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "ForteX" }));
     await userEvent.tab();
     expect(document.activeElement?.getAttribute("href")).toBe("/teacher/ai");
     expect((await screen.findByRole("tooltip")).textContent).toBe("AI Studio");
