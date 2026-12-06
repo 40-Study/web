@@ -127,12 +127,7 @@ function LessonDetailContent({
   };
 
   if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <PageHeaderSkeleton withAction={false} />
-        <SectionSkeleton kind="detail" label="Đang tải bài học" />
-      </div>
-    );
+    return <LessonPageSkeleton />;
   }
 
   if (!found) {
@@ -284,6 +279,15 @@ function LessonDetailContent({
 
 // ─── Page entry point ─────────────────────────────────────────────────────────
 
+function LessonPageSkeleton() {
+  return (
+    <div className="space-y-6">
+      <PageHeaderSkeleton withAction={false} />
+      <SectionSkeleton kind="detail" label="Đang tải bài học" />
+    </div>
+  );
+}
+
 export default function TeacherLessonDetailPage() {
   const params = useParams<{ id: string; lessonId: string }>();
   const courseId = params.id;
@@ -292,17 +296,14 @@ export default function TeacherLessonDetailPage() {
   const { data: sections, isLoading: sectionsLoading, isError: sectionsError, refetch: refetchSections } = useSections(courseId);
   const { data: course, isLoading: courseLoading } = useCourse(courseId);
 
-  // Lỗi tải chương: báo lỗi + Thử lại, không để khung chờ quay mãi.
-  if (sectionsError && !sections) {
-    return <ResourceLoadError resourceLabel="khoá học" onRetry={() => void refetchSections()} />;
-  }
   // Chờ cả khoá học: trạng thái "chờ duyệt" quyết định trang chỉ xem hay sửa được, không nháy giao diện sửa rồi khoá.
-  if (sectionsLoading || courseLoading || !sections) {
-    return (
-      <div className="space-y-6">
-        <PageHeaderSkeleton withAction={false} />
-        <SectionSkeleton kind="detail" label="Đang tải bài học" />
-      </div>
+  if (sectionsLoading || courseLoading) return <LessonPageSkeleton />;
+  if (!sections) {
+    // Lỗi tải chương: báo lỗi + Thử lại, không để khung chờ quay mãi.
+    return sectionsError ? (
+      <ResourceLoadError resourceLabel="khoá học" onRetry={() => void refetchSections()} />
+    ) : (
+      <LessonPageSkeleton />
     );
   }
 
