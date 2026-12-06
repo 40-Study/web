@@ -2,6 +2,7 @@
 
 /** Bảng người tham gia (GET /contests/manage/:id/participants) — dùng chung giảng viên + admin. */
 
+import { TableSkeleton } from "@/components/ui/page-skeletons";
 import { useState } from "react";
 
 import { QueryState } from "@/components/common/query-state";
@@ -46,6 +47,7 @@ export function ParticipantsTable({ contestId, phase }: { contestId: string; pha
     <QueryState
       hasData={data !== undefined}
       isLoading={isLoading}
+      loadingFallback={<TableSkeleton rows={6} columns={4} />}
       isError={isError}
       error={error}
       onRetry={() => refetch()}

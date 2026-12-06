@@ -1,5 +1,6 @@
 "use client";
 
+import { TableSkeleton } from "@/components/ui/page-skeletons";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuditLogActions, useAuditLogs } from "@/hooks/queries/use-audit-logs";
@@ -196,6 +197,7 @@ export function AuditLogView({
       <QueryState
         hasData={data !== undefined}
         isLoading={isLoading}
+        loadingFallback={<TableSkeleton rows={8} columns={5} />}
         isError={isError}
         error={error && describeError ? describeError(error) : error}
         onRetry={() => refetch()}
