@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Toggle } from "@/components/ui/toggle";
 import { useOrgLeaveRequests, useRejectLeave } from "@/hooks/queries/use-org-leave-requests";
 import { useActiveOrgRole, useOrgPermissions, type OrgAreaAccess } from "@/hooks/queries/use-org-permissions";
@@ -33,6 +32,7 @@ import {
   leaveStatusLabel,
   leaveStatusVariant,
 } from "./_lib/leave-labels";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const PAGE_SIZE = 20;
 /** Số đơn đọc thêm để dựng ô lọc giảng viên (giảng viên có đơn trong bộ lọc trạng thái/ngày hiện tại). */
@@ -95,12 +95,7 @@ export default function OrgLeaveRequestsPage() {
 
   if (access === "loading") {
     return (
-      <div className="space-y-3" role="status">
-        <span className="sr-only">Đang kiểm tra quyền</span>
-        {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-14 w-full" />
-        ))}
-      </div>
+      <SectionSkeleton kind="table" label="Đang kiểm tra quyền" />
     );
   }
   if (!orgId) {
@@ -122,7 +117,7 @@ export default function OrgLeaveRequestsPage() {
   if (access === "denied") return <LeaveDenied />;
   return (
     // useSearchParams cần Suspense boundary khi Next prerender trang client.
-    <Suspense fallback={null}>
+    <Suspense fallback={<SectionSkeleton kind="table" label="Đang tải đơn nghỉ" />}>
       {/* Đổi tổ chức thì dựng lại từ đầu: đơn đang mở và dialog thuộc tổ chức cũ. */}
       <LeaveRequestsView key={orgId} orgId={orgId} onForbidden={perms.refetch} />
     </Suspense>

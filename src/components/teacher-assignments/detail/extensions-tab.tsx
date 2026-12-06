@@ -7,6 +7,7 @@ import { getErrorMessage } from "@/lib/error-messages";
 import type { ExtensionRequest } from "@/services/assignment-manage.service";
 import { ExtensionDecision } from "../assignment-actions";
 import { formatShortDateTime, studentHref } from "../assignment-manage-format";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 interface ExtensionsTabProps {
   assignmentId: string;
@@ -16,7 +17,7 @@ interface ExtensionsTabProps {
 }
 
 export function ExtensionsTab({ assignmentId, requests, isLoading, error }: ExtensionsTabProps) {
-  if (isLoading) return <p className="py-8 text-center text-sm text-muted-foreground">Đang tải yêu cầu gia hạn…</p>;
+  if (isLoading) return <SectionSkeleton kind="list" label="Đang tải yêu cầu gia hạn" count={3} />;
   if (error)
     return (
       <p role="alert" className="py-8 text-center text-sm text-muted-foreground">

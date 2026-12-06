@@ -13,6 +13,8 @@ import { format } from "date-fns";
 interface TeacherScheduleOverviewProps {
   today: TeacherScheduleToday;
   stats: ScheduleStat[];
+  /** Lịch còn đang tải lần đầu: số liệu chưa đúng nên hiện khung chờ thay vì "0 giờ / 0 buổi". */
+  statsLoading?: boolean;
   /** Số đơn xin vắng chờ duyệt; vắng (chưa tải / lỗi) thì ẩn thẻ. */
   pendingAbsences?: number;
   /** Mở buổi live sắp diễn ra ở hộp sửa (có nút "Bắt đầu và vào phòng"). */
@@ -62,7 +64,7 @@ function liveAction(event: ScheduleEvent, onOpenLive: (e: ScheduleEvent) => void
  * Màn đầu của lịch giảng dạy: khối "Hôm nay" (buổi lớp có nút Điểm danh, buổi live có nút vào/mở phòng; tối đa 4
  * dòng + "+N") bên trái, cột thẻ số bên phải (giờ dạy, số buổi trong khoảng đang xem, đơn xin vắng chờ duyệt).
  */
-export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenLive, calendarAnchor }: TeacherScheduleOverviewProps) {
+export function TeacherScheduleOverview({ today, stats, statsLoading = false, pendingAbsences, onOpenLive, calendarAnchor }: TeacherScheduleOverviewProps) {
   const items: TodaySessionItem[] = [
     ...today.classToday.map((o) => ({
       id: o.id,
@@ -132,7 +134,11 @@ export function TeacherScheduleOverview({ today, stats, pendingAbsences, onOpenL
                 <span className="lg:hidden">{s.shortLabel ?? s.label}</span>
                 <span className="hidden lg:inline">{s.label}</span>
               </p>
-              <p className="text-base font-semibold text-foreground lg:text-lg">{s.value}</p>
+              {statsLoading ? (
+                <Skeleton className="mt-1 h-5 w-16" aria-label="Đang tải số liệu" />
+              ) : (
+                <p className="text-base font-semibold text-foreground lg:text-lg">{s.value}</p>
+              )}
             </div>
           </div>
         ))}

@@ -8,7 +8,7 @@
  */
 
 import { useState } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight, Landmark, Loader2, Wallet } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Landmark, Wallet } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,7 @@ import { useTeacherWallet, useMyWithdrawals, useCreateWithdrawal } from "@/hooks
 import { formatWithdrawalAmount } from "@/lib/withdrawal-format";
 import { WithdrawalHistoryTable } from "./withdrawal-history-table";
 import { Label } from "@/components/ui/label";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const LIMIT = 10;
 
@@ -155,9 +156,7 @@ export function WithdrawalSection({ showWalletStaleNotice = true }: { showWallet
 
         {/* Lịch sử yêu cầu rút */}
         {isHistoryLoading ? (
-          <div className="flex justify-center p-6">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-          </div>
+          <SectionSkeleton kind="table" count={3} label="Đang tải lịch sử rút tiền" className="p-4" />
         ) : isHistoryError && !history ? (
           // Lỗi tải phải hiện là lỗi, không được rơi xuống nhánh "chưa có yêu cầu nào".
           <div className="flex flex-col items-center gap-2 p-6 text-sm text-red-600 dark:text-red-400">

@@ -40,6 +40,7 @@ import {
   timeLeftLabel,
   zeroGradeVisible,
 } from "./assignment-manage-format";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 interface TodoViewProps {
   scope: ManageScope;
@@ -52,9 +53,7 @@ export function TodoView({ scope, onShowAll, onScopeForbidden }: TodoViewProps) 
 
   if (isLoading) {
     return (
-      <p className="py-10 text-center text-sm text-muted-foreground" aria-busy="true">
-        Đang tải việc cần làm…
-      </p>
+      <SectionSkeleton kind="list" label="Đang tải việc cần làm" />
     );
   }
 

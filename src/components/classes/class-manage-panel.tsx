@@ -219,7 +219,7 @@ export function ClassManagePanel({
             <div className="-mx-1 overflow-x-auto px-1 pb-1">
               <TabsList className="w-max justify-start">
                 <TabsTrigger value="overview">Tổng quan</TabsTrigger>
-                <TabsTrigger value="students">Học viên ({studentTotal})</TabsTrigger>
+                <TabsTrigger value="students">Học viên{studentsQuery.data ? ` (${studentTotal})` : ""}</TabsTrigger>
                 <TabsTrigger value="schedule">Lịch &amp; buổi học{sessionsQuery.data ? ` (${sessions.total})` : ""}</TabsTrigger>
                 {assignmentsTab && (
                   <TabsTrigger value="assignments">
@@ -227,7 +227,7 @@ export function ClassManagePanel({
                   </TabsTrigger>
                 )}
                 {recordingsTab && <TabsTrigger value="recordings">Bản ghi</TabsTrigger>}
-                <TabsTrigger value="teachers">Giảng viên ({teachers.length})</TabsTrigger>
+                <TabsTrigger value="teachers">Giảng viên{teachersQuery.data ? ` (${teachers.length})` : ""}</TabsTrigger>
               </TabsList>
             </div>
             <TabsContent value="overview" className="mt-4">
@@ -238,6 +238,7 @@ export function ClassManagePanel({
                 attendanceHref={attendanceHref}
                 absenceRequestsHref={absenceRequestsHref}
                 pendingAbsences={absenceQuery.data?.total ?? 0}
+                absencesLoading={absenceQuery.isLoading}
                 readOnly={archived}
                 onOpenTab={changeTab}
               />

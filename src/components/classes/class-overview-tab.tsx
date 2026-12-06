@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { sessionDisplayMeta } from "@/components/classes/class-session-list";
 import { hasVnSessionEnded, vnSessionInstant } from "@/lib/vn-datetime";
 import type { ClassSession } from "@/services/session.service";
@@ -86,6 +87,7 @@ export function ClassOverviewTab({
   attendanceHref,
   absenceRequestsHref,
   pendingAbsences,
+  absencesLoading = false,
   readOnly = false,
   onOpenTab,
 }: {
@@ -95,6 +97,8 @@ export function ClassOverviewTab({
   attendanceHref?: string;
   absenceRequestsHref?: string;
   pendingAbsences: number;
+  /** Đơn xin vắng còn đang tải: chưa kết luận "không có việc nào" trong khối "Cần làm". */
+  absencesLoading?: boolean;
   /** Lớp lưu trữ chỉ đọc: link điểm danh thành "Xem điểm danh". */
   readOnly?: boolean;
   onOpenTab: (tab: "schedule") => void;
@@ -163,7 +167,13 @@ export function ClassOverviewTab({
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-base">Cần làm</CardTitle></CardHeader>
         <CardContent>
-          {todos.length === 0 ? (
+          {query.isLoading || absencesLoading ? (
+            <div role="status" aria-busy="true" className="space-y-3">
+              <span className="sr-only">Đang tải việc cần làm…</span>
+              <Skeleton variant="text" className="w-3/4" />
+              <Skeleton variant="text" className="w-1/2" />
+            </div>
+          ) : todos.length === 0 ? (
             <p className="text-sm text-muted-foreground">Không có việc nào đang chờ.</p>
           ) : (
             <ul className="space-y-3">

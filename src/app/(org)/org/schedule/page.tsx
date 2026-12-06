@@ -42,6 +42,7 @@ import {
   shiftRange,
   spanDays,
 } from "./_lib/schedule-range";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /** Đọc lịch tổng: cùng tập quyền với GET /organizations/:id/schedule (backend §3d). */
 const READ_PERMS: readonly OrgPermission[] = ["ORG_CLASSES_VIEW", "ORG_CLASSES_MANAGE", "ORG_SCHEDULE_MANAGE"];
@@ -70,7 +71,7 @@ export default function OrgSchedulePage() {
       deniedDescription="Trang này cần quyền xem lớp học hoặc xếp lịch trong tổ chức đang chọn."
     >
       {/* useSearchParams cần Suspense boundary khi Next prerender trang client. */}
-      <Suspense fallback={null}>
+      <Suspense fallback={<SectionSkeleton kind="table" label="Đang tải lịch tổng" />}>
         <ScheduleView
           key={role.orgId}
           orgId={role.orgId}

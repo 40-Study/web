@@ -216,7 +216,7 @@ export default function TeacherSchedulePage() {
           </div>
         }
       />
-      <TeacherScheduleOverview today={today} stats={stats} pendingAbsences={pendingAbsences?.total} onOpenLive={handleEventClick} calendarAnchor="#lich-giang-day" />
+      <TeacherScheduleOverview today={today} stats={stats} statsLoading={isLoading || (timetablePending && !timetableError)} pendingAbsences={pendingAbsences?.total} onOpenLive={handleEventClick} calendarAnchor="#lich-giang-day" />
       {personalStale.isStale && <StaleDataNotice resourceLabel="việc riêng" onRetry={personalStale.retry} />}
       {isLoading && <p className="mb-3 text-sm text-muted-foreground">Đang tải lịch dạy...</p>}
       {(isError || timetableError || personalFailed) && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">Chưa tải được đầy đủ lịch. <Button variant="link" className="h-auto p-0 text-inherit underline" onClick={() => { if (isError) void refetch(); if (timetableError) void refetchTimetable(); if (personalFailed) void refetchPersonal(); }}>Thử lại</Button></p>}

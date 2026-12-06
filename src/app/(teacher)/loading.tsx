@@ -1,6 +1,6 @@
-import { LoadingScreen } from "@/components/ui/loading-screen";
+import { PageSkeleton } from "@/components/ui/page-skeletons";
 
-/** Loading boundary cho route group (teacher). */
+/** Loading boundary cho route group (teacher): khung chờ giữ bố cục trang thay vì màn trống. */
 export default function TeacherRouteLoading() {
-  return <LoadingScreen variant="default" text="Đang tải..." />;
+  return <PageSkeleton kind="list" label="Đang tải trang" />;
 }

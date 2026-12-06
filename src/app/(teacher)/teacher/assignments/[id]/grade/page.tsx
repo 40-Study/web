@@ -2,6 +2,7 @@
 
 /** A4 — Chấm nhanh một bài tập: /teacher/assignments/[id]/grade (`?student=` mở thẳng bài của một học viên). */
 
+import { PageHeaderSkeleton, SectionSkeleton } from "@/components/ui/page-skeletons";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
@@ -23,9 +24,10 @@ export default function TeacherQuickGradePage() {
 
   if (isLoading) {
     return (
-      <p className="py-16 text-center text-sm text-muted-foreground" aria-busy="true">
-        Đang tải bài tập…
-      </p>
+      <div className="space-y-4">
+        <PageHeaderSkeleton withAction={false} />
+        <SectionSkeleton kind="detail" label="Đang tải bài tập" />
+      </div>
     );
   }
   if (!stats) {

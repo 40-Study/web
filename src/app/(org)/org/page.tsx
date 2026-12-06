@@ -7,6 +7,8 @@ import { OrgGettingStarted } from "@/components/org/org-getting-started";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useActiveOrgId, useOrgClasses, useOrgDetail, useOrgMembers } from "@/hooks/queries/use-org-area";
 import { useActiveOrgRole, useOrgPermissions } from "@/hooks/queries/use-org-permissions";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatCardsSkeleton } from "@/components/ui/page-skeletons";
 
 const ALL = { keyword: "", status: "", page: 1 };
 const ACTIVE = { keyword: "", status: "active", page: 1 };
@@ -61,7 +63,7 @@ export default function OrgOverviewPage() {
   ];
 
   return (
-    <QueryState hasData={!!org.data} isLoading={org.isLoading} isError={org.isError} error={org.error} onRetry={() => org.refetch()} isEmpty={!org.data} emptyTitle="Không tìm thấy tổ chức">
+    <QueryState hasData={!!org.data} isLoading={org.isLoading} isError={org.isError} error={org.error} onRetry={() => org.refetch()} isEmpty={!org.data} emptyTitle="Không tìm thấy tổ chức" loadingFallback={<StatCardsSkeleton />}>
       <div className="space-y-6">
         {/* QA-C-18: tên tổ chức đã có ở sidebar (desktop) và header (mobile), không lặp lại lần thứ ba ở đây. */}
         {org.data?.description && <p className="text-sm text-muted-foreground">{org.data.description}</p>}
@@ -89,9 +91,15 @@ export default function OrgOverviewPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-3xl font-semibold" aria-label={`${s.label}: ${statDisplay(s.q).spoken}`}>
-                    {statDisplay(s.q).text}
-                  </p>
+                  {s.q.data === undefined && !s.q.isError ? (
+                    <div role="status" aria-label={`${s.label}: đang tải`}>
+                      <Skeleton className="h-9 w-16" />
+                    </div>
+                  ) : (
+                    <p className="text-3xl font-semibold" aria-label={`${s.label}: ${statDisplay(s.q).spoken}`}>
+                      {statDisplay(s.q).text}
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             </Link>

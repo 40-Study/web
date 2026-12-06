@@ -411,7 +411,7 @@ describe("/org/leave-requests", () => {
     useAuthStore.setState({ sessionStatus: "checking" });
     setup();
     renderWithProviders(<OrgLeaveRequestsPage />);
-    expect(screen.getByText("Đang kiểm tra quyền")).toBeTruthy();
+    expect(screen.getByText("Đang kiểm tra quyền…")).toBeTruthy();
     expect(listCalls()).toHaveLength(0);
   });
 

@@ -11,7 +11,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, Clock, Eye, Filter, Loader2, Pencil, Search } from "lucide-react";
+import { CheckCircle2, Clock, Eye, Filter, Pencil, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +42,7 @@ import { SubmissionCardList } from "./submission-card-list";
 import { getInitials } from "@/lib/initials";
 import { formatScoreOutOf } from "@/lib/format-score-vi";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SectionSkeleton, StatCardsSkeleton } from "@/components/ui/page-skeletons";
 
 type StatusFilter = "all" | "ungraded" | "graded" | "late";
 
@@ -131,8 +132,9 @@ export function SubmissionGradingPanel({ assignmentId }: SubmissionGradingPanelP
 
   if (assignmentLoading || submissionsLoading || (canGrade && gradeBookLoading)) {
     return (
-      <div className="flex min-h-[200px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="space-y-6">
+        <StatCardsSkeleton count={3} />
+        <SectionSkeleton kind="table" label="Đang tải bài nộp" />
       </div>
     );
   }

@@ -5,8 +5,8 @@ import { Building2, ShieldOff } from "lucide-react";
 import { QueryState } from "@/components/common/query-state";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { OrgAreaAccess } from "@/hooks/queries/use-org-permissions";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 interface OrgPageGateProps {
   access: OrgAreaAccess;
@@ -22,12 +22,7 @@ interface OrgPageGateProps {
 export function OrgPageGate({ access, orgId, onRetry, noOrgTitle, deniedTitle, deniedDescription, children }: OrgPageGateProps) {
   if (access === "loading") {
     return (
-      <div className="space-y-3" role="status">
-        <span className="sr-only">Đang kiểm tra quyền</span>
-        {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-14 w-full" />
-        ))}
-      </div>
+      <SectionSkeleton kind="table" label="Đang kiểm tra quyền" />
     );
   }
   if (!orgId) {

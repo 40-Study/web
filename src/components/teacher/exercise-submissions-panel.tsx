@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,6 +15,7 @@ import {
   verdictLabel,
   verdictTone,
 } from "./exercise-submission-format";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 export const SUBMISSIONS_PAGE_SIZE = 20;
 
@@ -76,9 +77,7 @@ export function ExerciseSubmissionsPanel({ exerciseId, exerciseTitle, open, onOp
             />
           )
         ) : list.isLoading ? (
-          <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải bài nộp…
-          </p>
+          <SectionSkeleton kind="list" count={3} label="Đang tải bài nộp" />
         ) : list.isError ? (
           <div role="alert" className="space-y-2 py-4 text-sm text-red-600 dark:text-red-400">
             <p>Không tải được danh sách bài nộp.</p>

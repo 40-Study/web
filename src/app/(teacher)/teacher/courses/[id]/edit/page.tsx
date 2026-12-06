@@ -17,6 +17,7 @@ import { useWithdrawCourseReview } from "@/hooks/queries/use-course-approval";
 import { useAuthStore } from "@/stores/auth.store";
 import { CourseStatusBadge } from "@/components/teacher/course-review-status";
 import { CourseEditForm } from "../../_components/course-edit-form";
+import { PageHeaderSkeleton, SectionSkeleton } from "@/components/ui/page-skeletons";
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -36,8 +37,9 @@ export default function EditCoursePage() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="mx-auto max-w-4xl space-y-6">
+        <PageHeaderSkeleton withAction={false} />
+        <SectionSkeleton kind="detail" label="Đang tải khoá học" />
       </div>
     );
   }

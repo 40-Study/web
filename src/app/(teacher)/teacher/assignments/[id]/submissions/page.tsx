@@ -14,8 +14,9 @@
 
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Code2, FileQuestion, FileText, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, Code2, FileQuestion, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";import { PageHeaderSkeleton, SectionSkeleton } from "@/components/ui/page-skeletons";
+
 import { cn } from "@/lib/utils";
 import { useAssignment } from "@/hooks/queries/use-assignments";
 import { SubmissionGradingPanel } from "@/components/grading/submission-grading-panel";
@@ -35,8 +36,9 @@ export default function AssignmentSubmissionsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="container max-w-6xl space-y-6 py-6">
+        <PageHeaderSkeleton withAction={false} />
+        <SectionSkeleton kind="table" label="Đang tải bài tập" />
       </div>
     );
   }

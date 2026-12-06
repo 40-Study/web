@@ -31,6 +31,7 @@ import {
 import type { ClassSession } from "@/services/session.service";
 import { groupAttendanceSessions } from "./attendance-session-order";
 import { Label } from "@/components/ui/label";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 function SessionOption({ session: s }: { session: ClassSession }) {
   const label =
@@ -308,9 +309,7 @@ export default function ClassAttendancePage() {
           )}
 
           {loading ? (
-            <div className="rounded-lg border border-border p-8 text-center text-sm text-muted-foreground">
-              Đang tải…
-            </div>
+            <SectionSkeleton kind="table" label="Đang tải điểm danh" />
           ) : rosterLoadFailed ? (
             <RosterLoadError error={studentsError ? studentsErrorValue : attendancesErrorValue} onRetry={retryRoster} />
           ) : (

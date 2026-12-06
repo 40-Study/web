@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,6 +24,7 @@ import {
 } from "./profile-tabs";
 import { DismissAlertsDialog, StudentContactActions } from "./shared";
 import { BasicStudentProfile, ENROLLMENT_STATUS_LABEL, ParentPhone, useBasicStudent } from "./basic-student-info";
+import { PageHeaderSkeleton, SectionSkeleton } from "@/components/ui/page-skeletons";
 
 export const PROFILE_TABS = [
   { value: "overview", label: "Tổng quan" },
@@ -67,9 +67,9 @@ export function StudentProfileView({ studentId }: { studentId: string }) {
 
   if (query.isLoading) {
     return (
-      <div className="flex items-center justify-center py-24" role="status">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
-        <span className="sr-only">Đang tải hồ sơ học viên…</span>
+      <div className="space-y-6">
+        <PageHeaderSkeleton withAction={false} />
+        <SectionSkeleton kind="detail" label="Đang tải hồ sơ học viên" />
       </div>
     );
   }
@@ -79,10 +79,7 @@ export function StudentProfileView({ studentId }: { studentId: string }) {
       // Học viên chỉ ghi danh khoá (chưa xếp lớp) không có hồ sơ theo lớp: dùng hồ sơ cơ bản thay vì "Không tìm thấy".
       if (basic.isLoading) {
         return (
-          <div className="flex items-center justify-center py-24" role="status">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
-            <span className="sr-only">Đang tải hồ sơ học viên…</span>
-          </div>
+          <SectionSkeleton kind="detail" label="Đang tải hồ sơ học viên" />
         );
       }
       if (basic.student) return <BasicStudentProfile student={basic.student} />;

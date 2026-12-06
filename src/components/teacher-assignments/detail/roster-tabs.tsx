@@ -30,6 +30,7 @@ import {
   submissionWindowClosed,
 } from "../assignment-manage-format";
 import type { AssignmentResponseDTO } from "@/services/assignment.service";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const ROSTER_PAGE_SIZE = 50;
 
@@ -63,7 +64,7 @@ function StudentLink({ row }: { row: RosterRow }) {
 }
 
 function RosterState({ isLoading, error, empty, emptyText }: { isLoading: boolean; error: unknown; empty: boolean; emptyText: string }) {
-  if (isLoading) return <p className="py-8 text-center text-sm text-muted-foreground">Đang tải danh sách…</p>;
+  if (isLoading) return <SectionSkeleton kind="table" label="Đang tải danh sách" />;
   if (error)
     return (
       <p role="alert" className="py-8 text-center text-sm text-muted-foreground">
