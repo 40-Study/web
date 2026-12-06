@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { PaginationControls } from "@/components/common/pagination-controls";
 import { QueryState } from "@/components/common/query-state";
+import { TableSkeleton } from "@/components/ui/page-skeletons";
+import { RefetchIndicator } from "@/components/common/refetch-indicator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAdminPlatformFeeInvoices, useAdminVerifyPlatformFeeInvoice } from "@/hooks/queries/use-platform-fee";
@@ -55,6 +57,7 @@ export function InvoicesSection() {
           Hệ thống tự đối chiếu ngân hàng mỗi 5 phút; bấm Kiểm tra để đối chiếu ngay khi đối tác báo đã chuyển.
         </p>
       </div>
+      <RefetchIndicator active={invoices.isPlaceholderData} />
       <QueryState
         isLoading={invoices.isLoading}
         isError={invoices.isError}
@@ -63,6 +66,7 @@ export function InvoicesSection() {
         onRetry={() => invoices.refetch()}
         isEmpty={items.length === 0}
         emptyTitle="Không có hoá đơn"
+        loadingFallback={<TableSkeleton rows={6} columns={6} />}
       >
         <div className="overflow-x-auto rounded-2xl border bg-card">
           <Table className="w-full min-w-[760px] text-sm">

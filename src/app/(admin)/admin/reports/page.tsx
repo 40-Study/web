@@ -6,6 +6,7 @@ import { useAdminRevenueReport, usePlatformFeeSetting } from "@/hooks/queries/us
 import { Can } from "@/components/guards";
 import { PERMISSIONS } from "@/lib/permissions";
 import { QueryState } from "@/components/common/query-state";
+import { StatCardsSkeleton } from "@/components/ui/page-skeletons";
 import { formatVnd } from "@/lib/vnd-format";
 import { REVENUE_PERIOD_DAYS, revenueReportRange, successRateHint, successRateValue, type RevenuePeriod } from "@/lib/revenue-report";
 import { ORDER_STATUS_LABEL } from "@/services/order.service";
@@ -85,7 +86,14 @@ export default function AdminReportsPage() {
         </ToggleGroup>
       </section>
 
-      <QueryState hasData={!!report} isLoading={isLoading} isError={isError} error={error} onRetry={() => refetch()}>
+      <QueryState
+        hasData={!!report}
+        isLoading={isLoading}
+        isError={isError}
+        error={error}
+        onRetry={() => refetch()}
+        loadingFallback={<StatCardsSkeleton count={6} />}
+      >
         {report && (
           <>
             {/* Metric cards — gộp / hoàn / ròng / phí nền tảng / phần giảng viên (quyết định #2) */}

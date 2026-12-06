@@ -2,7 +2,7 @@
  * React Query hooks — hồ sơ ứng tuyển giảng viên (ứng viên + admin), Phase 3.
  */
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { teacherApplicationService } from "@/services/teacher-application.service";
 import { approvalErrorMessage } from "@/lib/approval-errors";
@@ -80,6 +80,8 @@ export function useAdminTeacherApplications(params?: TeacherApplicationListParam
   return useQuery({
     queryKey: teacherApplicationKeys.adminList(params),
     queryFn: () => teacherApplicationService.adminList(params),
+    // Giữ trang/bộ lọc cũ trên màn hình trong lúc tải trang mới để danh sách không nhấp nháy về khung chờ.
+    placeholderData: keepPreviousData,
   });
 }
 

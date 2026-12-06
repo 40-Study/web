@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAllReports, useUpdateReportStatus } from "@/hooks/queries/use-reports";
 import type { Report, ReportModerationAction, ReportStatus } from "@/services/report.service";
 import { QueryState } from "@/components/common/query-state";
+import { TableSkeleton } from "@/components/ui/page-skeletons";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
@@ -135,6 +136,7 @@ export default function AdminModerationPage() {
             emptyTitle="Không có báo cáo nào ở trạng thái này"
             onRetry={() => refetch()}
             className="p-6"
+            loadingFallback={<TableSkeleton rows={6} columns={5} />}
           >
             <div className="overflow-auto">
               <Table className="min-w-full text-sm">

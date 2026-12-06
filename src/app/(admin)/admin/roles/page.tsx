@@ -21,6 +21,7 @@ import { getSystemRoleLabel } from "@/lib/role-labels";
 import type { SystemRole, UserSystemRoleItem } from "@/services/role.service";
 import { Button } from "@/components/ui/button";
 import { QueryState } from "@/components/common/query-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { formatVnDateTime } from "../_lib/format-vn-datetime";
@@ -68,6 +69,7 @@ export default function RolesPage() {
   } = useSystemRolesWithUserCounts();
   const {
     data: permsData = [],
+    isLoading: permsLoading,
     isError: permsError,
     error: permsErrorDetail,
     refetch: refetchPerms,
@@ -110,7 +112,9 @@ export default function RolesPage() {
   const revokeUser = useRevokeSystemRoleFromUser();
 
   // A-P1-2: nạp lại đúng quyền hiện có của role khi mở "Sửa role" (trước đây luôn set []).
-  const { data: editingRolePermissions } = useSystemRolePermissions(roleForm.id ?? null);
+  const { data: editingRolePermissions, isLoading: editingPermsLoading } = useSystemRolePermissions(roleForm.id ?? null);
+  // Đang nạp danh sách quyền (hoặc quyền hiện có của vai trò đang sửa): không hiện ô chọn trống và không cho lưu khi quyền chưa về.
+  const permissionsPending = permsLoading || (!!roleForm.id && editingPermsLoading);
   useEffect(() => {
     if (roleForm.id && editingRolePermissions) {
       setRoleForm((prev) =>
@@ -314,11 +318,20 @@ export default function RolesPage() {
                   <>
                     {/* Q11-STU-01 (guard): refetch /permissions lỗi mà còn danh sách cache thì vẫn giữ ô chọn, kèm notice. */}
                     {permsError && <StaleDataNotice resourceLabel="danh sách quyền" onRetry={() => refetchPerms()} />}
-                  <PermissionMatrix permissions={permsData} selected={roleForm.permissions} onToggle={togglePermission} />
+                  {permissionsPending ? (
+                    <div role="status" aria-busy="true" className="space-y-2">
+                      <span className="sr-only">Đang tải danh sách quyền…</span>
+                      <Skeleton className="h-8 w-full" />
+                      <Skeleton className="h-8 w-full" />
+                      <Skeleton className="h-8 w-full" />
+                    </div>
+                  ) : (
+                    <PermissionMatrix permissions={permsData} selected={roleForm.permissions} onToggle={togglePermission} />
+                  )}
                   </>
                 )}
                 <div className="flex gap-2">
-                  <Button type="submit" disabled={updateRole.isPending || createRole.isPending || setRolePermissions.isPending}>
+                  <Button type="submit" disabled={updateRole.isPending || createRole.isPending || setRolePermissions.isPending || (!!roleForm.id && editingPermsLoading)}>
                     {roleForm.id ? "Lưu vai trò" : "Tạo vai trò"}
                   </Button>
                   <Button type="button" variant="secondary" onClick={resetRoleForm}>

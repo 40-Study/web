@@ -21,6 +21,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { AuthPendingCard } from "@/components/auth/auth-pending-card";
 import { AUTH_ROUTES } from "@/lib/routes";
 
 export default function RegisterRolePage() {
@@ -30,5 +31,5 @@ export default function RegisterRolePage() {
     router.replace(AUTH_ROUTES.REGISTER_FORM);
   }, [router]);
 
-  return null;
+  return <AuthPendingCard text="Đang chuyển hướng…" />;
 }

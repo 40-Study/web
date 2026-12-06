@@ -8,6 +8,7 @@ import { useAdminOrder, useRefundOrder } from "@/hooks/queries/use-admin-orders"
 import { Can } from "@/components/guards";
 import { PERMISSIONS } from "@/lib/permissions";
 import { QueryState } from "@/components/common/query-state";
+import { DetailSkeleton } from "@/components/ui/page-skeletons";
 import { AdminNotFound, isMissingResourceError } from "@/components/admin/admin-not-found";
 import { paymentMethodLabel } from "@/app/(admin)/admin/_lib/payment-method-label";
 import { Badge } from "@/components/ui/badge";
@@ -94,7 +95,14 @@ export default function AdminOrderDetailPage() {
           onBack={() => router.push("/admin/orders")}
         />
       ) : (
-      <QueryState hasData={!!order} isLoading={isLoading} isError={isError} error={error} onRetry={() => refetch()}>
+      <QueryState
+        hasData={!!order}
+        isLoading={isLoading}
+        isError={isError}
+        error={error}
+        onRetry={() => refetch()}
+        loadingFallback={<DetailSkeleton />}
+      >
         {order && (
           <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
             {/* Danh sách khoá học trong đơn */}

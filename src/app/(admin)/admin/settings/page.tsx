@@ -6,6 +6,7 @@ import { useUpdatePlatformFeeSetting } from "@/hooks/queries/use-admin-reports";
 import { Can } from "@/components/guards";
 import { PERMISSIONS } from "@/lib/permissions";
 import { QueryState } from "@/components/common/query-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -155,7 +156,14 @@ export default function AdminSettingsPage() {
 function SettingsContent() {
   const { data, isLoading, isError, error, refetch } = useAdminSettings();
   return (
-    <QueryState hasData={!!data} isLoading={isLoading} isError={isError} error={error} onRetry={() => refetch()}>
+    <QueryState
+      hasData={!!data}
+      isLoading={isLoading}
+      isError={isError}
+      error={error}
+      onRetry={() => refetch()}
+      loadingFallback={<Skeleton className="h-44 w-full rounded-2xl" />}
+    >
       {data && (
         // key theo updated_at: sau khi lưu xong và tải lại, form lấy giá trị máy chủ chốt.
         <PlatformFeeCard key={data.updated_at ?? "default"} settings={data} />

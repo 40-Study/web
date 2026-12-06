@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { AuthCard } from "@/components/auth/auth-card";
+import { AuthPendingCard } from "@/components/auth/auth-pending-card";
 import { SocialLoginButton } from "@/components/auth/social-login-button";
 import { AuthFooterLink } from "@/components/auth/auth-footer-link";
 import { AUTH_ROUTES } from "@/lib/routes";
@@ -13,7 +14,7 @@ export default function RegisterPage() {
   const router = useRouter();
   // A-01: đã đăng nhập thì về trang chủ vai trò thay vì hiện form đăng ký.
   const redirecting = useRedirectIfAuthenticated();
-  if (redirecting) return null;
+  if (redirecting) return <AuthPendingCard text="Đang kiểm tra phiên đăng nhập…" />;
 
   return (
     <AuthCard>

@@ -14,6 +14,7 @@ import { ArrowLeft } from "lucide-react";
 import { AdminNotFound, isMissingResourceError } from "@/components/admin/admin-not-found";
 import { ApproveConfirmDialog } from "@/components/admin/review-dialogs";
 import { QueryState } from "@/components/common/query-state";
+import { DetailSkeleton } from "@/components/ui/page-skeletons";
 import { ContestSummary } from "@/components/contest-manage/contest-summary";
 import { ParticipantsTable } from "@/components/contest-manage/participants-table";
 import { PrizeEditor } from "@/components/contest-manage/prize-editor";
@@ -260,6 +261,7 @@ export default function AdminContestDetailPage() {
         isError={isError}
         error={isError ? new Error(contestErrorMessage(error, "Không tải được cuộc thi.")) : undefined}
         onRetry={() => refetch()}
+        loadingFallback={<DetailSkeleton />}
       >
         {contest && (
           <>

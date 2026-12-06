@@ -29,6 +29,7 @@ import {
 } from "../_lib/user-status-filter";
 import type { AdminUserListItem } from "@/types/user";
 import { QueryState } from "@/components/common/query-state";
+import { TableSkeleton } from "@/components/ui/page-skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -289,6 +290,7 @@ export default function AdminUsersPage() {
         emptyTitle="Không tìm thấy người dùng nào"
         emptyDescription="Thử đổi từ khoá tìm kiếm hoặc bộ lọc."
         onRetry={() => refetch()}
+        loadingFallback={<TableSkeleton rows={8} columns={6} />}
       >
         <div className="overflow-hidden rounded-2xl border bg-card shadow-card">
           <Table>

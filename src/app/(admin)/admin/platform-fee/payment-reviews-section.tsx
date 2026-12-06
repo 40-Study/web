@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PaginationControls } from "@/components/common/pagination-controls";
 import { QueryState } from "@/components/common/query-state";
+import { TableSkeleton } from "@/components/ui/page-skeletons";
+import { RefetchIndicator } from "@/components/common/refetch-indicator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAdminPlatformFeeReviews, useAdminResolvePlatformFeeReview } from "@/hooks/queries/use-platform-fee-reviews";
@@ -69,6 +71,7 @@ export function PaymentReviewsSection() {
           Khoản chuyển cho hoá đơn đã huỷ, hết hạn hoặc sai số tiền không được tự gia hạn.
         </p>
       </div>
+      <RefetchIndicator active={reviews.isPlaceholderData} />
       <QueryState
         isLoading={reviews.isLoading}
         isError={reviews.isError}
@@ -77,6 +80,7 @@ export function PaymentReviewsSection() {
         onRetry={() => reviews.refetch()}
         isEmpty={items.length === 0}
         emptyTitle="Không có khoản chuyển cần đối soát"
+        loadingFallback={<TableSkeleton rows={6} columns={6} />}
       >
         <div className="overflow-x-auto rounded-2xl border bg-card">
           <Table className="w-full min-w-[820px] text-sm">

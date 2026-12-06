@@ -11,6 +11,8 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { Can } from "@/components/guards";
 import { PERMISSIONS } from "@/lib/permissions";
 import { QueryState } from "@/components/common/query-state";
+import { TableSkeleton } from "@/components/ui/page-skeletons";
+import { RefetchIndicator } from "@/components/common/refetch-indicator";
 import { Badge } from "@/components/ui/badge";
 import { ApproveConfirmDialog, RejectReasonDialog } from "@/components/admin/review-dialogs";
 import { CourseDeleteAction } from "@/components/admin/course-delete-action";
@@ -76,7 +78,7 @@ export default function AdminCoursesPage() {
   const [approveTarget, setApproveTarget] = useState<AdminCourseItem | null>(null);
   const [rejectTarget, setRejectTarget] = useState<AdminCourseItem | null>(null);
 
-  const { data, isLoading, isError, error, refetch } = useAdminCourses({
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useAdminCourses({
     status,
     keyword: debouncedKeyword || undefined,
     page,
@@ -131,6 +133,7 @@ export default function AdminCoursesPage() {
         </div>
       </section>
 
+      <RefetchIndicator active={isPlaceholderData} />
       <QueryState
         hasData={data !== undefined}
         isLoading={isLoading}
@@ -147,6 +150,7 @@ export default function AdminCoursesPage() {
               ? "Hiện không có khoá học nào chờ duyệt."
               : "Không có khoá học khớp bộ lọc hiện tại."
         }
+        loadingFallback={<TableSkeleton rows={6} columns={5} />}
       >
         <section className="overflow-hidden rounded-2xl border bg-card shadow-card">
           <div className="overflow-auto">

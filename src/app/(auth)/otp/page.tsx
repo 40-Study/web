@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AuthCard } from "@/components/auth/auth-card";
+import { AuthPendingCard } from "@/components/auth/auth-pending-card";
 import { AuthIconHeader } from "@/components/auth/auth-icon-header";
 import { OtpInput } from "@/components/auth/otp-input";
 import { MailIcon } from "@/components/icons";
@@ -111,7 +112,7 @@ export default function OtpPage() {
     }
   };
 
-  if (!hasPendingRegistration) return null;
+  if (!hasPendingRegistration) return <AuthPendingCard />;
 
   return (
     <AuthCard>

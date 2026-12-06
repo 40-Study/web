@@ -27,6 +27,7 @@ import {
 } from "../../_lib/user-status-label";
 import { isOrgScopedSystemRole } from "../../_lib/org-scoped-role";
 import { QueryState } from "@/components/common/query-state";
+import { DetailSkeleton } from "@/components/ui/page-skeletons";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -141,7 +142,14 @@ export default function AdminUserDetailPage() {
           onBack={() => router.push("/admin/users")}
         />
       ) : (
-      <QueryState hasData={!!user} isLoading={isLoading} isError={isError} error={error} onRetry={() => refetch()}>
+      <QueryState
+        hasData={!!user}
+        isLoading={isLoading}
+        isError={isError}
+        error={error}
+        onRetry={() => refetch()}
+        loadingFallback={<DetailSkeleton />}
+      >
         {user && (
           <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
             <div className="space-y-4">

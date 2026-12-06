@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-messages";
 import {
@@ -13,6 +13,8 @@ export function useAdminPlatformFeeReviews(params: { status: PaymentReviewStatus
   return useQuery({
     queryKey: platformFeeKeys.adminReviews(params),
     queryFn: () => platformFeeService.adminListPaymentReviews({ ...params, page_size: 20 }),
+    // Giữ trang/bộ lọc cũ trên màn hình trong lúc tải trang mới để danh sách không nhấp nháy về khung chờ.
+    placeholderData: keepPreviousData,
   });
 }
 
