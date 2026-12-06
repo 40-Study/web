@@ -7,8 +7,8 @@ describe("page-skeletons", () => {
   it("PageSkeleton báo trạng thái đang tải cho trình đọc màn hình", () => {
     render(<PageSkeleton kind="table" label="Đang tải lớp học" />);
     const region = screen.getByRole("status");
-    expect(region).toHaveAttribute("aria-busy", "true");
-    expect(region).toHaveTextContent("Đang tải lớp học");
+    expect(region.getAttribute("aria-busy")).toBe("true");
+    expect(region.textContent).toContain("Đang tải lớp học");
   });
 
   it("SectionSkeleton vẽ đúng số dòng của danh sách", () => {
