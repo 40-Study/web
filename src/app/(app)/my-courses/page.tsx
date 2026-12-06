@@ -222,14 +222,15 @@ export default function MyCoursesPage() {
                     </h2>
                   </div>
                   {allCourses.length > COLLAPSED_COURSE_COUNT && (
-                    <button
+                    <Button
                       type="button"
+                      variant="link"
                       onClick={() => setShowAll((v) => !v)}
                       aria-expanded={showAll}
-                      className="min-h-[44px] text-xs font-semibold text-primary-600 hover:text-primary-700 transition-colors sm:min-h-0 dark:text-primary-400 dark:hover:text-primary-300"
+                      className="h-auto min-h-[44px] p-0 text-xs font-semibold sm:min-h-0"
                     >
                       {showAll ? "Thu gọn" : `Xem tất cả (${allCourses.length})`}
-                    </button>
+                    </Button>
                   )}
                 </div>
 
