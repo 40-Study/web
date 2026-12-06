@@ -11,6 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
 import { VoucherInput } from "./voucher-input";
+import { CheckoutClassSummary } from "./checkout-class-summary";
+import type { OpenClass } from "@/services/open-class.service";
 import type { CourseDetail } from "@/types/course";
 import type { VoucherValidateResponse } from "@/types/voucher";
 
@@ -26,6 +28,8 @@ interface CheckoutModalProps {
   onConfirm?: (paymentMethod: PaymentMethod, voucherCode?: string) => void;
   /** true trong lúc đơn đang được tạo — khoá nút "Thanh toán", hiện spinner. */
   isConfirming?: boolean;
+  /** Khoá học theo lớp: lớp người mua đã chọn (tên + chi tiết từ danh sách lớp mở) để xác nhận trước khi trả tiền. Vắng = khoá tự học. */
+  selectedClass?: { name: string; openClass?: OpenClass | null } | null;
 }
 
 export function CheckoutModal({
@@ -35,6 +39,7 @@ export function CheckoutModal({
   initialVoucherCode,
   onConfirm,
   isConfirming = false,
+  selectedClass,
 }: CheckoutModalProps) {
   const paymentMethod: PaymentMethod = "banking";
   const [voucherResult, setVoucherResult] = useState<VoucherValidateResponse | null>(null);
@@ -107,6 +112,7 @@ export function CheckoutModal({
                 <span className="text-xs text-muted-foreground line-through">{formatCurrency(originalPrice)}</span>
               )}
             </div>
+            {selectedClass && <CheckoutClassSummary className={selectedClass.name} openClass={selectedClass.openClass} />}
           </div>
         </div>
 

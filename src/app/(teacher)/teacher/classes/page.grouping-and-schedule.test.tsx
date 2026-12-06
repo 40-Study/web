@@ -129,13 +129,14 @@ describe("/teacher/classes — bố cục mới", () => {
     expect(screen.getByText("ReactJS K12")).toBeTruthy();
   });
 
-  it("'+ Tạo lớp' mở hộp chọn khoá, mỗi khoá dẫn tới trang khoá (nơi có form tạo lớp)", async () => {
+  it("'+ Tạo lớp' mở hộp chọn khoá, chọn khoá thì hiện form tạo lớp ngay trong hộp", async () => {
     routeApi();
     renderWithProviders(<TeacherClassesPage />);
     await screen.findByText("ReactJS K12");
     fireEvent.click(screen.getByRole("button", { name: /Tạo lớp/ }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("link", { name: /React \+ Next\.js/ }).getAttribute("href")).toBe("/teacher/courses/crs-react");
+    fireEvent.click(within(dialog).getByRole("button", { name: /React \+ Next\.js/ }));
+    expect(within(screen.getByRole("dialog")).getByPlaceholderText("VD: Lớp A - K67")).toBeTruthy();
   });
 });
 

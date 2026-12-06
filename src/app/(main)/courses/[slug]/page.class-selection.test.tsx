@@ -71,7 +71,14 @@ describe("CourseDetailPage — chọn lớp", () => {
   it("chọn một lớp -> sidebar nhận classId + tên lớp", () => {
     render(<CourseDetailPage />);
     fireEvent.click(screen.getByRole("radio", { name: /Lớp tối/ }));
-    expect(lastSelection()).toEqual({ classId: "k1", className: "Lớp tối", required: true, pending: false, intakeOnly: false });
+    expect(lastSelection()).toEqual({
+      classId: "k1",
+      className: "Lớp tối",
+      openClass: expect.objectContaining({ id: "k1", name: "Lớp tối" }),
+      required: true,
+      pending: false,
+      intakeOnly: false,
+    });
   });
 
   it("đăng ký miễn phí gửi kèm lớp đã chọn", async () => {
