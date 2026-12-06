@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen, ChevronRight } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ClassCreateForm } from "@/components/teacher/class-create-form";
@@ -89,15 +89,16 @@ export function TeacherClassCreateDialog({ open, onOpenChange, courses: allCours
           <ul className="max-h-[50vh] space-y-1 overflow-y-auto">
             {courses.map((course) => (
               <li key={course.id}>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => setPickedId(course.id)}
-                  className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="h-auto min-h-[44px] w-full justify-start gap-3 px-3 py-2 text-left text-sm font-normal"
                 >
                   <BookOpen className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate font-medium text-foreground">{course.title}</span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
