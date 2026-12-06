@@ -27,6 +27,8 @@ export const recordingKeys = {
   list: (sessionId: string) => ["livestream-recordings", sessionId] as const,
   /** `can_manage` của lần tải danh sách gần nhất (ghi cùng lúc với `list`, không tự gọi API). */
   canManage: (sessionId: string) => ["livestream-recordings", sessionId, "can-manage"] as const,
+  /** `recording_available` của lần tải danh sách gần nhất (cũng ghi cùng `list`). */
+  available: (sessionId: string) => ["livestream-recordings", sessionId, "available"] as const,
 };
 
 /**
@@ -41,6 +43,21 @@ export function useRecordingsCanManage(sessionId: string): boolean | undefined {
     staleTime: Infinity,
   });
   return data?.canManage;
+}
+
+/**
+ * Máy chủ có ghi hình trong phòng được không (LiveKit Egress đã bật): false thì khoá nút ghi; undefined khi chưa tải
+ * xong hoặc backend cũ không trả (giữ nút như cũ, lỗi 503 vẫn được báo khi bấm). Chỉ đọc cache do
+ * `useLivestreamRecordings` ghi.
+ */
+export function useRecordingAvailable(sessionId: string): boolean | undefined {
+  const { data } = useQuery({
+    queryKey: recordingKeys.available(sessionId),
+    queryFn: () => ({ available: undefined as boolean | undefined }),
+    enabled: false,
+    staleTime: Infinity,
+  });
+  return data?.available;
 }
 
 /**
@@ -59,8 +76,9 @@ export function useLivestreamRecordings(
     queryKey: recordingKeys.list(sessionId),
     // Cache danh sách vẫn là mảng (mọi nơi khác dùng thẳng); `can_manage` ghi sang key riêng.
     queryFn: async () => {
-      const { recordings, canManage } = await livestreamRecordingService.listWithMeta(sessionId);
+      const { recordings, canManage, recordingAvailable } = await livestreamRecordingService.listWithMeta(sessionId);
       qc.setQueryData(recordingKeys.canManage(sessionId), { canManage });
+      qc.setQueryData(recordingKeys.available(sessionId), { available: recordingAvailable });
       return recordings;
     },
     enabled: !!sessionId && enabled,
@@ -78,6 +96,7 @@ export function useRecordingControl(sessionId: string) {
   const [lastAction, setLastAction] = useState<{ recordingId: string; status: RecordingActionStatus } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const list = useLivestreamRecordings(sessionId, { stoppingId, activePollMs: RECORDING_ACTIVE_POLL_MS });
+  const available = useRecordingAvailable(sessionId);
   const latest = currentRecording(list.data);
 
   // Egress chốt xong (bản ghi rời trạng thái active) thì thôi giữ "đang dừng".
@@ -113,11 +132,15 @@ export function useRecordingControl(sessionId: string) {
     lastAction,
   });
 
+  // Máy chủ chưa bật ghi hình: không cho bắt đầu (vẫn cho dừng nếu bằng cách nào đó còn bản đang ghi).
+  const unavailable = available === false && state !== "active" && state !== "stopping";
+
   const toggle = () => {
     if (state === "starting" || state === "stopping") return;
+    if (unavailable) return;
     if (state === "active") stop.mutate();
     else start.mutate();
   };
 
-  return { state, error, toggle, recordings: list };
+  return { state, error, toggle, unavailable, recordings: list };
 }

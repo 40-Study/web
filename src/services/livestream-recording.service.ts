@@ -104,15 +104,21 @@ export const livestreamRecordingService = {
   list: (sessionId: string) => livestreamRecordingService.listWithMeta(sessionId).then((r) => r.recordings),
 
   /**
-   * Như `list`, kèm `can_manage` ở cấp ngoài của body (người gọi quản lý được phiên: host, GV lớp, instructor, admin).
-   * Backend cũ không trả trường này: `canManage` là undefined để nơi dùng tự rơi về kiểm tra vai trò.
+   * Như `list`, kèm `can_manage` ở cấp ngoài của body (người gọi quản lý được phiên: host, GV lớp, instructor, admin)
+   * và `recording_available` (chỉ trả cho người quản lý phiên: máy chủ có ghi hình trong phòng, tức LiveKit Egress, hay
+   * không). Backend cũ không trả các trường này: giá trị là undefined để nơi dùng tự rơi về hành vi cũ.
    */
-  listWithMeta: (sessionId: string): Promise<{ recordings: LivestreamRecording[]; canManage?: boolean }> =>
+  listWithMeta: (
+    sessionId: string
+  ): Promise<{ recordings: LivestreamRecording[]; canManage?: boolean; recordingAvailable?: boolean }> =>
     api
-      .get<Envelope<LivestreamRecording[] | null> & { can_manage?: boolean }>(`/livestream/${sessionId}/recordings`)
+      .get<Envelope<LivestreamRecording[] | null> & { can_manage?: boolean; recording_available?: boolean }>(
+        `/livestream/${sessionId}/recordings`
+      )
       .then((r) => ({
         recordings: r.data.data ?? [],
         canManage: typeof r.data.can_manage === "boolean" ? r.data.can_manage : undefined,
+        recordingAvailable: typeof r.data.recording_available === "boolean" ? r.data.recording_available : undefined,
       })),
 
   /**

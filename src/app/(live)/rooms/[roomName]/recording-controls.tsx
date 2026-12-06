@@ -31,12 +31,15 @@ const BUTTON_LABEL: Record<RecordingUiState, string> = {
   failed: "Ghi lại",
 };
 
+const UNAVAILABLE_TITLE = "Máy chủ chưa bật ghi hình trong phòng. Liên hệ quản trị viên để bật.";
+
 /** Nút ghi hình (chỉ host) — thay state giả trước đây bằng start/stop thật của contract C3. */
 function RecordButton({ sessionId, onOpenList }: { sessionId: string; onOpenList: () => void }) {
-  const { state, error, toggle } = useRecordingControl(sessionId);
+  const { state, error, toggle, unavailable } = useRecordingControl(sessionId);
   const recording = state === "active" || state === "stopping";
   const busy = state === "starting" || state === "stopping";
   const status = error ?? STATUS_TEXT[state];
+  const title = unavailable ? UNAVAILABLE_TITLE : BUTTON_TITLE[state];
 
   return (
     <>
@@ -44,18 +47,18 @@ function RecordButton({ sessionId, onOpenList }: { sessionId: string; onOpenList
         type="button"
         variant="ghost"
         onClick={toggle}
-        disabled={busy}
-        title={BUTTON_TITLE[state]}
-        aria-label={BUTTON_TITLE[state]}
+        disabled={busy || unavailable}
+        title={title}
+        aria-label={title}
         aria-pressed={recording}
-        data-state={state}
+        data-state={unavailable ? "unavailable" : state}
         className="rl-tool h-auto"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill={recording ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
           {recording ? <rect x="9" y="9" width="6" height="6" rx="1" fill="#fff" stroke="none" /> : <circle cx="12" cy="12" r="4" fill="currentColor" />}
         </svg>
-        <span className="rl-tool__label">{BUTTON_LABEL[state]}</span>
+        <span className="rl-tool__label">{unavailable ? "Chưa bật" : BUTTON_LABEL[state]}</span>
       </Button>
       {status && (
         <div role={error ? "alert" : "status"} className="rl-rail__status" data-error={error ? "true" : undefined}>
