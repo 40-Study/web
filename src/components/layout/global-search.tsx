@@ -42,13 +42,19 @@ function courseToResult(course: ApiCourse): SearchResult {
 export function GlobalSearch({
   leadingSlot,
   className,
+  defaultOpen = false,
+  onClose,
 }: {
   /** Nội dung hiển thị bên trái trong pill (vd. nút Danh mục) — có sẵn ngăn cách với ô input. */
   leadingSlot?: ReactNode;
   className?: string;
+  /** Mở sẵn khi vừa vẽ (khi được đặt trong hộp thoại tìm kiếm). */
+  defaultOpen?: boolean;
+  /** Gọi khi khung kết quả đóng (Esc, đóng, hoặc chọn một kết quả). */
+  onClose?: () => void;
 } = {}) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -71,7 +77,8 @@ export function GlobalSearch({
     setQuery("");
     setResults([]);
     setActiveIndex(-1);
-  }, []);
+    onClose?.();
+  }, [onClose]);
 
   // ── Keyboard: Cmd+K / Ctrl+K to open ─────────────────────────────────────
 

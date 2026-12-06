@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { isTeacherStudioPath } from "./teacher-studio-route";
 
 /**
  * Thu gọn / mở rộng sidebar giảng viên. Hai phạm vi nhớ riêng: AI Studio (`/teacher/ai`) mặc định thu gọn để chat và
@@ -17,7 +18,7 @@ const DEFAULT_COLLAPSED: Record<TeacherSidebarScope, boolean> = { studio: true, 
 const SCOPES = Object.keys(STORAGE_KEY) as TeacherSidebarScope[];
 
 export function teacherSidebarScope(pathname: string): TeacherSidebarScope {
-  return pathname === "/teacher/ai" || pathname.startsWith("/teacher/ai/") ? "studio" : "default";
+  return isTeacherStudioPath(pathname) ? "studio" : "default";
 }
 
 function readStored(scope: TeacherSidebarScope): boolean {

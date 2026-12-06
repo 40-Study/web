@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { ChevronDown, History, PanelRight, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +29,7 @@ export function StudioToolbar({
   historyOpen,
   onNew,
   onSkills,
+  actions,
 }: {
   configured: boolean;
   locked: boolean;
@@ -39,6 +41,8 @@ export function StudioToolbar({
   historyOpen: boolean;
   onNew: () => void;
   onSkills: () => void;
+  /** Hành động bên phải (vd. Dạy ngay, chuông, menu "…" của giảng viên) thay cho Header chung. */
+  actions?: ReactNode;
 }) {
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 bg-background px-2 sm:px-4">
@@ -92,6 +96,7 @@ export function StudioToolbar({
           <span className="max-sm:sr-only">Kết quả</span>
         </Button>
       )}
+      {actions}
     </header>
   );
 }

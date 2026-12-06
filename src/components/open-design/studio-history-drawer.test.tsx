@@ -118,6 +118,27 @@ describe("AI Studio: tiêu đề ForteX AI mở menu", () => {
   });
 });
 
+describe("AI Studio: hành động bên phải thanh trên", () => {
+  it("hiện nội dung truyền vào `actions` ở bên phải tiêu đề", () => {
+    render(
+      <StudioToolbar
+        configured
+        locked={false}
+        canCreate
+        showResult={false}
+        onShowResult={() => {}}
+        historyOpen={false}
+        onHistory={() => {}}
+        onNew={() => {}}
+        onSkills={() => {}}
+        actions={<button type="button">Dạy ngay</button>}
+      />
+    );
+    const header = screen.getByRole("banner");
+    expect(header.lastElementChild?.textContent).toBe("Dạy ngay");
+  });
+});
+
 describe("AI Studio: mở lại panel kết quả từ đầu trang", () => {
   const toolbar = (showResult: boolean, onShowResult = () => {}) => (
     <StudioToolbar

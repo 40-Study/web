@@ -11,6 +11,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useTeacherSidebarCollapsed } from "./use-teacher-sidebar-collapsed";
 import { TEACHER_MENU_ITEMS } from "./teacher-menu";
 import { TeacherMenuBadgeView } from "./teacher-nav-badges";
+import { isTeacherStudioPath } from "./teacher-studio-route";
+import { ForteXLogoIcon } from "@/components/landing/fortex-logo-icon";
+import { siteConfig } from "@/lib/constants";
+import { getRoleHomeRoute } from "@/lib/routes";
 import { Button } from "@/components/ui/button";
 
 interface TeacherSidebarProps {
@@ -25,6 +29,8 @@ export function TeacherSidebar({ className }: TeacherSidebarProps) {
     const { collapsed: isCollapsed, toggle, animate } = useTeacherSidebarCollapsed(pathname);
     const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
     const toggleLabel = isCollapsed ? "Mở rộng menu" : "Thu gọn menu";
+    // AI Studio không có Header chung: thanh này chạy từ đỉnh màn hình và mang logo ở đầu.
+    const studio = isTeacherStudioPath(pathname);
 
     return (
         <TooltipProvider delayDuration={150}>
@@ -32,12 +38,27 @@ export function TeacherSidebar({ className }: TeacherSidebarProps) {
             role="complementary"
             aria-label="Thanh điều hướng giáo viên"
             className={cn(
-                "hidden lg:flex h-[calc(100dvh-4rem)] flex-col border-r bg-background sticky top-16",
+                "hidden lg:flex flex-col border-r bg-background sticky",
+                studio ? "top-0 h-dvh" : "top-16 h-[calc(100dvh-4rem)]",
                 animate && "transition-all duration-300 motion-reduce:transition-none",
                 isCollapsed ? "w-14" : "w-64",
                 className
             )}
         >
+            {studio && (
+                <div className={cn("flex h-14 shrink-0 items-center gap-2 px-3", isCollapsed && "justify-center px-0")}>
+                    <Link
+                        href={getRoleHomeRoute("TEACHER")}
+                        aria-label={siteConfig.name}
+                        className="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                        <ForteXLogoIcon size={32} className="text-foreground" />
+                        {!isCollapsed && (
+                            <span className="font-heading text-xl font-bold tracking-tight text-foreground">{siteConfig.name}</span>
+                        )}
+                    </Link>
+                </div>
+            )}
             <nav
                 className="flex-1 space-y-1 p-2 overflow-y-auto"
                 role="navigation"
