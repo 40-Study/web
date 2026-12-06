@@ -3,6 +3,7 @@
  * điều đã xảy ra, và khi không sao lưu được thì không ghi đè bản gốc. Render workspace thật, chỉ mock dịch vụ mạng.
  */
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, afterAll, describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/test-utils/query-wrapper";
 import {
@@ -26,6 +27,12 @@ const USER = "u-teacher";
 const CORRUPT = '[{"bad":1}]';
 const BACKED_UP = /Bản gốc đã được sao lưu/;
 const NOT_BACKED_UP = /chưa sao lưu được/;
+
+/** "Tạo mới" nằm trong menu của tiêu đề ForteX AI. */
+async function createFromMenu() {
+  await userEvent.click(await screen.findByRole("button", { name: "ForteX AI" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Tạo mới" }));
+}
 
 describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
   let storageSpy: ReturnType<typeof vi.spyOn> | undefined;
@@ -64,7 +71,7 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
     expect(await screen.findByText(BACKED_UP)).toBeTruthy();
     expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
 
-    fireEvent.click((await screen.findAllByRole("button", { name: /Tạo mới/ }))[0]);
+    await createFromMenu();
 
     await waitFor(() => expect(localStorage.getItem(projectStorageKey(USER))).not.toBe(CORRUPT));
     expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
@@ -88,7 +95,7 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
     expect(await screen.findByText(NOT_BACKED_UP)).toBeTruthy();
     expect(localStorage.getItem(projectBackupStorageKey(USER))).toBeNull();
 
-    fireEvent.click((await screen.findAllByRole("button", { name: /Tạo mới/ }))[0]);
+    await createFromMenu();
 
     await waitFor(() => expect(screen.queryByText(NOT_BACKED_UP)).not.toBeNull());
     expect(localStorage.getItem(projectStorageKey(USER))).toBe(CORRUPT);
@@ -230,7 +237,7 @@ describe("OpenDesignWorkspace: bản lưu cũ không đọc được", () => {
     await waitFor(() => expect(screen.queryByText(BACKED_UP)).not.toBeNull());
     expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
 
-    fireEvent.click((await screen.findAllByRole("button", { name: /Tạo mới/ }))[0]);
+    await createFromMenu();
     await waitFor(() => expect(localStorage.getItem(projectStorageKey(USER))).not.toBe(CORRUPT));
     expect(localStorage.getItem(projectBackupStorageKey(USER))).toBe(CORRUPT);
   }, 20_000);

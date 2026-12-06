@@ -34,8 +34,8 @@ export function readPanelWidth(userID?: string): number {
 const PANEL_CHROME_HEIGHT = 340;
 /** Panel không chiếm quá phần này của vùng làm việc khi tự chọn độ rộng. */
 const AUTO_WIDTH_SHARE = 0.6;
-/** Bề rộng cột hội thoại thoải mái (720px + lề) mà lựa chọn tự động phải chừa lại, kể cả khoảng cách với panel. */
-const CHAT_COMFORT = 760 + PANEL_GAP;
+/** Bề rộng cột hội thoại thoải mái (840px + lề) mà lựa chọn tự động phải chừa lại, kể cả khoảng cách với panel. */
+const CHAT_COMFORT = 880 + PANEL_GAP;
 
 /**
  * Độ rộng mặc định theo chiều cao có sẵn: slide 16:9 lớn dần cùng màn hình cao thay vì để trống phía dưới. Không bao giờ

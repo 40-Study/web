@@ -68,9 +68,9 @@ describe("OpenDesignWorkspace: skill là tuỳ chọn", () => {
     useAuthStore.setState({ isAuthenticated: false, activeRole: null, user: null, sessionStatus: "checking" })
   );
 
-  it("hội thoại mới không gắn skill: có nút Gắn skill, không có ô số lượng, yêu cầu không mang output/skills/count", async () => {
+  it("hội thoại mới không gắn skill: có nút Skills, không có ô số lượng, yêu cầu không mang output/skills/count", async () => {
     renderWithQuery(<OpenDesignWorkspace />);
-    expect(await screen.findByRole("button", { name: "Gắn skill" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Skills" })).toBeTruthy();
     expect(screen.queryByLabelText("Số slide")).toBeNull();
     expect(screen.queryByLabelText("Số câu hỏi")).toBeNull();
 
@@ -85,7 +85,7 @@ describe("OpenDesignWorkspace: skill là tuỳ chọn", () => {
 
   it("gắn skill gửi loại, số lượng và hướng dẫn; gỡ chip quay lại chế độ tự do", async () => {
     renderWithQuery(<OpenDesignWorkspace />);
-    fireEvent.click(await screen.findByRole("button", { name: "Gắn skill" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Skills" }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByText("Tạo slide"));
 
     expect(await screen.findByLabelText("Số slide")).toBeTruthy();
@@ -98,8 +98,8 @@ describe("OpenDesignWorkspace: skill là tuỳ chọn", () => {
     });
 
     fireEvent.click(await screen.findByRole("button", { name: "Gỡ skill Tạo slide" }));
-    expect(screen.getByRole("button", { name: "Gắn skill" })).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Gắn skill" }));
+    expect(screen.getByRole("button", { name: "Skills" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Skills" }));
     expect(screen.queryByLabelText("Số slide")).toBeNull();
     await ask("cảm ơn nhé");
     await waitFor(() => expect(openDesignService.generate).toHaveBeenCalledTimes(2));
@@ -112,7 +112,7 @@ describe("OpenDesignWorkspace: skill là tuỳ chọn", () => {
     localStorage.setItem(projectStorageKey(USER), JSON.stringify([oldProject]));
     localStorage.setItem(selectedProjectStorageKey(USER), oldProject.id);
     renderWithQuery(<OpenDesignWorkspace />);
-    expect(await screen.findByRole("button", { name: "Gắn skill" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Skills" })).toBeTruthy();
     await ask("sửa test ẩn cho khó hơn");
     await waitFor(() => expect(openDesignService.generate).toHaveBeenCalledTimes(1));
     const payload = lastPayload();

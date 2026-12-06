@@ -797,6 +797,7 @@ export function OpenDesignWorkspace() {
       );
   }
   const hasChat = !!project?.messages.length || !!draft || busy;
+  const toggleResultPanel = () => (panelOpen ? closeResultPanel() : openResultPanel());
   const newConversation = () => (dirty ? setConfirmation({ type: "new", kind }) : create(kind));
   const composer = (
     <StudioComposer
@@ -829,28 +830,20 @@ export function OpenDesignWorkspace() {
           lessons={selectedLessons}
           disabled={locked || !project}
           onRemove={(id) => setLessonContext(selectedLessons.filter((l) => l.id !== id))}
+          onPick={() => setPicker("context")}
         />
       }
       contextAction={
-        <LessonPickButton count={selectedLessons.length} disabled={locked} onPick={() => setPicker("context")} />
+        // Đã gắn bài giảng thì chip là lối mở lại bộ chọn; chưa gắn thì nút biểu tượng sách.
+        selectedLessons.length === 0 ? (
+          <LessonPickButton count={0} disabled={locked} onPick={() => setPicker("context")} />
+        ) : null
       }
     />
   );
   return (
     // Tràn sát mép vùng nội dung của khung (TeacherMain bỏ đệm ở /teacher/ai), cao đúng h-app-main, cuộn bên trong.
     <div className="teaching-tools relative flex h-app-main min-h-[28rem] flex-col lg:min-h-[36rem]">
-      <StudioToolbar
-        subtitle={hasChat && project?.title ? project.title : ""}
-        configured={!!status.data?.configured}
-        locked={locked}
-        canCreate={!!project}
-        showResult={!!draft && !panelOpen}
-        onShowResult={openResultPanel}
-        historyOpen={sidebarOpen}
-        onHistory={() => setSidebarOpen(!sidebarOpen)}
-        onNew={newConversation}
-        onSkills={() => setSkillsOpen(true)}
-      />
       {storageWarning && (
         <p
           role="alert"
@@ -886,6 +879,9 @@ export function OpenDesignWorkspace() {
             selectedID={selectedID}
             locked={locked}
             canCreate={!!project}
+            resultAvailable={!!draft}
+            resultOpen={panelOpen}
+            onResult={toggleResultPanel}
             onNew={newConversation}
             onSkills={() => setSkillsOpen(true)}
             onSelect={(item) => {
@@ -897,6 +893,17 @@ export function OpenDesignWorkspace() {
           />
         )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <StudioToolbar
+          configured={!!status.data?.configured}
+          locked={locked}
+          canCreate={!!project}
+          showResult={!!draft && !panelOpen}
+          onShowResult={openResultPanel}
+          historyOpen={sidebarOpen}
+          onHistory={() => setSidebarOpen(!sidebarOpen)}
+          onNew={newConversation}
+          onSkills={() => setSkillsOpen(true)}
+        />
         {!hasChat ? (
           <StudioHome
             composer={composer}
@@ -990,6 +997,12 @@ export function OpenDesignWorkspace() {
         selectedID={selectedID}
         locked={locked}
         canCreate={!!project}
+        resultAvailable={!!draft}
+        resultOpen={panelOpen}
+        onResult={() => {
+          setSidebarOpen(false);
+          openResultPanel();
+        }}
         onNew={() => {
           setSidebarOpen(false);
           newConversation();
