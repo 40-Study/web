@@ -111,6 +111,22 @@ export function StudyTeacherPanel({
     onRecordingChange?.(microphone.recording && !microphone.paused);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [microphone.recording, microphone.paused]);
+  // Mặc định: giáo viên bật mic trong lớp là AI nghe và chép lời luôn, không cần bật riêng mic AI. Chỉ dùng track
+  // LiveKit đang mở (không xin quyền mic riêng). Giáo viên bấm "Dừng" thì tôn trọng tới khi tự bật lại; lỗi chép lời
+  // thì thử lại ở lần bật mic sau (tắt rồi bật mic) hoặc khi LiveKit đổi track, không lặp liên tục.
+  const userStoppedMic = useRef(false);
+  const autoStartedTrack = useRef<MediaStreamTrack | null>(null);
+  useEffect(() => {
+    if (micMuted) autoStartedTrack.current = null;
+  }, [micMuted]);
+  useEffect(() => {
+    if (!live || !micTrack || micMuted || serverNotesOn) return;
+    if (microphone.recording || userStoppedMic.current) return;
+    if (micTrack.readyState !== "live" || autoStartedTrack.current === micTrack) return;
+    autoStartedTrack.current = micTrack;
+    void microphone.start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, micTrack, micMuted, serverNotesOn, microphone.recording]);
   useEffect(() => {
     mounted.current = true;
     if (live && !resolvedLessonId.current) {
@@ -231,7 +247,7 @@ export function StudyTeacherPanel({
         setError(
           e instanceof Error && e.message.includes("Tệp")
             ? e.message
-            : "Chưa chép lời được tệp. Có thể nhập VTT/SRT hoặc thử tệp âm thanh; dịch vụ Gipformer cần đang chạy."
+            : "Chưa chép lời được tệp. Có thể nhập VTT/SRT hoặc thử tệp âm thanh; dịch vụ chép lời cần đang chạy."
         );
     } finally {
       if (mounted.current) {
@@ -344,20 +360,30 @@ export function StudyTeacherPanel({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => (microphone.recording ? microphone.stop() : void microphone.start())}
+                onClick={() => {
+                  if (microphone.recording) {
+                    userStoppedMic.current = true;
+                    microphone.stop();
+                  } else {
+                    userStoppedMic.current = false;
+                    void microphone.start();
+                  }
+                }}
                 className={button}
               >
                 {microphone.recording ? <Square size={16} /> : <Mic size={16} />}
-                {microphone.recording ? "Dừng mic AI" : "Bật mic cho chép lời AI"}
+                {microphone.recording ? "Dừng AI chép lời" : "Bật AI chép lời"}
               </Button>
               <p className="text-sm text-muted-foreground">
                 {microphone.recording
                   ? microphone.paused
                     ? serverNotesOn
-                      ? "AI máy chủ đang ghi chép cả lớp nên mic AI trên trình duyệt tạm nghỉ."
-                      : "Mic trong lớp đang tắt nên mic AI tạm dừng và tự chạy lại khi bạn bật mic."
-                    : "Mic AI dùng chính mic đang mở trong lớp để chép lời và tự dừng khi bạn tắt mic. Câu hỏi được tạo nền mỗi 3 phút."
-                  : "Chỉ âm thanh của giáo viên được gửi đến Gipformer khi bật mic AI."}
+                      ? "AI máy chủ đang ghi chép cả lớp nên AI trên trình duyệt tạm nghỉ."
+                      : "Mic trong lớp đang tắt nên AI tạm dừng và tự nghe lại khi bạn bật mic."
+                    : "AI đang nghe mic của bạn trong lớp để chép lời (PhoWhisper). Câu hỏi được tạo nền mỗi 3 phút."
+                  : userStoppedMic.current
+                    ? "Bạn đã dừng AI chép lời. Bấm nút trên để AI nghe lại."
+                    : "AI tự nghe và chép lời khi bạn bật mic trong lớp. Chỉ âm thanh của giáo viên được gửi đi."}
               </p>
               {microphone.error && (
                 <p role="alert" className="text-sm text-red-600">

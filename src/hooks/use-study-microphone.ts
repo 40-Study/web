@@ -104,7 +104,7 @@ export function useStudyMicrophone(
           }
         } catch {
           if (!stopped) {
-            setError("Chưa chép lời được. Kiểm tra dịch vụ Gipformer hoặc nhập bản chép lời.");
+            setError("Chưa chép lời được. AI sẽ thử lại khi bạn tắt rồi bật mic, hoặc nhập bản chép lời.");
             stopRef.current();
           }
         } finally {
