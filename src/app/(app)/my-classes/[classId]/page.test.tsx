@@ -106,7 +106,9 @@ describe("/my-classes/[classId]", () => {
   it("Tổng quan: trong cửa sổ vào phòng (từ 15 phút trước giờ) thẻ 'Buổi tới' và dòng 'Hôm nay' đều có 'Vào phòng' tới /rooms/:id", async () => {
     nav.now = "2026-12-02T11:50:00Z"; // 18:50 VN
     renderWithProviders(<MyClassDetailPage />);
-    const links = await screen.findAllByRole("link", { name: "Vào phòng" });
+    // Đợi trang dựng xong bằng heading (nhẹ) rồi mới truy vấn theo role link: findAllByRole trên cả trang chậm, quá 1s trên CI.
+    await screen.findByRole("heading", { level: 1, name: "Lớp ReactJS K12" });
+    const links = screen.getAllByRole("link", { name: "Vào phòng" });
     expect(links).toHaveLength(2);
     for (const link of links) expect(link.getAttribute("href")).toBe("/rooms/r1");
     expect(screen.queryByText(/Phòng mở lúc/)).toBeNull();
