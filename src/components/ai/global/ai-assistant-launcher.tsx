@@ -151,6 +151,7 @@ export function AiAssistantLauncher() {
         onClick={toggle}
         aria-label="Mở trợ lý AI"
         aria-haspopup="dialog"
+        data-ai-launcher={inLiveRoom ? "live-room" : undefined}
         aria-expanded={open}
         aria-keyshortcuts={platform === "mac" ? "Meta+J" : "Control+J"}
         title={`Trợ lý AI (${shortcut})`}
