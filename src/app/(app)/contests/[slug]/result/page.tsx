@@ -30,7 +30,7 @@ export default function ContestResultPage() {
   const resultQuery = useContestMyResult(detailQuery.data?.type === "CODING" ? undefined : detailQuery.data?.id);
 
   if(detailQuery.data?.type === "CODING") return <ContestCodePlayer detail={detailQuery.data} readOnly />;
-  if (detailQuery.isLoading || (detailQuery.data && resultQuery.isLoading)) return <ContestLoading label="Đang tải kết quả…" />;
+  if (detailQuery.isLoading || (detailQuery.data && resultQuery.isLoading)) return <ContestLoading kind="detail" label="Đang tải kết quả…" />;
   const error = detailQuery.error ?? resultQuery.error;
   if (error || !detailQuery.data || !resultQuery.data) {
     const noResult = contestErrorCode(error) === "CONTEST_RESULT_NOT_FOUND";

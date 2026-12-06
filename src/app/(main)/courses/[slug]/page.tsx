@@ -182,6 +182,7 @@ export default function CourseDetailPage() {
             <CourseDetailSidebar
               course={course}
               isEnrolled={isEnrolled}
+              enrollmentPending={enrolledLoading}
               progress={progress}
               onEnroll={handleEnroll}
               onStartLearning={handleStartLearning}

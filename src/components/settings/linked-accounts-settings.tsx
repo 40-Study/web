@@ -4,6 +4,7 @@ import { Check, Link2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLinkedAccounts, useDisconnectProvider } from "@/hooks/queries/use-auth";
 import { DEFAULT_API_BASE_URL } from "@/lib/default-backend-url";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 // Backend URL for OAuth redirect - must go directly to backend, not through Next.js proxy
 const BACKEND_BASE = process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_BASE_URL;
@@ -39,10 +40,7 @@ export function LinkedAccountsSettings() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center gap-2 text-muted-foreground py-4">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          <span className="text-sm">Đang tải...</span>
-        </div>
+        <SectionSkeleton kind="list" count={3} label="Đang tải tài khoản liên kết" />
       ) : (
         <div className="space-y-3">
           {PROVIDERS.map((provider) => {

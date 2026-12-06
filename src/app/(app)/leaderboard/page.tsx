@@ -22,6 +22,7 @@ import type { LeaderboardEntryDTO, PeriodType } from "@/services/leaderboard.ser
 import { leaderboardEntryKey, leaderboardEntryName, secondsUntilWeeklyReset } from "@/lib/leaderboard-display";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Map period của backend sang lựa chọn hiển thị trên UI
@@ -104,10 +105,12 @@ export default function LeaderboardPage() {
 
   // QA-A-16: giải tính theo XP TÍCH LUỸ (getLeagueByXP). Trước đây trang mặc định "Vàng" cho mọi người và đo tiến
   // độ bằng XP của kỳ đang xem (tuần), nên "Còn ... XP để lên Kim cương" không khớp giải thật của ai cả.
-  const { data: allTimeRank } = useMyRank({ period_type: "all_time" });
+  const { data: allTimeRank, isLoading: isAllTimeLoading } = useMyRank({ period_type: "all_time" });
   const totalXP = allTimeRank?.entry?.points ?? 0;
   const myLeague = getLeagueByXP(totalXP);
   const selectedLeague: LeagueType = pickedLeague ?? myLeague.id;
+  // Giải của mình suy từ XP tích luỹ: chưa tải xong thì chưa biết giải nào, không hiện giải mặc định với 0 XP.
+  const leagueLoading = isAllTimeLoading && !pickedLeague;
 
   const currentLeague = LEAGUES.find((l) => l.id === selectedLeague) || LEAGUES[0];
   const nextLeagueIndex = LEAGUES.findIndex((l) => l.id === selectedLeague) + 1;
@@ -200,15 +203,25 @@ export default function LeaderboardPage() {
               aria-label="Chọn giải để xem"
               className="h-auto w-full rounded-2xl bg-card p-4 text-base"
             >
-              <div className="flex items-center gap-3">
-                <span className="text-3xl">{currentLeague.icon}</span>
-                <div className="text-left">
-                  <p className="font-semibold text-foreground">
-                    Giải {currentLeague.name}
-                  </p>
-                  <p className="text-sm text-muted-foreground">Chọn giải để xem</p>
+              {leagueLoading ? (
+                <div className="flex items-center gap-3" aria-hidden="true">
+                  <Skeleton variant="circular" className="size-9" />
+                  <div className="space-y-2">
+                    <Skeleton variant="text" className="w-28" />
+                    <Skeleton variant="text" className="h-3 w-24" />
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <span className="text-3xl">{currentLeague.icon}</span>
+                  <div className="text-left">
+                    <p className="font-semibold text-foreground">
+                      Giải {currentLeague.name}
+                    </p>
+                    <p className="text-sm text-muted-foreground">Chọn giải để xem</p>
+                  </div>
+                </div>
+              )}
             </SelectTrigger>
             <SelectContent className="rounded-2xl">
               {LEAGUES.map((league) => (
@@ -238,19 +251,32 @@ export default function LeaderboardPage() {
       </div>
 
       {/* League header banner */}
-      <Card className={cn("mb-6 overflow-hidden", currentLeague.color)}>
-        <div className="p-6 text-white">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <span className="text-5xl">{currentLeague.icon}</span>
-              <div>
-                <h2 className="text-2xl font-bold">Giải {currentLeague.name}</h2>
-                <p className="opacity-90">{nextLeagueRequirement(nextLeague)}</p>
+      {leagueLoading ? (
+        <Card className="mb-6 p-6" role="status" aria-busy="true">
+          <span className="sr-only">Đang tải giải đấu…</span>
+          <div className="flex items-center gap-4" aria-hidden="true">
+            <Skeleton variant="circular" className="size-14" />
+            <div className="space-y-2">
+              <Skeleton className="h-7 w-44" />
+              <Skeleton variant="text" className="w-56" />
+            </div>
+          </div>
+        </Card>
+      ) : (
+        <Card className={cn("mb-6 overflow-hidden", currentLeague.color)}>
+          <div className="p-6 text-white">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <span className="text-5xl">{currentLeague.icon}</span>
+                <div>
+                  <h2 className="text-2xl font-bold">Giải {currentLeague.name}</h2>
+                  <p className="opacity-90">{nextLeagueRequirement(nextLeague)}</p>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </Card>
+        </Card>
+      )}
 
       {/* Your position summary */}
       {myEntry && (
@@ -281,7 +307,15 @@ export default function LeaderboardPage() {
       <Card className="p-4 mb-6">
         <h3 className="font-semibold mb-3 text-foreground">Tiến độ giải đấu</h3>
         {/* Luôn là giải CỦA MÌNH theo XP tích luỹ, không phụ thuộc giải đang xem hay kỳ đang chọn. */}
-        <LeagueProgress currentXP={totalXP} currentLeague={myLeague.id} />
+        {isAllTimeLoading ? (
+          <div role="status" aria-busy="true" className="space-y-2">
+            <span className="sr-only">Đang tải tiến độ…</span>
+            <Skeleton variant="text" className="w-40" aria-hidden="true" />
+            <Skeleton className="h-3 w-full rounded-full" aria-hidden="true" />
+          </div>
+        ) : (
+          <LeagueProgress currentXP={totalXP} currentLeague={myLeague.id} />
+        )}
       </Card>
 
       {/* Leaderboard list */}

@@ -21,7 +21,7 @@ export default function ContestCertificatePage() {
   const detailQuery = useContestDetail(slug);
   const certQuery = useContestCertificate(detailQuery.data?.id);
 
-  if (detailQuery.isLoading || (detailQuery.data && certQuery.isLoading)) return <ContestLoading label="Đang tải chứng nhận…" />;
+  if (detailQuery.isLoading || (detailQuery.data && certQuery.isLoading)) return <ContestLoading kind="detail" label="Đang tải chứng nhận…" />;
   const error = detailQuery.error ?? certQuery.error;
   if (error || !certQuery.data) {
     const none = contestErrorCode(error) === "CONTEST_CERTIFICATE_NOT_FOUND";

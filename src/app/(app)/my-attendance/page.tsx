@@ -18,6 +18,7 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /** Backend ép page_size tối đa 50 (schedule_service.go GetMyAttendances) */
 const PAGE_SIZE = 20;
@@ -73,9 +74,7 @@ export default function MyAttendancePage() {
       <TodayCheckInPanel attendances={allAttendances} />
 
       {isLoading ? (
-        <div className="rounded-lg border border-border p-8 text-center text-sm text-muted-foreground">
-          Đang tải…
-        </div>
+        <SectionSkeleton kind="table" label="Đang tải lịch sử điểm danh" />
       ) : showError ? (
         // Q9-STU-01: API lỗi không được đọc thành "Chưa có buổi học nào được điểm danh" (như dữ liệu rỗng thật).
         // L1: lỗi ở trang 2+ không có dữ liệu để tính tổng trang, nên giữ nút "Trước" để người dùng quay lại.

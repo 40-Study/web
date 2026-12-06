@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Loader2, Paperclip } from "lucide-react";
+import { ArrowLeft, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useChildAssignmentDetail } from "@/hooks/queries/use-parent-dashboard";
 import { formatVnDateTime } from "@/lib/vn-datetime";
@@ -8,6 +8,7 @@ import { submissionVerdictLabel } from "@/lib/live-submission-verdict";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { formatScoreOutOf } from "@/lib/format-score-vi";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /** Nhãn trạng thái dòng bài tập của backend (not_started, in_progress, completed, overdue). */
 export const CHILD_ASSIGNMENT_STATUS_LABEL: Record<string, string> = {
@@ -50,9 +51,7 @@ export function ChildAssignmentDetail({
     return (
       <div>
         {back}
-        <div className="flex justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin" aria-label="Đang tải" />
-        </div>
+        <SectionSkeleton kind="list" count={3} label="Đang tải" />
       </div>
     );
   }

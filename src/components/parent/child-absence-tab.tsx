@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -17,6 +16,7 @@ import { useCancelAbsenceRequest, useChildAbsenceRequests } from "@/hooks/querie
 import { ChildSectionError } from "./child-section-error";
 import { ChildAbsenceForm } from "./child-absence-form";
 import { ABSENCE_STATUS_BADGE } from "./child-absence-labels";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const FILTERS: { value: AbsenceRequestStatus | ""; label: string }[] = [
   { value: "", label: "Tất cả" },
@@ -58,9 +58,7 @@ export function ChildAbsenceTab({ childId }: { childId: string }) {
 
       {isError && data && <StaleDataNotice resourceLabel="đơn xin phép" onRetry={() => refetch()} />}
       {isLoading ? (
-        <div className="flex justify-center py-6">
-          <Loader2 className="h-5 w-5 animate-spin" aria-label="Đang tải" />
-        </div>
+        <SectionSkeleton kind="list" count={3} label="Đang tải" />
       ) : isError && !data ? (
         <ChildSectionError label="đơn xin phép vắng" onRetry={() => refetch()} />
       ) : items.length === 0 ? (

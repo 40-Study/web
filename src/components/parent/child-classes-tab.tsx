@@ -2,13 +2,14 @@
 
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { ChevronRight, Loader2 } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useChildClasses } from "@/hooks/queries/use-parent-dashboard";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { ChildClassDetail } from "./child-class-detail";
 import { CLASS_STATUS_LABEL } from "./child-analytics-format";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /**
  * G8: tab "Lớp học" — danh sách lớp con đang/đã học (GET /parent/children/:id/classes), bấm một lớp để mở chi tiết.
@@ -39,9 +40,7 @@ export function ChildClassesTab({
   }
   if (isLoading) {
     return (
-      <div className="flex justify-center py-8">
-        <Loader2 className="h-6 w-6 animate-spin" aria-label="Đang tải" />
-      </div>
+      <SectionSkeleton kind="list" count={3} label="Đang tải" />
     );
   }
   if (isChildPermissionDenied(error)) return <ChildPermissionDeniedNote permission="progress" />;

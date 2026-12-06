@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Loader2 } from "lucide-react";
+import { FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useChildAiReport } from "@/hooks/queries/use-parent-dashboard";
 import { isFeatureUnavailableError } from "@/services/analytics.service";
@@ -10,6 +10,7 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { RISK_META, reportSourceText } from "./child-analytics-format";
 import { Badge } from "@/components/ui/badge";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const ITEMS: { key: "attendance" | "attitude" | "focus" | "progress_vs_goal"; label: string }[] = [
   { key: "attendance", label: "Chuyên cần" },
@@ -41,9 +42,7 @@ export function ChildAiReportCard({ childId, period }: { childId: string; period
   let body: React.ReactNode;
   if (isLoading) {
     body = (
-      <div className="flex justify-center py-6">
-        <Loader2 className="h-6 w-6 animate-spin" aria-label="Đang tải" />
-      </div>
+      <SectionSkeleton kind="list" count={3} label="Đang tải" />
     );
   } else if (isError && !data && isFeatureUnavailableError(error)) {
     body = (

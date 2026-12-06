@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Paperclip, Send, WifiOff } from "lucide-react";
+import { Paperclip, Send, WifiOff } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,7 @@ import {
   replaceMessage,
   type MessageListData,
 } from "./message-cache";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /** Số tin nạp mỗi lần (giữ nguyên như trang Tin nhắn cũ). */
 const PAGE_PARAMS = { page: 1, limit: 100 } as const;
@@ -251,9 +252,7 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
 
       <div className="flex-1 overflow-y-auto p-4">
         {isLoading || awaitingAuth ? (
-          <div className="flex justify-center py-8">
-            <Loader2 className="h-5 w-5 animate-spin" aria-label="Đang tải tin nhắn" />
-          </div>
+          <SectionSkeleton kind="list" count={4} label="Đang tải tin nhắn" />
         ) : showError ? (
           // Lỗi tải tin nhắn không được hiển thị như khung chat trống (Phase 0).
           <QueryState isError error={error} onRetry={() => refetch()} className="border-none bg-transparent py-6">

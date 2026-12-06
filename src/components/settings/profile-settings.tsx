@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Camera, Loader2 } from "lucide-react";
+import { Camera } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { useMe, useUpdateProfile } from "@/hooks/queries/use-auth";
 import { USER_NAME_RULE_MESSAGE, USERNAME_TAKEN_MESSAGE, isUsernameTakenError, validateUserName } from "@/lib/user-name";
 import { PHONE_FORMAT_MESSAGE, normalizePhone } from "@/lib/phone";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -132,9 +133,7 @@ export function ProfileSettings() {
           <h2 className="text-xl font-bold text-foreground">Hồ sơ</h2>
           <p className="text-sm text-muted-foreground mt-1">Cập nhật thông tin cá nhân của bạn</p>
         </div>
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-        </div>
+        <SectionSkeleton kind="detail" label="Đang tải hồ sơ" />
       </div>
     );
   }

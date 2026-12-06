@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/safe-image";
-import { ShoppingCart, Trash2, Loader2, ArrowLeft } from "lucide-react";
+import { ShoppingCart, Trash2, ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,6 +25,7 @@ import { useOpenClassesByCourse, useSetCartItemClass } from "@/hooks/queries/use
 import { isCohortCourse } from "@/lib/course-delivery-mode";
 import { classPickStatus, isClassPickBlocking } from "@/lib/class-selection";
 import { Label } from "@/components/ui/label";
+import { PageSkeleton } from "@/components/ui/page-skeletons";
 
 function formatPrice(price: number | string | null | undefined): string {
   // Phòng thủ: backend decimal có thể serialize thành number hoặc chuỗi tuỳ phiên bản.
@@ -124,9 +125,7 @@ export default function CartPage() {
 
   if (isLoading || awaitingAuthRedirect) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-500" />
-      </div>
+      <PageSkeleton kind="list" label="Đang tải giỏ hàng" className="commerce-page" />
     );
   }
 

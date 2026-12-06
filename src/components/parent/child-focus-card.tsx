@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useChildFocus } from "@/hooks/queries/use-parent-dashboard";
 import { isFeatureUnavailableError } from "@/services/analytics.service";
@@ -10,6 +9,7 @@ import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { ChildSectionError } from "./child-section-error";
 import { bucketLabel } from "./child-analytics-format";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /**
  * G7: mức tập trung theo ngày/tuần (contract C1 `GET /parent/children/:id/focus`, điểm 0..100 tính theo luật ở
@@ -29,9 +29,7 @@ export function ChildFocusCard({ childId, period }: { childId: string; period: I
   let stale: React.ReactNode = null;
   if (isLoading) {
     body = (
-      <div className="flex justify-center py-6">
-        <Loader2 className="h-6 w-6 animate-spin" aria-label="Đang tải" />
-      </div>
+      <SectionSkeleton kind="list" count={3} label="Đang tải" />
     );
   } else if (isError && !data && isFeatureUnavailableError(error)) {
     body = <EmptyNote text="Chưa có dữ liệu tập trung. Số liệu sẽ hiện khi con học bài video trên hệ thống." />;

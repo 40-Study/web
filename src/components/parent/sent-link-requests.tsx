@@ -1,12 +1,12 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { cn } from "@/lib/utils";
 import { useCancelLinkRequest, useSentLinkRequests } from "@/hooks/queries/use-parent-link";
 import type { LinkRequestStatus } from "@/services/parent-link.service";
 import { formatVnDate } from "@/lib/vn-datetime";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const STATUS_LABEL: Record<LinkRequestStatus, { text: string; className: string }> = {
   pending: { text: "Đang chờ con xác nhận", className: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" },
@@ -32,7 +32,7 @@ export function SentLinkRequests() {
   const cancel = useCancelLinkRequest();
 
   if (isLoading) {
-    return <div className="flex justify-center py-4"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
+    return <SectionSkeleton kind="list" count={3} label="Đang tải" />;
   }
   if (isError && requests.length === 0) {
     return (

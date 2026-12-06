@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { BarChart3, ChevronDown, ChevronUp, Loader2, Video } from "lucide-react";
+import { BarChart3, ChevronDown, ChevronUp, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RecordingList } from "@/components/meet/recording-list";
 import { SessionAnalyticsReport } from "@/components/evaluations/session-analytics-report";
@@ -12,6 +12,7 @@ import { useLivestreamRecordings } from "@/app/(live)/rooms/[roomName]/use-lives
 import { ApiError } from "@/lib/errors";
 import { formatLiveDate, formatLiveTimeRange } from "@/lib/live-session-display";
 import { parentChildLiveSessionsService, type ChildLiveSession } from "@/services/parent-child-live-sessions.service";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const PAGE_SIZE = 20;
 
@@ -105,9 +106,7 @@ export function ChildRecordingsTab({ childId }: { childId: string }) {
 
   if (q.isLoading) {
     return (
-      <div className="flex justify-center py-8">
-        <Loader2 className="h-6 w-6 animate-spin" aria-label="Đang tải" />
-      </div>
+      <SectionSkeleton kind="cards" count={3} label="Đang tải" />
     );
   }
   if (q.isError && !q.data) {

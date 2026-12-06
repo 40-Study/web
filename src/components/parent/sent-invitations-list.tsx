@@ -19,6 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { ParentInvitation } from "@/services/invitation.service";
 import { formatVnDateTime } from "@/lib/vn-datetime";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const statusConfig: Record<
   string,
@@ -195,9 +196,7 @@ export function SentInvitationsList({ onInviteClick }: SentInvitationsListProps)
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
+      <SectionSkeleton kind="list" count={3} label="Đang tải lời mời đã gửi" />
     );
   }
 

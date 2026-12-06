@@ -7,7 +7,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/safe-image";
-import { Users, UserPlus, ChevronRight, Clock, CheckCircle, Loader2 } from "lucide-react";
+import { Users, UserPlus, ChevronRight, Clock, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useSentInvitations } from "@/hooks/queries/use-invitation";
@@ -16,6 +16,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { normalizeRole } from "@/lib/routes";
 import { InviteParentModal } from "./invite-parent-modal";
 import { getInitials } from "@/lib/initials";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 interface FamilyConnectionCardProps {
   className?: string;
@@ -48,9 +49,7 @@ export function FamilyConnectionCard({ className }: FamilyConnectionCardProps) {
   if (isLoading) {
     return (
       <div className={cn("bg-card rounded-2xl p-5 shadow-sm", className)}>
-        <div className="flex items-center justify-center py-6">
-          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-        </div>
+        <SectionSkeleton kind="list" count={1} label="Đang tải liên kết gia đình" />
       </div>
     );
   }

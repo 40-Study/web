@@ -10,7 +10,6 @@ import {
   Lock,
   Clock,
   CheckCircle,
-  Loader2,
   AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,6 +23,7 @@ import { quizService, type Quiz, type QuizAttempt } from "@/services/quiz.servic
 import { courseTaskHref, mapSectionsToExercises } from "@/lib/course-exercises";
 import type { Section } from "@/types/section";
 import { Button } from "@/components/ui/button";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const KIND_BADGE = {
   exercise: { label: "Bài tập code", icon: Code2, iconBg: "bg-blue-100 dark:bg-blue-500/15", iconFg: "text-blue-600 dark:text-blue-400", badge: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" },
@@ -109,8 +109,10 @@ export default function CourseExercisesPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-muted/50 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-500" />
+      <div className="min-h-screen bg-muted/50">
+        <div className="max-w-4xl mx-auto px-6 py-8">
+          <SectionSkeleton kind="list" count={4} label="Đang tải bài tập của khoá học" />
+        </div>
       </div>
     );
   }
