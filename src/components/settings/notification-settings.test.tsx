@@ -24,6 +24,7 @@ describe("NotificationSettings: hàng theo vai trò", () => {
     for (const title of LEARNER_ONLY) expect(screen.queryByText(title)).toBeNull();
     expect(screen.getByText("Cập nhật khoá học")).toBeTruthy();
     expect(screen.getByText("Khuyến mãi & Tin tức")).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Cảnh báo con mất tập trung — push" })).toBeTruthy();
   });
 
   it("học viên: đủ năm hàng", () => {
@@ -31,5 +32,6 @@ describe("NotificationSettings: hàng theo vai trò", () => {
     render(<NotificationSettings />);
     for (const title of LEARNER_ONLY) expect(screen.getByText(title)).toBeTruthy();
     expect(screen.getByText("Cập nhật khoá học")).toBeTruthy();
+    expect(screen.queryByText("Cảnh báo con mất tập trung")).toBeNull();
   });
 });
