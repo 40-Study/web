@@ -21,9 +21,9 @@ import AdminCategoriesPage from "./page";
 describe("AdminCategoriesPage — chuỗi dài không khoảng trắng", () => {
   it("tên và mô tả trong danh sách được phép ngắt từ", () => {
     render(<AdminCategoriesPage />);
-    expect(screen.getByRole("heading", { level: 2, name: LONG_NAME }).className).toContain("break-words");
+    expect(screen.getByRole("heading", { level: 2, name: LONG_NAME }).className).toContain("[overflow-wrap:anywhere]");
     const desc = screen.getByText(LONG_DESC);
-    expect(desc.className).toContain("break-words");
+    expect(desc.className).toContain("[overflow-wrap:anywhere]");
     expect(desc.className).toContain("min-w-0");
   });
 
@@ -31,7 +31,7 @@ describe("AdminCategoriesPage — chuỗi dài không khoảng trắng", () => {
     render(<AdminCategoriesPage />);
     fireEvent.click(screen.getByRole("heading", { level: 2, name: LONG_NAME }));
     for (const label of ["Tên:", "Mô tả:"]) {
-      expect(screen.getByText(label).closest("p")?.className).toContain("break-words");
+      expect(screen.getByText(label).closest("p")?.className).toContain("[overflow-wrap:anywhere]");
     }
   });
 });

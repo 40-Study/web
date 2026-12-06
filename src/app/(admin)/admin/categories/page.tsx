@@ -151,9 +151,9 @@ export default function AdminCategoriesPage() {
                   className="h-auto w-full min-w-0 flex-col items-start justify-start whitespace-normal rounded-none p-0 text-left text-base font-normal hover:bg-transparent"
                   onClick={() => setSelectedId(cat.id)}
                 >
-                  {/* QA5-A03: tên/mô tả dài không có khoảng trắng (cho phép 64/120 ký tự) làm tràn thẻ và cả trang. */}
-                  <h2 className="min-w-0 break-words font-semibold text-foreground">{cat.name}</h2>
-                  <p className="min-w-0 break-words text-sm text-muted-foreground">{cat.description || "Không có mô tả"}</p>
+                  {/* Tên/mô tả dài không có khoảng trắng (cho phép 64/120 ký tự): `break-words` không hạ min-content của phần tử trong hàng flex nên vẫn tràn; `overflow-wrap:anywhere` thì có. */}
+                  <h2 className="min-w-0 max-w-full [overflow-wrap:anywhere] font-semibold text-foreground">{cat.name}</h2>
+                  <p className="min-w-0 max-w-full [overflow-wrap:anywhere] text-sm text-muted-foreground">{cat.description || "Không có mô tả"}</p>
                   {cat.is_active === false && (
                     <Badge variant="outline" className="mt-1 px-1.5 text-[11px]">
                       Đã ẩn
@@ -230,9 +230,9 @@ export default function AdminCategoriesPage() {
             <h2 className="text-base font-semibold text-foreground">Chi tiết danh mục</h2>
             {selected ? (
               <div className="mt-3 space-y-2 text-sm">
-                <p className="break-words"><span className="text-muted-foreground">ID:</span> {selected.id}</p>
-                <p className="break-words"><span className="text-muted-foreground">Tên:</span> {selected.name}</p>
-                <p className="break-words"><span className="text-muted-foreground">Mô tả:</span> {selected.description || "-"}</p>
+                <p className="[overflow-wrap:anywhere]"><span className="text-muted-foreground">ID:</span> {selected.id}</p>
+                <p className="[overflow-wrap:anywhere]"><span className="text-muted-foreground">Tên:</span> {selected.name}</p>
+                <p className="[overflow-wrap:anywhere]"><span className="text-muted-foreground">Mô tả:</span> {selected.description || "-"}</p>
                 {selected.created_at && (
                   <p><span className="text-muted-foreground">Tạo lúc:</span> {formatVnDateTime(selected.created_at)}</p>
                 )}
@@ -246,7 +246,7 @@ export default function AdminCategoriesPage() {
 
       <Dialog open={!!confirmDeleteId} onOpenChange={(open) => !open && !deleteBusy && setConfirmDeleteId(null)}>
         <DialogContent>
-          <DialogTitle>Xoá danh mục &quot;{confirmDeleteCategory?.name}&quot;?</DialogTitle>
+          <DialogTitle className="[overflow-wrap:anywhere]">Xoá danh mục &quot;{confirmDeleteCategory?.name}&quot;?</DialogTitle>
           <DialogDescription>
             Hành động này không thể hoàn tác. Khoá học đang gắn danh mục này có thể bị ảnh hưởng.
           </DialogDescription>
