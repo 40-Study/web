@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/errors";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -78,7 +79,7 @@ export function RecordingList({
   };
 
   if (query.isLoading) {
-    return <p className={cn("text-sm text-muted-foreground dark:text-gray-400", className)}>Đang tải bản ghi…</p>;
+    return <SectionSkeleton kind="list" count={3} label="Đang tải bản ghi" className={className} />;
   }
   if (query.isError && !query.data) {
     if (query.error instanceof ApiError && query.error.status === 403) {
