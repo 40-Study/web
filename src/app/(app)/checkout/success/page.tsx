@@ -8,6 +8,7 @@ import { useOrder } from "@/hooks/queries/use-orders";
 import { useRoleAwareHref } from "@/hooks/use-role-aware-href";
 import { ORDER_STATUS_LABEL } from "@/services/order.service";
 import { formatCurrency } from "@/lib/utils";
+import { hasClassPlacement, OrderClassPlacementNotice } from "@/components/checkout/order-class-placement-notice";
 import "@/components/commerce/commerce.css";
 export default function CheckoutSuccessPage() {
   const roleAwareHref = useRoleAwareHref();
@@ -16,6 +17,8 @@ export default function CheckoutSuccessPage() {
   const order = query.data;
   const paid = order?.status === "completed";
   const free = paid && Number(order?.total_amount) === 0;
+  // Có khoá học theo lớp với kết quả xếp lớp: nói theo từng lớp thay vì câu chung "học ngay" (khoá chờ xếp lớp chưa học được).
+  const placementItems = paid ? (order?.items ?? []).filter(hasClassPlacement) : [];
   if (!orderId)
     return (
       <div className="commerce-page max-w-xl py-16 text-center">
@@ -51,7 +54,9 @@ export default function CheckoutSuccessPage() {
             </h1>
             <p className="mt-3 text-center text-sm leading-relaxed text-muted-foreground">
               {paid
-                ? "Khoá học đã được thêm vào tài khoản. Bạn có thể bắt đầu học ngay."
+                ? placementItems.length > 0
+                  ? "Khoá học đã được thêm vào tài khoản. Thông tin lớp học của bạn ở bên dưới."
+                  : "Khoá học đã được thêm vào tài khoản. Bạn có thể bắt đầu học ngay."
                 : "Đơn chưa được xác nhận thanh toán hoàn tất. Xem chi tiết trong Đơn hàng của tôi để tiếp tục."}
             </p>
             <div className="my-7 rounded-xl bg-muted/50 p-5">
@@ -70,6 +75,13 @@ export default function CheckoutSuccessPage() {
                 <strong>{formatCurrency(Number(order.total_amount))}</strong>
               </div>
             </div>
+            {placementItems.length > 0 && (
+              <div className="mb-7 space-y-3">
+                {placementItems.map((item) => (
+                  <OrderClassPlacementNotice key={item.id} item={item} />
+                ))}
+              </div>
+            )}
             <div className="space-y-3">
               <Link href={paid ? roleAwareHref("/my-courses") : "/orders"} className="block">
                 <Button size="lg" className="w-full">

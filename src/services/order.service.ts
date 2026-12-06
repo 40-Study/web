@@ -57,7 +57,16 @@ export interface OrderItem {
   /** Lớp đã chọn lúc đặt (vắng/null = không chọn). */
   class_id?: string | null;
   class_name?: string | null;
+  /**
+   * Kết quả xếp lớp của khoá học theo lớp sau khi đơn hoàn tất: `assigned` = vào đúng lớp đã chọn, `reassigned` = lớp đã chọn đầy
+   * nên được chuyển sang `class_name`, `pending` = chưa có lớp, chờ giáo viên xếp. Vắng = khoá tự học hoặc backend cũ.
+   */
+  class_placement?: ClassPlacement | null;
+  /** Buổi học đầu tiên của lớp (RFC3339), null khi lớp chưa có lịch. */
+  first_session_at?: string | null;
 }
+
+export type ClassPlacement = "assigned" | "reassigned" | "pending";
 
 /**
  * Một khoản tiền về muộn của đơn (một giao dịch ngân hàng nhận cho mã của đơn đã đóng, hoặc chuyển dư

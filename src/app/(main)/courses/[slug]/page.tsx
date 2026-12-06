@@ -190,6 +190,7 @@ export default function CourseDetailPage() {
               classSelection={{
                 classId: classPick.classId,
                 className: classPick.className,
+                openClass: Array.isArray(classPick.classes) ? classPick.classes.find((c) => c.id === classPick.classId) : undefined,
                 required: classPick.required,
                 pending: classPick.pending,
                 intakeOnly: classPick.intakeOnly,

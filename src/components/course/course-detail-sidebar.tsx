@@ -34,6 +34,7 @@ import { useCreateOrder } from "@/hooks/queries/use-orders";
 import { useSetCartItemClass } from "@/hooks/queries/use-class-selection";
 import { CourseDetail } from "@/types/course";
 import type { Order } from "@/services/order.service";
+import type { OpenClass } from "@/services/open-class.service";
 import type { VoucherValidateResponse } from "@/types/voucher";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -55,7 +56,7 @@ interface CourseDetailSidebarProps {
    * không nên cũng khoá. Vắng = không có chọn lớp (cách dùng cũ, backend không có endpoint). `intakeOnly` = khoá học theo lớp chưa có
    * lớp mở còn chỗ: ẩn mọi nút mua/giỏ/đăng ký miễn phí, thay bằng "đăng ký nhận thông báo khai giảng".
    */
-  classSelection?: { classId: string | null; className?: string; required: boolean; pending?: boolean; intakeOnly?: boolean };
+  classSelection?: { classId: string | null; className?: string; openClass?: OpenClass | null; required: boolean; pending?: boolean; intakeOnly?: boolean };
 }
 
 function formatDuration(minutes: number) {
@@ -323,6 +324,7 @@ export function CourseDetailSidebar({
         initialVoucherCode={voucherResult?.voucher?.code}
         onConfirm={handleCheckoutConfirm}
         isConfirming={createOrderMutation.isPending}
+        selectedClass={pickedClassId ? { name: classSelection?.className ?? "Lớp đã chọn", openClass: classSelection?.openClass } : null}
       />
 
       <OrderPaymentDialog

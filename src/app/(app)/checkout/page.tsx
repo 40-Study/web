@@ -315,7 +315,11 @@ export default function CheckoutPage() {
                           {item.course.instructor.name}
                         </p>
                       )}
-                      <CheckoutItemClass item={item} status={classStatusOf(item)} />
+                      <CheckoutItemClass
+                        item={item}
+                        status={classStatusOf(item)}
+                        openClass={openClasses[item.course_id]?.classes?.find((c) => c.id === item.class_id)}
+                      />
                     </div>
                     <p className="font-medium text-foreground flex-shrink-0">
                       <CartItemPrice item={item} />

@@ -13,6 +13,7 @@ import { QueryState } from "@/components/common/query-state";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { formatVnd } from "@/lib/vnd-format";
 import { courseLevelLabel } from "@/lib/course-level";
+import { CourseReviewDeliverySummary } from "./course-review-delivery-summary";
 import type { ApiCourse } from "@/services/course.service";
 
 interface CourseReviewDetailDialogProps {
@@ -60,6 +61,7 @@ function CourseDetailBody({ courseId }: { courseId: string }) {
             <div className="grid gap-2 sm:grid-cols-2">
               <Info label="Giá" value={priceLabel(course.data)} />
               <Info label="Trình độ" value={courseLevelLabel(course.data.level)} />
+              <CourseReviewDeliverySummary courseId={courseId} deliveryMode={course.data.delivery_mode} />
             </div>
             {course.data.short_description && (
               <p className="font-medium text-foreground">
