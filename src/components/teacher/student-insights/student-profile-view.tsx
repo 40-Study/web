@@ -41,6 +41,51 @@ function isProfileTab(v: string | null): v is ProfileTab {
   return PROFILE_TABS.some((t) => t.value === v);
 }
 
+/** Số lớp hiện sẵn ở đầu hồ sơ; học viên ghi danh nhiều lớp (vd hàng trăm lớp ghi hình) thì phần còn lại gập lại. */
+const HEADER_CLASS_LIMIT = 3;
+
+function classLabel(c: StudentProfileClass) {
+  return `${c.class.name}${c.class.course_title ? ` · ${c.class.course_title}` : ""}`;
+}
+
+/** Danh sách lớp của học viên ở đầu hồ sơ: vài lớp đầu + nút mở toàn bộ (cuộn trong khung khi quá dài). */
+function StudentClassList({ classes }: { classes: StudentProfileClass[] }) {
+  const [expanded, setExpanded] = useState(false);
+  if (classes.length === 0) return null;
+  const hidden = classes.length - HEADER_CLASS_LIMIT;
+  const shown = expanded || hidden <= 0 ? classes : classes.slice(0, HEADER_CLASS_LIMIT);
+  return (
+    <div className="mt-1.5 text-[13px] text-muted-foreground">
+      <span className="font-medium text-foreground">{classes.length} lớp: </span>
+      <ul
+        className={cn(
+          "inline",
+          expanded && hidden > 0 && "mt-1 block max-h-48 overflow-y-auto rounded-md border p-2"
+        )}
+      >
+        {shown.map((c, i) => (
+          <li key={c.class.id} className={expanded && hidden > 0 ? "py-0.5" : "inline"}>
+            {classLabel(c)}
+            {!(expanded && hidden > 0) && i < shown.length - 1 ? " · " : ""}
+          </li>
+        ))}
+      </ul>
+      {hidden > 0 && (
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="ml-1 h-auto p-0 text-[13px]"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? "Thu gọn" : `+${hidden} lớp khác`}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /** Hồ sơ học tập của một học viên (giảng viên xem). `?tab=` mở thẳng một tab (trang bọc Suspense cho useSearchParams). */
 export function StudentProfileView({ studentId }: { studentId: string }) {
   const searchParams = useSearchParams();
@@ -121,12 +166,6 @@ export function StudentProfileView({ studentId }: { studentId: string }) {
               <span>{student.user_name}</span>
               {basic.student?.studentId && <span>Mã HS: {basic.student.studentId}</span>}
               {basic.student && <span>{ENROLLMENT_STATUS_LABEL[basic.student.status]}</span>}
-              {classes.map((c) => (
-                <span key={c.class.id}>
-                  {c.class.name}
-                  {c.class.course_title ? ` · ${c.class.course_title}` : ""}
-                </span>
-              ))}
               <span>
                 {parents.length > 0
                   ? `Phụ huynh: ${parents.map((p) => p.name).join(", ")} (đã liên kết)`
@@ -140,6 +179,7 @@ export function StudentProfileView({ studentId }: { studentId: string }) {
               </span>
               {enrolledAt && <span>Nhập học {formatVnDate(enrolledAt)}</span>}
             </p>
+            <StudentClassList classes={classes} />
           </div>
         </div>
         <div className="flex flex-wrap gap-2">

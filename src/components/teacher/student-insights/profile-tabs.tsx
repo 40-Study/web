@@ -80,10 +80,23 @@ function Pager({ page, total, onPage }: { page: number; total: number; onPage: (
 
 // ─── Tổng quan ──────────────────────────────────────────────────────────────
 
+/** Số lớp hiện sẵn ở tab Tổng quan; còn lại mở bằng nút "Xem thêm". */
+const OVERVIEW_CLASS_LIMIT = 5;
+
+/** Lớp có số liệu (đã điểm danh, có bài đến hạn hoặc đang có cảnh báo) lên trước lớp chưa có gì, giữ thứ tự gốc. */
+function hasActivity(c: StudentProfileClass) {
+  const m = c.metrics;
+  return c.open_alerts.length > 0 || m.attended_sessions + m.absent_sessions > 0 || m.due_assignments > 0;
+}
+
 export function OverviewTab({ classes, streak }: { classes: StudentProfileClass[]; streak: LearningStreak }) {
+  const [showAll, setShowAll] = useState(false);
+  const ordered = [...classes.filter(hasActivity), ...classes.filter((c) => !hasActivity(c))];
+  const hidden = ordered.length - OVERVIEW_CLASS_LIMIT;
+  const visible = showAll || hidden <= 0 ? ordered : ordered.slice(0, OVERVIEW_CLASS_LIMIT);
   return (
     <div className="space-y-8">
-      {classes.map((c) => {
+      {visible.map((c) => {
         const m = c.metrics;
         const attended = m.attended_sessions;
         const recorded = m.attended_sessions + m.absent_sessions;
@@ -114,6 +127,11 @@ export function OverviewTab({ classes, streak }: { classes: StudentProfileClass[
           </section>
         );
       })}
+      {hidden > 0 && (
+        <Button type="button" variant="outline" size="sm" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+          {showAll ? "Thu gọn" : `Xem thêm ${hidden} lớp`}
+        </Button>
+      )}
       <section aria-labelledby="ov-streak">
         <h2 id="ov-streak" className="sr-only">
           Chuỗi ngày học
