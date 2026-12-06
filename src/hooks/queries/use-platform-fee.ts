@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-messages";
 import { normalizeRole } from "@/lib/routes";
@@ -218,6 +218,8 @@ export function useAdminPlatformSubscriptions(params: {
   return useQuery({
     queryKey: platformFeeKeys.adminSubs(params),
     queryFn: () => platformFeeService.adminListSubscriptions({ ...params, within_days: 30, page_size: 20 }),
+    // Giữ trang/bộ lọc cũ trên màn hình trong lúc tải trang mới để danh sách không nhấp nháy về khung chờ.
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -241,6 +243,8 @@ export function useAdminPlatformFeeInvoices(params: { status: PlatformInvoiceSta
   return useQuery({
     queryKey: platformFeeKeys.adminInvoices(params),
     queryFn: () => platformFeeService.adminListInvoices({ ...params, page_size: 20 }),
+    // Giữ trang/bộ lọc cũ trên màn hình trong lúc tải trang mới để danh sách không nhấp nháy về khung chờ.
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
+import { AuthPendingCard } from "@/components/auth/auth-pending-card";
 import { AuthIconHeader } from "@/components/auth/auth-icon-header";
 import { OtpInput } from "@/components/auth/otp-input";
 import { MailIcon } from "@/components/icons";
@@ -59,7 +60,7 @@ export default function ForgotPasswordOtpPage() {
     setErrorMessage("");
   };
 
-  if (!hasResetRequest) return null;
+  if (!hasResetRequest) return <AuthPendingCard />;
 
   return (
     <AuthCard>

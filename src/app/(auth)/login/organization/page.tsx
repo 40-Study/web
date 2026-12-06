@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { AuthPendingCard } from "@/components/auth/auth-pending-card";
 import { AUTH_ROUTES } from "@/lib/routes";
 
 /**
@@ -16,9 +17,5 @@ export default function LoginOrganizationPage() {
     router.replace(AUTH_ROUTES.LOGIN_ROLE);
   }, [router]);
 
-  return (
-    <div className="flex min-h-[200px] items-center justify-center">
-      <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary/25 border-t-primary" />
-    </div>
-  );
+  return <AuthPendingCard text="Đang chuyển hướng…" />;
 }

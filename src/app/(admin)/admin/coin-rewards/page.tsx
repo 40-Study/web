@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { QueryState } from "@/components/common/query-state";
+import { TableSkeleton } from "@/components/ui/page-skeletons";
 import {
   useAdminCoinRewards,
   useCreateCoinReward,
@@ -81,6 +82,7 @@ export default function AdminCoinRewardsPage() {
         isError={rewards.isError}
         error={rewards.error}
         onRetry={() => rewards.refetch()}
+        loadingFallback={<TableSkeleton rows={5} columns={5} />}
       >
         {rewards.data?.length ? (
           <div className="overflow-x-auto rounded-xl border border-border dark:border-gray-700">

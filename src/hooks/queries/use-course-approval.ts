@@ -2,7 +2,7 @@
  * React Query hooks — gửi duyệt khoá (giáo viên) + duyệt/từ chối khoá (admin), Phase 3.
  */
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { courseApprovalService } from "@/services/course-approval.service";
 import { adminCourseKeys, courseKeys } from "@/hooks/queries/use-courses";
@@ -49,6 +49,8 @@ export function useAdminCourses(params?: AdminCourseListParams) {
   return useQuery({
     queryKey: adminCourseKeys.list(params),
     queryFn: () => courseApprovalService.adminList(params),
+    // Giữ trang/bộ lọc cũ trên màn hình trong lúc tải trang mới để danh sách không nhấp nháy về khung chờ.
+    placeholderData: keepPreviousData,
   });
 }
 

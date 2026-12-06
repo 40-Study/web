@@ -7,7 +7,7 @@ import '@excalidraw/excalidraw/index.css';
 
 const Excalidraw = dynamic(
   async () => (await import('@excalidraw/excalidraw')).Excalidraw,
-  { ssr: false }
+  { ssr: false, loading: () => <div role="status" className="flex h-full min-h-32 w-full items-center justify-center bg-slate-950 text-sm text-slate-300">Đang tải bảng vẽ…</div> }
 );
 
 interface MiniExcalidrawProps {

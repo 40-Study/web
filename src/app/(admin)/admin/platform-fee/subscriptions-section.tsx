@@ -5,6 +5,8 @@ import { Plus } from "lucide-react";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PaginationControls } from "@/components/common/pagination-controls";
 import { QueryState } from "@/components/common/query-state";
+import { TableSkeleton } from "@/components/ui/page-skeletons";
+import { RefetchIndicator } from "@/components/common/refetch-indicator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAdminPlatformSubscriptions, useAdminUnassignPlatformFee } from "@/hooks/queries/use-platform-fee";
@@ -87,6 +89,7 @@ export function SubscriptionsSection() {
       <p className="text-xs text-muted-foreground">
         Giảng viên / trung tâm chưa có trong danh sách chưa bị áp phí sàn (không bị khoá).
       </p>
+      <RefetchIndicator active={subs.isPlaceholderData} />
       <QueryState
         isLoading={subs.isLoading}
         isError={subs.isError}
@@ -96,6 +99,7 @@ export function SubscriptionsSection() {
         isEmpty={items.length === 0}
         emptyTitle="Không có đối tác nào"
         emptyDescription="Chưa có đối tác khớp bộ lọc."
+        loadingFallback={<TableSkeleton rows={6} columns={6} />}
       >
         <div className="overflow-x-auto rounded-2xl border bg-card">
           <Table className="w-full min-w-[760px] text-sm">

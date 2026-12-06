@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthCard } from "@/components/auth/auth-card";
+import { AuthPendingCard } from "@/components/auth/auth-pending-card";
 import { AuthFooterLink } from "@/components/auth/auth-footer-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,7 +83,7 @@ export default function RegisterFormPage() {
     }
   };
 
-  if (redirecting) return null;
+  if (redirecting) return <AuthPendingCard text="Đang kiểm tra phiên đăng nhập…" />;
 
   return (
     <AuthCard>

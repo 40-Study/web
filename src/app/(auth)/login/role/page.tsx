@@ -114,8 +114,9 @@ export default function LoginRolePage() {
         {isNewRoleMode ? (
           // Mode chọn system role mới
           loadingRoles || !hasLoadedSystemRoles ? (
-            <div className="flex justify-center py-4">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary/25 border-t-primary" />
+            <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 py-4">
+              <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary/25 border-t-primary" aria-hidden="true" />
+              <p className="text-sm text-muted-foreground">Đang tải danh sách vai trò…</p>
             </div>
           ) : availableNewRoles.length > 0 ? (
             availableNewRoles.map((role) => (

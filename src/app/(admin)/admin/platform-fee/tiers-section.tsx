@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { QueryState } from "@/components/common/query-state";
+import { TableSkeleton } from "@/components/ui/page-skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAdminPlatformFeeTiers, useDeleteAdminPlatformFeeTier } from "@/hooks/queries/use-platform-fee";
@@ -45,6 +46,7 @@ export function TiersSection() {
         isEmpty={items.length === 0}
         emptyTitle="Chưa có mức phí"
         emptyDescription="Thêm mức phí trước, rồi gán cho giảng viên hoặc trung tâm ở tab Đối tác."
+        loadingFallback={<TableSkeleton rows={4} columns={5} />}
       >
         <div className="overflow-x-auto rounded-2xl border bg-card">
           <Table className="w-full min-w-[720px] text-sm">

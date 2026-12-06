@@ -7,6 +7,8 @@ import { useOrganizationsPage, usePermissions, useSystemRolesWithUserCounts } fr
 import { useAuditLogs } from "@/hooks/queries/use-audit-logs";
 import { Can } from "@/components/guards";
 import { QueryState } from "@/components/common/query-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ListSkeleton, StatCardsSkeleton } from "@/components/ui/page-skeletons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { getSystemRoleLabel } from "@/lib/role-labels";
@@ -29,7 +31,14 @@ function RecentActivity() {
   return (
     <>
       <div className="mt-4">
-        <QueryState hasData={data !== undefined} isLoading={isLoading} isError={isError} error={error} onRetry={() => refetch()}>
+        <QueryState
+          hasData={data !== undefined}
+          isLoading={isLoading}
+          isError={isError}
+          error={error}
+          onRetry={() => refetch()}
+          loadingFallback={<ListSkeleton rows={RECENT_ACTIVITY_SIZE} withAvatar={false} />}
+        >
           {items.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border">
               <EmptyState
@@ -123,6 +132,15 @@ export default function AdminIndexPage() {
         }
         isLoading={loading}
         isError={hasError}
+        loadingFallback={
+          <>
+            <StatCardsSkeleton />
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Skeleton className="h-56 w-full rounded-2xl" />
+              <Skeleton className="h-56 w-full rounded-2xl" />
+            </div>
+          </>
+        }
         // Chỉ làm mới query đang lỗi, trả Promise để nút "Thử lại" hiện trạng thái bận (Q10 #148 L3).
         onRetry={() =>
           Promise.all([

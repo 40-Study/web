@@ -6,7 +6,10 @@ import { getInitials } from "@/lib/initials";
 import { Button } from '@/components/ui/button';
 
 // Dynamically import Excalidraw wrapper
-const MiniExcalidraw = dynamic(() => import('./MiniExcalidraw'), { ssr: false });
+const MiniExcalidraw = dynamic(() => import('./MiniExcalidraw'), {
+  ssr: false,
+  loading: () => <div role="status" className="flex h-full min-h-32 w-full items-center justify-center bg-slate-950 text-sm text-slate-300">Đang tải bảng vẽ…</div>,
+});
 
 const COLORS = {
   bg: '#0e0e0e',

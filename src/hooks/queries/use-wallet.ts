@@ -2,7 +2,7 @@
  * React Query hooks for wallet and transaction history
  */
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   walletService,
@@ -163,6 +163,8 @@ export function useAdminWithdrawals(params?: AdminWithdrawalListParams) {
   return useQuery({
     queryKey: withdrawalKeys.admin(params),
     queryFn: () => walletService.adminListWithdrawals(params),
+    // Giữ trang/bộ lọc cũ trên màn hình trong lúc tải trang mới để danh sách không nhấp nháy về khung chờ.
+    placeholderData: keepPreviousData,
   });
 }
 

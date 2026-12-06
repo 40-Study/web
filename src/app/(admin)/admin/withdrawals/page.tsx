@@ -5,6 +5,7 @@
  * Endpoints + envelope: xem withdrawal-contract.md (SSOT chung backend + web).
  */
 
+import { PageSkeleton } from "@/components/ui/page-skeletons";
 import { Suspense, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
@@ -18,6 +19,8 @@ import {
 import { Can } from "@/components/guards";
 import { PERMISSIONS } from "@/lib/permissions";
 import { QueryState } from "@/components/common/query-state";
+import { TableSkeleton } from "@/components/ui/page-skeletons";
+import { RefetchIndicator } from "@/components/common/refetch-indicator";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -79,7 +82,7 @@ function shortId(id: string): string {
 export default function AdminWithdrawalsPage() {
   // useSearchParams cần Suspense khi Next prerender trang client (cùng khuôn /admin/orders).
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageSkeleton kind="table" label="Đang tải danh sách" className="p-0 md:p-0" />}>
       <AdminWithdrawalsContent />
     </Suspense>
   );
@@ -109,7 +112,7 @@ function AdminWithdrawalsContent() {
   const setTeacherId = (id: string | null) => updateQuery({ teacher: id, page: null });
   const setPage = (updater: (p: number) => number) => updateQuery({ page: updater(page) });
 
-  const { data, isLoading, isError, error, refetch } = useAdminWithdrawals({
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useAdminWithdrawals({
     status: status || undefined,
     teacher_id: teacherId ?? undefined,
     page,
@@ -236,6 +239,7 @@ function AdminWithdrawalsContent() {
         </div>
       </section>
 
+      <RefetchIndicator active={isPlaceholderData} />
       <QueryState
         hasData={data !== undefined}
         isLoading={isLoading}
@@ -245,6 +249,7 @@ function AdminWithdrawalsContent() {
         isEmpty={!isLoading && items.length === 0}
         emptyTitle="Không có yêu cầu rút tiền nào"
         emptyDescription="Chưa có yêu cầu khớp bộ lọc hiện tại."
+        loadingFallback={<TableSkeleton rows={8} columns={6} />}
       >
         <section className="overflow-hidden rounded-2xl border bg-card shadow-card">
           <div className="overflow-auto">

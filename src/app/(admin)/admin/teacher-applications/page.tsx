@@ -10,6 +10,8 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { Can } from "@/components/guards";
 import { PERMISSIONS } from "@/lib/permissions";
 import { QueryState } from "@/components/common/query-state";
+import { TableSkeleton } from "@/components/ui/page-skeletons";
+import { RefetchIndicator } from "@/components/common/refetch-indicator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,7 +56,7 @@ export default function AdminTeacherApplicationsPage() {
   const [approveTarget, setApproveTarget] = useState<TeacherApplicationItem | null>(null);
   const [rejectTarget, setRejectTarget] = useState<TeacherApplicationItem | null>(null);
 
-  const { data, isLoading, isError, error, refetch } = useAdminTeacherApplications({
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useAdminTeacherApplications({
     status,
     keyword: debouncedKeyword || undefined,
     page,
@@ -111,6 +113,7 @@ export default function AdminTeacherApplicationsPage() {
         </div>
       </section>
 
+      <RefetchIndicator active={isPlaceholderData} />
       <QueryState
         hasData={data !== undefined}
         isLoading={isLoading}
@@ -122,6 +125,7 @@ export default function AdminTeacherApplicationsPage() {
         emptyDescription={
           status === "pending" ? "Hiện không có hồ sơ nào chờ duyệt." : "Không có hồ sơ khớp bộ lọc."
         }
+        loadingFallback={<TableSkeleton rows={6} columns={5} />}
       >
         <section className="overflow-hidden rounded-2xl border bg-card shadow-card">
           <div className="overflow-auto">

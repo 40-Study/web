@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AuthCard } from "@/components/auth/auth-card";
+import { AuthPendingCard } from "@/components/auth/auth-pending-card";
 import { AuthIconHeader } from "@/components/auth/auth-icon-header";
 import { PasswordChecklist } from "@/components/auth/password-checklist";
 import { Button } from "@/components/ui/button";
@@ -74,7 +75,7 @@ export default function ResetPasswordPage() {
     }
   };
 
-  if (!hasResetSession) return null;
+  if (!hasResetSession) return <AuthPendingCard />;
 
   return (
     <AuthCard>

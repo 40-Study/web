@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AuthCard } from "@/components/auth/auth-card";
+import { AuthPendingCard } from "@/components/auth/auth-pending-card";
 import { AuthIconHeader } from "@/components/auth/auth-icon-header";
 import { Button } from "@/components/ui/button";
 import { ShieldCheckIcon } from "@/components/icons";
@@ -12,7 +13,7 @@ import { useOneShotPage } from "@/hooks/use-one-shot-page";
 export default function ResetPasswordSuccessPage() {
   // N-11 (QA4 261123): chỉ hiện ngay sau bước trước của luồng; mở thẳng URL thì về /login.
   const allowed = useOneShotPage(STORAGE_KEYS.RESET_PASSWORD_SUCCESS_FLAG, AUTH_ROUTES.LOGIN);
-  if (!allowed) return null;
+  if (!allowed) return <AuthPendingCard />;
 
   return (
     <AuthCard>

@@ -1,11 +1,14 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/page-skeletons";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAdminOrders } from "@/hooks/queries/use-admin-orders";
 import { ORDER_STATUS_LABEL, type OrderStatus } from "@/services/order.service";
 import { QueryState } from "@/components/common/query-state";
+import { TableSkeleton } from "@/components/ui/page-skeletons";
+import { RefetchIndicator } from "@/components/common/refetch-indicator";
 import { formatVnd } from "@/lib/vnd-format";
 import { formatVnDateTime } from "@/lib/vn-datetime";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -57,7 +60,7 @@ function parsePage(value: string | null): number {
 export default function AdminOrdersPage() {
   // useSearchParams cần Suspense boundary khi Next prerender trang client.
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageSkeleton kind="table" label="Đang tải danh sách" className="p-0 md:p-0" />}>
       <AdminOrdersContent />
     </Suspense>
   );
@@ -104,7 +107,7 @@ function AdminOrdersContent() {
 
   // QA3-01: từ khoá gửi lên server (?q= → mã đơn, email/tên người mua) để tìm trên TOÀN BỘ đơn,
   // không chỉ 20 dòng của trang đang tải. Bỏ trống thì không gửi tham số.
-  const { data, isLoading, isError, error, refetch } = useAdminOrders({
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useAdminOrders({
     status: status || undefined,
     q: urlQuery.trim() || undefined,
     page,
@@ -146,6 +149,7 @@ function AdminOrdersContent() {
         </div>
       </section>
 
+      <RefetchIndicator active={isPlaceholderData} />
       <QueryState
         hasData={items.length > 0}
         isLoading={isLoading}
@@ -155,6 +159,7 @@ function AdminOrdersContent() {
         isEmpty={!isLoading && !isError && items.length === 0}
         emptyTitle="Không có đơn hàng nào"
         emptyDescription="Chưa có đơn khớp bộ lọc hiện tại."
+        loadingFallback={<TableSkeleton rows={8} columns={6} />}
       >
         <OrderCardList items={items} />
         <section className="hidden overflow-hidden rounded-2xl border bg-card shadow-card sm:block">

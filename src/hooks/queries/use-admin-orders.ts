@@ -2,7 +2,7 @@
  * React Query hooks — đơn hàng admin + hoàn tiền
  */
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   adminOrderService,
@@ -24,6 +24,8 @@ export function useAdminOrders(params?: AdminOrderListParams) {
   return useQuery({
     queryKey: adminOrderKeys.list(params),
     queryFn: () => adminOrderService.list(params),
+    // Giữ trang/bộ lọc cũ trên màn hình trong lúc tải trang mới để danh sách không nhấp nháy về khung chờ.
+    placeholderData: keepPreviousData,
   });
 }
 
