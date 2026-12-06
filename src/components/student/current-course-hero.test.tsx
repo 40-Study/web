@@ -25,4 +25,11 @@ describe("CurrentCourseHero", () => {
     expect(screen.getByText("Tiến độ khoá học: 56%")).toBeTruthy();
     expect(screen.queryByText(/55\.56/)).toBeNull();
   });
+
+  // Cùng lối vào học với nút của trang khoá học và "Học bài" của trang lớp: chọn bài chưa học đầu tiên.
+  it("nút 'Tiếp tục học ngay' dùng lối vào học chung", () => {
+    const course = { slug: "khoa-x", title: "Khoá X", progress: 10, completedLessons: 1, totalLessons: 10 } as EnrolledCourse;
+    render(<CurrentCourseHero course={course} />);
+    expect(screen.getByRole("link", { name: /Tiếp tục học ngay/ }).getAttribute("href")).toBe("/courses/khoa-x/learn");
+  });
 });

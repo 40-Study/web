@@ -3,6 +3,7 @@
  * `GET /me/classes` (mọi lớp của học viên, kể cả lớp không gắn khoá) + khoá đã ghi danh (để hiện khoá/giảng viên), thời khoá biểu `/me/timetable`,
  * `/me/assignments` (có `class_id`), `/livestream` (có `class_id`) và `/me/attendances` (có `class_name`).
  */
+import { formatStartsIn, classRoomEntry, type LiveRoomEntry } from "@/lib/live-session-countdown";
 import { classifyAssignment } from "@/lib/assignment-status";
 import { hasSubmitted } from "@/lib/assignment-submission";
 import { dueAssignments, todayClassItems, upcomingClassItems } from "@/lib/student-today-items";
@@ -105,3 +106,19 @@ export function classAttendances(attendances: SessionAttendance[], cls: { classI
   const name = cls.className.trim();
   return attendances.filter((a) => (a.class_id ? a.class_id === cls.classId : a.class_name?.trim() === name));
 }
+
+/**
+ * Dòng thời gian của một buổi so với `now` (cùng "giờ tường" VN với `start`/`end`): "Đang diễn ra", đếm ngược trong 24 giờ tới
+ * ("Bắt đầu sau 2 giờ 5 phút"), xa hơn là "Chưa tới giờ" (ngày giờ đã có ở dòng lịch riêng).
+ */
+export function sessionStartLabel(start: Date, end: Date, now: Date): string {
+  const t = now.getTime();
+  if (t >= end.getTime()) return "Buổi đã kết thúc";
+  if (t >= start.getTime()) return "Đang diễn ra";
+  const diff = start.getTime() - t;
+  return diff <= 24 * 60 * 60_000 ? `Bắt đầu sau ${formatStartsIn(diff)}` : "Chưa tới giờ";
+}
+
+/** Lối vào phòng của buổi lớp (cùng quy tắc với trang chủ / lịch: `classRoomEntry`, backend gắn phòng từ T-15). */
+export const sessionRoomEntry = (s: Pick<ClassSessionItem, "room" | "start" | "end">, vnNow: Date): LiveRoomEntry =>
+  classRoomEntry(s.room, s.start, s.end, vnNow);

@@ -5,7 +5,7 @@
  * Layout: 2-column with main content and sidebar
  */
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Loader2, BookOpen, Award, ChevronRight } from "lucide-react";
 import { formatStudyTime } from "@/lib/format-study-time";
@@ -25,6 +25,9 @@ import { SupportCard } from "@/components/student/support-card";
 import { compareByRecentAccess, pickContinueCourse } from "@/lib/continue-course";
 import { formatCompletedMonth } from "@/lib/format-completed-month";
 import { Button } from "@/components/ui/button";
+
+/** Số khoá hiện khi chưa bấm "Xem tất cả". */
+const COLLAPSED_COURSE_COUNT = 6;
 
 function LoadingSkeleton() {
   return (
@@ -101,7 +104,9 @@ export default function MyCoursesPage() {
   // Lớp của học viên theo khoá: GET /courses/:id/my-class (thấy cả lớp đã kết thúc). GET /classes/me chỉ trả lớp của GIẢNG VIÊN
   // nên không dùng được cho học viên; backend cũ chưa có my-class (404) thì quay về `is_member` của lớp đang mở.
   // Chỉ hỏi các khoá đang hiện trong lưới.
-  const visibleCourses = allCourses.slice(0, 6);
+  // "Xem tất cả" mở rộng ngay trong trang (đây đã là danh sách khoá đã ghi danh), thay vì đưa sang trang khám phá /courses.
+  const [showAll, setShowAll] = useState(false);
+  const visibleCourses = showAll ? allCourses : allCourses.slice(0, COLLAPSED_COURSE_COUNT);
   const visibleIds = visibleCourses.map((c) => String(c.id));
   const { byCourse: openClasses } = useOpenClassesByCourse(visibleIds);
   const myClasses = useMyClassByCourse(visibleIds);
@@ -216,13 +221,15 @@ export default function MyCoursesPage() {
                       Khoá học của tôi
                     </h2>
                   </div>
-                  {allCourses.length > 4 && (
-                    <Link
-                      href="/courses"
-                      className="text-xs font-semibold text-primary-600 hover:text-primary-700 transition-colors dark:text-primary-400 dark:hover:text-primary-300"
+                  {allCourses.length > COLLAPSED_COURSE_COUNT && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAll((v) => !v)}
+                      aria-expanded={showAll}
+                      className="min-h-[44px] text-xs font-semibold text-primary-600 hover:text-primary-700 transition-colors sm:min-h-0 dark:text-primary-400 dark:hover:text-primary-300"
                     >
-                      Xem tất cả
-                    </Link>
+                      {showAll ? "Thu gọn" : `Xem tất cả (${allCourses.length})`}
+                    </button>
                   )}
                 </div>
 

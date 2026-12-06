@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { cn } from "@/lib/utils";
+import { courseLearnHref } from "@/lib/course-learn-href";
 import { formatLessonProgress } from "@/lib/lesson-progress-label";
 
 export interface ContinueLearningCourse {
@@ -31,7 +32,7 @@ interface ContinueLearningCardProps {
 export function ContinueLearningCard({ course, className }: ContinueLearningCardProps) {
   const progress = Math.round(course.progress);
   // Tới route resume: nó chọn bài chưa học đầu tiên (A-11) thay vì dừng ở trang giới thiệu khoá.
-  const href = `/courses/${course.slug}/learn`;
+  const href = courseLearnHref(course.slug);
 
   return (
     <Card

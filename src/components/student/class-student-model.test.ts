@@ -11,6 +11,8 @@ import {
   classUpcomingSessions,
   groupClassAssignments,
   classCourseTitle,
+  sessionRoomEntry,
+  sessionStartLabel,
   sessionTitleInClass,
 } from "./class-student-model";
 
@@ -167,5 +169,38 @@ describe("sessionTitleInClass", () => {
   it("bỏ tiền tố tên lớp, giữ chủ đề buổi; tiêu đề khác giữ nguyên", () => {
     expect(sessionTitleInClass("Lớp A: Buổi 14: Widget tree", "Lớp A")).toBe("Buổi 14: Widget tree");
     expect(sessionTitleInClass("Lớp A", "Lớp A")).toBe("Lớp A");
+  });
+});
+
+describe("sessionStartLabel", () => {
+  const start = new Date(2026, 11, 2, 19, 0);
+  const end = new Date(2026, 11, 2, 21, 0);
+
+  it("đếm ngược trong 24 giờ, xa hơn thì 'Chưa tới giờ'", () => {
+    expect(sessionStartLabel(start, end, new Date(2026, 11, 2, 15, 0))).toBe("Bắt đầu sau 4 giờ");
+    expect(sessionStartLabel(start, end, new Date(2026, 11, 2, 18, 50))).toBe("Bắt đầu sau 10 phút");
+    expect(sessionStartLabel(start, end, new Date(2026, 11, 1, 10, 0))).toBe("Chưa tới giờ");
+  });
+
+  it("đang diễn ra / đã kết thúc", () => {
+    expect(sessionStartLabel(start, end, new Date(2026, 11, 2, 19, 30))).toBe("Đang diễn ra");
+    expect(sessionStartLabel(start, end, new Date(2026, 11, 2, 21, 0))).toBe("Buổi đã kết thúc");
+  });
+});
+
+describe("sessionRoomEntry", () => {
+  const start = new Date(2026, 11, 2, 19, 0);
+  const end = new Date(2026, 11, 2, 21, 0);
+  const room = { sessionId: "r1", status: "scheduled" };
+
+  it("chỉ vào được từ 15 phút trước giờ tới 15 phút sau giờ kết thúc", () => {
+    expect(sessionRoomEntry({ room, start, end }, new Date(2026, 11, 2, 18, 44)).kind).toBe("opens-at");
+    expect(sessionRoomEntry({ room, start, end }, new Date(2026, 11, 2, 18, 45)).kind).toBe("join");
+    expect(sessionRoomEntry({ room, start, end }, new Date(2026, 11, 2, 21, 15)).kind).toBe("join");
+    expect(sessionRoomEntry({ room, start, end }, new Date(2026, 11, 2, 21, 16)).kind).toBe("none");
+  });
+
+  it("buổi chưa có phòng thì không bao giờ có nút vào phòng", () => {
+    expect(sessionRoomEntry({ room: undefined, start, end }, new Date(2026, 11, 2, 19, 30)).kind).toBe("none");
   });
 });

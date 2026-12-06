@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Radio } from "lucide-react";
 import { QueryState } from "@/components/common/query-state";
 import { buttonVariants } from "@/components/ui/button";
@@ -66,6 +67,9 @@ export function ClassStudentLivePane({ classId }: { classId: string }) {
       </section>
       {/* Có tiêu đề "Bản ghi buổi live" riêng; lớp chưa có buổi nào kết thúc thì khối tự ẩn. */}
       <ClassLiveRecordings classId={classId} />
+      <Link href="/livestream" className="inline-flex min-h-[44px] items-center text-sm font-medium text-primary-600 hover:underline sm:min-h-0 dark:text-primary-400">
+        Xem tất cả buổi live
+      </Link>
     </div>
   );
 }

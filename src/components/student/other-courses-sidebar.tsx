@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import type { EnrolledCourse } from "@/types/course";
 import { formatProgressPercent } from "@/lib/format-progress-percent";
+import { courseLearnHref } from "@/lib/course-learn-href";
 
 interface OtherCoursesSidebarProps {
   courses: EnrolledCourse[];
@@ -34,7 +35,7 @@ export function OtherCoursesSidebar({ courses, maxItems = 3 }: OtherCoursesSideb
         {displayCourses.map((course) => (
           <Link
             key={course.id}
-            href={`/courses/${course.slug}/learn`}
+            href={courseLearnHref(course.slug)}
             className="flex items-center gap-3 group"
           >
             {/* Thumbnail */}

@@ -6,6 +6,7 @@
  * Đã ghi danh: hiện "Lớp của bạn" hoặc "Đang chờ giáo viên xếp lớp".
  */
 
+import Link from "next/link";
 import { QueryState } from "@/components/common/query-state";
 import { RetryButton } from "@/components/common/retry-button";
 import { RadioGroup } from "@/components/ui/radio-group";
@@ -33,7 +34,10 @@ function EnrolledStatus({ label }: { label: EnrolledClassLabel | null }) {
     >
       {label.kind === "member" ? (
         <>
-          Lớp của bạn: <strong>{label.name}</strong>
+          Lớp của bạn:{" "}
+          <Link href={`/my-classes/${encodeURIComponent(label.classId)}`} className="font-semibold underline underline-offset-2 hover:text-primary-700">
+            {label.name}
+          </Link>
           {label.ended && " (đã kết thúc)"}
         </>
       ) : (

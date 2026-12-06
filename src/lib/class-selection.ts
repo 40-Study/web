@@ -161,7 +161,7 @@ export function classConflictMessage(names: string[], error: ApiError, where = "
 // ─── Lớp của học viên đã ghi danh ───────────────────────────────────────────
 
 /** Lớp của học viên trong khoá: đã vào lớp `name` (`ended` = lớp đã kết thúc), hoặc khoá có lớp mở mà chưa được xếp. */
-export type EnrolledClassLabel = { kind: "member"; name: string; ended?: boolean } | { kind: "pending" };
+export type EnrolledClassLabel = { kind: "member"; classId: string; name: string; ended?: boolean } | { kind: "pending" };
 
 /**
  * "Lớp của bạn" / "Chờ xếp lớp" của một khoá đã ghi danh.
@@ -175,9 +175,9 @@ export function enrolledClassLabel(
 ): EnrolledClassLabel | null {
   if (!my) return null;
   if (my.supported && my.myClass) {
-    return { kind: "member", name: my.myClass.class_name, ...(my.myClass.is_ended ? { ended: true } : {}) };
+    return { kind: "member", classId: my.myClass.class_id, name: my.myClass.class_name, ...(my.myClass.is_ended ? { ended: true } : {}) };
   }
   if (!Array.isArray(openClasses) || openClasses.length === 0) return null;
   const mine = my.supported ? undefined : openClasses.find((c) => c.is_member);
-  return mine ? { kind: "member", name: mine.name } : { kind: "pending" };
+  return mine ? { kind: "member", classId: mine.id, name: mine.name } : { kind: "pending" };
 }

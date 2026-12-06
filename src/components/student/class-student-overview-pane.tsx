@@ -3,16 +3,17 @@
 import { Button } from "@/components/ui/button";
 import { useMemo } from "react";
 import Link from "next/link";
-import { CalendarClock, ClipboardList, GraduationCap, Radio, User, UserCheck } from "lucide-react";
+import { ClipboardList, GraduationCap, Radio, UserCheck } from "lucide-react";
 import { summarizeAttendances } from "@/components/attendance/attendance-stats";
 import { TodaySessions } from "@/components/common/today-sessions";
 import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
 import { useMyAssignmentList } from "@/hooks/queries/use-my-assignment-list";
 import { useAllMyAttendances } from "@/hooks/queries/use-sessions";
-import { relativeDayLabel, timeRangeLabel } from "@/lib/teacher-class-date-label";
+import { relativeDayLabel } from "@/lib/teacher-class-date-label";
 import { upcomingRange } from "@/lib/student-today-items";
 import { useClassLiveSessions } from "./class-student-live-pane";
 import { classActiveLives, classAttendances, classUpcomingSessions, groupClassAssignments, sessionTitleInClass, classCourseTitle, type StudentClassRef } from "./class-student-model";
+import { ClassSessionJoinAction, ClassStudentNextSessionCard } from "./class-student-next-session-card";
 import type { ClassStudentTab } from "./class-student-tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -47,7 +48,7 @@ function Stat({ icon: Icon, label, value, loading, onClick }: { icon: typeof Rad
   );
 }
 
-/** Tổng quan một lớp: khoá, giảng viên, buổi tới; ba ô số (bài cần làm, chuyên cần, live) dẫn vào tab; buổi hôm nay. */
+/** Tổng quan một lớp: thẻ "Buổi tới" (giờ, giảng viên, vào phòng, học bài), khoá; ba ô số (bài cần làm, chuyên cần, live) dẫn vào tab; buổi hôm nay. */
 export function ClassStudentOverviewPane({ item, vnNow, realNow, onOpenTab }: Props) {
   const range = useMemo(() => upcomingRange(vnNow), [vnNow]);
   const timetable = useMyTimetableEntries(range);
@@ -59,58 +60,34 @@ export function ClassStudentOverviewPane({ item, vnNow, realNow, onOpenTab }: Pr
   const next = sessions[0];
   const today = sessions
     .filter((s) => relativeDayLabel(s.start, vnNow) === "Hôm nay")
-    .map((s) => ({ ...s, title: sessionTitleInClass(s.title, item.className) }));
+    // Cùng nút "Vào phòng" như thẻ "Buổi tới" (buổi hôm nay thường chính là buổi tới).
+    .map((s) => ({ ...s, title: sessionTitleInClass(s.title, item.className), action: <ClassSessionJoinAction session={s} vnNow={vnNow} /> }));
   const todo = assignments.data ? groupClassAssignments(assignments.data, item.classId, realNow).todo.length : undefined;
   const summary = attendances.data ? summarizeAttendances(classAttendances(attendances.data, item)) : undefined;
   const lives = live.data ? classActiveLives(live.data.sessions, item.classId) : undefined;
   const liveNow = lives?.filter((s) => s.status === "live").length;
-  const teacher = item.course?.instructor?.name?.trim();
   const courseTitle = classCourseTitle(item);
 
   return (
     <div className="space-y-4">
-      <dl className="grid gap-3 rounded-2xl border bg-card p-4 text-sm sm:grid-cols-3">
-        {courseTitle && (
-          <div className="min-w-0">
-            <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <GraduationCap className="h-4 w-4" aria-hidden="true" /> Khoá học
-            </dt>
-            <dd className="mt-0.5">
-              {item.course ? (
-                <Link href={`/courses/${item.course.slug}`} className="inline-flex min-h-[44px] items-center font-medium text-primary-600 hover:underline sm:min-h-0 dark:text-primary-400">
-                  {courseTitle}
-                </Link>
-              ) : (
-                <span className="font-medium text-foreground">{courseTitle}</span>
-              )}
-            </dd>
-          </div>
-        )}
-        {teacher && (
-          <div className="min-w-0">
-            <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <User className="h-4 w-4" aria-hidden="true" /> Giảng viên
-            </dt>
-            <dd className="mt-0.5 truncate font-medium text-foreground">{teacher}</dd>
-          </div>
-        )}
-        <div className="min-w-0">
+      <ClassStudentNextSessionCard item={item} session={next} loading={timetable.isPending} loaded={timetable.data !== undefined} vnNow={vnNow} />
+
+      {courseTitle && (
+        <dl className="rounded-2xl border bg-card p-4 text-sm">
           <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <CalendarClock className="h-4 w-4" aria-hidden="true" /> Buổi tới
+            <GraduationCap className="h-4 w-4" aria-hidden="true" /> Khoá học
           </dt>
-          <dd className="mt-0.5 font-medium text-foreground">
-            {timetable.isPending ? (
-              <Skeleton className="h-5 w-32" aria-label="Đang tải" />
-            ) : next
-              ? `${relativeDayLabel(next.start, vnNow)}, ${timeRangeLabel(next.start, next.end)}`
-              : timetable.data
-                ? item.isEnded
-                  ? "Lớp đã kết thúc"
-                  : "Chưa có buổi trong 7 ngày tới"
-                : "—"}
+          <dd className="mt-0.5">
+            {item.course ? (
+              <Link href={`/courses/${item.course.slug}`} className="inline-flex min-h-[44px] items-center font-medium text-primary-600 hover:underline sm:min-h-0 dark:text-primary-400">
+                {courseTitle}
+              </Link>
+            ) : (
+              <span className="font-medium text-foreground">{courseTitle}</span>
+            )}
           </dd>
-        </div>
-      </dl>
+        </dl>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat icon={ClipboardList} label="Bài cần làm" value={todo === undefined ? "—" : String(todo)} loading={assignments.isPending} onClick={() => onOpenTab("assignments")} />

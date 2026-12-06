@@ -19,7 +19,7 @@ import { CLASS_STUDENT_TABS, parseClassStudentTab, type ClassStudentTab } from "
 import { useVnNow } from "@/hooks/use-vn-now";
 
 /**
- * Một lớp của học viên (chỉ đọc): tab Tổng quan / Lịch / Bài tập / Live & bản ghi / Chuyên cần theo `?tab=`.
+ * Một lớp của học viên (chỉ đọc): tab Tổng quan / Lịch / Bài tập / Buổi live & bản ghi / Chuyên cần theo `?tab=`.
  * Lớp lấy từ danh sách lớp của chính học viên, nên mở id lớp không thuộc mình chỉ thấy "Không tìm thấy lớp".
  */
 export default function MyClassDetailPage() {
