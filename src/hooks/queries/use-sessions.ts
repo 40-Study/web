@@ -57,12 +57,25 @@ function notifyScheduleSaved(message: string, rawWarnings: unknown) {
   else toast.success(message);
 }
 
+/**
+ * Tạo/sửa/xoá lịch tuần làm backend dời, xoá hoặc sinh các buổi của lớp: làm mới danh sách buổi, thời khoá biểu của lớp, thời
+ * khoá biểu cá nhân (/me/timetable: học viên, giảng viên) và lịch tổng của tổ chức.
+ */
+function invalidateAfterScheduleEdit(queryClient: ReturnType<typeof useQueryClient>, classId: string) {
+  queryClient.invalidateQueries({ queryKey: sessionKeys.schedules(classId) });
+  queryClient.invalidateQueries({ queryKey: sessionKeys.sessions(classId) });
+  queryClient.invalidateQueries({ queryKey: sessionKeys.timetable(classId) });
+  queryClient.invalidateQueries({ queryKey: sessionKeys.myTimetable() });
+  queryClient.invalidateQueries({ queryKey: classScheduleKeys.all });
+  queryClient.invalidateQueries({ queryKey: orgBranchKeys.scheduleAll() });
+}
+
 export function useCreateSchedule(classId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: CreateClassScheduleDTO) => sessionService.createSchedule(classId, data),
     onSuccess: (schedule) => {
-      queryClient.invalidateQueries({ queryKey: sessionKeys.schedules(classId) });
+      invalidateAfterScheduleEdit(queryClient, classId);
       notifyScheduleSaved("Đã tạo lịch học", schedule?.warnings);
     },
     onError: (err) => toast.error("Không thể tạo lịch học", { description: describeScheduleError(err, "schedule") }),
@@ -75,7 +88,7 @@ export function useUpdateSchedule(classId: string) {
     mutationFn: ({ scheduleId, data }: { scheduleId: string; data: UpdateClassScheduleDTO }) =>
       sessionService.updateSchedule(classId, scheduleId, data),
     onSuccess: (schedule) => {
-      queryClient.invalidateQueries({ queryKey: sessionKeys.schedules(classId) });
+      invalidateAfterScheduleEdit(queryClient, classId);
       notifyScheduleSaved("Đã cập nhật lịch học", schedule?.warnings);
     },
     onError: (err) => toast.error("Không thể cập nhật lịch học", { description: describeScheduleError(err, "schedule") }),
@@ -87,7 +100,7 @@ export function useDeleteSchedule(classId: string) {
   return useMutation({
     mutationFn: (scheduleId: string) => sessionService.deleteSchedule(classId, scheduleId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: sessionKeys.schedules(classId) });
+      invalidateAfterScheduleEdit(queryClient, classId);
       toast.success("Đã xoá lịch học");
     },
     onError: (err) => toast.error("Không thể xoá lịch học", { description: describeScheduleError(err, "schedule") }),

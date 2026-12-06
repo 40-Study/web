@@ -39,4 +39,21 @@ describe("describeScheduleError", () => {
   it("lỗi khác đi qua bảng chung, không in tiếng Anh", () => {
     expect(describeScheduleError(new ApiError(403, "ERR_FORBIDDEN", "forbidden"))).toBe("Bạn không có quyền thực hiện thao tác này");
   });
+
+  it("409 SCHEDULE_CHANGE_CONFLICT: giữ nguyên câu backend kèm ngày trùng, không bọc thêm", () => {
+    const message = "Không thể đổi lịch vì các buổi ngày 16/12/2026 sẽ trùng giờ với một buổi khác của lớp này. Chưa có buổi nào bị thay đổi.";
+    const err = new ApiError(409, "SCHEDULE_CHANGE_CONFLICT", "conflict");
+    err.serverMessage = message;
+    expect(describeScheduleError(err, "schedule")).toBe(message);
+  });
+
+  it("409 SCHEDULE_TEACHER_OVERLAP: nêu lớp và giờ trùng của backend", () => {
+    const message = "Lịch trùng giờ với lịch tuần của lớp khác mà giảng viên cũng dạy: Lớp A (Thứ ba 18:30-19:30). Hãy chọn giờ khác.";
+    expect(describeScheduleError(new ApiError(409, "SCHEDULE_TEACHER_OVERLAP", message), "schedule")).toBe(message);
+  });
+
+  it("409 SCHEDULE_CHANGE_CONFLICT không có câu tiếng Việt: dựng từ conflict_dates", () => {
+    const err = new ApiError(409, "SCHEDULE_CHANGE_CONFLICT", "conflict", undefined, { conflict_dates: ["2026-12-16", "2026-12-23"] });
+    expect(describeScheduleError(err, "schedule")).toContain("16/12/2026, 23/12/2026");
+  });
 });
