@@ -50,15 +50,14 @@ describe("StudioComposer gọn", () => {
     delete (HTMLTextAreaElement.prototype as { scrollHeight?: number }).scrollHeight;
   });
 
-  it("một dòng mặc định, nút gắn skill và bài giảng là biểu tượng có tên truy cập", () => {
+  it("hai dòng mặc định, nút Skills hiện chữ, nút bài giảng là biểu tượng có tên truy cập", () => {
     render(<Harness />);
     const box = screen.getByLabelText("Nhắn cho AI") as HTMLTextAreaElement;
-    expect(box.rows).toBe(1);
-    expect(screen.getByRole("button", { name: "Gắn skill" })).toBeTruthy();
+    expect(box.rows).toBe(2);
+    expect(screen.getByRole("button", { name: "Skills" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Gắn bài giảng để AI đọc" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Đính kèm và skills" })).toBeTruthy();
-    // Không còn chữ "Gắn skill" hiển thị trong hàng nút.
-    expect(screen.queryByText("Gắn skill")).toBeNull();
+    expect(screen.getByText("Skills")).toBeTruthy();
   });
 
   it("cao dần theo nội dung và dừng ở mức tối đa", () => {
@@ -95,11 +94,11 @@ describe("StudioComposer gọn", () => {
   it("nút skill mở hộp skill; đã gắn skill thì nút biến mất và hiện ô số lượng", async () => {
     const onSkills = vi.fn();
     const view = render(<Harness onSkills={onSkills} />);
-    await userEvent.click(screen.getByRole("button", { name: "Gắn skill" }));
+    await userEvent.click(screen.getByRole("button", { name: "Skills" }));
     expect(onSkills).toHaveBeenCalledTimes(1);
     view.unmount();
     render(<Harness skill={BUILTIN_SKILLS[0]} />);
-    expect(screen.queryByRole("button", { name: "Gắn skill" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Skills" })).toBeNull();
     expect(screen.getByRole("spinbutton", { name: "Số slide" })).toBeTruthy();
   });
 

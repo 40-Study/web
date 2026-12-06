@@ -9,11 +9,13 @@ import {
   type TeachingArtifact,
 } from "@/lib/open-design/project";
 import { KindIcon } from "./kind-icon";
-import { AiAssistantHeader } from "@/components/ai/ai-assistant-header";
 import { AiMarkdown } from "@/components/ai/ai-markdown";
 import { AiMessageActions } from "@/components/ai/ai-message-actions";
 import { ThinkingTimeline } from "./thinking-timeline";
 
+/** Câu trả lời là chữ trên nền trang (không bong bóng); trích dẫn thành khối xám mềm bo tròn. */
+const ASSISTANT_TEXT =
+  "space-y-3 break-words text-[15px] leading-[1.7] text-foreground [&_blockquote]:rounded-xl [&_blockquote]:border-l-0 [&_blockquote]:bg-muted [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:text-foreground";
 const CHIP =
   "inline-flex items-center gap-1 rounded-full border bg-card px-2 py-0.5 text-xs text-muted-foreground";
 
@@ -52,7 +54,7 @@ export function StudioChatMessage({
         <div className="max-w-[88%]">
           <span className="sr-only">Bạn:</span>
           {chips}
-          <p className="whitespace-pre-wrap break-words rounded-2xl bg-muted px-3.5 py-2 text-sm leading-relaxed text-foreground">
+          <p className="whitespace-pre-wrap break-words rounded-3xl bg-muted px-4 py-2.5 text-[15px] leading-relaxed text-foreground">
             {message.text}
           </p>
         </div>
@@ -60,7 +62,6 @@ export function StudioChatMessage({
     );
   return (
     <article className="min-w-0">
-      <AiAssistantHeader name="ForteX AI" />
       <div className="min-w-0">
         {chips}
         {message.steps && message.steps.length > 0 && (
@@ -68,7 +69,7 @@ export function StudioChatMessage({
         )}
         <AiMarkdown
           text={message.text}
-          className="space-y-2.5 break-words text-sm leading-relaxed text-foreground"
+          className={ASSISTANT_TEXT}
         />
         {artifact && (
           <Button

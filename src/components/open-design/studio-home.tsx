@@ -94,10 +94,6 @@ export function StudioHome({
               {KIND_META[skill.output].label}
             </ToggleGroupItem>
           ))}
-          <Button variant="outline" size="sm" className="rounded-full [@media(min-height:1100px)]:h-10 [@media(min-height:1100px)]:px-4" disabled={locked} onClick={onSkills}>
-            <Sparkles className="mr-1.5 h-4 w-4" />
-            Skills
-          </Button>
         </ToggleGroup>
         <div className="mt-6 grid gap-4 sm:grid-cols-3 [@media(min-height:900px)]:mt-6 [@media(min-height:1100px)]:mt-10 [@media(min-height:1100px)]:gap-6">
           <Button type="button" variant="ghost" className={STARTER} disabled={locked} onClick={() => onStarter("slides")}>

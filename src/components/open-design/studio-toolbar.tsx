@@ -1,16 +1,24 @@
 "use client";
-import { History, PanelRight, Plus, Sparkles } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ChevronDown, History, PanelRight, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { HISTORY_DRAWER_ID } from "./studio-history-drawer";
 
+const MENU_ITEM = "gap-2.5 rounded-lg px-3 py-2 text-sm";
+
 /**
- * Thanh công cụ mảnh trên cùng của AI Studio (một hàng, có viền dưới, sát mép khung): lịch sử, tiêu đề (kèm tên cuộc
- * hội thoại), trạng thái AI, Tạo mới, Skills và Kết quả. Không có khối tiêu đề trang như các trang giảng viên khác.
+ * Thanh trên cùng mảnh của AI Studio, không viền: nút lịch sử (mobile) và tiêu đề "ForteX AI" kèm mũi tên mở menu (trạng
+ * thái AI, Tạo mới, Skills, Kết quả). Nút "Kết quả" hiện bên phải khi có bản nháp mà panel đang đóng.
  */
 export function StudioToolbar({
-  subtitle,
   configured,
   locked,
   canCreate,
@@ -21,7 +29,6 @@ export function StudioToolbar({
   onNew,
   onSkills,
 }: {
-  subtitle: string;
   configured: boolean;
   locked: boolean;
   canCreate: boolean;
@@ -34,7 +41,7 @@ export function StudioToolbar({
   onSkills: () => void;
 }) {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b bg-background px-2 sm:px-3">
+    <header className="flex h-12 shrink-0 items-center gap-1 bg-background px-2 sm:px-4">
       <Button
         variant="ghost"
         size="icon"
@@ -46,40 +53,32 @@ export function StudioToolbar({
       >
         <History className="h-5 w-5" />
       </Button>
-      <div className="flex min-w-0 flex-1 items-baseline gap-2">
-        <h1 className="shrink-0 text-base font-semibold leading-none">AI Studio</h1>
-        {subtitle && (
-          <p className="min-w-0 truncate text-sm text-muted-foreground" title={subtitle}>
-            {subtitle}
-          </p>
-        )}
-      </div>
-      <Badge variant="outline" className="shrink-0 gap-1.5 bg-card px-2.5 py-0.5 text-muted-foreground" role="status">
-        <span className={cn("h-2 w-2 rounded-full", configured ? "bg-green-500" : "bg-amber-500")} />
-        <span className="max-sm:sr-only">{configured ? "ForteX AI" : "Chưa cấu hình AI"}</span>
-      </Badge>
-      <Button
-        variant="outline"
-        size="sm"
-        aria-label="Tạo mới"
-        className="shrink-0 max-sm:w-9 max-sm:px-0"
-        disabled={locked || !canCreate}
-        onClick={onNew}
-      >
-        <Plus className="h-4 w-4 sm:mr-1.5" />
-        <span className="max-sm:sr-only">Tạo mới</span>
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        aria-label="Skills"
-        className="shrink-0 max-sm:w-9 max-sm:px-0"
-        disabled={locked}
-        onClick={onSkills}
-      >
-        <Sparkles className="h-4 w-4 sm:mr-1.5" />
-        <span className="max-sm:sr-only">Skills</span>
-      </Button>
+      <DropdownMenu modal={false}>
+        <h1 className="min-w-0">
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="h-9 gap-1.5 rounded-lg px-2.5 text-lg font-semibold">
+              ForteX AI
+              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+        </h1>
+        <DropdownMenuContent align="start" className="w-60 rounded-xl p-1 shadow-raised">
+          <DropdownMenuLabel role="status" className="flex items-center gap-2 px-3 py-2 text-xs font-normal text-muted-foreground">
+            <span className={cn("h-2 w-2 rounded-full", configured ? "bg-green-500" : "bg-amber-500")} />
+            {configured ? "ForteX AI sẵn sàng" : "Chưa cấu hình AI"}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem className={MENU_ITEM} disabled={locked || !canCreate} onSelect={onNew}>
+            <Plus className="h-4 w-4" />
+            Tạo mới
+          </DropdownMenuItem>
+          <DropdownMenuItem className={MENU_ITEM} disabled={locked} onSelect={onSkills}>
+            <Sparkles className="h-4 w-4" />
+            Skills
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <div className="flex-1" />
       {showResult && (
         <Button
           variant="outline"

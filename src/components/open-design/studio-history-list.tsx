@@ -26,7 +26,7 @@ export function StudioHistoryList({
           <li
             key={item.id}
             aria-current={current ? "true" : undefined}
-            className={cn("group flex items-center rounded-lg transition-colors", current ? "bg-primary/10" : "hover:bg-muted")}
+            className={cn("group flex items-center rounded-lg transition-colors", current ? "bg-muted" : "hover:bg-muted/60")}
           >
             <Button
               type="button"
@@ -34,8 +34,8 @@ export function StudioHistoryList({
               disabled={locked}
               title={item.title}
               className={cn(
-                "h-auto min-w-0 flex-1 justify-start px-3 py-2.5 text-left text-sm font-normal hover:bg-transparent disabled:opacity-60",
-                current ? "font-medium text-primary" : "text-foreground"
+                "h-auto min-w-0 flex-1 justify-start px-3 py-2 text-left text-sm font-normal hover:bg-transparent disabled:opacity-60",
+                "text-foreground"
               )}
               onClick={() => onSelect(item)}
             >
