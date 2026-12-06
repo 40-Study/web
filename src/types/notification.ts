@@ -25,6 +25,7 @@ export type NotificationType =
   | "child_absent"
   | "child_late"
   | "child_achievement"
+  | "child_distracted"
   // Xin phép vắng (backend #164): created -> giảng viên lớp; approved/rejected -> phụ huynh đang liên kết + học sinh;
   // child_absence_requested -> phụ huynh khi con tự gửi đơn (chỉ báo, giảng viên duyệt).
   // reference_type "absence_request", reference_id = id đơn; data.child_id = học sinh.

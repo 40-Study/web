@@ -17,6 +17,8 @@ interface NotificationItem {
   pushField: string | null;
   /** N-05 (QA4 261123): chuỗi học, thành tích, bảng xếp hạng là của người học; phụ huynh không có (như P-05). */
   hideForParent?: boolean;
+  /** Chỉ phụ huynh thấy (thông báo về con). */
+  parentOnly?: boolean;
 }
 
 const ITEMS: NotificationItem[] = [
@@ -52,6 +54,14 @@ const ITEMS: NotificationItem[] = [
     hideForParent: true,
   },
   {
+    id: "child-focus",
+    title: "Cảnh báo con mất tập trung",
+    description: "Khi con chuyển tab, rời màn hình nhiều lúc học video",
+    emailField: null,
+    pushField: "push_child_focus_alerts",
+    parentOnly: true,
+  },
+  {
     id: "marketing",
     title: "Khuyến mãi & Tin tức",
     description: "Ưu đãi đặc biệt và cập nhật nền tảng",
@@ -66,7 +76,7 @@ export function NotificationSettings() {
   const { data: settings, isLoading } = useNotificationSettings();
   const { mutate: updateSetting } = useUpdateNotificationSettings();
   const isParent = normalizeRole(useAuthStore((st) => st.activeRole)) === "PARENT";
-  const visibleItems = ITEMS.filter((item) => !(isParent && item.hideForParent));
+  const visibleItems = ITEMS.filter((item) => (isParent ? !item.hideForParent : !item.parentOnly));
 
   const getValue = (field: string | null): boolean => {
     if (!field || !settings) return false;

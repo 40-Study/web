@@ -7,6 +7,7 @@ describe("child-notification", () => {
     expect(isChildNotificationType("child_absent")).toBe(true);
     expect(isChildNotificationType("child_late")).toBe(true);
     expect(isChildNotificationType("child_achievement")).toBe(true);
+    expect(isChildNotificationType("child_distracted")).toBe(true);
     expect(isChildNotificationType("achievement")).toBe(false);
     expect(CHILD_NOTIFICATION_LABEL.child_late).toBe("Con đi học muộn");
   });
@@ -21,6 +22,18 @@ describe("child-notification", () => {
     expect(childNotificationHref({ notification_type: "child_achievement", reference_type: "user", reference_id: "c1", data: null })).toBe(
       "/parent/children/c1",
     );
+  });
+
+  it("mất tập trung (child_distracted) mở tab Phân tích của con", () => {
+    expect(
+      childNotificationHref({
+        notification_type: "child_distracted",
+        reference_type: "user",
+        reference_id: "c1",
+        data: { child_id: "c1", focus_score: 43, tab_switches: 8 },
+      }),
+    ).toBe("/parent/children/c1?tab=analytics");
+    expect(CHILD_NOTIFICATION_LABEL.child_distracted).toBe("Con mất tập trung khi học");
   });
 
   it("không có id con hợp lệ hoặc type khác thì null", () => {
