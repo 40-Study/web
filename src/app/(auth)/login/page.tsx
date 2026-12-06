@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { AuthCard } from "@/components/auth/auth-card";
-import { SocialLoginButton } from "@/components/auth/social-login-button";
+import { OAuthProviderButtons } from "@/components/auth/oauth-provider-buttons";
 import { AuthFooterLink } from "@/components/auth/auth-footer-link";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,10 +16,9 @@ import { validateEmail } from "@/lib/email-validation";
 import { sanitizeRedirect } from "@/lib/safe-redirect";
 import { isLoginForPendingCartIntent } from "@/lib/pending-cart-intent";
 import { oauthErrorMessage } from "@/lib/oauth-error-message";
-import { showComingSoon } from "@/lib/toast-helpers";
 import { useLogin } from "@/hooks/queries/use-auth";
 import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
-import { getDeviceInfo, startOAuthFlow } from "@/services/auth.service";
+import { getDeviceInfo } from "@/services/auth.service";
 import { Label } from "@/components/ui/label";
 
 export default function LoginPage() {
@@ -192,10 +191,7 @@ export default function LoginPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <SocialLoginButton provider="google" onClick={() => startOAuthFlow("google")} />
-        <SocialLoginButton provider="facebook" onClick={() => startOAuthFlow("facebook")} />
-        <SocialLoginButton provider="apple" onClick={showComingSoon} />
-        <SocialLoginButton provider="github" onClick={() => startOAuthFlow("github")} />
+        <OAuthProviderButtons />
       </div>
 
       <AuthFooterLink

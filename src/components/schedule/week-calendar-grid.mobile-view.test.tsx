@@ -98,12 +98,17 @@ describe("WeekCalendarGrid — rời chế độ Danh sách vẫn cuộn tới b
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it("390px + agendaView: đổi từ Danh sách sang Tuần (cùng khoảng) thì lưới vẫn cuộn tới khung 18:30", async () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     const scroll = vi.spyOn(Calendar.prototype, "scrollToTime").mockImplementation(() => {});
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    // Đồng hồ cố định 12:00 giờ VN (05:00 UTC, cùng ngày ở cả UTC lẫn giờ VN): lịch dựng tuần theo giờ VN nên với đồng hồ thật,
+    // runner UTC lúc 17:00-24:00 đã sang ngày khác ở VN và buổi "19:00 hôm nay" rơi ra ngoài tuần đang xem.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-11T05:00:00Z"));
     const now = new Date();
     const at = (h: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), h).toISOString();
     render(

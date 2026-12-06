@@ -56,6 +56,7 @@ describe("WeekCalendarGrid — tự cuộn tới buổi đầu tiên", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it("có buổi 19:00 hôm nay: gọi scrollToTime('18:30:00') thay vì đứng ở 07:00", async () => {
@@ -63,6 +64,10 @@ describe("WeekCalendarGrid — tự cuộn tới buổi đầu tiên", () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     // Bản thật cần ResizeObserver (jsdom không có): chỉ ghi nhận lời gọi.
     const scroll = vi.spyOn(Calendar.prototype, "scrollToTime").mockImplementation(() => {});
+    // Đồng hồ cố định 12:00 giờ VN (05:00 UTC, cùng ngày ở cả UTC lẫn giờ VN): lịch dựng tuần theo giờ VN nên với đồng hồ thật,
+    // runner UTC lúc 17:00-24:00 đã sang ngày khác ở VN và buổi "19:00 hôm nay" rơi ra ngoài tuần đang xem.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-11T05:00:00Z"));
     const now = new Date();
     const today19 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 19).toISOString();
     render(<WeekCalendarGrid events={[ev("evening", today19)]} />);
