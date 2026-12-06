@@ -17,18 +17,20 @@ interface ChatMessage {
   created_at: string;
 }
 
-// Modern color palette
+// Màu lấy từ token của phòng (phòng luôn mang class `dark`), để khung chat cùng tông xanh slate với phần còn lại.
 const COLORS = {
-  bg: '#0e0e0e',
-  surface: '#1a1a1a',
-  surfaceHigh: '#262626',
-  primary: '#ff8e80',
-  primaryDim: '#ff7162',
-  text: '#ffffff',
-  textMuted: '#adaaaa',
-  textDim: '#767575',
-  border: '#484847',
-  borderDim: 'rgba(72,72,71,0.3)',
+  bg: 'hsl(var(--card))',
+  surface: 'hsl(var(--card))',
+  surfaceHigh: 'hsl(var(--muted))',
+  primary: 'hsl(var(--primary))',
+  onPrimary: 'hsl(var(--primary-foreground))',
+  text: 'hsl(var(--foreground))',
+  textMuted: 'hsl(var(--muted-foreground))',
+  textDim: 'hsl(var(--muted-foreground) / 0.75)',
+  border: 'hsl(var(--border))',
+  borderDim: 'hsl(var(--border))',
+  input: 'hsl(var(--background))',
+  ring: 'hsl(var(--primary) / 0.25)',
 };
 
 interface ChatTabProps {
@@ -191,9 +193,9 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
     }}>
       {/* Header */}
       <div style={{
-        padding: '16px 20px',
+        padding: '12px 16px',
         borderBottom: `1px solid ${COLORS.borderDim}`,
-        background: `linear-gradient(135deg, ${COLORS.surface} 0%, #1f1f1f 100%)`,
+        background: COLORS.surface,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -203,13 +205,13 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
             width: '36px',
             height: '36px',
             borderRadius: '10px',
-            background: `linear-gradient(135deg, ${COLORS.primary} 0%, ${COLORS.primaryDim} 100%)`,
+            background: COLORS.surfaceHigh,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '0 4px 12px rgba(255,142,128,0.3)',
+            color: COLORS.primary,
           }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
           </div>
@@ -237,7 +239,7 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
             style={{
               minWidth: '40px',
               minHeight: '40px',
-              background: 'rgba(255,255,255,0.06)',
+              background: 'transparent',
               border: 'none',
               color: COLORS.textMuted,
               cursor: 'pointer',
@@ -249,11 +251,11 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
               transition: 'all 0.15s',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(255,255,255,0.1)';
+              e.currentTarget.style.background = COLORS.surfaceHigh;
               e.currentTarget.style.color = COLORS.text;
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
+              e.currentTarget.style.background = 'transparent';
               e.currentTarget.style.color = COLORS.textMuted;
             }}
           >
@@ -315,7 +317,7 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
               width: '72px',
               height: '72px',
               borderRadius: '20px',
-              background: `linear-gradient(135deg, ${COLORS.surface} 0%, #222 100%)`,
+              background: COLORS.surfaceHigh,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -392,17 +394,17 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
                     )}
                     <div style={{
                       background: isMe
-                        ? `linear-gradient(135deg, ${COLORS.primary} 0%, ${COLORS.primaryDim} 100%)`
+                        ? COLORS.primary
                         : COLORS.surfaceHigh,
                       borderRadius: isMe ? '18px 18px 6px 18px' : '18px 18px 18px 6px',
                       padding: '12px 16px',
                       border: isMe ? 'none' : `1px solid ${COLORS.borderDim}`,
-                      boxShadow: isMe ? '0 2px 8px rgba(255,142,128,0.2)' : 'none',
+                      boxShadow: 'none',
                     }}>
                       <p style={{
                         margin: 0,
                         fontSize: '14px',
-                        color: isMe ? '#000' : COLORS.text,
+                        color: isMe ? COLORS.onPrimary : COLORS.text,
                         lineHeight: 1.5,
                         whiteSpace: 'pre-wrap',
                         wordBreak: 'break-word',
@@ -437,8 +439,8 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
       <form
         onSubmit={handleSend}
         style={{
-          padding: '16px 20px',
-          background: `linear-gradient(180deg, ${COLORS.surface} 0%, #1f1f1f 100%)`,
+          padding: '12px 16px',
+          background: COLORS.surface,
           borderTop: `1px solid ${COLORS.borderDim}`,
         }}
       >
@@ -460,11 +462,10 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
               className="h-auto rounded-[14px] focus-visible:ring-0 focus-visible:ring-offset-0"
               style={{
                 width: '100%',
-                background: COLORS.bg,
-                border: `2px solid ${COLORS.borderDim}`,
-                borderRadius: '14px',
-                padding: '14px 18px',
-                paddingRight: '48px',
+                background: COLORS.input,
+                border: `1px solid ${COLORS.borderDim}`,
+                borderRadius: '12px',
+                padding: '12px 14px',
                 color: COLORS.text,
                 fontSize: '14px',
                 fontWeight: 500,
@@ -474,27 +475,13 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
               }}
               onFocus={(e) => {
                 e.currentTarget.style.borderColor = COLORS.primary;
-                e.currentTarget.style.boxShadow = `0 0 0 3px rgba(255,142,128,0.15)`;
+                e.currentTarget.style.boxShadow = `0 0 0 3px ${COLORS.ring}`;
               }}
               onBlur={(e) => {
                 e.currentTarget.style.borderColor = COLORS.borderDim;
                 e.currentTarget.style.boxShadow = 'none';
               }}
             />
-            {/* Emoji hint */}
-            <div style={{
-              position: 'absolute',
-              right: '14px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: COLORS.textDim,
-              fontSize: '18px',
-              opacity: input ? 0 : 0.5,
-              transition: 'opacity 0.2s',
-              pointerEvents: 'none',
-            }}>
-              💬
-            </div>
           </div>
           <Button variant="ghost" className="h-auto whitespace-normal p-0 text-[length:inherit]"
             type="submit"
@@ -502,31 +489,29 @@ export default function ChatTab({ sessionId, onClose, broadcast, onChatMessage }
             aria-label="Gửi tin nhắn"
             title="Gửi tin nhắn"
             style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '14px',
+              width: '44px',
+              height: '44px',
+              borderRadius: '12px',
               border: 'none',
               background: sending || !input.trim() || !userId || !!loadError
                 ? COLORS.surfaceHigh
-                : `linear-gradient(135deg, ${COLORS.primary} 0%, ${COLORS.primaryDim} 100%)`,
-              color: sending || !input.trim() || !userId || !!loadError ? COLORS.textDim : '#000',
+                : COLORS.primary,
+              color: sending || !input.trim() || !userId || !!loadError ? COLORS.textDim : COLORS.onPrimary,
               cursor: sending || !input.trim() ? 'not-allowed' : 'pointer',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
               transition: 'all 0.2s',
-              boxShadow: sending || !input.trim() || !userId || !!loadError
-                ? 'none'
-                : '0 4px 12px rgba(255,142,128,0.3)',
+              boxShadow: 'none',
             }}
           >
             {sending ? (
               <div style={{
                 width: '18px',
                 height: '18px',
-                border: '2px solid rgba(0,0,0,0.2)',
-                borderTopColor: '#000',
+                border: '2px solid hsl(var(--muted-foreground) / 0.3)',
+                borderTopColor: COLORS.textMuted,
                 borderRadius: '50%',
                 animation: 'spin 0.8s linear infinite',
               }} />

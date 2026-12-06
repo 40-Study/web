@@ -451,7 +451,8 @@ div.rl-chip {
   gap: 1rem;
   padding: 1rem;
 }
-.rl-center .rl-cell { --rl-card-max: 35rem; flex: 1; width: 100%; min-height: 0; }
+/* Phòng chỉ có một người: thẻ lớn theo chỗ trống (tối đa ~900px) thay vì cố định 560px giữa sân khấu rộng. */
+.rl-center .rl-cell { --rl-card-max: 56rem; flex: 1; width: 100%; min-height: 0; }
 .rl-waiting {
   flex: none;
   max-width: 28rem;
@@ -584,7 +585,9 @@ div.rl-chip {
   .rl-rail .rl-tool { min-width: 3.5rem; }
   .rl-rail__divider { width: 1px; height: auto; margin: 0.25rem; align-self: stretch; }
   .rl-actions { justify-content: flex-start; gap: 0.25rem; padding: 0.375rem 0.5rem; }
-  .rl-actions .rl-act { min-width: 3rem; padding-inline: 0.25rem; }
+  /* Không co nút theo bề ngang (nhãn như "Khoá bảng" sẽ tràn đè lên nút bên cạnh): giữ cỡ, cuộn ngang thanh. */
+  .rl-actions > * { flex: none; }
+  .rl-actions .rl-act { min-width: 3.5rem; padding-inline: 0.375rem; }
   .rl-screen { flex-direction: column; }
   .rl-strip {
     width: auto;
@@ -598,6 +601,12 @@ div.rl-chip {
   .rl-strip .rl-cell { width: 8.5rem; height: 100%; }
   .rl-center { padding: 0.5rem; }
   .rl-grid { gap: 0.375rem; padding: 0.375rem; }
+}
+
+/* Điện thoại: ngăn bên (chat, hỏi AI...) phủ cả màn hình, nút trợ lý AI nổi ở góc dưới trái sẽ đè lên ô nhập tin.
+   Ẩn nút khi ngăn bên đang mở; cột công cụ vẫn có "Hỏi AI". */
+@media (max-width: 767px) {
+  body:has(.rl-side:not([hidden])) [data-ai-launcher="live-room"] { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

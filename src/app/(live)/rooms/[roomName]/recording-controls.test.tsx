@@ -7,12 +7,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/errors";
 import type { LivestreamRecording } from "@/services/livestream-recording.service";
 
-const svc = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(), list: vi.fn() }));
+const svc = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(), list: vi.fn(), available: { value: undefined as boolean | undefined } }));
 // Giữ các hàm thuần của module (recordingSource), chỉ thay phần gọi API.
 vi.mock("@/services/livestream-recording.service", async (orig) => ({
   ...(await orig<typeof import("@/services/livestream-recording.service")>()),
   // Hook danh sách gọi listWithMeta; test vẫn điều khiển bằng svc.list.
-  livestreamRecordingService: { ...svc, listWithMeta: async (id: string) => ({ recordings: await svc.list(id) }) },
+  livestreamRecordingService: {
+    ...svc,
+    listWithMeta: async (id: string) => ({ recordings: await svc.list(id), recordingAvailable: svc.available.value }),
+  },
 }));
 
 import { RecordingControls } from "./recording-controls";
@@ -37,7 +40,8 @@ function renderControls(canManage = true) {
 }
 
 beforeEach(() => {
-  Object.values(svc).forEach((fn) => fn.mockReset());
+  [svc.start, svc.stop, svc.list].forEach((fn) => fn.mockReset());
+  svc.available.value = undefined;
   svc.list.mockResolvedValue([]);
 });
 
@@ -59,6 +63,24 @@ describe("RecordingControls", () => {
     await waitFor(() => expect(svc.start).toHaveBeenCalledWith("s1"));
     expect(await screen.findByRole("button", { name: "Dừng ghi hình" })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("Đang ghi hình");
+  });
+
+  it("máy chủ chưa bật ghi hình: nút bị khoá, nói rõ lý do, bấm không gọi start", async () => {
+    svc.available.value = false;
+    renderControls();
+    const button = await screen.findByRole("button", { name: /Máy chủ chưa bật ghi hình/ });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.textContent).toContain("Chưa bật");
+    fireEvent.click(button);
+    expect(svc.start).not.toHaveBeenCalled();
+  });
+
+  it("máy chủ đã bật ghi hình: nút bấm được như thường", async () => {
+    svc.available.value = true;
+    renderControls();
+    await waitFor(() => expect(svc.list).toHaveBeenCalled());
+    const button = screen.getByRole("button", { name: "Bắt đầu ghi hình" });
+    expect((button as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("người xem: chưa mở panel thì không gọi danh sách bản ghi", async () => {
