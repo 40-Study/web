@@ -9,14 +9,13 @@ import { cn } from "@/lib/utils";
 import { STORAGE_KEYS } from "@/lib/constants";
 import { normalizeEmail, validateEmail } from "@/lib/email-validation";
 import { mapRegisterServerError, validateRegisterForm, type RegisterFieldErrors } from "@/lib/register-validation";
-import { showComingSoon } from "@/lib/toast-helpers";
-import { startOAuthFlow } from "@/services/auth.service";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { SocialLoginButton } from "@/components/auth/social-login-button";
+import { OAuthProviderButtons } from "@/components/auth/oauth-provider-buttons";
 import { RoleCard, roleNameToRoleType } from "@/components/auth/role-card";
 
 import { OtpInput } from "@/components/auth/otp-input";
@@ -441,10 +440,7 @@ function LoginView({
 
             {/* Social icons only - no text */}
             <div className="flex justify-center gap-4">
-                {(["google", "facebook", "github"] as const).map((provider) => (
-                    <SocialLoginButton key={provider} provider={provider} onClick={() => startOAuthFlow(provider)} iconOnly />
-                ))}
-                <SocialLoginButton provider="apple" onClick={showComingSoon} iconOnly />
+                <OAuthProviderButtons iconOnly />
             </div>
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
@@ -631,10 +627,7 @@ function RegisterMethodView({
             <p className="mb-6 text-center text-sm text-muted-foreground">Chọn phương thức đăng ký</p>
 
             <div className="space-y-3">
-                <SocialLoginButton provider="google" onClick={() => startOAuthFlow("google")} />
-                <SocialLoginButton provider="facebook" onClick={() => startOAuthFlow("facebook")} />
-                <SocialLoginButton provider="apple" onClick={showComingSoon} />
-                <SocialLoginButton provider="github" onClick={() => startOAuthFlow("github")} />
+                <OAuthProviderButtons />
                 <SocialLoginButton provider="email" onClick={onEmailSelected} />
             </div>
 
