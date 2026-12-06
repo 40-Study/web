@@ -2,7 +2,7 @@
  * Tooltip hover của sự kiện không được đè lên popover "+N" của FullCalendar: khi popover mở thì tooltip ẩn.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WeekCalendarGrid, { type ScheduleEvent } from "./week-calendar-grid";
 
 beforeEach(() => {
@@ -10,6 +10,12 @@ beforeEach(() => {
   Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
 });
 afterEach(() => vi.unstubAllGlobals());
+
+// Đồng hồ cố định 12:00 giờ VN (05:00 UTC, cùng ngày ở cả UTC lẫn giờ VN): lịch dựng tuần theo giờ VN nên với đồng hồ thật,
+// runner UTC lúc 17:00-24:00 đã sang ngày khác ở VN và buổi "19:00 hôm nay" rơi ra ngoài tuần đang xem.
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2026-11-11T05:00:00Z"));
+afterAll(() => vi.useRealTimers());
 
 const day = new Date();
 const at = (h: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h).toISOString();
