@@ -12,6 +12,7 @@ import { usePrivacySettings, useUpdatePrivacySettings } from "@/hooks/queries/us
 import type { PrivacySettingKey } from "@/services/user-preference.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { normalizeRole } from "@/lib/routes";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // ─── Static config ───────────────────────────────────────────────────────────
 
@@ -100,7 +101,7 @@ export function PrivacySettings() {
         <p className="text-sm text-muted-foreground mt-1">Kiểm soát ai có thể xem thông tin của bạn</p>
       </div>
 
-      <div className={`space-y-3 ${isLoading ? "pointer-events-none opacity-60" : ""}`}>
+      <div className="space-y-3" aria-busy={isLoading || undefined}>
         {visibleOptions.map((option) => {
           const Icon = option.icon;
           return (
@@ -118,6 +119,9 @@ export function PrivacySettings() {
                     <p className="text-sm text-muted-foreground">{option.description}</p>
                   </div>
                 </div>
+                {isLoading ? (
+                  <Skeleton className="h-10 w-40 rounded-xl" aria-label="Đang tải" />
+                ) : (
                 <Select
                   value={getValue(option.id)}
                   onValueChange={(v) => handleChange(option.id, v)}
@@ -133,6 +137,7 @@ export function PrivacySettings() {
                     ))}
                   </SelectContent>
                 </Select>
+                )}
               </div>
             </div>
           );

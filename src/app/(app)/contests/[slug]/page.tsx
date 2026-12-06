@@ -32,7 +32,7 @@ export default function ContestDetailPage() {
   const { activeRole } = useAuthStore();
   const query = useContestDetail(slug);
 
-  if (query.isLoading) return <ContestLoading />;
+  if (query.isLoading) return <ContestLoading kind="detail" />;
   if (query.error || !query.data) {
     const notFound = isContestNotFoundError(query.error);
     return (

@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { assignmentTypeLabel, difficultyLabel } from "@/lib/display-labels";
@@ -15,6 +14,7 @@ import { formatVnDate } from "@/lib/vn-datetime";
 import { ChildSectionError } from "./child-section-error";
 import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /** "3/3 TC" là số test case, phụ huynh không hiểu (QA-B-26): ghi thành câu. */
 function resultText(a: ChildAssignment): string | null {
@@ -54,9 +54,7 @@ export function ChildAssignmentsTab({
 }) {
   if (isLoading) {
     return (
-      <div className="flex justify-center py-8">
-        <Loader2 className="w-6 h-6 animate-spin" />
-      </div>
+      <SectionSkeleton kind="list" count={3} label="Đang tải" />
     );
   }
   if (isChildPermissionDenied(error)) return <ChildPermissionDeniedNote permission="progress" />;

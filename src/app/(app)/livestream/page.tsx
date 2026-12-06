@@ -16,6 +16,7 @@ import { liveSessionKeys } from "@/hooks/queries/use-live-sessions";
 import { usePagedLiveSessions } from "@/hooks/queries/use-paged-live-sessions";
 import { groupLiveSessions } from "@/lib/live-session-display";
 import { liveSessionService, type LiveSessionListParams } from "@/services/live-session.service";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /**
  * A-08 (QA hồi quy 03/10): học viên trước đây không có đường nào vào danh sách buổi livestream — menu
@@ -87,7 +88,7 @@ function StudentLivestreamContent() {
       {stale.isStale && <StaleDataNotice resourceLabel="danh sách buổi học" onRetry={stale.retry} />}
 
       {isLoading ? (
-        <div className="rounded-lg border border-border p-8 text-center text-sm text-muted-foreground">Đang tải…</div>
+        <SectionSkeleton kind="cards" label="Đang tải buổi học trực tiếp" />
       ) : failed ? (
         // Q9-STU-02: cùng khuôn QueryState + "Thử lại" như các trang khác.
         <QueryState isError error={failed.error} onRetry={() => failed.refetch()}>

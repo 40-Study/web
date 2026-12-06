@@ -8,6 +8,7 @@ import { useMyStreak, usePurchaseStreakFreeze } from "@/hooks/queries/use-streak
 import { liveGameErrorMessage } from "@/lib/live-game-errors";
 import { cn } from "@/lib/utils";
 import { StreakFreeze } from "./streak-freeze";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * G19: chuỗi ngày học + mua thẻ đóng băng bằng xu (GET /gamification/streak/me, POST .../freeze/purchase).
@@ -18,7 +19,13 @@ export function StreakPanel({ className }: { className?: string }) {
   const purchase = usePurchaseStreakFreeze();
 
   if (streak.isLoading) {
-    return <p className={cn("text-sm text-muted-foreground", className)}>Đang tải chuỗi ngày học…</p>;
+    return (
+      <div role="status" aria-busy="true" className={cn("space-y-3", className)}>
+        <span className="sr-only">Đang tải chuỗi ngày học…</span>
+        <Skeleton className="h-16 w-full rounded-xl" aria-hidden="true" />
+        <Skeleton className="h-9 w-40" aria-hidden="true" />
+      </div>
+    );
   }
   if (streak.isError && !streak.data) {
     return (

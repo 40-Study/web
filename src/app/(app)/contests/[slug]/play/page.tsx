@@ -26,7 +26,7 @@ export default function ContestPlayPage() {
   const slug = params?.slug ?? "";
   const detailQuery = useContestDetail(slug);
 
-  if (detailQuery.isLoading) return <ContestLoading />;
+  if (detailQuery.isLoading) return <ContestLoading kind="detail" />;
   if (detailQuery.error || !detailQuery.data) {
     return (
       <div className="px-4 py-10">

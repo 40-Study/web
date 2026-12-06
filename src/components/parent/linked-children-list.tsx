@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { SafeImage } from "@/components/ui/safe-image";
 import Link from "next/link";
-import { ChevronRight, Loader2, Sparkles, Users } from "lucide-react";
+import { ChevronRight, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useChildren } from "@/hooks/queries/use-auth";
 import { useUnlinkChild } from "@/hooks/queries/use-parent-link";
 import type { Child } from "@/services/auth.service";
 import { ConfirmUnlinkDialog } from "./confirm-unlink-dialog";
 import { getInitials } from "@/lib/initials";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /** Danh sách con đã liên kết của phụ huynh: mở trang chi tiết, hoặc huỷ liên kết (có xác nhận). */
 export function LinkedChildrenList() {
@@ -20,9 +21,7 @@ export function LinkedChildrenList() {
 
   if (isLoading) {
     return (
-      <div className="bg-card rounded-2xl border border-border p-12 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
+      <SectionSkeleton kind="list" count={2} label="Đang tải danh sách con" />
     );
   }
 

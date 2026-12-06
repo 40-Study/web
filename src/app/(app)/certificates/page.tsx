@@ -9,6 +9,7 @@ import { useMyCertificates } from "@/hooks/queries/use-certificates";
 import { useRoleAwareHref } from "@/hooks/use-role-aware-href";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { Button } from "@/components/ui/button";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const PAGE_SIZE = 12;
 
@@ -40,9 +41,7 @@ export default function MyCertificatesPage() {
       {isError && data !== undefined && <StaleDataNotice resourceLabel="danh sách chứng chỉ" onRetry={() => refetch()} />}
 
       {isLoading ? (
-        <div className="rounded-lg border border-border p-8 text-center text-sm text-muted-foreground">
-          Đang tải…
-        </div>
+        <SectionSkeleton kind="cards" label="Đang tải chứng chỉ" />
       ) : isError && data === undefined ? (
         // Q9-STU-01: lỗi API không được đọc thành "Bạn chưa có chứng chỉ nào".
         // L1: lỗi ở trang 2+ không có dữ liệu để tính tổng trang, nên giữ nút "Trước" để người dùng quay lại.

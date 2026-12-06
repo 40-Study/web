@@ -14,6 +14,7 @@ import { upcomingRange } from "@/lib/student-today-items";
 import { useClassLiveSessions } from "./class-student-live-pane";
 import { classActiveLives, classAttendances, classUpcomingSessions, groupClassAssignments, sessionTitleInClass, classCourseTitle, type StudentClassRef } from "./class-student-model";
 import type { ClassStudentTab } from "./class-student-tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface Props {
   item: StudentClassRef;
@@ -22,8 +23,10 @@ interface Props {
   onOpenTab: (tab: ClassStudentTab) => void;
 }
 
-/** Ô số liệu bấm được: mở tab chi tiết. Chưa tải được thì "—", không hiện số 0 giả. */
-function Stat({ icon: Icon, label, value, onClick }: { icon: typeof Radio; label: string; value: string; onClick: () => void }) {
+/**
+ * Ô số liệu bấm được: mở tab chi tiết. Đang tải thì hiện khung chờ (`loading`); tải lỗi thì "—". Không hiện số 0 giả.
+ */
+function Stat({ icon: Icon, label, value, loading, onClick }: { icon: typeof Radio; label: string; value: string; loading: boolean; onClick: () => void }) {
   return (
     <Button
       type="button"
@@ -35,7 +38,11 @@ function Stat({ icon: Icon, label, value, onClick }: { icon: typeof Radio; label
         <Icon className="h-4 w-4" aria-hidden="true" />
         {label}
       </span>
-      <span className="text-lg font-semibold tabular-nums text-foreground">{value}</span>
+      {loading ? (
+        <Skeleton className="h-7 w-20" aria-label="Đang tải" />
+      ) : (
+        <span className="text-lg font-semibold tabular-nums text-foreground">{value}</span>
+      )}
     </Button>
   );
 }
@@ -92,7 +99,9 @@ export function ClassStudentOverviewPane({ item, vnNow, realNow, onOpenTab }: Pr
             <CalendarClock className="h-4 w-4" aria-hidden="true" /> Buổi tới
           </dt>
           <dd className="mt-0.5 font-medium text-foreground">
-            {next
+            {timetable.isPending ? (
+              <Skeleton className="h-5 w-32" aria-label="Đang tải" />
+            ) : next
               ? `${relativeDayLabel(next.start, vnNow)}, ${timeRangeLabel(next.start, next.end)}`
               : timetable.data
                 ? item.isEnded
@@ -104,17 +113,19 @@ export function ClassStudentOverviewPane({ item, vnNow, realNow, onOpenTab }: Pr
       </dl>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat icon={ClipboardList} label="Bài cần làm" value={todo === undefined ? "—" : String(todo)} onClick={() => onOpenTab("assignments")} />
+        <Stat icon={ClipboardList} label="Bài cần làm" value={todo === undefined ? "—" : String(todo)} loading={assignments.isPending} onClick={() => onOpenTab("assignments")} />
         <Stat
           icon={UserCheck}
           label="Chuyên cần"
           value={summary === undefined ? "—" : summary.total === 0 ? "Chưa có buổi" : `${Math.round(summary.presentRate * 100)}% có mặt`}
+          loading={attendances.isPending}
           onClick={() => onOpenTab("attendance")}
         />
         <Stat
           icon={Radio}
           label="Buổi live"
           value={lives === undefined ? "—" : liveNow ? `${liveNow} đang diễn ra` : `${lives.length} sắp tới`}
+          loading={live.isPending}
           onClick={() => onOpenTab("live")}
         />
       </div>

@@ -13,6 +13,7 @@ import { isPastDue } from "@/lib/assignment-status";
 import { dueAssignments, dueTime } from "@/lib/student-today-items";
 import { relativeDayLabel } from "@/lib/teacher-class-date-label";
 import { toVnWallClock } from "@/lib/teacher-schedule-events";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /** Số bài hiện trong widget; còn lại dẫn sang trang Bài tập. */
 const LIMIT = 4;
@@ -29,7 +30,7 @@ export function StudentDueAssignmentsList({ reportStale = true }: { reportStale?
   const { data, isPending, isError, refetch } = useMyAssignmentList();
   const due = useMemo(() => dueAssignments(data ?? [], realNow), [data, realNow]);
 
-  if (isPending) return <p className="text-sm text-muted-foreground">Đang tải bài tập…</p>;
+  if (isPending) return <SectionSkeleton kind="list" count={2} label="Đang tải bài tập" />;
   if (isError && !data) {
     return (
       <p role="alert" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

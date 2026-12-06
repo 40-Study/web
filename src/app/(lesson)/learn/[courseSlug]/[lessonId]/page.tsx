@@ -70,6 +70,7 @@ import type { PlayerCourse, PlayerChapter, PlayerLesson } from "@/types/course-p
 import type { Section } from "@/types/section";
 import type { Lesson } from "@/types/lesson";
 import type { ApiCourse } from "@/services/course.service";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // ─── Backend → PlayerCourse mapping ────────────────────────────────────────
 
@@ -479,7 +480,7 @@ export default function CourseLessonPage() {
   // dựng xong. Truyền lessonId rỗng để mỗi hook tự vô hiệu hoá qua `enabled`
   // sẵn có của nó — không cần thêm tham số `enabled` mới.
   const isLessonLocked = isLessonLockedInSections(sections, lessonId);
-  const { data: lessonContents, refetch: refetchLessonContents } = useLessonContents(
+  const { data: lessonContents, isLoading: contentsLoading, refetch: refetchLessonContents } = useLessonContents(
     isLessonLocked ? "" : lessonId
   );
   const lessonVideo = lessonContents?.find((c) => c.type === "video");
@@ -559,9 +560,23 @@ export default function CourseLessonPage() {
   const isLoading = courseLoading || sectionsLoading;
 
   if (isLoading) {
+    // Khung chờ đúng bố cục trang học: vùng video + tiêu đề bên trái, danh sách bài bên phải (ẩn dưới lg).
     return (
-      <div className="min-h-screen flex items-center justify-center bg-muted/50">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-500" />
+      <div className="min-h-screen flex flex-col bg-muted/50" role="status" aria-busy="true">
+        <span className="sr-only">Đang tải bài học…</span>
+        <div className="flex flex-1 overflow-hidden" aria-hidden="true">
+          <div className="min-w-0 flex-1 space-y-4 p-3 sm:p-5">
+            <Skeleton className="aspect-video w-full rounded-2xl" />
+            <Skeleton className="h-6 w-1/2" />
+            <Skeleton variant="text" className="w-3/4" />
+          </div>
+          <div className="hidden w-80 shrink-0 space-y-3 border-l bg-card p-4 lg:block">
+            <Skeleton className="h-5 w-2/3" />
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} variant="text" className="w-full" />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -633,8 +648,10 @@ export default function CourseLessonPage() {
   const videoUnavailableMessage =
     videoSource.state === "processing" ? VIDEO_PROCESSING_MESSAGE : null;
 
-  // Show loading state while HLS info is loading for video lessons
-  const isVideoLoading = !!(lessonVideo && videoId && (hlsLoading || videoSource.state === "checking"));
+  // Chưa tải xong nội dung bài thì chưa biết bài là video / bài viết / bài tập (mặc định rơi vào nhánh video), nên giữ khung chờ
+  // thay vì hiện "Video không khả dụng" rồi đổi. Sau đó, bài video còn chờ HLS cũng giữ khung chờ.
+  const isVideoLoading =
+    contentsLoading || !!(lessonVideo && videoId && (hlsLoading || videoSource.state === "checking"));
 
   // Không có số "bài tập" cấp khoá học từ API: đếm trên `course.chapters` chỉ thấy loại của những bài đã tải
   // nội dung nên số nhảy theo bài đang mở và lệch trang /exercises (QA3 Q16). Không truyền `exerciseCount`

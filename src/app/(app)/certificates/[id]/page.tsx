@@ -15,6 +15,7 @@ import {
 import { useCertificate } from "@/hooks/queries/use-certificates";
 import { SITE_URL } from "@/lib/seo";
 import { Button } from "@/components/ui/button";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 export default function CertificateDetailPage() {
   const params = useParams();
@@ -41,8 +42,8 @@ export default function CertificateDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-8 text-center text-sm text-muted-foreground">
-        Đang tải…
+      <div className="mx-auto max-w-4xl space-y-4 px-4 py-8">
+        <SectionSkeleton kind="detail" label="Đang tải chứng chỉ" />
       </div>
     );
   }

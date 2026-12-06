@@ -43,6 +43,7 @@ import {
 import type { Group } from "@/services/group.service";
 import { PRIVACY_DESCRIPTIONS, PRIVACY_LABELS, roleLabel } from "@/components/groups/group-labels";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 function GroupCard({ group, showJoin = false }: { group: Group; showJoin?: boolean }) {
   const joinGroup = useJoinGroup();
@@ -211,9 +212,7 @@ export default function GroupsPage() {
           {/* Q10 #148 H1: refetch nền lỗi mà còn danh sách cache thì giữ danh sách + báo "Thử lại". */}
           {myError && myGroups && <StaleDataNotice resourceLabel="danh sách nhóm" onRetry={() => refetchMine()} />}
           {myLoading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
+            <SectionSkeleton kind="cards" count={4} label="Đang tải nhóm" />
           ) : myError && !myGroups ? (
             // Q9-STU-01: lỗi API không được đọc thành "Bạn chưa tham gia nhóm nào".
             <QueryState isError error={myFetchError} onRetry={() => refetchMine()}>
@@ -246,9 +245,7 @@ export default function GroupsPage() {
 
           {allError && allGroups && <StaleDataNotice resourceLabel="danh sách nhóm" onRetry={() => refetchAll()} />}
           {allLoading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
+            <SectionSkeleton kind="cards" count={4} label="Đang tải nhóm" />
           ) : allError && !allGroups ? (
             <QueryState isError error={allFetchError} onRetry={() => refetchAll()}>
               {null}

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Loader2, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useChildRecommendedCourses } from "@/hooks/queries/use-parent-dashboard";
 import { courseLevelLabel } from "@/lib/course-level";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { BuyForChildButton } from "./buy-for-child-button";
 import { ChildSectionError } from "./child-section-error";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /**
  * G8: khoá gợi ý theo con (GET /parent/children/:id/recommended-courses, backend #163). Lý do gợi ý (`reason`) do
@@ -18,9 +19,7 @@ export function ChildRecommendedCourses({ childId }: { childId: string }) {
   let body: React.ReactNode;
   if (isLoading) {
     body = (
-      <div className="flex justify-center py-6">
-        <Loader2 className="h-6 w-6 animate-spin" aria-label="Đang tải" />
-      </div>
+      <SectionSkeleton kind="list" count={3} label="Đang tải" />
     );
   } else if (isError && !data) {
     body = <ChildSectionError label="khoá học gợi ý" onRetry={() => refetch()} />;

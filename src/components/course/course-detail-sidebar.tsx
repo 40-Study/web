@@ -35,10 +35,16 @@ import { useSetCartItemClass } from "@/hooks/queries/use-class-selection";
 import { CourseDetail } from "@/types/course";
 import type { Order } from "@/services/order.service";
 import type { VoucherValidateResponse } from "@/types/voucher";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface CourseDetailSidebarProps {
   course: CourseDetail;
   isEnrolled: boolean;
+  /**
+   * Đang kiểm tra học viên đã ghi danh khoá này chưa (danh sách khoá đã ghi danh chưa tải xong). Lúc này chưa biết nên
+   * hiện "Mua ngay" hay "Vào học": thay cụm nút bằng khung chờ thay vì hiện nút mua rồi đổi.
+   */
+  enrollmentPending?: boolean;
   progress: number;
   onEnroll: () => void;
   onStartLearning: () => void;
@@ -70,6 +76,7 @@ function hasTrial(course: CourseDetail): boolean {
 export function CourseDetailSidebar({
   course,
   isEnrolled,
+  enrollmentPending = false,
   progress,
   onEnroll,
   onStartLearning,
@@ -340,7 +347,7 @@ export function CourseDetailSidebar({
           QA-A-18: bản cũ (bottom-24, 2 dòng giá, py-3) cao 72px, cộng thanh điều hướng thành khối ~170px che
           nội dung ở 390px. Nay một dòng (giá + giá gốc cạnh nhau, nút size sm), sát ngay trên thanh điều hướng
           và cùng lề với nó để hai thanh đọc như một khối: tổng còn ~140px. */}
-      {!isParent && !isEnrolled && !isFree && !intakeOnly && !isPurchaseCardVisible && (
+      {!isParent && !enrollmentPending && !isEnrolled && !isFree && !intakeOnly && !isPurchaseCardVisible && (
         <div
           data-testid="mobile-buy-bar"
           className="fixed bottom-[5.5rem] left-2 right-2 z-40 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-2 shadow-md sm:left-4 sm:right-4 lg:hidden"
@@ -438,6 +445,11 @@ export function CourseDetailSidebar({
                 <ParentBuyForChildPanel
                   course={{ id: courseId, title: course.title, price: course.price, deliveryMode: normalizeDeliveryMode(course.deliveryMode) }}
                 />
+              ) : enrollmentPending ? (
+                <div role="status" aria-busy="true">
+                  <span className="sr-only">Đang kiểm tra trạng thái ghi danh…</span>
+                  <Skeleton className="h-11 w-full rounded-lg" aria-hidden="true" />
+                </div>
               ) : isEnrolled ? (
                 /* State 4: Already enrolled */
                 <div className="space-y-2">
@@ -514,7 +526,7 @@ export function CourseDetailSidebar({
 
             {/* B5 (QA vòng 2 N4, chủ dự án chốt Q9): bỏ cam kết "hoàn tiền trong 7 ngày" vì
                 không có chính sách/nút nào thực hiện nó; hoàn tiền là admin xử lý thủ công. */}
-            {!isParent && !isEnrolled && !isFree && !intakeOnly && (
+            {!isParent && !enrollmentPending && !isEnrolled && !isFree && !intakeOnly && (
               <p className="mt-3 text-center text-xs text-muted-foreground">
                 Cần hỗ trợ hoặc hoàn tiền? Vui lòng liên hệ bộ phận hỗ trợ.
               </p>
@@ -536,7 +548,7 @@ export function CourseDetailSidebar({
         </div>
 
         {/* Voucher - only for unenrolled paid courses */}
-        {!isParent && !isEnrolled && !isFree && !intakeOnly && (
+        {!isParent && !enrollmentPending && !isEnrolled && !isFree && !intakeOnly && (
           <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
             <h3 className="mb-3 font-semibold text-foreground">Mã giảm giá</h3>
             {/* subtotal = giá khoá: thiếu thì mặc định 0 và voucher có đơn tối thiểu luôn bị từ chối (cùng lỗi A-05 ở

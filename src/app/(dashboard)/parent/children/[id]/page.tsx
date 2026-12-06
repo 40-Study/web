@@ -16,7 +16,6 @@ import {
   Clock,
   Flame,
   GraduationCap,
-  Loader2,
   Trophy,
   Users,
   Video,
@@ -63,6 +62,7 @@ import { formatScoreOutOf } from "@/lib/format-score-vi";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageSkeleton, SectionSkeleton } from "@/components/ui/page-skeletons";
 
 type TabType =
   | "overview"
@@ -157,11 +157,11 @@ export default function ChildDetailPage() {
   // PG-L2: chỉ chạy các query còn lại SAU khi overview xác nhận đây là con của phụ huynh. Id lạ thì overview
   // 403 và trước đây 5 query kia vẫn bắn song song (6 × 403). Id rỗng làm hook tự tắt qua `enabled: !!childId`.
   const dataChildId = overview ? childId : "";
-  const { data: coursesData, isLoading: loadingCourses, isError: coursesError, error: coursesErr, refetch: refetchCourses } = useChildCourses(dataChildId);
+  const { data: coursesData, isLoading: loadingCourses, isPending: pendingCourses, isError: coursesError, error: coursesErr, refetch: refetchCourses } = useChildCourses(dataChildId);
   const { data: gradesData, isLoading: loadingGrades, isError: gradesError, error: gradesErr, refetch: refetchGrades } = useChildGrades(activeTab === "grades" ? dataChildId : "");
   const { data: timetableData, isLoading: loadingTimetable, isError: timetableError, error: timetableErr, refetch: refetchTimetable } = useChildTimetable(activeTab === "schedule" ? dataChildId : "");
-  const { data: attendanceData } = useChildAttendance(dataChildId);
-  const { data: assignmentsData, isError: assignmentsError, error: assignmentsErr, refetch: refetchAssignments } = useChildAssignments(dataChildId);
+  const { data: attendanceData, isPending: pendingAttendance } = useChildAttendance(dataChildId);
+  const { data: assignmentsData, isPending: pendingAssignments, isError: assignmentsError, error: assignmentsErr, refetch: refetchAssignments } = useChildAssignments(dataChildId);
   const stale = staleQueries([
     { isError: !!overviewError, data: overview, refetch: refetchOverview },
     // "Con tắt quyền xem" không phải dữ liệu cũ cần thử lại: tab tương ứng tự nói rõ lý do.
@@ -173,9 +173,7 @@ export default function ChildDetailPage() {
 
   if (loadingOverview) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-500" />
-      </div>
+      <PageSkeleton kind="detail" withStats label="Đang tải thông tin học sinh" className="p-0 md:p-0" />
     );
   }
 
@@ -313,6 +311,7 @@ export default function ChildDetailPage() {
               courses={coursesData?.courses ?? []}
               assignments={assignmentsData?.assignments ?? []}
               attendance={attendanceData?.records ?? []}
+              loading={{ courses: pendingCourses, assignments: pendingAssignments, attendance: pendingAttendance }}
             />
           )}
 
@@ -332,9 +331,7 @@ export default function ChildDetailPage() {
           {activeTab === "grades" && (
             <div>
               {loadingGrades ? (
-                <div className="flex justify-center py-8">
-                  <Loader2 className="w-6 h-6 animate-spin" />
-                </div>
+                <SectionSkeleton kind="table" label="Đang tải điểm số" />
               ) : isChildPermissionDenied(gradesErr) ? (
                 <ChildPermissionDeniedNote permission="grades" />
               ) : gradesError && !gradesData ? (
@@ -430,9 +427,7 @@ export default function ChildDetailPage() {
           {activeTab === "schedule" && (
             <div>
               {loadingTimetable ? (
-                <div className="flex justify-center py-8">
-                  <Loader2 className="w-6 h-6 animate-spin" />
-                </div>
+                <SectionSkeleton kind="table" label="Đang tải lịch học" />
               ) : isChildPermissionDenied(timetableErr) ? (
                 // Backend ẩn thời khoá biểu tuần theo quyền chuyên cần (GET /timetable).
                 <ChildPermissionDeniedNote

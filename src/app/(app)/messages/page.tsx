@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   MessageSquare,
   Search,
-  Loader2,
   Plus,
   Check,
   CheckCheck,
@@ -40,6 +39,7 @@ import {
 import { NewConversationDialog } from "./new-conversation-dialog";
 import { conversationPreviewText, conversationTimeLabel } from "./conversation-preview";
 import { buildRoleLabelMap } from "./teacher-contact-groups";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /** Query `?conversation=<id>` — nút "Nhắn giảng viên" ở trang chi tiết con mở thẳng hội thoại vừa tạo. */
 const CONVERSATION_PARAM = "conversation";
@@ -259,9 +259,7 @@ function MessagesContent() {
 
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {convLoading || awaitingConvAuth ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              </div>
+              <SectionSkeleton kind="list" count={6} label="Đang tải cuộc trò chuyện" />
             ) : showConvError ? (
               // Phase 0: trước đây lỗi API rơi vào nhánh "Chưa có cuộc trò chuyện",
               // khiến người dùng tưởng hộp thư rỗng thay vì lỗi tải.
@@ -389,8 +387,8 @@ function MessagesFallback() {
         Tin nhắn
       </h1>
       <MessagesSurface workspace={workspace}>
-        <div className="flex flex-1 items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <div className="flex-1 p-2">
+          <SectionSkeleton kind="list" count={6} label="Đang tải tin nhắn" />
         </div>
       </MessagesSurface>
     </div>

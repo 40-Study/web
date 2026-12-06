@@ -11,6 +11,7 @@ import type {
   ChildOverview,
 } from "@/services/parent-dashboard.service";
 import { formatVnDate } from "@/lib/vn-datetime";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /**
  * Tab "Tổng quan" (E5, QA vòng 2): trước đây chỉ có một câu "Chọn các tab khác để xem chi tiết",
@@ -22,11 +23,14 @@ export function ChildOverviewTab({
   courses,
   assignments,
   attendance,
+  loading = {},
 }: {
   overview: ChildOverview;
   courses: ChildCourse[];
   assignments: ChildAssignment[];
   attendance: ChildAttendance[];
+  /** Nguồn nào còn đang tải lần đầu thì khu tương ứng hiện khung chờ, không hiện "Không có …" như thể đã tải xong và rỗng. */
+  loading?: { courses?: boolean; assignments?: boolean; attendance?: boolean };
 }) {
   const inProgress = courses.filter((c) => !c.completed_at).slice(0, 4);
   const { upcoming: upcomingAll, overdue: overdueAll, retry: retryAll } = splitAssignmentsByDeadline(assignments);
@@ -41,7 +45,7 @@ export function ChildOverviewTab({
       {!overview.can_view_grades && <Notice>{CHILD_PERMISSION_DENIED_TEXT.grades}</Notice>}
       {!overview.can_view_attendance && <Notice>{CHILD_PERMISSION_DENIED_TEXT.attendance}</Notice>}
 
-      <Section icon={BookOpen} title="Khoá đang học" empty={inProgress.length === 0 ? "Không có khoá nào đang học." : null}>
+      <Section icon={BookOpen} title="Khoá đang học" loading={loading.courses} empty={inProgress.length === 0 ? "Không có khoá nào đang học." : null}>
         {inProgress.map((c) => (
           <li key={c.id} className="flex items-center justify-between gap-3 text-sm">
             <span className="truncate text-foreground">{c.course_name}</span>
@@ -50,7 +54,7 @@ export function ChildOverviewTab({
         ))}
       </Section>
 
-      <Section icon={ClipboardList} title="Bài tập sắp hạn" empty={upcoming.length === 0 ? "Không có bài tập nào sắp tới hạn." : null}>
+      <Section icon={ClipboardList} title="Bài tập sắp hạn" loading={loading.assignments} empty={upcoming.length === 0 ? "Không có bài tập nào sắp tới hạn." : null}>
         {upcoming.map((a) => (
           <li key={a.id} className="flex items-center justify-between gap-3 text-sm">
             <span className="truncate text-foreground/85">{a.title}</span>
@@ -59,7 +63,7 @@ export function ChildOverviewTab({
         ))}
       </Section>
 
-      {overdue.length > 0 && (
+      {!loading.assignments && overdue.length > 0 && (
         <Section icon={ClipboardList} title={`Quá hạn (${overdueAll.length})`} empty={null}>
           {overdue.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-3 text-sm">
@@ -74,7 +78,7 @@ export function ChildOverviewTab({
 
       {/* N-04 (QA4 261123): bài đã nộp, chưa xong, đã qua hạn từng không hiện ở đâu trên phần tóm tắt. "Cần chú ý"
           chứ không "Cần làm lại": nhóm có cả bài lỗi chấm, con không phải làm lại. */}
-      {retry.length > 0 && (
+      {!loading.assignments && retry.length > 0 && (
         <Section icon={ClipboardList} title={`Cần chú ý (${retryAll.length})`} empty={null}>
           {retry.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-3 text-sm">
@@ -87,7 +91,7 @@ export function ChildOverviewTab({
         </Section>
       )}
 
-      <Section icon={CalendarCheck} title="Điểm danh gần đây" empty={recentAttendance.length === 0 ? "Chưa có dữ liệu điểm danh." : null}>
+      <Section icon={CalendarCheck} title="Điểm danh gần đây" loading={loading.attendance} empty={recentAttendance.length === 0 ? "Chưa có dữ liệu điểm danh." : null}>
         {recentAttendance.map((r) => (
           <li key={r.id} className="flex items-center justify-between gap-3 text-sm">
             <span className="truncate text-foreground">{r.class_name} — buổi {r.session_number}</span>
@@ -107,11 +111,13 @@ function Section({
   icon: Icon,
   title,
   empty,
+  loading = false,
   children,
 }: {
   icon: React.ElementType;
   title: string;
   empty: string | null;
+  loading?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -120,7 +126,13 @@ function Section({
         <Icon className="h-4 w-4 text-primary-600" />
         <h2 className="text-base font-semibold text-foreground">{title}</h2>
       </div>
-      {empty ? <p className="text-sm text-muted-foreground">{empty}</p> : <ul className="space-y-2">{children}</ul>}
+      {loading ? (
+        <SectionSkeleton kind="list" count={2} label={`Đang tải ${title.toLowerCase()}`} />
+      ) : empty ? (
+        <p className="text-sm text-muted-foreground">{empty}</p>
+      ) : (
+        <ul className="space-y-2">{children}</ul>
+      )}
     </section>
   );
 }

@@ -4,10 +4,22 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 import { contestErrorMessage } from "@/lib/contest/contest-errors";
 import { cn } from "@/lib/utils";
 
-export function ContestLoading({ label = "Đang tải cuộc thi…" }: { label?: string }) {
+/**
+ * `kind` chọn khung chờ có hình dạng giống nội dung sắp hiện (lưới thẻ, bảng, chi tiết).
+ * Không truyền = vòng xoay, dành cho bước "đang chuẩn bị" không có hình dạng cố định.
+ */
+export function ContestLoading({
+  label = "Đang tải cuộc thi…",
+  kind,
+}: {
+  label?: string;
+  kind?: "cards" | "table" | "detail";
+}) {
+  if (kind) return <SectionSkeleton kind={kind} label={label.replace(/…$/, "")} className="mx-auto w-full max-w-5xl px-4 py-6" />;
   return (
     <div className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
       <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />

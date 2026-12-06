@@ -49,9 +49,15 @@ import { formatVnDateTime } from "@/lib/vn-datetime";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
 
 function formatNumber(n: number) {
   return new Intl.NumberFormat("vi-VN").format(n);
+}
+
+/** Chỗ giữ của số dư lúc ví xu đang tải: không hiện "0" hay "…" như thể số dư thật. */
+function BalanceSkeleton({ className }: { className?: string }) {
+  return <Skeleton className={`inline-block h-6 align-middle ${className ?? ""}`} aria-label="Đang tải" />;
 }
 
 function TransactionRow({ tx }: { tx: CoinTransaction }) {
@@ -293,17 +299,17 @@ export default function CoinsPage() {
           <div>
             <small>XU HIỆN CÓ</small>
             <strong>
-              {wallet.isLoading ? "…" : formatNumber(wallet.data?.balance ?? 0)} <span>xu</span>
+              {wallet.isLoading ? <BalanceSkeleton className="w-24" /> : formatNumber(wallet.data?.balance ?? 0)} <span>xu</span>
             </strong>
           </div>
           <div className="commerce-balance-stats">
             <div>
               <small>Tổng xu đã nhận</small>
-              <b>{wallet.isLoading ? "…" : formatNumber(wallet.data?.total_earned ?? 0)}</b>
+              <b>{wallet.isLoading ? <BalanceSkeleton className="w-16" /> : formatNumber(wallet.data?.total_earned ?? 0)}</b>
             </div>
             <div>
               <small>Xu đã sử dụng</small>
-              <b>{wallet.isLoading ? "…" : formatNumber(wallet.data?.total_spent ?? 0)}</b>
+              <b>{wallet.isLoading ? <BalanceSkeleton className="w-16" /> : formatNumber(wallet.data?.total_spent ?? 0)}</b>
             </div>
           </div>
         </section>

@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { ParentInvitation } from "@/services/invitation.service";
 import { formatVnDate } from "@/lib/vn-datetime";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const relationshipLabels: Record<string, string> = {
   parent: "Phụ huynh",
@@ -208,9 +209,7 @@ export function PendingInvitationsCard({ className }: PendingInvitationsCardProp
   if (isLoading) {
     return (
       <div className={cn("p-6 rounded-2xl bg-card border border-border", className)}>
-        <div className="flex items-center justify-center py-8">
-          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-        </div>
+        <SectionSkeleton kind="list" count={2} label="Đang tải lời mời" />
       </div>
     );
   }

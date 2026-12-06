@@ -161,7 +161,7 @@ function ContestListBody({
   isMine: boolean;
   hasFilter: boolean;
 }) {
-  if (isLoading) return <ContestLoading label="Đang tải danh sách cuộc thi…" />;
+  if (isLoading) return <ContestLoading kind="cards" label="Đang tải danh sách cuộc thi…" />;
   // Q10-PG-01: lỗi refetch nền khi đã có danh sách cache → giữ danh sách + thông báo "Thử lại", không thay cả danh sách.
   const hasItems = !!data && data.items.length > 0;
   if (error && !hasItems) return <ContestErrorState error={error} onRetry={onRetry} title="Không tải được danh sách cuộc thi" backHref="/" backLabel="Về trang chủ" />;

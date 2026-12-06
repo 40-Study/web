@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Loader2, ShoppingCart } from "lucide-react";
+import { ChevronRight, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { OptionSelect } from "@/components/common/option-select";
@@ -20,6 +20,7 @@ import { ChildSectionError } from "./child-section-error";
 import { ChildOrderDetail } from "./child-order-detail";
 import { ORDER_STATUS_FILTERS, paymentStateBadge, paymentStateLabel } from "./child-tuition-labels";
 import { Badge } from "@/components/ui/badge";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const PAGE_SIZE = 10;
 
@@ -81,9 +82,7 @@ export function ChildTuitionTab({ childId, childName }: { childId: string; child
       {isError && data && <StaleDataNotice resourceLabel="danh sách đơn" onRetry={() => refetch()} />}
 
       {isLoading ? (
-        <div className="flex justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin" aria-label="Đang tải" />
-        </div>
+        <SectionSkeleton kind="table" count={3} label="Đang tải" />
       ) : isError && !data ? (
         <ChildSectionError label="danh sách đơn học phí" onRetry={() => refetch()} />
       ) : orders.length === 0 ? (

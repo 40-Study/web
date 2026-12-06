@@ -12,7 +12,7 @@ import { SafeImage } from "@/components/ui/safe-image";
 import Link from "next/link";
 import {
   Users, ChevronRight, Flame, GraduationCap, BookOpen, Clock,
-  ClipboardList, CalendarCheck, Loader2,
+  ClipboardList, CalendarCheck,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,7 @@ import { ChildSectionError } from "./child-section-error";
 import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
+import { ListSkeleton, SectionSkeleton, StatCardsSkeleton } from "@/components/ui/page-skeletons";
 
 function StatPill({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string | number }) {
   return (
@@ -97,7 +98,7 @@ function ParentChildOverviewCard({ child }: { child: Child }) {
       {stale.isStale && <StaleDataNotice resourceLabel={`dữ liệu của ${displayName}`} onRetry={stale.retry} />}
 
       {loadingOverview ? (
-        <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        <StatCardsSkeleton count={4} className="mb-4 grid-cols-2 sm:grid-cols-4 lg:grid-cols-4" />
       ) : overview ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
           <StatPill icon={BookOpen} label="Đang học" value={inProgressCourseCount(overview)} />
@@ -120,7 +121,7 @@ function ParentChildOverviewCard({ child }: { child: Child }) {
             <h3 className="text-xs font-semibold text-foreground/85 uppercase tracking-wide">Bài tập sắp hạn</h3>
           </div>
           {loadingAssignments ? (
-            <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+            <ListSkeleton rows={2} withAvatar={false} />
           ) : isChildPermissionDenied(assignmentsErr) ? (
             <ChildPermissionDeniedNote compact permission="progress" />
           ) : assignmentsError && !assignmentsData ? (
@@ -178,7 +179,7 @@ function ParentChildOverviewCard({ child }: { child: Child }) {
             <h3 className="text-xs font-semibold text-foreground/85 uppercase tracking-wide">Điểm danh gần đây</h3>
           </div>
           {loadingAttendance ? (
-            <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+            <ListSkeleton rows={2} withAvatar={false} />
           ) : isChildPermissionDenied(attendanceErr) ? (
             <ChildPermissionDeniedNote compact permission="attendance" />
           ) : attendanceError && !attendanceData ? (
@@ -214,7 +215,7 @@ export function ParentHomeOverview() {
         </div>
 
         {isLoading ? (
-          <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+          <SectionSkeleton kind="list" count={2} label="Đang tải danh sách con" />
         ) : children.length === 0 ? (
           <Card className="p-10 text-center bg-card border border-border">
             <Users className="h-10 w-10 mx-auto mb-3 text-gray-300" />

@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { cn } from "@/lib/utils";
 import { useChildInsights } from "@/hooks/queries/use-parent-dashboard";
@@ -10,6 +10,7 @@ import { ChildSectionError } from "./child-section-error";
 import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { PERIOD_NOUN, TREND_LABEL, bucketLabel, formatPercentVi } from "./child-analytics-format";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const TREND_ICON = { up: TrendingUp, down: TrendingDown, flat: Minus } as const;
 
@@ -74,9 +75,7 @@ export function ChildInsightsCard({
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-8">
-        <Loader2 className="h-6 w-6 animate-spin" aria-label="Đang tải" />
-      </div>
+      <SectionSkeleton kind="list" count={3} label="Đang tải" />
     );
   }
   if (isChildPermissionDenied(error)) return <ChildPermissionDeniedNote permission="progress" />;

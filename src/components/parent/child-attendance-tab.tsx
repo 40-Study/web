@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useChildAttendancePages } from "@/hooks/queries/use-parent-dashboard";
 import { formatCheckInTime } from "@/lib/format-check-in-time";
 import { ChildAttendanceStatus } from "./child-attendance-status";
 import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { formatVnDate } from "@/lib/vn-datetime";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const PAGE_SIZE = 20;
 
@@ -26,9 +26,7 @@ export function ChildAttendanceTab({ childId }: { childId: string }) {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-8">
-        <Loader2 className="w-6 h-6 animate-spin" />
-      </div>
+      <SectionSkeleton kind="table" count={3} label="Đang tải" />
     );
   }
 

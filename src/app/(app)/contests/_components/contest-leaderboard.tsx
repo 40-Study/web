@@ -54,7 +54,7 @@ export function ContestLeaderboard({ contestId, phase, endTime, serverTime, rece
       </p>
     );
   }
-  if (query.isLoading) return <ContestLoading label="Đang tải bảng xếp hạng…" />;
+  if (query.isLoading) return <ContestLoading kind="table" label="Đang tải bảng xếp hạng…" />;
   if (query.error) {
     const hidden = contestErrorCode(query.error) === "CONTEST_LEADERBOARD_HIDDEN";
     return (

@@ -40,6 +40,7 @@ import {
 import { isCohortCourse, isNoOpenClassError, noOpenClassCourseId, NO_OPEN_CLASS_MESSAGE } from "@/lib/course-delivery-mode";
 import type { OpenClass } from "@/services/open-class.service";
 import { Label } from "@/components/ui/label";
+import { PageSkeleton } from "@/components/ui/page-skeletons";
 
 function formatPrice(price: number | string | null | undefined): string {
   return new Intl.NumberFormat("vi-VN", {
@@ -205,9 +206,7 @@ export default function CheckoutPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-500" />
-      </div>
+      <PageSkeleton kind="list" label="Đang tải đơn hàng" className="commerce-page" />
     );
   }
 

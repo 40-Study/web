@@ -13,7 +13,6 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
 import { QuizLessonContent } from "@/components/player";
 import { useRoleAwareHref } from "@/hooks/use-role-aware-href";
 import { QuizModePicker } from "@/components/quiz";
@@ -25,6 +24,7 @@ import {
   useSaveQuizAnswer,
 } from "@/hooks/queries/use-quiz";
 import type { QuizMode, StartQuizResponse } from "@/services/quiz.service";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 export default function StandaloneQuizPage() {
   const params = useParams();
@@ -92,8 +92,8 @@ export default function StandaloneQuizPage() {
 
   if (isLoadingQuiz) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-primary-500" aria-hidden="true" />
+      <div className="mx-auto max-w-xl px-4 py-10">
+        <SectionSkeleton kind="list" count={3} label="Đang tải bài kiểm tra" />
       </div>
     );
   }

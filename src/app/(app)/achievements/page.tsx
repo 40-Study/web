@@ -20,6 +20,7 @@ import type { PublicProfileActivity } from "@/services/user-stats.service";
 import { getInitials } from "@/lib/initials";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
+import { PageSkeleton } from "@/components/ui/page-skeletons";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -477,11 +478,7 @@ export default function AchievementsPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center items-center min-h-[400px]">
-        <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin dark:border-indigo-500/30" />
-      </div>
-    );
+    return <PageSkeleton kind="cards" withStats label="Đang tải thành tích" className="page-shell page-shell-wide" />;
   }
 
   if (loadFailed) {

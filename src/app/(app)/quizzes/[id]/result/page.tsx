@@ -11,13 +11,14 @@
 import { useMemo } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, XCircle, Clock, Target, Loader2 } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, Target } from "lucide-react";
 import { QuizAttemptReview } from "@/components/quiz";
 import { useQuiz, useQuizAttemptDetail, useQuizQuestions } from "@/hooks/queries/use-quiz";
 import { buildAnswerTextMap } from "@/lib/quiz-answer-text";
 import { summarizeAttempt } from "@/lib/quiz-attempt-summary";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 function formatTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -81,8 +82,8 @@ export default function QuizResultPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-primary-500" aria-hidden="true" />
+      <div className="mx-auto max-w-3xl px-4 py-10">
+        <SectionSkeleton kind="detail" label="Đang tải kết quả bài làm" />
       </div>
     );
   }

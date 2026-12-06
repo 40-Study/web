@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import {
-  UserPlus, Eye, Bell, MessageCircle, Mail, Users, HeartHandshake, Loader2,
+  UserPlus, Eye, Bell, MessageCircle, Mail, Users, HeartHandshake,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,7 @@ import { useLinkedParents } from "@/hooks/queries/use-parent-link";
 import { useAuthStore } from "@/stores/auth.store";
 import { normalizeRole } from "@/lib/routes";
 import { siteConfig } from "@/lib/constants";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const features = [
   {
@@ -214,11 +215,7 @@ function StudentFamilyView() {
       {/* Invitations Section */}
       <div className="max-w-4xl mx-auto px-6 pb-12">
           {isLoading ? (
-            <div className="bg-card rounded-2xl border border-border p-12">
-              <div className="flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              </div>
-            </div>
+            <SectionSkeleton kind="list" count={3} label="Đang tải lời mời" />
           ) : !isEmpty ? (
             hasInvitations && (
               <div className="bg-card rounded-2xl border border-border p-6">

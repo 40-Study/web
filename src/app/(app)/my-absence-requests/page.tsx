@@ -28,6 +28,7 @@ import {
   absenceRequestService,
   isStudentRequested,
 } from "@/services/absence-request.service";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /** Khoảng ngày lấy buổi học để chọn (backend /me/timetable cho tối đa 120 ngày). */
 const LOOKAHEAD_DAYS = 60;
@@ -90,9 +91,7 @@ export default function MyAbsenceRequestsPage() {
           <StaleDataNotice resourceLabel="lịch học" onRetry={() => timetable.refetch()} />
         )}
         {timetable.isLoading ? (
-          <div className="flex justify-center py-4">
-            <Loader2 className="h-5 w-5 animate-spin" role="status" aria-label="Đang tải buổi học" />
-          </div>
+          <SectionSkeleton kind="list" count={1} label="Đang tải buổi học" />
         ) : timetable.isError && !timetable.data ? (
           <QueryState isError error={timetable.error} onRetry={() => timetable.refetch()}>
             {null}
@@ -160,9 +159,7 @@ export default function MyAbsenceRequestsPage() {
       <h2 className="text-base font-semibold mt-8 text-foreground">Đơn của bạn</h2>
       {list.isError && list.data && <StaleDataNotice resourceLabel="đơn xin nghỉ" onRetry={() => list.refetch()} />}
       {list.isLoading ? (
-        <div className="flex justify-center py-6">
-          <Loader2 className="h-5 w-5 animate-spin" role="status" aria-label="Đang tải đơn xin nghỉ" />
-        </div>
+        <SectionSkeleton kind="list" count={3} label="Đang tải đơn xin nghỉ" className="py-3" />
       ) : list.isError && !list.data ? (
         <QueryState isError error={list.error} onRetry={() => list.refetch()}>
           {null}

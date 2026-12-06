@@ -6,7 +6,7 @@
  */
 
 import Link from "next/link";
-import { GraduationCap, Loader2, MessageSquareText } from "lucide-react";
+import { GraduationCap, MessageSquareText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/common/page-header";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
@@ -16,6 +16,7 @@ import { useMyGrades } from "@/hooks/queries/use-grades";
 import { groupGradesByClass, scoreTone, type ScoreTone } from "@/lib/my-grades";
 import { formatScoreOutOf } from "@/lib/format-score-vi";
 import { Button } from "@/components/ui/button";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 const TONE_CLASSES: Record<ScoreTone, string> = {
   good: "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300",
@@ -41,9 +42,7 @@ export default function MyGradesPage() {
       />
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-primary-500" />
-        </div>
+        <SectionSkeleton kind="list" label="Đang tải điểm" />
       ) : error && groups.length === 0 ? (
         <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
           <p className="text-sm text-red-700">{getErrorMessage(error, "Không tải được điểm của bạn")}</p>

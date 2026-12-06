@@ -99,6 +99,16 @@ describe("PrivacySettings: bảng xếp hạng dùng field leaderboard_display c
 describe("PrivacySettings: hàng chỉ dành cho người học", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("đang tải: khung chờ thay ô chọn, chưa hiện giá trị mặc định", async () => {
+    vi.spyOn(userPreferenceService, "getPrivacySettings").mockImplementation(() => new Promise(() => undefined));
+    useAuthStore.setState({ activeRole: "STUDENT" });
+    renderWithQuery(<PrivacySettingsView />);
+    expect(await screen.findByText("Bảng xếp hạng")).toBeTruthy();
+    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    expect(screen.getAllByLabelText("Đang tải")).toHaveLength(3);
+    useAuthStore.setState({ activeRole: null });
+  });
+
   it("phụ huynh: chỉ còn 'Hiển thị hồ sơ'", async () => {
     installFakeBackend();
     useAuthStore.setState({ activeRole: "PARENT" });
@@ -106,7 +116,8 @@ describe("PrivacySettings: hàng chỉ dành cho người học", () => {
     await screen.findByText("Hiển thị hồ sơ");
     expect(screen.queryByText("Bảng xếp hạng")).toBeNull();
     expect(screen.queryByText("Trạng thái hoạt động")).toBeNull();
-    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    // Ô chọn chỉ hiện khi cài đặt đã tải xong (trước đó là khung chờ).
+    expect(await screen.findAllByRole("combobox")).toHaveLength(1);
     useAuthStore.setState({ activeRole: null });
   });
 
@@ -116,7 +127,7 @@ describe("PrivacySettings: hàng chỉ dành cho người học", () => {
     renderWithQuery(<PrivacySettingsView />);
     expect(await screen.findByText("Bảng xếp hạng")).toBeTruthy();
     expect(screen.getByText("Trạng thái hoạt động")).toBeTruthy();
-    expect(screen.getAllByRole("combobox")).toHaveLength(3);
+    await waitFor(() => expect(screen.getAllByRole("combobox")).toHaveLength(3));
     useAuthStore.setState({ activeRole: null });
   });
 });

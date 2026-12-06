@@ -1,13 +1,14 @@
 "use client";
 
 import { SafeImage } from "@/components/ui/safe-image";
-import { BookOpen, Loader2, MessageCircle } from "lucide-react";
+import { BookOpen, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStartDirectChat } from "@/hooks/use-start-direct-chat";
 import type { ChildCourse } from "@/services/parent-dashboard.service";
 import { ChildSectionError } from "./child-section-error";
 import { ChildPermissionDeniedNote, isChildPermissionDenied } from "./child-permission-denied-note";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /**
  * Tab "Khoá học" của trang chi tiết con. E2 (QA vòng 2): mỗi khoá có nút "Nhắn giảng viên" —
@@ -43,9 +44,7 @@ export function ChildCoursesTab({
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-8">
-        <Loader2 className="w-6 h-6 animate-spin" />
-      </div>
+      <SectionSkeleton kind="cards" count={3} label="Đang tải" />
     );
   }
   if (isChildPermissionDenied(error)) return <ChildPermissionDeniedNote permission="progress" />;

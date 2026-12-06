@@ -10,7 +10,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { GraduationCap, LayoutGrid, List, Loader2, Search } from "lucide-react";
+import { GraduationCap, LayoutGrid, List, Search } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/common/page-header";
@@ -42,6 +42,7 @@ import {
 } from "@/lib/student-assignment-grouping";
 import { useAuthStore } from "@/stores/auth.store";
 import { Toggle } from "@/components/ui/toggle";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 // A-02: nơi làm bài (code / tự luận / trắc nghiệm, chạy thử, nộp) đã có sẵn ở phòng livestream. Dùng lại đúng
 // màn đó thay vì viết bản thứ hai; tải động vì kéo theo trình soạn thảo nặng mà phần lớn lượt vào trang không dùng.
@@ -110,7 +111,7 @@ function MyAssignmentsContent() {
     <div className="page-shell page-shell-wide">
       <PageHeader
         title="Bài tập của tôi"
-        description={isLoading ? "Đang tải..." : showError ? "Chưa tải được danh sách bài tập." : todoSummary(classified)}
+        description={isLoading ? undefined : showError ? "Chưa tải được danh sách bài tập." : todoSummary(classified)}
         actions={
           // A-07: đường vào điểm số, người chấm và nhận xét của chính học viên
           <Button asChild variant="outline">
@@ -193,9 +194,7 @@ function MyAssignmentsContent() {
       {isError && !showError && <StaleDataNotice resourceLabel="danh sách bài tập" onRetry={() => refetch()} />}
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-primary-500" />
-        </div>
+        <SectionSkeleton kind="list" label="Đang tải bài tập" />
       ) : showError ? (
         <QueryState isError error={error} onRetry={() => refetch()} className="mb-6">
           {null}

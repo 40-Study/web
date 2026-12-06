@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useChildClass } from "@/hooks/queries/use-parent-dashboard";
 import { formatVnDate, formatVnDateTime } from "@/lib/vn-datetime";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
@@ -9,6 +9,7 @@ import { ChildSectionError } from "./child-section-error";
 import { ChildAttendanceStatus } from "./child-attendance-status";
 import { CLASS_STATUS_LABEL, SESSION_STATUS_LABEL } from "./child-analytics-format";
 import { formatScoreOutOf } from "@/lib/format-score-vi";
+import { SectionSkeleton } from "@/components/ui/page-skeletons";
 
 /** "19:00" của một mốc theo giờ Việt Nam (lấy phần giờ của formatVnDateTime để không dựng formatter riêng). */
 function vnTime(iso: string): string {
@@ -52,9 +53,7 @@ export function ChildClassDetail({
     return (
       <div>
         {back}
-        <div className="flex justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin" aria-label="Đang tải" />
-        </div>
+        <SectionSkeleton kind="list" count={3} label="Đang tải" />
       </div>
     );
   }

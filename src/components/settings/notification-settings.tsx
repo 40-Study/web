@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { useNotificationSettings, useUpdateNotificationSettings } from "@/hooks/queries/use-notification-settings";
 import { useAuthStore } from "@/stores/auth.store";
 import { normalizeRole } from "@/lib/routes";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // ─── Field mapping ───────────────────────────────────────────────────────────
 // Maps UI items to backend field names for email + push channels
@@ -115,11 +116,12 @@ export function NotificationSettings() {
 
             {/* Email toggle */}
             <div className="w-16 flex justify-center shrink-0">
-              {item.emailField ? (
+              {item.emailField && isLoading ? (
+                <Skeleton className="h-6 w-11 rounded-full" aria-label="Đang tải" />
+              ) : item.emailField ? (
                 <Switch
                   checked={getValue(item.emailField)}
                   onCheckedChange={(v) => handleToggle(item.emailField, v)}
-                  disabled={isLoading}
                   aria-label={`${item.title} — email`}
                 />
               ) : (
@@ -129,11 +131,12 @@ export function NotificationSettings() {
 
             {/* Push toggle */}
             <div className="w-16 flex justify-center shrink-0">
-              {item.pushField ? (
+              {item.pushField && isLoading ? (
+                <Skeleton className="h-6 w-11 rounded-full" aria-label="Đang tải" />
+              ) : item.pushField ? (
                 <Switch
                   checked={getValue(item.pushField)}
                   onCheckedChange={(v) => handleToggle(item.pushField, v)}
-                  disabled={isLoading}
                   aria-label={`${item.title} — push`}
                 />
               ) : (
