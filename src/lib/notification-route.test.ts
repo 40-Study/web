@@ -35,10 +35,9 @@ describe("getNotificationHref", () => {
     ).toBeNull();
   });
 
-  it("loại thông báo khác: null để nơi gọi giữ cách xử lý cũ", () => {
-    for (const t of ["course_update", "achievement", "system"]) {
-      expect(getNotificationHref({ notification_type: t, reference_type: "course", reference_id: "c1" })).toBeNull();
-    }
+  it("loại không có trang để mở (system thường): null để nơi gọi giữ cách xử lý cũ", () => {
+    expect(getNotificationHref({ notification_type: "system", reference_type: "course", reference_id: "c1" })).toBeNull();
+    expect(getNotificationHref({ notification_type: "unknown_type" })).toBeNull();
   });
 });
 
@@ -94,9 +93,9 @@ describe("getNotificationHref — thông báo của giảng viên (Q4-T12)", () 
     expect(
       getNotificationHref({ notification_type: "quiz_reminder", reference_type: "course", reference_id: "c3" }, "TEACHER"),
     ).toBe("/teacher/courses/c3");
-    expect(getNotificationHref({ notification_type: "quiz_reminder", reference_type: "course", reference_id: null }, "TEACHER")).toBeNull();
-    // Học viên vẫn không có đích cho cùng loại thông báo.
-    expect(getNotificationHref({ notification_type: "quiz_reminder", reference_type: "course", reference_id: "c3" }, "STUDENT")).toBeNull();
+    expect(getNotificationHref({ notification_type: "quiz_reminder", reference_type: "course", reference_id: null }, "TEACHER")).toBe("/teacher/courses");
+    // Học viên mở danh sách khoá của mình.
+    expect(getNotificationHref({ notification_type: "quiz_reminder", reference_type: "course", reference_id: "c3" }, "STUDENT")).toBe("/my-courses");
   });
 
   // G27 (contract C1): thông báo phụ huynh về con, reference_type "user" + reference_id = id con, data.child_id ưu tiên.
@@ -140,7 +139,7 @@ describe("getNotificationHref — thông báo của giảng viên (Q4-T12)", () 
 
   it("vai khác giữ cách cũ", () => {
     expect(getNotificationHref({ notification_type: "payment_success" }, "STUDENT")).toBeNull();
-    expect(getNotificationHref({ notification_type: "course_update", reference_type: "course", reference_id: "c1" })).toBeNull();
+    expect(getNotificationHref({ notification_type: "course_update", reference_type: "course", reference_id: "c1" })).toBe("/my-courses");
   });
 
   it("bài tập / điểm: xin gia hạn -> tab Gia hạn của bài, công bố -> Bài tập của tôi, có điểm -> Điểm của tôi, phụ huynh -> tab Điểm số của con", () => {
@@ -168,5 +167,66 @@ describe("nhận xét sau buổi học", () => {
     const n = { notification_type: "child_session_evaluated", reference_type: "session_evaluation", reference_id: "e1", data: { child_id: "c9" } };
     expect(getNotificationHref(n, "PARENT")).toBe("/parent/children/c9?tab=evaluations&evaluation=e1");
     expect(getNotificationHref({ ...n, data: null }, "PARENT")).toBe("/settings/family");
+  });
+});
+
+describe("getNotificationHref — loại trước đây bấm không đi đâu", () => {
+  const go = (n: Record<string, unknown>, role?: string, userId?: string) =>
+    getNotificationHref({ notification_type: "x", ...n }, role, userId);
+
+  it("tin nhắn mới mở đúng hội thoại; thiếu id thì mở /messages", () => {
+    expect(go({ notification_type: "new_message", reference_type: "conversation", reference_id: "c1" })).toBe("/messages?conversation=c1");
+    expect(go({ notification_type: "new_message" })).toBe("/messages");
+  });
+
+  it("xếp lớp (course_update + class): học viên /my-classes, giảng viên trang lớp, phụ huynh trang Gia đình", () => {
+    const n = { notification_type: "course_update", reference_type: "class", reference_id: "k1" };
+    expect(go(n, "STUDENT")).toBe("/my-classes/k1");
+    expect(go(n, "TEACHER")).toBe("/teacher/classes/k1");
+    expect(go(n, "PARENT")).toBe("/settings/family");
+  });
+
+  it("chứng chỉ: học viên mở /certificates (hoặc chi tiết khi có id), phụ huynh mở trang của con", () => {
+    expect(go({ notification_type: "certificate_earned" }, "STUDENT")).toBe("/certificates");
+    expect(go({ notification_type: "certificate_earned", reference_type: "certificate", reference_id: "ct1" }, "STUDENT")).toBe("/certificates/ct1");
+    expect(go({ notification_type: "certificate_earned", data: { child_id: "ch1" } }, "PARENT")).toBe("/parent/children/ch1");
+    expect(go({ notification_type: "certificate_earned" }, "PARENT")).toBe("/settings/family");
+  });
+
+  it("thành tích, điểm, chuỗi học, khuyến mãi, thanh toán lỗi, bài mới, bài kiểm tra", () => {
+    expect(go({ notification_type: "achievement" }, "STUDENT")).toBe("/achievements");
+    expect(go({ notification_type: "point_earned" }, "STUDENT")).toBe("/achievements");
+    expect(go({ notification_type: "streak" }, "STUDENT")).toBe("/my-courses");
+    expect(go({ notification_type: "promotion" }, "STUDENT")).toBe("/courses");
+    expect(go({ notification_type: "payment_failed" }, "STUDENT")).toBe("/orders");
+    expect(go({ notification_type: "new_lesson", reference_type: "course", reference_id: "c1" }, "STUDENT")).toBe("/my-courses");
+    expect(go({ notification_type: "quiz_reminder" }, "STUDENT")).toBe("/my-courses");
+  });
+
+  it("nhắc bài tập, đổi hạn, kết quả gia hạn mở /my-assignments; phụ huynh mở tab Bài tập của con", () => {
+    for (const t of ["assignment_reminder", "assignment_deadline_changed", "assignment_extension_decided"]) {
+      expect(go({ notification_type: t }, "STUDENT")).toBe("/my-assignments");
+    }
+    expect(go({ notification_type: "child_assignment_overdue", data: { child_id: "ch1" } }, "PARENT")).toBe("/parent/children/ch1?tab=assignments");
+  });
+
+  it("đổi người dạy, đơn nghỉ của giảng viên, lời mời phụ huynh, con lâu không học, nhắc sự kiện", () => {
+    expect(go({ notification_type: "session_substitute_changed" }, "STUDENT")).toBe("/schedule");
+    expect(go({ notification_type: "child_substitute_changed", reference_type: "class_session", reference_id: "s1", data: { child_id: "ch1" } }, "PARENT")).toBe(
+      "/parent/children/ch1?tab=schedule",
+    );
+    expect(go({ notification_type: "substitute_assigned" }, "TEACHER")).toBe("/teacher/schedule");
+    expect(go({ notification_type: "teacher_leave_approved" }, "TEACHER")).toBe("/teacher/schedule");
+    expect(go({ notification_type: "parent_invitation_sent" }, "PARENT")).toBe("/settings/family");
+    expect(go({ notification_type: "child_inactive", reference_type: "user", reference_id: "ch1" }, "PARENT")).toBe("/parent/children/ch1");
+    expect(go({ notification_type: "event_reminder", reference_type: "personal_event", reference_id: "e1" }, "STUDENT")).toBe("/schedule");
+  });
+
+  it("phí sàn (system / payment_success) mở trang phí sàn theo vai, không phải ví", () => {
+    const sub = { reference_type: "platform_subscription", reference_id: "p1" };
+    expect(go({ notification_type: "system", ...sub }, "TEACHER")).toBe("/teacher/platform-fee");
+    expect(go({ notification_type: "payment_success", reference_type: "platform_fee_invoice", reference_id: "i1" }, "TEACHER")).toBe("/teacher/platform-fee");
+    expect(go({ notification_type: "system", ...sub }, "ORG_OWNER")).toBe("/org/platform-fee");
+    expect(go({ notification_type: "system", ...sub }, "SYSTEM_ADMIN")).toBe("/admin/platform-fee");
   });
 });

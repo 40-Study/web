@@ -4,6 +4,7 @@
  * không lệch nhau. Loại thông báo khác (course/class/assignment) giữ cách xử lý cũ ở nơi gọi.
  */
 
+import { getFallbackNotificationHref } from "@/lib/notification-route-fallbacks";
 import { resolveRoleAwareHref } from "@/lib/routes";
 import { childIdOfNotification, childNotificationHref, isChildNotificationType } from "@/components/parent/child-notification";
 
@@ -37,6 +38,11 @@ export function getNotificationHref(n: NotificationTarget, role?: string | null,
   // reference_type. /courses/<id> công khai không tồn tại với khoá chưa xuất bản/bị từ chối.
   if (n.reference_type === "course_review") {
     return n.reference_id ? `/teacher/courses/${n.reference_id}` : null;
+  }
+  // Phí sàn (đăng ký/hoá đơn): payment_success và system cùng mở trang phí sàn của vai, không phải ví/đơn hàng.
+  if (n.reference_type === "platform_subscription" || n.reference_type === "platform_fee_invoice") {
+    const href = getFallbackNotificationHref(n, role);
+    if (href) return href;
   }
   // Thanh toán chuyển khoản vừa được xác nhận (backend payment_completion_notifier): ví xu, hoặc đơn hàng. Phụ huynh trả hộ
   // nhận cùng thông báo về đơn của con nhưng không có trang đơn riêng: về trang Gia đình để chọn con.
@@ -106,7 +112,8 @@ export function getNotificationHref(n: NotificationTarget, role?: string | null,
       // Payload chỉ có id nhóm, không có slug nên chỉ về danh sách nhóm (contract §1).
       return "/groups";
     default:
-      return null;
+      // Loại còn lại (tin nhắn, lớp, chứng chỉ, chuỗi học, đổi người dạy...): bảng đích theo vai ở module riêng.
+      return getFallbackNotificationHref(n, role);
   }
 }
 

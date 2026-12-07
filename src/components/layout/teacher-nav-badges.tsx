@@ -1,6 +1,7 @@
 "use client";
 
 import { useIsTeacherRole, useTeacherTodoCount } from "@/hooks/queries/use-assignment-manage";
+import { MessagesNavBadge } from "./messages-nav-badge";
 import type { TeacherMenuBadge } from "./teacher-menu";
 
 // Cùng kiểu số đỏ với badge "Bài tập" của học viên (student-nav-badges.tsx): góc icon khi menu thu gọn, cuối dòng khi mở.
@@ -34,5 +35,6 @@ export function AssignmentTodoNavBadge({ collapsed = false }: { collapsed?: bool
 /** Badge theo khoá khai báo trong `teacher-menu.ts`. */
 export function TeacherMenuBadgeView({ badge, collapsed }: { badge?: TeacherMenuBadge; collapsed?: boolean }) {
   if (badge === "assignment-todo") return <AssignmentTodoNavBadge collapsed={collapsed} />;
+  if (badge === "messages") return <MessagesNavBadge inline={!collapsed} />;
   return null;
 }
