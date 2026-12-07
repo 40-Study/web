@@ -58,6 +58,11 @@ describe("parentTuitionService", () => {
     expect(parentTuitionErrorMessage(e("SOMETHING_NEW"), "fb")).toBe("fb");
   });
 
+  it("ERR_ALREADY_ENROLLED: dùng câu của backend vì có tên khoá", () => {
+    const err = new BusinessApiError(409, "ERR_ALREADY_ENROLLED", 'Con đã học khoá học "Khoá Docker" rồi.');
+    expect(parentTuitionErrorMessage(err, "fb")).toBe('Con đã học khoá học "Khoá Docker" rồi.');
+  });
+
   it("biên lai: trả Blob + tên file từ Content-Disposition", async () => {
     const blob = new Blob(["%PDF"], { type: "application/pdf" });
     api.request.mockResolvedValue({

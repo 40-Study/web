@@ -61,4 +61,26 @@ describe("WalletPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Sau" }));
     await waitFor(() => expect(wallet.getTransactions).toHaveBeenLastCalledWith({ page: 2, limit: 20 }));
   });
+
+  it("chỉ đơn đã thanh toán là khoản trừ; huỷ/hết hạn/chờ không có dấu trừ và trạng thái được dịch", async () => {
+    wallet.getTransactions.mockResolvedValue({
+      transactions: [
+        tx({ id: "a", order_number: "ORD-PAID", amount: 100000 }),
+        tx({ id: "b", order_number: "ORD-CANCELLED", amount: 99000, status: "cancelled", paid_at: undefined }),
+        tx({ id: "c", order_number: "ORD-EXPIRED", amount: 749000, status: "expired", paid_at: undefined }),
+        tx({ id: "d", order_number: "ORD-PENDING", amount: 50000, status: "pending", paid_at: undefined }),
+      ],
+      total_count: 4, page: 1, limit: 20, total_pages: 1,
+    });
+    renderPage();
+    const rows = await screen.findAllByTestId("wallet-tx");
+    const byOrder = (code: string) => rows.find((r) => r.textContent?.includes(code))!;
+
+    expect(byOrder("ORD-PAID").textContent).toMatch(/-\s*100\.000/);
+    for (const code of ["ORD-CANCELLED", "ORD-EXPIRED", "ORD-PENDING"]) {
+      expect(byOrder(code).textContent).not.toMatch(/-\s*\d/);
+    }
+    expect(byOrder("ORD-EXPIRED").textContent).toContain("Đã hết hạn");
+    expect(byOrder("ORD-EXPIRED").textContent).not.toContain("expired");
+  });
 });

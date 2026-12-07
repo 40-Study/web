@@ -161,8 +161,8 @@ const TUITION_ERROR_MESSAGES: Record<string, string> = {
   ERR_ORDER_NOT_CANCELLABLE: "Đơn này không còn huỷ được.",
 };
 
-/** Mã mà câu của backend cụ thể hơn câu chung (nêu lớp trùng giờ, chỉ chỗ trả đơn đang mở). */
-const SERVER_MESSAGE_CODES = new Set(["ERR_SCHEDULE_CONFLICT", "ERR_CHILD_ORDER_OPEN"]);
+/** Mã mà câu của backend cụ thể hơn câu chung (nêu lớp trùng giờ, chỉ chỗ trả đơn đang mở, nêu tên khoá đã học). */
+const SERVER_MESSAGE_CODES = new Set(["ERR_SCHEDULE_CONFLICT", "ERR_CHILD_ORDER_OPEN", "ERR_ALREADY_ENROLLED"]);
 
 export function parentTuitionErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {

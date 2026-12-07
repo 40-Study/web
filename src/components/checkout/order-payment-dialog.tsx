@@ -221,6 +221,8 @@ export function OrderPaymentDialog({
       qrPaymentCode={intent?.payment_code}
       expiresAt={intent?.expired_at}
       status={dialogStatus}
+      // Ngân hàng lỗi chỉ làm việc đối chiếu chậm: vẫn hiện mã QR để trả đơn, kèm cảnh báo.
+      errorMessage={dialogStatus === "pending" && latest?.bank_unavailable ? BANK_UNAVAILABLE_NOTICE : undefined}
       successTitle="Thanh toán thành công!"
       successDescription={<>Khoá học đã được thêm vào tài khoản của bạn.</>}
       onCheckNow={

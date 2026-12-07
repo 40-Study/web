@@ -86,6 +86,8 @@ export interface PlatformFeeInvoice {
   subscription_id: string;
   owner_type: PlatformFeeTarget;
   owner_id: string;
+  /** Tên giảng viên / trung tâm; chỉ có ở danh sách hoá đơn của quản trị viên. */
+  owner_name?: string;
   tier_id: string;
   tier_name: string;
   period: PlatformFeePeriod;

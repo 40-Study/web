@@ -52,6 +52,8 @@ export default function CartPage() {
   const clearCart = useClearCart();
 
   const items = cartData?.items ?? [];
+  // Khoá đã học không mua lại được (thanh toán sẽ bị 409): giữ trong giỏ để người dùng thấy và xoá, nhưng không chọn sẵn / không tính tiền.
+  const buyableItems = items.filter((item) => !item.already_enrolled);
   // Lớp đang mở của từng khoá trong giỏ: dòng nào còn lớp chọn được mà chưa chọn thì chặn thanh toán.
   const { byCourse: openClasses, isLoading: classesLoading } = useOpenClassesByCourse(
     // Chỉ khoá học theo lớp mới có lớp để chọn; khoá tự học không hỏi danh sách lớp.
@@ -65,7 +67,7 @@ export default function CartPage() {
   // thay vì bắt người dùng tự tick từng khoá. Chỉ chạy một lần cho mỗi bộ khoá mới
   // (thêm/xoá khoá sẽ đồng bộ lại theo danh sách mới), và TÔN TRỌNG lựa chọn người
   // dùng đã bỏ tick — không ép chọn lại mọi lần render/refetch.
-  const itemIdsKey = items.map((item) => item.course_id).join(",");
+  const itemIdsKey = buyableItems.map((item) => item.course_id).join(",");
   useEffect(() => {
     setSelectedIds(itemIdsKey ? itemIdsKey.split(",") : []);
   }, [itemIdsKey]);
@@ -80,7 +82,7 @@ export default function CartPage() {
   const discount = voucherResult?.discount_amount ?? 0;
   const finalTotal = Math.max(0, effectiveSubtotal - discount);
 
-  const allSelected = items.length > 0 && selectedIds.length === items.length;
+  const allSelected = buyableItems.length > 0 && selectedIds.length === buyableItems.length;
 
   const classStatusOf = (item: (typeof items)[number]) =>
     classPickStatus(item.class_id, openClasses[item.course_id]?.classes, item.course?.delivery_mode);
@@ -94,11 +96,12 @@ export default function CartPage() {
     if (allSelected) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(items.map((item) => item.course_id));
+      setSelectedIds(buyableItems.map((item) => item.course_id));
     }
   };
 
   const toggleSelect = (courseId: string) => {
+    if (items.find((item) => item.course_id === courseId)?.already_enrolled) return;
     setSelectedIds((prev) =>
       prev.includes(courseId) ? prev.filter((id) => id !== courseId) : [...prev, courseId]
     );
@@ -174,10 +177,11 @@ export default function CartPage() {
                     <Checkbox
                       aria-label="Chọn tất cả khoá học"
                       checked={allSelected}
+                      disabled={buyableItems.length === 0}
                       onCheckedChange={toggleSelectAll}
                     />
                     <span className="text-sm font-medium text-foreground">
-                      Chọn tất cả ({items.length} khoá học)
+                      Chọn tất cả ({buyableItems.length} khoá học)
                     </span>
                   </div>
                   <Button
@@ -208,6 +212,7 @@ export default function CartPage() {
                     <Checkbox
                       aria-label={`Chọn ${item.course?.title ?? "khoá học"}`}
                       checked={selectedIds.includes(item.course_id)}
+                      disabled={item.already_enrolled}
                       onCheckedChange={() => toggleSelect(item.course_id)}
                     />
 
@@ -239,6 +244,14 @@ export default function CartPage() {
                           Giảng viên: {item.course.instructor.name}
                         </p>
                       )}
+                      {item.already_enrolled && (
+                        <p
+                          className="mt-1 text-sm font-medium text-amber-700 dark:text-amber-400"
+                          data-testid="cart-owned-note"
+                        >
+                          Bạn đã học khoá này, hãy xoá khỏi giỏ.
+                        </p>
+                      )}
                     </div>
 
                     {/* Price & remove */}
@@ -258,19 +271,21 @@ export default function CartPage() {
                       </Button>
                     </div>
                   </div>
-                  <CartItemClassPicker
-                    courseId={item.course_id}
-                    courseTitle={item.course?.title ?? "khoá học"}
-                    classes={openClasses[item.course_id]?.classes}
-                    loadFailed={openClasses[item.course_id]?.isError}
-                    onRetry={openClasses[item.course_id]?.refetch}
-                    pickedClassId={item.class_id}
-                    pickedClassName={item.class_name}
-                    status={classStatusOf(item)}
-                    courseHref={`/courses/${item.course?.slug || item.course_id}`}
-                    disabled={setCartClass.isPending}
-                    onChange={(classId) => setCartClass.mutate({ courseId: item.course_id, classId })}
-                  />
+                  {!item.already_enrolled && (
+                    <CartItemClassPicker
+                      courseId={item.course_id}
+                      courseTitle={item.course?.title ?? "khoá học"}
+                      classes={openClasses[item.course_id]?.classes}
+                      loadFailed={openClasses[item.course_id]?.isError}
+                      onRetry={openClasses[item.course_id]?.refetch}
+                      pickedClassId={item.class_id}
+                      pickedClassName={item.class_name}
+                      status={classStatusOf(item)}
+                      courseHref={`/courses/${item.course?.slug || item.course_id}`}
+                      disabled={setCartClass.isPending}
+                      onChange={(classId) => setCartClass.mutate({ courseId: item.course_id, classId })}
+                    />
+                  )}
                 </CardContent>
               </Card>
             ))}
@@ -288,7 +303,7 @@ export default function CartPage() {
                     Mã giảm giá
                   </Label>
                   <VoucherInput
-                    courseIds={selectedIds.length > 0 ? selectedIds : items.map((i) => i.course_id)}
+                    courseIds={selectedIds.length > 0 ? selectedIds : buyableItems.map((i) => i.course_id)}
                     subtotal={effectiveSubtotal}
                     onApplied={handleVoucherApplied}
                     initialCode={restoredVoucherCode ?? undefined}

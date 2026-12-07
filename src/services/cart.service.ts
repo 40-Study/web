@@ -34,6 +34,8 @@ export interface CartItem {
   /** Lớp đã chọn cho khoá này (null/vắng = chưa chọn). `class_name` do backend gắn kèm để hiện không cần tra thêm. */
   class_id?: string | null;
   class_name?: string | null;
+  /** Đã học khoá này (ghi danh còn hạn): không mua lại được, thanh toán sẽ bị 409. Vắng = backend cũ -> coi như chưa học. */
+  already_enrolled?: boolean;
 }
 
 export interface Cart {
