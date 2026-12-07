@@ -13,6 +13,8 @@ export interface McpScope {
   tools: string[];
   /** Học phí, ví, doanh thu: không chọn sẵn. */
   sensitive: boolean;
+  /** Quyền thao tác (gửi tin, sửa lịch...): AI chỉ chuẩn bị, mỗi lần thực hiện đều cần bạn đồng ý. Không chọn sẵn. */
+  write?: boolean;
 }
 
 export interface McpConfig {

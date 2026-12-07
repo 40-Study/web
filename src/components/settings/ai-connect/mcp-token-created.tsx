@@ -13,8 +13,8 @@ export function McpTokenCreated({ token, mcpUrl }: { token: string; mcpUrl: stri
       <div className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <p>
-          Token chỉ hiện <strong>một lần</strong>. Hãy sao chép ngay và giữ kín như mật khẩu: ai có token đều đọc được dữ liệu
-          trong các quyền bạn đã chọn. Mất token thì thu hồi và tạo token mới.
+          Token chỉ hiện <strong>một lần</strong>. Hãy sao chép ngay và giữ kín như mật khẩu: ai có token đều dùng được
+          các quyền bạn đã chọn. Mất token thì thu hồi và tạo token mới.
         </p>
       </div>
       <div className="space-y-1.5">

@@ -37,7 +37,38 @@ const TOOL_LABELS: Record<string, string> = {
   get_my_contacts: "Xem danh bạ lớp",
   get_my_wallet: "Xem ví",
   get_my_course_stats: "Xem số liệu khoá học",
+  send_message: "Chuẩn bị gửi tin nhắn",
+  create_personal_event: "Chuẩn bị thêm lịch cá nhân",
+  add_evaluation_note: "Chuẩn bị nhắn về đánh giá buổi học",
+  review_absence_request: "Chuẩn bị duyệt đơn xin nghỉ",
+  extend_assignment_deadline: "Chuẩn bị dời hạn nộp bài",
+  create_class_session: "Chuẩn bị thêm buổi học",
+  reschedule_class_session: "Chuẩn bị dời buổi học",
+  cancel_class_session: "Chuẩn bị huỷ buổi học",
+  create_leave_request: "Chuẩn bị xin nghỉ buổi dạy",
+  confirm_action: "Xác nhận thao tác",
 };
+
+// Lần thực hiện được ghi là "confirm_action:<tool>".
+const DONE_LABELS: Record<string, string> = {
+  send_message: "Đã gửi tin nhắn",
+  create_personal_event: "Đã thêm lịch cá nhân",
+  add_evaluation_note: "Đã nhắn về đánh giá buổi học",
+  review_absence_request: "Đã duyệt/từ chối đơn xin nghỉ",
+  extend_assignment_deadline: "Đã dời hạn nộp bài",
+  create_class_session: "Đã thêm buổi học",
+  reschedule_class_session: "Đã dời buổi học",
+  cancel_class_session: "Đã huỷ buổi học",
+  create_leave_request: "Đã gửi đơn xin nghỉ buổi dạy",
+};
+
+export function mcpToolLabel(tool: string): string {
+  if (tool.startsWith("confirm_action:")) {
+    const inner = tool.slice("confirm_action:".length);
+    return DONE_LABELS[inner] ?? `Đã thực hiện ${inner}`;
+  }
+  return TOOL_LABELS[tool] ?? tool;
+}
 
 const ERROR_LABELS: Record<string, string> = {
   insufficient_scope: "token chưa được cấp quyền",
@@ -46,9 +77,15 @@ const ERROR_LABELS: Record<string, string> = {
   not_found: "không tìm thấy",
   invalid_args: "tham số sai",
   unavailable: "tạm lỗi",
+  not_allowed: "không hợp lệ hoặc không có quyền",
+  invalid_confirmation: "mã xác nhận sai hoặc hết hạn",
+  changed: "dữ liệu đã thay đổi",
+  rate_limited: "vượt giới hạn mỗi giờ",
+  rejected: "bị từ chối",
+  failed: "không thực hiện được",
 };
 
-/** Nút + hộp thoại xem 50 lần AI đọc dữ liệu gần nhất qua một token hoặc một ứng dụng. */
+/** Nút + hộp thoại xem 50 lần AI đọc dữ liệu hoặc thao tác gần nhất qua một token hoặc một ứng dụng. */
 export function McpActivityDialog({ kind, id, name }: { kind: "token" | "app"; id: string; name: string }) {
   const [open, setOpen] = useState(false);
   const { data, isLoading, isError } = useMcpCalls(kind, open ? id : null);
@@ -61,7 +98,7 @@ export function McpActivityDialog({ kind, id, name }: { kind: "token" | "app"; i
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Hoạt động của “{name}”</DialogTitle>
-          <DialogDescription>50 lần AI đọc dữ liệu gần nhất. Hệ thống không lưu nội dung câu hỏi hay dữ liệu trả về.</DialogDescription>
+          <DialogDescription>50 lần AI đọc dữ liệu hoặc thao tác gần nhất. Hệ thống không lưu nội dung câu hỏi hay dữ liệu trả về.</DialogDescription>
         </DialogHeader>
         {isLoading && <div className="h-24 animate-pulse rounded-xl bg-muted" />}
         {isError && <p className="text-sm text-destructive">Không tải được hoạt động, bạn thử lại sau nhé.</p>}
@@ -77,7 +114,7 @@ export function McpActivityDialog({ kind, id, name }: { kind: "token" | "app"; i
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-foreground">
-                    {TOOL_LABELS[call.tool] ?? call.tool}
+                    {mcpToolLabel(call.tool)}
                     {!call.ok && call.error_code && (
                       <span className="text-muted-foreground"> · {ERROR_LABELS[call.error_code] ?? call.error_code}</span>
                     )}

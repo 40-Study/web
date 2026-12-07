@@ -31,6 +31,7 @@ const parentConfig = {
     { id: "courses:read", label: "Khoá học công khai", description: "Tìm khoá học", tools: ["search_courses"], sensitive: false },
     { id: "children:read", label: "Việc học của con", description: "Lịch, điểm của con", tools: ["list_my_children"], sensitive: false },
     { id: "tuition:read", label: "Học phí", description: "Học phí của con", tools: ["get_child_tuition"], sensitive: true },
+    { id: "calendar:write", label: "Thêm lịch cá nhân", description: "Thêm sự kiện", tools: ["create_personal_event"], sensitive: false, write: true },
   ],
   expiry_days: [7, 30, 90, 365],
   default_expiry_days: 90,
@@ -67,6 +68,9 @@ describe("AiConnectSettings", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("checkbox", { name: /Việc học của con/ }).getAttribute("data-state")).toBe("checked");
     expect(within(dialog).getByRole("checkbox", { name: /Học phí/ }).getAttribute("data-state")).toBe("unchecked");
+    // Quyền thao tác nằm nhóm riêng, không bao giờ chọn sẵn kể cả khi không nhạy cảm.
+    expect(within(dialog).getByText("Cho phép AI thao tác thay bạn")).toBeTruthy();
+    expect(within(dialog).getByRole("checkbox", { name: /Thêm lịch cá nhân/ }).getAttribute("data-state")).toBe("unchecked");
     fireEvent.click(within(dialog).getByRole("checkbox", { name: /Khoá học công khai/ })); // bỏ chọn
     fireEvent.click(within(dialog).getByRole("button", { name: "Tạo token" }));
     await waitFor(() => expect(svc.createToken).toHaveBeenCalled());
