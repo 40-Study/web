@@ -8,6 +8,8 @@ interface StreakCardProps {
   currentStreak: number;
   longestStreak: number;
   hasStreakToday: boolean;
+  /** 7 ngày gần nhất theo ngày VN từ GET /student/learning-streak; có thì tuần tô theo ngày học thật. */
+  last7Days?: { date: string; active: boolean }[];
   className?: string;
 }
 
@@ -34,14 +36,40 @@ export function getWeekStreakFlags(
   return flags;
 }
 
+/** Ngày VN hôm nay dạng YYYY-MM-DD (ranh giới ngày theo Asia/Ho_Chi_Minh, không theo múi giờ trình duyệt). */
+function vnTodayYmd(): string {
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
+}
+
+/** Thứ của ngày YYYY-MM-DD, 0 = T2 ... 6 = CN (đọc theo lịch, không qua múi giờ). */
+function weekdayIndex(ymd: string): number {
+  return (new Date(`${ymd}T00:00:00Z`).getUTCDay() + 6) % 7;
+}
+
+/**
+ * 7 cờ (T2..CN) của tuần chứa `todayYmd`, tô theo ngày có học thật trong `last7Days` (7 ngày kết thúc ở hôm nay nên luôn
+ * phủ phần đã qua của tuần này). Ngày chưa tới trong tuần luôn false.
+ */
+export function getWeekActiveFlags(last7Days: { date: string; active: boolean }[], todayYmd: string): boolean[] {
+  const active = new Set(last7Days.filter((d) => d.active).map((d) => d.date));
+  const todayIndex = weekdayIndex(todayYmd);
+  const todayMs = new Date(`${todayYmd}T00:00:00Z`).getTime();
+  return Array.from({ length: 7 }, (_, i) => {
+    if (i > todayIndex) return false;
+    return active.has(new Date(todayMs - (todayIndex - i) * 86_400_000).toISOString().slice(0, 10));
+  });
+}
+
 export function StreakCard({
   currentStreak,
   longestStreak,
   hasStreakToday,
+  last7Days,
   className,
 }: StreakCardProps) {
-  const todayIndex = (new Date().getDay() + 6) % 7;
-  const flags = getWeekStreakFlags(currentStreak, hasStreakToday, todayIndex);
+  const todayYmd = vnTodayYmd();
+  const todayIndex = weekdayIndex(todayYmd);
+  const flags = last7Days ? getWeekActiveFlags(last7Days, todayYmd) : getWeekStreakFlags(currentStreak, hasStreakToday, todayIndex);
 
   return (
     <Card className={cn("p-4 md:p-5", className)}>

@@ -14,6 +14,7 @@ let featured: Q;
 let profile: Q;
 let assignments: Q;
 let live: Q;
+let learningStreak: Q;
 
 vi.mock("@/stores/auth.store", () => ({
   useAuthStore: (select: (s: { user: { id: string; name: string } }) => unknown) => select({ user: { id: "u1", name: "An" } }),
@@ -31,6 +32,7 @@ vi.mock("@/hooks/queries/use-sessions", () => ({
   useCheckOut: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/hooks/queries/use-user-stats", () => ({ usePublicProfile: () => profile }));
+vi.mock("@/hooks/queries/use-student-insights", () => ({ useMyLearningStreak: () => learningStreak }));
 
 import { HomeDashboard } from "./home-dashboard";
 
@@ -56,6 +58,7 @@ beforeEach(() => {
   profile = q(PROFILE);
   assignments = q([]);
   live = q({ sessions: [] });
+  learningStreak = q(undefined);
 });
 
 describe("HomeDashboard — Q10 #148", () => {
@@ -134,5 +137,28 @@ describe("HomeDashboard — Q10 #148", () => {
     const retry = screen.getAllByRole("alert")[0].querySelector("button") as HTMLButtonElement;
     fireEvent.click(retry);
     expect(await screen.findAllByRole("button", { name: "Đang tải lại…" })).not.toHaveLength(0);
+  });
+});
+
+describe("HomeDashboard — chuỗi ngày học cùng nguồn với header", () => {
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
+  const last7Days = Array.from({ length: 7 }, (_, i) => ({
+    date: new Date(new Date(`${today}T00:00:00Z`).getTime() - (6 - i) * 86_400_000).toISOString().slice(0, 10),
+    active: i >= 5,
+  }));
+
+  it("số chuỗi lấy từ /student/learning-streak, không từ chỉ số hồ sơ; hôm nay đã học thì ô hôm nay sáng", () => {
+    learningStreak = q({ current_streak: 2, longest_streak: 12, active_today: true, last_7_days: last7Days });
+    render(<HomeDashboard />);
+    expect(screen.getByText("2 ngày liên tiếp")).toBeTruthy();
+    expect(screen.queryByText("3 ngày liên tiếp")).toBeNull();
+    expect(screen.getByText("Kỷ lục 12 ngày")).toBeTruthy();
+    expect(screen.queryByText("Hoàn thành một bài học để giữ chuỗi")).toBeNull();
+    expect(screen.getAllByLabelText(/Hôm nay: đã học/).length).toBeGreaterThan(0);
+  });
+
+  it("API chuỗi chưa có dữ liệu: dự phòng bằng số của hồ sơ (cùng nguồn ở backend)", () => {
+    render(<HomeDashboard />);
+    expect(screen.getAllByText("3 ngày liên tiếp").length).toBeGreaterThan(0);
   });
 });
