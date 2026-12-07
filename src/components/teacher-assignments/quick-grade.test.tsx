@@ -15,6 +15,10 @@ vi.mock("@/services/assignment-manage.service", async (orig) => ({
   assignmentManageService: { getRoster: vi.fn(), finalizeGrades: vi.fn() },
 }));
 vi.mock("@/services/submission.service", () => ({ submissionService: { getById: vi.fn() } }));
+vi.mock("@/services/assignment.service", async (orig) => ({
+  ...(await orig<typeof import("@/services/assignment.service")>()),
+  assignmentService: { getById: vi.fn() },
+}));
 vi.mock("@/services/grade.service", () => ({
   gradeService: { createGrade: vi.fn(), updateGrade: vi.fn(), getStudentGrades: vi.fn() },
 }));
@@ -22,6 +26,7 @@ vi.mock("@/services/grade.service", () => ({
 import { toast } from "sonner";
 import { assignmentManageService } from "@/services/assignment-manage.service";
 import { submissionService } from "@/services/submission.service";
+import { assignmentService } from "@/services/assignment.service";
 import { gradeService } from "@/services/grade.service";
 import { QuickGrade, suggestedScore } from "./quick-grade";
 
@@ -204,5 +209,72 @@ describe("QuickGrade", () => {
     fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
     expect(assignmentManageService.finalizeGrades).not.toHaveBeenCalled();
     expect(gradeService.createGrade).not.toHaveBeenCalled();
+  });
+});
+
+describe("QuickGrade — bài trắc nghiệm", () => {
+  const quizAssignment = { ...assignment, kind: "multiple_choice" as const };
+  const quizRow = rosterRow({
+    student_id: "q1",
+    student_name: "Phạm Gia Bảo",
+    latest_submission: { ...rosterRow().latest_submission!, id: "subQ", language: "json", verdict: "wrong_answer", score: 50, test_cases_passed: 1, total_test_cases: 2 },
+  });
+
+  beforeEach(() => {
+    mockRoster({ awaiting_finalization: [quizRow] }, { awaiting_finalization: 1, needs_manual_grading: 0, finalized: 0, submitted: 1 });
+    vi.mocked(submissionService.getById).mockResolvedValue({
+      id: "subQ",
+      assignment_id: "a1",
+      user_id: "q1",
+      language: "json",
+      code: '{"answers":[0,1],"correct":1,"score":50,"total":2}',
+      verdict: "wrong_answer",
+      score: 50,
+      test_cases_passed: 1,
+      total_test_cases: 2,
+      created_at: "2026-12-04T01:40:00Z",
+    } as never);
+    vi.mocked(assignmentService.getById).mockResolvedValue({
+      id: "a1",
+      starter_code: JSON.stringify({
+        type: "multiple_choice",
+        questions: [
+          { question: "1 + 1?", answers: ["1", "2", "3", "4"], correctIndex: 1 },
+          { question: "Thủ đô?", answers: ["Huế", "Hà Nội", "Đà Nẵng", "Cần Thơ"], correctIndex: 1 },
+        ],
+      }),
+    } as never);
+  });
+
+  it("hiện từng câu với đáp án đã chọn và đúng / sai, không hiện JSON thô", async () => {
+    renderWithProviders(<QuickGrade assignment={quizAssignment} />);
+    const review = await screen.findByTestId("quiz-submission-review");
+    await waitFor(() => expect(review.textContent).toContain("Câu 1: 1 + 1?"));
+    expect(review.textContent).toContain("Học viên chọn: A. 1");
+    expect(review.textContent).toContain("Đáp án đúng: B. 2");
+    expect(review.textContent).toContain("Câu 2: Thủ đô?");
+    expect(review.textContent).toContain("Học viên chọn: B. Hà Nội");
+    expect(screen.getAllByText("Sai")).toHaveLength(1);
+    expect(screen.getAllByText("Đúng")).toHaveLength(1);
+    expect(screen.queryByText(/"answers"/)).toBeNull();
+    expect(assignmentService.getById).toHaveBeenCalledWith("a1");
+  });
+
+  it("dùng thuật ngữ trắc nghiệm: số câu đúng, điểm tự động; không nói test / máy chấm", async () => {
+    renderWithProviders(<QuickGrade assignment={quizAssignment} />);
+    expect((await screen.findByTestId("quick-grade-quiz-result")).textContent).toBe("Kết quả trắc nghiệm: 1/2 câu đúng · điểm tự động 5/10");
+    expect(screen.queryByText(/Kết quả test/)).toBeNull();
+    expect(screen.queryByText(/máy chấm/i)).toBeNull();
+    expect(screen.getByText(/Điểm trắc nghiệm gợi ý: 5/)).toBeTruthy();
+  });
+});
+
+describe("QuickGrade — bài code không đổi khi có hỗ trợ trắc nghiệm", () => {
+  it("bài code giữ nguyên: không tải đề, vẫn hiện kết quả test", async () => {
+    renderWithProviders(<QuickGrade assignment={assignment} />);
+    expect(await screen.findByText("// code sub1")).toBeTruthy();
+    expect(screen.getByText(/Kết quả test/)).toBeTruthy();
+    expect(screen.queryByTestId("quiz-submission-review")).toBeNull();
+    expect(assignmentService.getById).not.toHaveBeenCalled();
   });
 });

@@ -16,6 +16,7 @@ import type { AssignmentEditPayload } from "@/services/assignment-manage.service
 import type { AssignmentResponseDTO, AssignmentType, DifficultyLevel } from "@/services/assignment.service";
 import { fromDateTimeLocalValue } from "@/components/teacher-assignments/assignment-manage-format";
 import { DUE_DATE_IN_PAST_MESSAGE, isDueDateInPast } from "./assignment-due-date";
+import { NON_CODE_ASSIGNMENT_STARTER_CODE } from "./assignment-edit-kind";
 import { ASSIGNMENT_TYPE_OPTIONS, CLASS_WIDE_TYPE_OPTIONS, DIFFICULTY_OPTIONS, TYPE_LABEL } from "./assignment-type-options";
 import {
   TIME_LIMIT_MAX_SECONDS,
@@ -36,6 +37,8 @@ export interface AssignmentFormValues {
   description: string;
   difficulty: DifficultyLevel;
   language: string[];
+  /** Bài không phải code (về nhà / dự án): khai loại bài, `language` rỗng. */
+  starter_code?: string;
   end_time?: string;
 }
 
@@ -134,9 +137,7 @@ function DifficultySelect({
   );
 }
 
-function languageLabel(required: boolean) {
-  return required ? "Ngôn ngữ (phân cách bởi dấu phẩy) *" : "Ngôn ngữ (không bắt buộc, phân cách bởi dấu phẩy)";
-}
+const LANGUAGE_LABEL = "Ngôn ngữ (phân cách bởi dấu phẩy) *";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -159,8 +160,9 @@ function CreateForm({ enabled, classWide, targetLabel, pending, onCreate }: Crea
   // Ô hạn nộp hiểu theo GIỜ VIỆT NAM như form sửa (cùng helper), không theo múi giờ của máy.
   const dueIso = dueAt ? fromDateTimeLocalValue(dueAt) : null;
   const dueInPast = isDueDateInPast(dueIso);
-  // Q5-T11: ngôn ngữ chỉ bắt buộc với bài lập trình; bài về nhà / dự án không có trình chấm code.
-  const languageRequired = type === "live_coding";
+  // Chỉ bài lập trình trực tiếp là bài code (có ngôn ngữ, bộ test); bài về nhà / dự án không có trình chấm code nên không hỏi
+  // và không lưu ngôn ngữ.
+  const isCode = type === "live_coding";
   const typeOptions = classWide ? CLASS_WIDE_TYPE_OPTIONS : ASSIGNMENT_TYPE_OPTIONS;
 
   useEffect(() => {
@@ -180,7 +182,7 @@ function CreateForm({ enabled, classWide, targetLabel, pending, onCreate }: Crea
     enabled &&
     !!title.trim() &&
     !isBlankHtml(instructions) &&
-    !(languageRequired && !language.trim()) &&
+    !(isCode && !language.trim()) &&
     !(dueAt && !dueIso) &&
     !dueInPast &&
     !pending;
@@ -193,7 +195,8 @@ function CreateForm({ enabled, classWide, targetLabel, pending, onCreate }: Crea
         title: title.trim(),
         description: instructions.trim(),
         difficulty,
-        language: language.split(",").map((l) => l.trim()).filter(Boolean),
+        language: isCode ? language.split(",").map((l) => l.trim()).filter(Boolean) : [],
+        starter_code: isCode ? undefined : NON_CODE_ASSIGNMENT_STARTER_CODE,
         end_time: dueIso ?? undefined,
       },
       reset
@@ -227,16 +230,18 @@ function CreateForm({ enabled, classWide, targetLabel, pending, onCreate }: Crea
           <DifficultySelect value={difficulty} onChange={setDifficulty} disabled={!enabled} />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="assignment-language">{languageLabel(languageRequired)}</Label>
-          <Input
-            id="assignment-language"
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-            placeholder="VD: python,cpp"
-            disabled={!enabled}
-          />
-        </div>
+        {isCode && (
+          <div className="space-y-2">
+            <Label htmlFor="assignment-language">{LANGUAGE_LABEL}</Label>
+            <Input
+              id="assignment-language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              placeholder="VD: python,cpp"
+              disabled={!enabled}
+            />
+          </div>
+        )}
 
         <div className="space-y-2">
           <Label htmlFor="assignment-due">Hạn nộp</Label>
@@ -407,7 +412,7 @@ function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, on
             {isCode ? (
               <Input
                 id="assignment-language"
-                label={languageLabel(true)}
+                label={LANGUAGE_LABEL}
                 value={draft.language}
                 onChange={(e) => set("language", e.target.value)}
                 placeholder="VD: python,cpp"
@@ -415,13 +420,15 @@ function EditForm({ assignment, isCode, submissionCount, pending, cancelHref, on
                 helperText="Ngôn ngữ có máy chấm (không dùng json / text)."
               />
             ) : (
-              <>
-                <Label>Ngôn ngữ</Label>
-                <p className="text-sm" data-testid="assignment-language-readonly">
-                  {currentLanguages.length > 0 ? currentLanguages.join(", ") : "Không có"}
-                  <span className="block text-xs text-muted-foreground">Bài không chấm code nên không đổi ngôn ngữ ở đây.</span>
-                </p>
-              </>
+              currentLanguages.length > 0 && (
+                <>
+                  <Label>Ngôn ngữ</Label>
+                  <p className="text-sm" data-testid="assignment-language-readonly">
+                    {currentLanguages.join(", ")}
+                    <span className="block text-xs text-muted-foreground">Bài không chấm code nên không đổi ngôn ngữ ở đây.</span>
+                  </p>
+                </>
+              )
             )}
           </div>
 
