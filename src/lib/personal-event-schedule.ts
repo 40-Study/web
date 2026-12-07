@@ -97,12 +97,13 @@ export function nextPersonalEventSlot(nowWall: Date): { date: Date; hour: number
   return { date: nowWall, hour: next };
 }
 
-export const emptyPersonalEventForm = (date: Date, hour: number): PersonalEventFormValues => ({
+/** `endTime` (HH:mm): giờ kết thúc của khoảng người dùng kéo chọn trên lịch; vắng = một giờ sau giờ bắt đầu. */
+export const emptyPersonalEventForm = (date: Date, hour: number, endTime?: string): PersonalEventFormValues => ({
   title: "",
   date: format(date, "yyyy-MM-dd"),
   start: `${String(hour).padStart(2, "0")}:00`,
   // Chọn ô 23:00 trên lưới: không có 24:00 nên kết thúc 23:59, không để bắt đầu = kết thúc.
-  end: hour >= 23 ? "23:59" : `${String(hour + 1).padStart(2, "0")}:00`,
+  end: endTime ?? (hour >= 23 ? "23:59" : `${String(hour + 1).padStart(2, "0")}:00`),
   location: "",
   description: "",
   reminder: "15",
