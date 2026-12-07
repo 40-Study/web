@@ -14,7 +14,8 @@ import {
 import { AchievementGlyph } from "@/components/profile/achievement-glyph";
 import type { User, UserStats, FeaturedAchievement } from "@/components/profile";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { usePublicProfile } from "@/hooks/queries/use-auth";
+import { useMe, usePublicProfile } from "@/hooks/queries/use-auth";
+import { mergeOwnProfile, type OwnProfileContact } from "./own-profile-merge";
 import { useAuthStore } from "@/stores/auth.store";
 import { normalizeRole } from "@/lib/routes";
 import { formatCompletedMonth } from "@/lib/format-completed-month";
@@ -89,11 +90,13 @@ export default function PublicProfilePage() {
   const userId = rawUserId === "me" ? (authUser?.id ?? "") : rawUserId;
   const { data, isLoading, error, refetch } = usePublicProfile(userId);
   const isOwnProfile = authUser?.id === userId;
+  // Hồ sơ của chính mình: ghép thêm /auth/me để đủ và mới hơn bản công khai (xem own-profile-merge.ts).
+  const { data: me } = useMe(isOwnProfile);
 
-  const user = useMemo<User | null>(() => {
-    if (!data) return null;
+  const { user, contact } = useMemo<{ user: User | null; contact: OwnProfileContact | undefined }>(() => {
+    if (!data) return { user: null, contact: undefined };
 
-    return {
+    const publicUser: User = {
       id: data.user_id,
       fullName: data.full_name || data.user_name,
       username: data.user_name,
@@ -104,7 +107,8 @@ export default function PublicProfilePage() {
       streak: data.stats.current_streak,
       createdAt: data.joined_at,
     };
-  }, [data]);
+    return isOwnProfile ? mergeOwnProfile(publicUser, me) : { user: publicUser, contact: undefined };
+  }, [data, isOwnProfile, me]);
 
   const stats = useMemo<UserStats | null>(() => {
     if (!data) return null;
@@ -214,7 +218,7 @@ export default function PublicProfilePage() {
   if (isOwnProfile && normalizeRole(activeRole) === "PARENT") {
     return (
       <div className="min-h-screen bg-muted/50">
-        <ProfileHeader user={user} isOwnProfile stats={stats} showLearningStats={false} />
+        <ProfileHeader user={user} isOwnProfile stats={stats} showLearningStats={false} contact={contact} />
         {staleNotice && <div className="container max-w-6xl mx-auto px-4">{staleNotice}</div>}
       </div>
     );
@@ -224,7 +228,7 @@ export default function PublicProfilePage() {
   if (isOwnProfile && normalizeRole(activeRole) === "TEACHER") {
     return (
       <div className="min-h-screen bg-muted/50 dark:bg-gray-900">
-        <ProfileHeader user={user} isOwnProfile stats={stats} showLearningStats={false} />
+        <ProfileHeader user={user} isOwnProfile stats={stats} showLearningStats={false} contact={contact} />
         <div className="container max-w-6xl mx-auto px-4 py-8">
           {staleNotice}
           <TeacherProfileSummary />
@@ -235,7 +239,7 @@ export default function PublicProfilePage() {
 
   return (
     <div className="min-h-screen bg-muted/50">
-      <ProfileHeader user={user} isOwnProfile={isOwnProfile} stats={stats} />
+      <ProfileHeader user={user} isOwnProfile={isOwnProfile} stats={stats} contact={contact} />
 
       <div className="container max-w-6xl mx-auto px-4 py-8">
         {staleNotice}

@@ -10,7 +10,8 @@ import type { AuthUser } from "@/stores/auth.store";
 
 const knownPermissions = new Set<string>(Object.values(PERMISSIONS));
 
-function toAuthUser(user: UserResponseDto): AuthUser {
+/** Chuyển hồ sơ đầy đủ của GET /auth/me (hoặc PUT /auth/me) sang bản rút gọn lưu trong auth store. */
+export function toAuthUser(user: UserResponseDto): AuthUser {
   return {
     id: user.id,
     email: user.email,

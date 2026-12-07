@@ -13,6 +13,7 @@ vi.mock("@/stores/auth.store", () => ({
   useAuthStore: () => ({ user: { id: mockAuthUserId }, hasHydrated: true, activeRole: mockActiveRole }),
 }));
 vi.mock("@/hooks/queries/use-auth", () => ({
+  useMe: () => ({ data: undefined }),
   usePublicProfile: () => ({
     data: {
       user_id: "t-1",

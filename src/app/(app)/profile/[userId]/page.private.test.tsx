@@ -16,6 +16,7 @@ vi.mock("@/stores/auth.store", () => ({
 
 let mockData: Record<string, unknown> | undefined;
 vi.mock("@/hooks/queries/use-auth", () => ({
+  useMe: () => ({ data: undefined }),
   usePublicProfile: () => ({ data: mockData, isLoading: false, error: null }),
 }));
 
