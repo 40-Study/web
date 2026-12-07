@@ -215,4 +215,14 @@ export const liveSessionService = {
    * token, không phải body (issue #58 review vòng 2, §7.1).
    */
   leave: (id: string) => api.post<R<null>>(`/livestream/${id}/leave`, {}).then((r) => r.data),
+
+  /** Rời phiên khi trang đang đóng: `keepalive` giữ request sống sau khi tab đóng; bỏ qua kết quả. */
+  leaveKeepalive: (id: string): void => {
+    if (typeof fetch !== "function") return;
+    void fetch(`/api/livestream/${encodeURIComponent(id)}/leave`, {
+      method: "POST",
+      keepalive: true,
+      credentials: "same-origin",
+    }).catch(() => {});
+  },
 };
