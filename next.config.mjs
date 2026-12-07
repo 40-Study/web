@@ -38,6 +38,14 @@ const nextConfig = {
   headers: async () => {
     return [
       {
+        // Trang đồng ý OAuth cho ứng dụng AI (MCP): cấm nhúng vào khung của site khác (chống clickjacking lừa bấm "Cho phép").
+        source: "/oauth/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        ],
+      },
+      {
         source: "/rooms/:path*",
         headers: [
           {

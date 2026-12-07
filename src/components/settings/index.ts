@@ -15,4 +15,6 @@ export { DevicesSettings } from "./devices-settings";
 
 export { LinkedAccountsSettings } from "./linked-accounts-settings";
 
+export { AiConnectSettings } from "./ai-connect/ai-connect-settings";
+
 export { EditProfileForm } from "./edit-profile-form";

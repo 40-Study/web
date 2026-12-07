@@ -12,6 +12,7 @@ import {
   PrivacySettings,
   DevicesSettings,
   LinkedAccountsSettings,
+  AiConnectSettings,
 } from "@/components/settings";
 import type { SettingsSection } from "@/components/settings";
 import { useAuthStore, type UnifiedRole } from "@/stores/auth.store";
@@ -19,7 +20,7 @@ import { useMe, useChangePassword, useDeleteAccount, useSwitchRole } from "@/hoo
 import { getDeviceInfo } from "@/services/auth.service";
 import { appearanceStorage } from "@/lib/appearance-storage";
 
-const SECTIONS: readonly SettingsSection[] = ["account", "profile", "notifications", "appearance", "privacy", "devices", "linked"];
+const SECTIONS: readonly SettingsSection[] = ["account", "profile", "notifications", "appearance", "privacy", "devices", "linked", "ai-connect"];
 
 // `useSearchParams` cần ranh giới Suspense (trang bị tạo tĩnh); vỏ này chỉ bọc phần nội dung.
 export default function SettingsPage() {
@@ -117,6 +118,8 @@ function SettingsPageContent() {
         return <DevicesSettings />;
       case "linked":
         return <LinkedAccountsSettings />;
+      case "ai-connect":
+        return <AiConnectSettings />;
       default:
         return (
           <AccountSettings

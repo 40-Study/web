@@ -13,6 +13,7 @@ import {
   HelpCircle,
   LogOut,
   Users,
+  Bot,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccessStudentOnlyRoute, normalizeRole } from "@/lib/routes";
@@ -26,7 +27,8 @@ export type SettingsSection =
   | "appearance"
   | "privacy"
   | "devices"
-  | "linked";
+  | "linked"
+  | "ai-connect";
 
 interface SettingsSidebarProps {
   activeSection: SettingsSection;
@@ -49,6 +51,7 @@ const navItems: NavItem[] = [
   { id: "privacy", label: "Quyền riêng tư", description: "Hiển thị hồ sơ, hoạt động", icon: Shield },
   { id: "devices", label: "Thiết bị", description: "Quản lý phiên đăng nhập", icon: Smartphone },
   { id: "linked", label: "Liên kết tài khoản", description: "Google, Facebook, GitHub", icon: Link2 },
+  { id: "ai-connect", label: "Kết nối AI", description: "Claude, ChatGPT, Cursor qua MCP", icon: Bot },
 ];
 
 export function SettingsSidebar({
