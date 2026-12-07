@@ -30,6 +30,7 @@ import {
   useDecideExtension,
   useExtendAssignment,
   useFinalizeAssignmentGrades,
+  usePublishDraft,
   useRegradeAssignment,
   useRemindAssignment,
   useUndoZeroGradesNow,
@@ -626,6 +627,63 @@ export function RegradeAction({ assignmentId, assignmentTitle }: { assignmentId:
         Chấm lại
       </Button>
       <ActionStatus message={status} />
+    </span>
+  );
+}
+
+// ─── Công bố bản nháp ──────────────────────────────────────────────────────
+
+/**
+ * Giao một bản nháp: POST /assignments/:id/publish (buổi học, nếu có, đã nằm trên bài nên không cần body). Có xác nhận vì
+ * học viên được báo. `label` là chữ trên nút ("Giao ngay" ở việc cần làm, "Công bố" ở chi tiết bài).
+ */
+export function PublishDraftAction({
+  assignmentId,
+  title,
+  className,
+  label = "Giao ngay",
+}: {
+  assignmentId: string;
+  title: string;
+  className?: string;
+  label?: string;
+}) {
+  const publish = usePublishDraft();
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)} disabled={publish.isPending} aria-label={`${label} ${title}`}>
+        {label}
+      </Button>
+      <ActionStatus message={status} />
+      <ConfirmDialog
+        open={open}
+        onOpenChange={(next) => !publish.isPending && setOpen(next)}
+        title="Giao bài ngay?"
+        description={`“${title}” sẽ được giao cho ${className ?? "lớp"} và học viên nhận thông báo.`}
+        confirmLabel={label}
+        pending={publish.isPending}
+        onConfirm={() =>
+          publish.mutate(assignmentId, {
+            onSuccess: () => {
+              setOpen(false);
+              const message = `Đã giao “${title}”.`;
+              toast.success(message);
+              setStatus(message);
+            },
+            onError: (error) => {
+              setOpen(false);
+              const message =
+                errorCode(error) === "ERR_DUE_DATE_IN_PAST"
+                  ? "Hạn nộp của bản nháp đã qua. Hãy sửa hạn nộp rồi giao lại."
+                  : getErrorMessage(error, "Không giao được bài");
+              toast.error(message);
+              setStatus(message);
+            },
+          })
+        }
+      />
     </span>
   );
 }

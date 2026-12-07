@@ -36,6 +36,7 @@ vi.mock("@/services/assignment-manage.service", async (orig) => ({
     reopen: vi.fn(),
     duplicate: vi.fn(),
     regrade: vi.fn(),
+    publish: vi.fn(),
     approveExtension: vi.fn(),
     rejectExtension: vi.fn(),
   },
@@ -81,6 +82,40 @@ describe("Chi tiết bài — Cho 0 điểm theo luật nộp muộn", () => {
     setup("tab=missing", { assignment: { ...stats().assignment, status: "past_due", end_time: inDays(-2) } });
     expect(await screen.findByText(/cho nộp muộn không giới hạn ngày/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Cho 0 điểm tất cả" })).toBeNull();
+  });
+});
+
+describe("Chi tiết bài — bản nháp và loại bài", () => {
+  it("bản nháp: có nút Công bố (xác nhận rồi POST publish); bài đang mở không có", async () => {
+    m.publish.mockResolvedValue({ id: "a1" } as never);
+    setup("", { assignment: { ...stats().assignment, status: "draft", session_id: "s1" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Công bố Two Pointers cơ bản" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(m.publish).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Công bố" }));
+    await waitFor(() => expect(m.publish).toHaveBeenCalledWith("a1"));
+  });
+
+  it("bài đang mở: không có nút Công bố", async () => {
+    setup();
+    await screen.findByRole("heading", { level: 1, name: "Two Pointers cơ bản" });
+    expect(screen.queryByRole("button", { name: /Công bố/ })).toBeNull();
+  });
+
+  it("bài về nhà không phải code (khai tự luận trong starter_code): không có phân bố điểm máy chấm, test sai nhiều nhất", async () => {
+    vi.mocked(assignmentService.getById).mockResolvedValue({ id: "a1", language: [], starter_code: '{"type":"essay"}' } as never);
+    setup();
+    expect(await screen.findByText("Tự luận", { exact: false })).toBeTruthy();
+    expect(screen.queryByText(/Phân bố điểm/)).toBeNull();
+    expect(screen.queryByText("Test sai nhiều nhất")).toBeNull();
+    expect(screen.queryByText(/Accepted/)).toBeNull();
+    expect(screen.getByText("đã nộp (24/30)")).toBeTruthy();
+  });
+
+  it("bài code vẫn có phân bố điểm máy chấm và test sai nhiều nhất", async () => {
+    setup();
+    expect(await screen.findByText("Test sai nhiều nhất")).toBeTruthy();
+    expect(screen.getByText("Phân bố điểm máy chấm (thang 10)")).toBeTruthy();
   });
 });
 
