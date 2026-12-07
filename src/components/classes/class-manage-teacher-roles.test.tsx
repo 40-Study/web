@@ -22,7 +22,7 @@ const CLASS_ID = "c1";
 const PRIMARY = { id: "tc1", teacher_id: "t1", role: "primary", teacher: { user_name: "gv1", full_name: "Cô Lan" } };
 const ASSISTANT = { id: "tc3", teacher_id: "t3", role: "assistant", teacher: { user_name: "gv3", full_name: "Thầy Bình" } };
 
-function serve(opts: { organizationId?: string; teachers: unknown[] }) {
+function serve(opts: { organizationId?: string; teachers: unknown[]; enrollable?: unknown[] }) {
   mockApi.get.mockImplementation((url: string) => {
     if (url === `/classes/${CLASS_ID}`)
       return Promise.resolve(
@@ -30,6 +30,7 @@ function serve(opts: { organizationId?: string; teachers: unknown[] }) {
       );
     if (url === `/classes/${CLASS_ID}/teachers`) return Promise.resolve(envelope({ teachers: opts.teachers, total: opts.teachers.length }));
     if (url === `/classes/${CLASS_ID}/students`) return Promise.resolve(envelope({ students: [], total: 0, page: 1, page_size: 100 }));
+    if (url === `/classes/${CLASS_ID}/enrollable-students`) return Promise.resolve(envelope({ students: opts.enrollable ?? [] }));
     if (url === `/classes/${CLASS_ID}/assignable-teachers`)
       return Promise.resolve(envelope({ teachers: [{ id: "t2", user_name: "gv2", full_name: "Thầy Nam" }] }));
     if (url === `/classes/${CLASS_ID}/schedules`) return Promise.resolve(envelope([]));
@@ -89,6 +90,13 @@ describe("ClassManagePanel — vai giảng viên của lớp tổ chức", () =>
     await userEvent.click(await screen.findByRole("button", { name: "Đặt Thầy Bình làm giảng viên chính" }));
     await waitFor(() => expect(mockApi.put).toHaveBeenCalledWith(`/classes/${CLASS_ID}/teachers/t3`, { role: "primary" }));
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Đã đổi giảng viên chính", expect.anything()));
+  });
+
+  it("ghi danh lớp tổ chức chưa gắn khoá: danh sách rỗng giải thích chỉ ghi danh được thành viên tổ chức", async () => {
+    serve({ organizationId: "org-1", teachers: [PRIMARY], enrollable: [] });
+    renderWithProviders(<ClassManagePanel classId={CLASS_ID} orgArea />);
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi danh học viên" }));
+    expect(await screen.findByText(/chỉ ghi danh được thành viên của tổ chức/)).toBeTruthy();
   });
 
   it("lớp cá nhân: không có nút đổi giảng viên chính, chỉ gán được trợ giảng", async () => {

@@ -296,7 +296,9 @@ export function ClassManagePanel({
           emptyText={
             cls?.course_id
               ? "Không có học viên phù hợp. Chỉ thêm được học viên đã ghi danh khoá học của lớp này."
-              : "Không có học viên phù hợp."
+              : cls?.organization_id
+                ? "Không có học viên phù hợp. Lớp của tổ chức chưa gắn khoá chỉ ghi danh được thành viên của tổ chức: hãy thêm học viên vào tổ chức trước."
+                : "Không có học viên phù hợp."
           }
         />
       )}
