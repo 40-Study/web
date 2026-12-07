@@ -1113,6 +1113,9 @@ export default function CourseDetailPage() {
           const exercise = await exerciseService.create({
             title: data.title,
             description: data.description,
+            // Bài tự luận không có ngôn ngữ lập trình. Backend bắt buộc trường `language` phải có mặt (thiếu = 400
+            // "language required"); danh sách rỗng = không giới hạn ngôn ngữ.
+            language: [],
           });
           await lessonContentService.createContent(currentLessonId || "", {
             type: "exercise",

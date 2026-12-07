@@ -15,6 +15,15 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DifficultySelect } from './exercise-difficulty-select';
+import {
+  CODE_NEEDS_TEST_CASE_MESSAGE,
+  essayConfigOf,
+  exerciseKindOf,
+  filledTestCases,
+  multipleChoiceQuestionsOf,
+  scheduleTimeOf,
+} from './exercise-panel-edit-helpers';
+import { useSubmissionCounts } from './use-submission-counts';
 
 // Modern color palette
 const COLORS = {
@@ -150,7 +159,6 @@ export default function ExercisePanel({
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
   const [selectedSubmission, setSelectedSubmission] = useState<any>(null);
-  const [submissionCounts, setSubmissionCounts] = useState<Record<string, number>>({});
 
   const isHost = user?.id === hostId;
 
@@ -173,26 +181,8 @@ export default function ExercisePanel({
     fetchAssignments();
   }, [fetchAssignments]);
 
-  // Fetch submission counts for all published assignments
-  const fetchSubmissionCounts = useCallback(async () => {
-    const published = assignments.filter(a => a.is_published);
-    const counts: Record<string, number> = {};
-    for (const a of published) {
-      try {
-        const res = await api.get<{ data: any[], total: number }>(`/submissions/assignment/${a.id}?page_size=1`);
-        counts[a.id] = res.total ?? res.data?.length ?? 0;
-      } catch {
-        counts[a.id] = 0;
-      }
-    }
-    setSubmissionCounts(counts);
-  }, [assignments]);
-
-  useEffect(() => {
-    if (assignments.length > 0) {
-      fetchSubmissionCounts();
-    }
-  }, [assignments, fetchSubmissionCounts]);
+  // Số bài nộp của các bài đã công bố, hỏi lại định kỳ vì học viên nộp sau khi bảng đã mở.
+  const submissionCounts = useSubmissionCounts(assignments.filter((a) => a.is_published).map((a) => a.id));
 
   const handleViewSubmissions = async (assignment: Assignment) => {
     setViewingSubmissions(assignment);
@@ -272,6 +262,12 @@ export default function ExercisePanel({
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Backend không công bố bài code chưa có test case (400): chặn ngay ở form thay vì tạo bài không gửi được.
+    const validTestCases = filledTestCases(testCases);
+    if (validTestCases.length === 0) {
+      alert(CODE_NEEDS_TEST_CASE_MESSAGE);
+      return;
+    }
     setCreating(true);
     try {
       // Convert codeScheduleTime to start_time before submit
@@ -286,7 +282,6 @@ export default function ExercisePanel({
       if (!assignmentId) throw new Error('Tạo bài thất bại');
 
       // 2. Add test cases
-      const validTestCases = testCases.filter((tc) => tc.input.trim() && tc.expected_output.trim());
       for (let i = 0; i < validTestCases.length; i++) {
         const tc = validTestCases[i];
         await api.post(`/assignments/${assignmentId}/testcases`, {
@@ -345,22 +340,29 @@ export default function ExercisePanel({
     }
     setCreating(true);
     try {
-      // Create multiple choice assignment with multiple questions
-      const createRes = await api.post<{ data: { id: string } }>(`/assignments`, {
-        session_id: sessionId,
+      const fields = {
         title: mcForm.title,
         description: `Bài trắc nghiệm gồm ${mcForm.questions.length} câu hỏi`,
         difficulty: mcForm.difficulty,
-        language: [],
         starter_code: JSON.stringify({
           type: 'multiple_choice',
           questions: mcForm.questions,
         }),
         time_limit: mcForm.timeLimit,
-        memory_limit: 0,
-      });
-      const assignmentId = createRes.data?.id;
-      if (!assignmentId) throw new Error('Tạo bài thất bại');
+      };
+      if (editingId) {
+        // Sửa: chỉ gửi các trường của bài trắc nghiệm. Không gửi `language` (bài không có ngôn ngữ, PUT từ chối danh sách rỗng).
+        await api.put(`/assignments/${editingId}`, fields);
+        setEditingId(null);
+      } else {
+        const createRes = await api.post<{ data: { id: string } }>(`/assignments`, {
+          session_id: sessionId,
+          ...fields,
+          language: [],
+          memory_limit: 0,
+        });
+        if (!createRes.data?.id) throw new Error('Tạo bài thất bại');
+      }
 
       // Don't publish yet - just save to list
       setScreen('list');
@@ -372,7 +374,7 @@ export default function ExercisePanel({
       });
       fetchAssignments();
     } catch (err: any) {
-      alert(err.message ?? 'Tạo bài tập thất bại');
+      alert(err.message ?? (editingId ? 'Cập nhật thất bại' : 'Tạo bài tập thất bại'));
     } finally {
       setCreating(false);
     }
@@ -390,19 +392,16 @@ export default function ExercisePanel({
     }
     setCreating(true);
     try {
-      const createRes = await api.post<{ data: { id: string } }>(`/assignments`, {
-        session_id: sessionId,
+      const fields = {
         title: essayForm.title,
         description: essayForm.question, // Rich text HTML
         difficulty: essayForm.difficulty,
-        language: [],
         starter_code: JSON.stringify({
           type: 'essay',
           minWords: essayForm.minWords,
           maxWords: essayForm.maxWords,
         }),
         time_limit: essayForm.timeLimit,
-        memory_limit: 0,
         start_time: essayForm.scheduleTime ? (() => {
           // Convert HH:mm to full datetime (today, or tomorrow if time passed)
           const [hours, minutes] = essayForm.scheduleTime.split(':').map(Number);
@@ -412,9 +411,20 @@ export default function ExercisePanel({
           if (scheduled <= now) scheduled.setDate(scheduled.getDate() + 1);
           return scheduled.toISOString();
         })() : undefined,
-      });
-      const assignmentId = createRes.data?.id;
-      if (!assignmentId) throw new Error('Tạo bài thất bại');
+      };
+      if (editingId) {
+        // Sửa: bài tự luận không có ngôn ngữ / test case, không gửi `language` (PUT từ chối danh sách rỗng).
+        await api.put(`/assignments/${editingId}`, fields);
+        setEditingId(null);
+      } else {
+        const createRes = await api.post<{ data: { id: string } }>(`/assignments`, {
+          session_id: sessionId,
+          ...fields,
+          language: [],
+          memory_limit: 0,
+        });
+        if (!createRes.data?.id) throw new Error('Tạo bài thất bại');
+      }
 
       setScreen('list');
       setEssayForm({
@@ -428,7 +438,7 @@ export default function ExercisePanel({
       });
       fetchAssignments();
     } catch (err: any) {
-      alert(err.message ?? 'Tạo bài tập thất bại');
+      alert(err.message ?? (editingId ? 'Cập nhật thất bại' : 'Tạo bài tập thất bại'));
     } finally {
       setCreating(false);
     }
@@ -457,6 +467,37 @@ export default function ExercisePanel({
   };
 
   const handleEdit = async (assignment: Assignment) => {
+    // Mở đúng form theo loại bài (tự luận / trắc nghiệm / code); trước đây mọi bài đều mở form code.
+    const kind = exerciseKindOf(assignment.starter_code);
+    if (kind === 'essay') {
+      const { minWords, maxWords } = essayConfigOf(assignment.starter_code);
+      setEssayForm({
+        title: assignment.title,
+        question: assignment.description || '',
+        difficulty: assignment.difficulty as 'easy' | 'medium' | 'hard',
+        timeLimit: assignment.time_limit || 600,
+        minWords: minWords ?? 50,
+        maxWords: maxWords ?? 500,
+        scheduleTime: scheduleTimeOf(assignment.start_time) || undefined,
+      });
+      setEditingId(assignment.id);
+      setExerciseType('essay');
+      setScreen('create');
+      return;
+    }
+    if (kind === 'multiple_choice') {
+      setMcForm({
+        title: assignment.title,
+        questions: multipleChoiceQuestionsOf(assignment.starter_code),
+        difficulty: assignment.difficulty as 'easy' | 'medium' | 'hard',
+        timeLimit: assignment.time_limit || 60,
+      });
+      setEditingId(assignment.id);
+      setExerciseType('multiple_choice');
+      setScreen('create');
+      return;
+    }
+
     // Load assignment data into form
     setForm({
       session_id: sessionId,
@@ -505,6 +546,13 @@ export default function ExercisePanel({
     e.preventDefault();
     if (!editingId) return;
 
+    // Test case cuối của bài đã công bố không xoá được (400) và bài code không có test thì không công bố được.
+    const validTestCases = filledTestCases(testCases);
+    if (validTestCases.length === 0) {
+      alert(CODE_NEEDS_TEST_CASE_MESSAGE);
+      return;
+    }
+
     setCreating(true);
     try {
       // Convert codeScheduleTime to start_time before submit
@@ -523,18 +571,11 @@ export default function ExercisePanel({
         start_time: startTime,
       });
 
-      // Delete old test cases and add new ones
-      // First get existing ones
+      // Thay test case: thêm bản mới TRƯỚC rồi mới xoá bản cũ. Bài đã công bố không cho xoá test case cuối (400), nên xoá hết
+      // trước khi thêm sẽ lỗi ngay ở test cuối.
       const existingRes = await api.get<{ data: any[] }>(`/assignments/${editingId}/testcases?include_hidden=true`);
       const existingTCs = existingRes.data || [];
 
-      // Delete old ones
-      for (const tc of existingTCs) {
-        await api.delete(`/assignments/${editingId}/testcases/${tc.id}`);
-      }
-
-      // Add new ones
-      const validTestCases = testCases.filter(tc => tc.input.trim() && tc.expected_output.trim());
       for (let i = 0; i < validTestCases.length; i++) {
         const tc = validTestCases[i];
         await api.post(`/assignments/${editingId}/testcases`, {
@@ -543,6 +584,10 @@ export default function ExercisePanel({
           is_hidden: tc.is_hidden,
           display_order: i + 1,
         });
+      }
+
+      for (const tc of existingTCs) {
+        await api.delete(`/assignments/${editingId}/testcases/${tc.id}`);
       }
 
       setScreen('list');
@@ -932,10 +977,10 @@ export default function ExercisePanel({
                       borderRadius: '50%',
                       animation: 'spin 1s linear infinite',
                     }} />
-                    Đang tạo...
+                    {editingId ? 'Đang cập nhật...' : 'Đang tạo...'}
                   </>
                 ) : (
-                  'Tạo bài tự luận'
+                  editingId ? 'Lưu thay đổi' : 'Tạo bài tự luận'
                 )}
               </Button>
             </form>
@@ -1155,10 +1200,10 @@ export default function ExercisePanel({
                       borderRadius: '50%',
                       animation: 'spin 1s linear infinite',
                     }} />
-                    Đang tạo...
+                    {editingId ? 'Đang cập nhật...' : 'Đang tạo...'}
                   </>
                 ) : (
-                  `Tạo bài trắc nghiệm (${mcForm.questions.length} câu)`
+                  editingId ? 'Lưu thay đổi' : `Tạo bài trắc nghiệm (${mcForm.questions.length} câu)`
                 )}
               </Button>
             </form>
