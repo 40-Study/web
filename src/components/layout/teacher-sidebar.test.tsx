@@ -142,6 +142,18 @@ describe("TeacherSidebar thu gọn", () => {
     expect(aside().className).toContain("w-64");
   });
 
+  it("nút thu gọn / mở rộng nằm trên mép phải thanh (không nằm trong dòng, không đè nội dung) ở cả hai trạng thái", () => {
+    render(<TeacherSidebar />);
+    for (const name of ["Thu gọn menu", "Mở rộng menu"] as const) {
+      const cls = toggle(name).className;
+      expect(cls).toContain("absolute");
+      expect(cls).toContain("-right-3");
+      expect(cls).toContain("top-1/2");
+      expect(within(screen.getByRole("navigation", { name: "Menu giáo viên" })).queryByRole("button", { name })).toBeNull();
+      fireEvent.click(toggle(name));
+    }
+  });
+
   it("mục đang xem vẫn có aria-current", () => {
     nav.pathname = "/teacher/courses";
     render(<TeacherSidebar />);
