@@ -81,6 +81,7 @@ const PROTECTED_ROUTE_PREFIXES = [
   "/my-attendance",
   "/my-classes",
   "/my-courses",
+  "/my-evaluations",
   "/my-grades",
   "/my-vouchers",
   "/notifications",

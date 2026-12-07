@@ -87,6 +87,16 @@ export function getNotificationHref(n: NotificationTarget, role?: string | null,
       const childId = childIdOfNotification(n);
       return childId ? `/parent/children/${encodeURIComponent(childId)}?tab=grades` : "/settings/family";
     }
+    // Nhận xét sau buổi học: reference_id = id nhận xét, mở thẳng chi tiết (?evaluation=). Học viên: /my-evaluations; phụ
+    // huynh: tab "Nhận xét buổi học" của con (data.child_id).
+    case "session_evaluated":
+      return n.reference_id ? `/my-evaluations?evaluation=${encodeURIComponent(n.reference_id)}` : "/my-evaluations";
+    case "child_session_evaluated": {
+      const childId = childIdOfNotification(n);
+      if (!childId) return "/settings/family";
+      const evaluation = n.reference_id ? `&evaluation=${encodeURIComponent(n.reference_id)}` : "";
+      return `/parent/children/${encodeURIComponent(childId)}?tab=evaluations${evaluation}`;
+    }
     case "friend_request":
       return "/friends?tab=requests";
     case "friend_accepted":
