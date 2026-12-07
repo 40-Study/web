@@ -15,6 +15,19 @@ export type AttentionCameraStatus = "off" | "starting" | "calibrating" | "runnin
 const VISIBLE_INTERVAL_MS = 400; // 2.5 FPS
 const SLOW_INTERVAL_MS = 1000; // 1 FPS when the tab is hidden or the device cannot keep up
 const SLOW_PROCESSING_MS = 350;
+/** Wasm runtime + model are ~18 MB from a CDN: without a limit a blocked/slow download looks like endless calibration. */
+export const MODEL_LOAD_TIMEOUT_MS = 45_000;
+
+/** Vietnamese reason for a failed getUserMedia, so the student knows whether to change a browser setting or close another app. */
+export function cameraErrorMessage(error: unknown): string {
+  const name = error instanceof DOMException ? error.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return "Trình duyệt đang chặn camera. Hãy cho phép camera cho trang này rồi bấm Bật camera.";
+  if (name === "NotReadableError" || name === "AbortError")
+    return "Camera đang được ứng dụng khác dùng. Hãy đóng ứng dụng đó rồi bấm Bật camera.";
+  if (name === "NotFoundError" || name === "OverconstrainedError") return "Không tìm thấy camera trên thiết bị này.";
+  return "Không mở được camera. Bạn vẫn học bình thường khi tắt camera.";
+}
 
 /** Delay before the next camera frame is analysed. */
 export function nextFrameDelay(hidden: boolean, avgProcessingMs: number): number {
@@ -42,6 +55,7 @@ export function useAttentionCamera(enabled: boolean) {
     let stream: MediaStream | null = null;
     let worker: Worker | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let loadTimer: ReturnType<typeof setTimeout> | undefined;
     let pending = false;
     let avgProcessing = 0;
     let warm = false;
@@ -80,6 +94,7 @@ export function useAttentionCamera(enabled: boolean) {
       const msg = event.data;
       if (disposed) return;
       if (msg.type === "ready") {
+        clearTimeout(loadTimer);
         setStatus("calibrating");
         void tick();
       } else if (msg.type === "sample") {
@@ -97,7 +112,10 @@ export function useAttentionCamera(enabled: boolean) {
         setStatus(snapshot.gaze ? "running" : "calibrating");
       } else if (msg.type === "error") {
         pending = false;
-        if (gazeRef.current === NO_GAZE) fail("Chưa khởi động được theo dõi sự chú ý.");
+        if (gazeRef.current === NO_GAZE) {
+          clearTimeout(loadTimer);
+          fail("Chưa khởi động được theo dõi sự chú ý.");
+        }
       }
     };
 
@@ -115,16 +133,24 @@ export function useAttentionCamera(enabled: boolean) {
         if (disposed) return;
         worker = new Worker(new URL("../workers/attention-tracker.worker.ts", import.meta.url));
         worker.onmessage = onMessage;
-        worker.onerror = () => fail("Chưa khởi động được theo dõi sự chú ý.");
+        worker.onerror = () => {
+          clearTimeout(loadTimer);
+          fail("Chưa khởi động được theo dõi sự chú ý.");
+        };
+        loadTimer = setTimeout(
+          () => fail("Không tải được mô hình theo dõi. Kiểm tra mạng rồi bấm Bật camera."),
+          MODEL_LOAD_TIMEOUT_MS
+        );
         send({ type: "init", wasmBase: MEDIAPIPE_WASM_BASE, modelUrl: FACE_LANDMARKER_MODEL_URL });
-      } catch {
-        fail("Không mở được camera. Bạn vẫn học bình thường khi tắt camera.");
+      } catch (cause) {
+        fail(cameraErrorMessage(cause));
       }
     })();
 
     return () => {
       disposed = true;
       clearTimeout(timer);
+      clearTimeout(loadTimer);
       send({ type: "close" });
       worker?.terminate();
       stream?.getTracks().forEach((t) => t.stop());

@@ -7,8 +7,28 @@ import type { StudyQuizSet } from "@/services/study-assist.service";
 import { AttentionCameraConsent } from "./attention-camera-consent";
 import { StudyQuizModal } from "./study-quiz-modal";
 
+const CAMERA_OPT_OUT_KEY = "study-attention-camera-opt-out";
+
+function readOptOut(): boolean {
+  try {
+    return window.localStorage.getItem(CAMERA_OPT_OUT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeOptOut(optOut: boolean) {
+  try {
+    if (optOut) window.localStorage.setItem(CAMERA_OPT_OUT_KEY, "1");
+    else window.localStorage.removeItem(CAMERA_OPT_OUT_KEY);
+  } catch {
+    /* private mode: the choice just does not persist */
+  }
+}
+
 /**
- * Student side of the live room: opt-in camera consent, attention bins posted to the backend and the
+ * Student side of the live room: camera tracking that asks the browser for permission as soon as the student joins
+ * (unless they switched it off before, which is remembered), attention bins posted to the backend and the
  * 2-minute intervention quiz. Mounted inside the (relatively positioned) video area so the quiz modal
  * is centred on it. With the camera off only tab time and interactions count, with no penalty.
  */
@@ -19,7 +39,7 @@ export function StudentAttentionLayer({
   sessionId: string;
   startedAt?: string | null;
 }) {
-  const [cameraOn, setCameraOn] = useState(false);
+  const [cameraOn, setCameraOn] = useState(() => !readOptOut());
   const [dismissed, setDismissed] = useState(false);
   const [quizSet, setQuizSet] = useState<StudyQuizSet | null>(null);
   const camera = useAttentionCamera(cameraOn);
@@ -45,8 +65,14 @@ export function StudentAttentionLayer({
           status={camera.status}
           error={camera.error}
           dismissed={dismissed}
-          onEnable={() => setCameraOn(true)}
-          onDisable={() => setCameraOn(false)}
+          onEnable={() => {
+            writeOptOut(false);
+            setCameraOn(true);
+          }}
+          onDisable={() => {
+            writeOptOut(true);
+            setCameraOn(false);
+          }}
           onDismiss={() => setDismissed(true)}
         />
       </div>

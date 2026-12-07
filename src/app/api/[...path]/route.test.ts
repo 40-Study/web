@@ -164,12 +164,19 @@ describe("same-origin API proxy", () => {
       expect(await timeoutFor(method, path)).toBe(100_000);
     });
 
+    // Sinh quiz can thiệp bằng AI mất 60–90 s: proxy 15 s cắt thành 502 và lần xin kế tiếp bị 409 STUDY_QUIZ_OPEN.
+    it("POST study-assist/intervention/trigger đợi 100 s", async () => {
+      expect(await timeoutFor("POST", "study-assist/intervention/trigger")).toBe(100_000);
+    });
+
     it.each([
       // Nộp bài live chấm nền (backend#138): trả 201 ngay, giữ 15 s.
       ["POST", "submissions"],
       ["GET", "submissions/run"],
       ["POST", "submissions/run/extra"],
       ["POST", "auth/login"],
+      ["GET", "study-assist/intervention/trigger"],
+      ["POST", "study-assist/intervention/submit"],
     ])("%s %s giữ 15 s", async (method, path) => {
       expect(await timeoutFor(method, path)).toBe(15_000);
     });

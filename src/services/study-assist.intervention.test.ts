@@ -33,7 +33,7 @@ describe("studyAssistService.triggerIntervention", () => {
     expect(post).toHaveBeenCalledWith(
       "/study-assist/intervention/trigger",
       { lesson_id: "l1", trigger_sec: 312.5, reason: "Rời tab" },
-      expect.objectContaining({ timeout: 60000 })
+      expect.objectContaining({ timeout: 100_000 })
     );
   });
 

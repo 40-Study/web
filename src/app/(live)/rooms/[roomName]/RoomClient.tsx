@@ -6,6 +6,7 @@ import VideoTab from './tabs/VideoTab';
 import WhiteboardTab from './tabs/WhiteboardTab';
 import SandboxTab from './tabs/SandboxTab';
 import ChatTab from './tabs/ChatTab';
+import { useChatUnread } from './use-chat-unread';
 import ExercisePanel from './tabs/ExercisePanel';
 import AssignmentWorkOverlay from './tabs/AssignmentWorkOverlay';
 import { TimerModal, MinimizedTimer, RandomPickerModal, HandRaisedNotification, LeaveRequestNotification, ShareRequestNotification, ResponseNotification } from './tabs/HostTools';
@@ -167,6 +168,7 @@ export default function RoomClient({
 
   // Chat message handler ref (for real-time via LiveKit)
   const chatMessageHandlerRef = useRef<((msg: any) => void) | null>(null);
+  const { unread: chatUnreadCount, noteIncoming: noteIncomingChat } = useChatUnread(sideTab === 'chat');
 
   // Play notification sound using Web Audio API
   const playNotificationSound = useCallback(() => {
@@ -646,6 +648,8 @@ export default function RoomClient({
       if (chatMessageHandlerRef.current) {
         chatMessageHandlerRef.current(event.message);
       }
+      // Ngăn chat đóng thì ChatTab không mount: báo tin mới bằng huy hiệu trên nút Chat.
+      if (event.message.user_id !== currentUserId) noteIncomingChat();
       return;
     }
 
@@ -662,7 +666,7 @@ export default function RoomClient({
       }
       return;
     }
-  }, [isHost, isManager, hostId, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId, handleRandomEvent, shareRequestUserId, participants]);
+  }, [isHost, isManager, hostId, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId, handleRandomEvent, shareRequestUserId, participants, noteIncomingChat]);
 
   const handleWhiteboardBroadcasterReady = useCallback((broadcast: (event: any) => void) => {
     whiteboardBroadcastRef.current = broadcast;
@@ -776,6 +780,7 @@ export default function RoomClient({
     showAssignmentList,
     toggleAssignmentList: () => setShowAssignmentList((v) => !v),
     pendingAssignmentCount,
+    chatUnreadCount,
     showTimer,
     toggleTimer: handleToggleTimer,
     showRandom: randomPicker.show,

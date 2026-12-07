@@ -67,6 +67,13 @@ describe("buildToolItems", () => {
     expect(items.filter((i) => i.active).map((i) => i.id)).toEqual(["chat"]);
   });
 
+  it("huy hiệu chat hiện số tin chưa đọc và ẩn khi không có", () => {
+    const badge = (over: Partial<ToolItemInput>) => buildToolItems(input(over)).find((i) => i.id === "chat")?.badge;
+    expect(badge({})).toBeUndefined();
+    expect(badge({ chatUnreadCount: 0 })).toBeUndefined();
+    expect(badge({ chatUnreadCount: 3 })).toBe(3);
+  });
+
   it("huy hiệu 'bài của tôi' chỉ hiện khi còn bài chưa nộp", () => {
     const find = (n: number) => buildToolItems(input({ pendingAssignmentCount: n })).find((i) => i.id === "myAssignments");
     expect(find(0)?.badge).toBeUndefined();

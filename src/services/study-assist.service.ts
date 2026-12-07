@@ -200,7 +200,7 @@ export const studyAssistService = {
         ...scope,
         trigger_sec: triggerSec,
         reason,
-      }, { timeout: 60000, signal });
+      }, { timeout: 100_000, signal }); // = timeout proxy: AI sinh quiz mất 60–90 s
       if (res.status === 204) return null;
       return unwrapBody<{ quiz_set?: StudyQuizSet } | null>(res.data)?.quiz_set ?? null;
     } catch (error) {
