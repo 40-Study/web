@@ -25,8 +25,13 @@ const LONG_RUNNING_POST_PATHS: readonly RegExp[] = [
 
 // ─── Lane C (contract C2, 29/11): trợ lý AI ────────────────────────────────
 // Qwen chạy CPU: backend chờ tới 60 s cho chat/code-hint (vừa trong 100 s) và 120 s cho tạo quiz (cần mức riêng).
-// Chỉ 3 path này được nới; mọi path khác giữ nguyên mức cũ.
-const AI_LONG_POST_PATHS: readonly RegExp[] = [/^ai\/(chat|code-hint)$/, /^study-assist\/generate$/];
+// Chỉ các path này được nới; mọi path khác giữ nguyên mức cũ. `study-assist/intervention/trigger` sinh quiz can thiệp bằng AI
+// (60–90 s): proxy chỉ chờ 15 s thì học viên nhận 502 trong khi backend vẫn tạo xong quiz, lần xin kế tiếp bị 409 STUDY_QUIZ_OPEN.
+const AI_LONG_POST_PATHS: readonly RegExp[] = [
+  /^ai\/(chat|code-hint)$/,
+  /^study-assist\/generate$/,
+  /^study-assist\/intervention\/trigger$/,
+];
 const AI_QUIZ_POST_PATH = /^ai\/quiz\/generate$/;
 const AI_QUIZ_TIMEOUT_MS = 130_000;
 /** Path SSE duy nhất được chuyển tiếp dạng luồng (không gom buffer, không timeout của proxy). */

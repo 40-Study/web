@@ -33,7 +33,9 @@ export function AttentionCameraConsent({
             ? "Camera đang giúp ước lượng sự chú ý ngay trên máy bạn."
             : status === "error"
               ? error
-              : "Đang hiệu chuẩn 3 giây: hãy nhìn thẳng vào giữa khung video."}
+              : status === "starting"
+                ? "Đang bật camera và tải mô hình theo dõi. Hãy cho phép camera nếu trình duyệt hỏi."
+                : "Đang hiệu chuẩn 3 giây: hãy nhìn thẳng vào giữa khung video."}
         </p>
         <Button type="button" variant="outline" onClick={onDisable} className={button}>
           <CameraOff size={14} />

@@ -43,6 +43,8 @@ export interface ToolItemInput {
   showAssignmentList: boolean;
   toggleAssignmentList: () => void;
   pendingAssignmentCount: number;
+  /** Tin chat của người khác tới lúc ngăn chat đóng; 0 thì không hiện huy hiệu. */
+  chatUnreadCount?: number;
   showTimer: boolean;
   toggleTimer: () => void;
   showRandom: boolean;
@@ -57,7 +59,7 @@ const ICON_SIZE = 20;
 export function buildToolItems(s: ToolItemInput): ToolItem[] {
   return [
     { id: "whiteboard", label: "Bảng vẽ", title: "Bảng vẽ", active: s.showWhiteboard, onClick: s.toggleWhiteboard, icon: <PencilRuler size={ICON_SIZE} aria-hidden="true" />, show: true },
-    { id: "chat", label: "Chat", title: "Chat lớp học", active: s.sideTab === "chat", onClick: () => s.toggleSideTab("chat"), icon: <MessageSquare size={ICON_SIZE} aria-hidden="true" />, show: true },
+    { id: "chat", label: "Chat", title: "Chat lớp học", active: s.sideTab === "chat", onClick: () => s.toggleSideTab("chat"), icon: <MessageSquare size={ICON_SIZE} aria-hidden="true" />, badge: s.chatUnreadCount && s.chatUnreadCount > 0 ? s.chatUnreadCount : undefined, show: true },
     { id: "aiQa", label: "Hỏi AI", title: "Hỏi AI về bài giảng", active: s.sideTab === "ai", onClick: () => s.toggleSideTab("ai"), icon: <Sparkles size={ICON_SIZE} aria-hidden="true" />, show: true },
     { id: "assistant", label: "Trợ giảng", title: "Trợ giảng AI", active: s.sideTab === "assistant", onClick: () => s.toggleSideTab("assistant"), icon: <Bot size={ICON_SIZE} aria-hidden="true" />, show: s.isHost && s.hasAssistant },
     { id: "sandbox", label: "Code", title: "Trình soạn code", active: s.showSandbox, onClick: s.toggleSandbox, icon: <Code size={ICON_SIZE} aria-hidden="true" />, show: true },
