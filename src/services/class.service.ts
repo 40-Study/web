@@ -102,6 +102,9 @@ export interface UpdateClassDTO {
   clear_room?: true;
 }
 
+/** Vai của giảng viên trong lớp (teacher_classes.role). */
+export type TeacherClassRole = "primary" | "assistant";
+
 export interface ClassTeacher {
   teacher_id: string;
   role: string;
@@ -286,9 +289,19 @@ export const classService = {
         }))
       ),
 
-  /** POST /classes/:classId/teachers — chỉ chủ lớp / admin / chủ tổ chức (can_assign_teachers). */
-  assignTeacherByClassId: (classId: string, teacherId: string, role = "primary") =>
+  /**
+   * POST /classes/:classId/teachers — chỉ chủ lớp / admin / chủ tổ chức (can_assign_teachers). Mỗi lớp chỉ có một giảng viên chính:
+   * thêm người thứ hai thì gửi "assistant" (gửi "primary" khi lớp đã có người chính trả 409 PRIMARY_TEACHER_EXISTS).
+   */
+  assignTeacherByClassId: (classId: string, teacherId: string, role: TeacherClassRole = "assistant") =>
     api.post<R<unknown>>(`/classes/${classId}/teachers`, { teacher_id: teacherId, role }).then((r) => r.data),
+
+  /**
+   * PUT /classes/:classId/teachers/:teacherId — đổi vai. Nâng trợ giảng lên "primary" thì giảng viên chính cũ thành trợ giảng
+   * (một transaction); chỉ lớp của tổ chức (lớp cá nhân 409 PERSONAL_CLASS_ASSISTANT_ONLY).
+   */
+  changeTeacherRoleByClassId: (classId: string, teacherId: string, role: TeacherClassRole) =>
+    api.put<R<unknown>>(`/classes/${classId}/teachers/${teacherId}`, { role }).then((r) => r.data),
 
   /**
    * GET /classes/:classId/assignable-teachers?keyword= — giảng viên có thể gán vào lớp. Backend quyết danh sách: lớp của
