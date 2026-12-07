@@ -4,19 +4,15 @@ import { Flame, Trophy } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { RetryButton } from "@/components/common/retry-button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
-import { useMyStreak, usePurchaseStreakFreeze } from "@/hooks/queries/use-streak";
-import { liveGameErrorMessage } from "@/lib/live-game-errors";
+import { useMyStreak } from "@/hooks/queries/use-streak";
 import { cn } from "@/lib/utils";
-import { StreakFreeze } from "./streak-freeze";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
- * G19: chuỗi ngày học + mua thẻ đóng băng bằng xu (GET /gamification/streak/me, POST .../freeze/purchase).
- * Lỗi mua (vd. 409 INSUFFICIENT_COINS) hiện ngay dưới nút, ngoài toast, để người dùng biết vì sao chưa mua được.
+ * G19: chuỗi ngày học (GET /gamification/streak/me). Thẻ đóng băng đã ngừng bán: chuỗi tính từ hoạt động học, không có đóng băng.
  */
 export function StreakPanel({ className }: { className?: string }) {
   const streak = useMyStreak();
-  const purchase = usePurchaseStreakFreeze();
 
   if (streak.isLoading) {
     return (
@@ -39,9 +35,9 @@ export function StreakPanel({ className }: { className?: string }) {
   if (!data) return null;
 
   return (
-    <div className={cn("grid gap-4 sm:grid-cols-2", className)}>
+    <div className={className}>
       {streak.isError && (
-        <StaleDataNotice resourceLabel="chuỗi ngày học" onRetry={() => streak.refetch()} className="sm:col-span-2" />
+        <StaleDataNotice resourceLabel="chuỗi ngày học" onRetry={() => streak.refetch()} className="mb-3" />
       )}
       <Card className="p-4">
         <div className="flex items-center gap-3">
@@ -59,15 +55,8 @@ export function StreakPanel({ className }: { className?: string }) {
           <Trophy className="h-4 w-4 text-amber-500" aria-hidden="true" />
           Dài nhất: {data.longest_streak} ngày
         </p>
-        <p className="mt-2 text-xs text-muted-foreground">Hoàn thành ít nhất một bài học mỗi ngày (giờ Việt Nam) để nối dài chuỗi.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Học bài, nộp bài tập hoặc tham gia buổi học mỗi ngày (giờ Việt Nam) để nối dài chuỗi.</p>
       </Card>
-      <StreakFreeze
-        streakFreezes={data.freeze_count}
-        priceCoins={data.freeze_price_coins}
-        buying={purchase.isPending}
-        error={purchase.isError ? liveGameErrorMessage(purchase.error, "Không mua được thẻ, vui lòng thử lại.") : null}
-        onBuyFreeze={() => purchase.mutate()}
-      />
     </div>
   );
 }

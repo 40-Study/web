@@ -1,6 +1,6 @@
 /**
- * Chuỗi ngày học + thẻ đóng băng chuỗi (contract C3, backend PR #165).
- * Shape lấy từ backend `internal/dto/live_game_dto.go` (StreakMeResponse, StreakFreezePurchaseResponse).
+ * Chuỗi ngày học (contract C3). Thẻ đóng băng đã ngừng bán nên không còn gọi API mua.
+ * Shape lấy từ backend `internal/dto/live_game_dto.go` (StreakMeResponse).
  */
 
 import { api } from "@/lib/api-client";
@@ -15,20 +15,7 @@ export interface StreakMe {
   freeze_price_coins: number;
 }
 
-export interface StreakFreezePurchaseResult {
-  freeze_count: number;
-  coin_balance: number;
-}
-
 export const streakService = {
   /** GET /gamification/streak/me */
   getMine: () => api.get<Envelope<StreakMe>>("/gamification/streak/me").then((r) => r.data.data),
-
-  /** POST /gamification/streak/freeze/purchase — 409 INSUFFICIENT_COINS. */
-  purchaseFreeze: (idempotencyKey: string) =>
-    api
-      .post<Envelope<StreakFreezePurchaseResult>>("/gamification/streak/freeze/purchase", undefined, {
-        headers: { "Idempotency-Key": idempotencyKey },
-      })
-      .then((r) => r.data.data),
 };
