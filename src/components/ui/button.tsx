@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { focusRingClassName } from "./field-styles";
 
 const buttonVariants = cva(
-    `inline-flex items-center justify-center whitespace-nowrap text-[15px] font-medium transition-all duration-200 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none ${focusRingClassName} disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50`,
+    `inline-flex items-center justify-center whitespace-nowrap text-[15px] font-medium transition-all duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 ${focusRingClassName} disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50`,
     {
         variants: {
             variant: {

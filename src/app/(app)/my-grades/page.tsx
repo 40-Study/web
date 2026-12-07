@@ -61,7 +61,7 @@ export default function MyGradesPage() {
           <div className="w-16 h-16 rounded-2xl bg-blue-50 flex items-center justify-center mb-4 dark:bg-blue-500/10">
             <GraduationCap className="w-8 h-8 text-blue-400" />
           </div>
-          <p className="text-muted-foreground text-sm">Bạn chưa có điểm nào. Điểm sẽ hiện ở đây sau khi giảng viên chấm bài.</p>
+          <p className="text-muted-foreground text-sm">Bạn chưa có điểm nào. Điểm của bài tự chấm và bài giảng viên chấm chỉ hiện ở đây sau khi giảng viên chốt điểm.</p>
         </div>
       ) : (
         <div className="space-y-6">

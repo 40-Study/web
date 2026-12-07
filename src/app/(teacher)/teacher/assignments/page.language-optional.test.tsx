@@ -1,7 +1,6 @@
 /**
- * Q5-T11: "Ngôn ngữ *" bắt buộc cho MỌI loại bài kể cả "Bài tập về nhà" (không có trình chấm code), và câu hướng dẫn
- * chọn buổi nói "cột giữa" trong khi buổi học nằm ở trên (mobile) hoặc cột phải (1280px). Test ĐỎ nếu ngôn ngữ lại
- * bắt buộc với bài không phải lập trình, hoặc nếu bài lập trình thôi bắt buộc ngôn ngữ.
+ * Chỉ bài lập trình trực tiếp có ô "Ngôn ngữ *" (bắt buộc). Bài tập về nhà / dự án không có trình chấm code nên không hỏi và không
+ * lưu ngôn ngữ (gửi language rỗng, khai loại tự luận trong starter_code). Câu hướng dẫn chọn buổi không được nói "cột giữa".
  */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createContext, useContext } from "react";
@@ -67,7 +66,7 @@ function fillSession() {
   fireEvent.change(screen.getByRole("textbox", { name: "Yêu cầu chi tiết" }), { target: { value: "Làm đủ" } });
 }
 
-describe("/teacher/assignments — ngôn ngữ chỉ bắt buộc với bài lập trình (Q5-T11)", () => {
+describe("/teacher/assignments — chỉ bài lập trình mới có ngôn ngữ", () => {
   beforeEach(() => createMutate.mockReset());
 
   it("chưa chọn buổi: câu hướng dẫn không còn nói 'cột giữa'", () => {
@@ -84,17 +83,52 @@ describe("/teacher/assignments — ngôn ngữ chỉ bắt buộc với bài l�
     expect(createButton().disabled).toBe(true);
   });
 
-  it("bài tập về nhà: ngôn ngữ không bắt buộc, bỏ trống vẫn tạo được và gửi language rỗng", () => {
+  it("bài lập trình: gửi đúng ngôn ngữ đã nhập, không khai loại tự luận", () => {
+    fillSession();
+    fireEvent.change(screen.getByLabelText(/Ngôn ngữ/), { target: { value: "python, cpp" } });
+    fireEvent.click(createButton());
+
+    const dto = createMutate.mock.calls[0][0].dto;
+    expect(dto).toMatchObject({ type: "live_coding", language: ["python", "cpp"] });
+    expect(dto.starter_code).toBeUndefined();
+  });
+
+  it("bài tập về nhà không phải bài code: không hỏi ngôn ngữ, gửi language rỗng và khai loại tự luận", () => {
     fillSession();
     fireEvent.click(screen.getByRole("button", { name: "Bài tập về nhà" }));
-    fireEvent.change(screen.getByLabelText(/Ngôn ngữ/), { target: { value: "" } });
 
-    expect(screen.getByText(/Ngôn ngữ \(không bắt buộc/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Ngôn ngữ/)).toBeNull();
     expect(createButton().disabled).toBe(false);
 
     fireEvent.click(createButton());
     expect(createMutate).toHaveBeenCalledTimes(1);
-    expect(createMutate.mock.calls[0][0].dto).toMatchObject({ type: "homework", language: [] });
+    const dto = createMutate.mock.calls[0][0].dto;
+    expect(dto).toMatchObject({ type: "homework", language: [] });
+    expect(JSON.parse(dto.starter_code)).toEqual({ type: "essay" });
+  });
+
+  it("bài tập lập trình (type homework): có ô ngôn ngữ bắt buộc, gửi đúng ngôn ngữ, không khai tự luận", () => {
+    fillSession();
+    fireEvent.click(screen.getByRole("button", { name: "Bài tập lập trình" }));
+
+    expect(screen.getByText("Ngôn ngữ (phân cách bởi dấu phẩy) *")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Ngôn ngữ/), { target: { value: "" } });
+    expect(createButton().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Ngôn ngữ/), { target: { value: "cpp" } });
+    fireEvent.click(createButton());
+
+    const dto = createMutate.mock.calls[0][0].dto;
+    expect(dto).toMatchObject({ type: "homework", language: ["cpp"] });
+    expect(dto.starter_code).toBeUndefined();
+  });
+
+  it("dự án cũng không hỏi ngôn ngữ", () => {
+    fillSession();
+    fireEvent.click(screen.getByRole("button", { name: "Dự án" }));
+
+    expect(screen.queryByLabelText(/Ngôn ngữ/)).toBeNull();
+    fireEvent.click(createButton());
+    expect(createMutate.mock.calls[0][0].dto).toMatchObject({ type: "project", language: [] });
   });
 
   it("gửi lớp của buổi học để bài nộp có thể mở đúng sổ điểm", () => {
@@ -107,12 +141,15 @@ describe("/teacher/assignments — ngôn ngữ chỉ bắt buộc với bài l�
     });
   });
 
-  it("đổi về bài lập trình: ngôn ngữ bắt buộc trở lại", () => {
+  it("đổi về bài lập trình: ô ngôn ngữ (python) và luật bắt buộc trở lại", () => {
     fillSession();
     fireEvent.click(screen.getByRole("button", { name: "Bài tập về nhà" }));
-    fireEvent.change(screen.getByLabelText(/Ngôn ngữ/), { target: { value: "" } });
+    expect(screen.queryByLabelText(/Ngôn ngữ/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Lập trình trực tiếp" }));
 
+    const language = screen.getByLabelText(/Ngôn ngữ/) as HTMLInputElement;
+    expect(language.value).toBe("python");
+    fireEvent.change(language, { target: { value: "" } });
     expect(createButton().disabled).toBe(true);
   });
 });

@@ -31,6 +31,12 @@ vi.mock("@/hooks/queries/use-student-nav-badges", () => ({
   useHasLiveSessionNow: (enabled: boolean) => enabled && navBadges.live,
 }));
 
+// Badge "Tin nhắn" đọc /messages/unread qua React Query (use-conversations).
+const unread = vi.hoisted(() => ({ total: 0 }));
+vi.mock("@/hooks/queries/use-conversations", () => ({
+  useUnreadCount: () => ({ data: { total_unread: unread.total, conversations: [] } }),
+}));
+
 vi.mock("@/hooks/queries/use-friends", () => ({
   useFriendSummary: (enabled?: boolean) => (summary.enabledCalls.push(enabled), { data: { friends_count: 0, incoming_requests: summary.incoming, outgoing_requests: 0 } }),
 }));
@@ -42,6 +48,7 @@ function setRole(role: string | null, isAuthenticated: boolean) {
 describe("Sidebar — menu data-driven theo role", () => {
   beforeEach(() => {
     summary.incoming = 0;
+    unread.total = 0;
     summary.enabledCalls.length = 0;
     navBadges.enabledCalls.length = 0;
     // Các ca về quy tắc vai cần thấy đủ mục: mở mọi nhóm (ca thu/mở nhóm ở describe riêng bên dưới).
@@ -229,6 +236,19 @@ describe("Sidebar — menu data-driven theo role", () => {
     const assignments = within(groups[0]).getByRole("link", { name: /Bài tập/ });
     expect(within(assignments).getByRole("status", { name: "4 bài tập cần làm" })).toBeTruthy();
     navBadges.due = 0;
+  });
+
+  it.each(["STUDENT", "PARENT"])("%s: mục Tin nhắn hiện số tin chưa đọc, không có tin thì không hiện badge", (role) => {
+    setRole(role, true);
+    unread.total = 3;
+    const { unmount } = render(<Sidebar />);
+    const link = screen.getByRole("link", { name: /Tin nhắn/ });
+    expect(within(link).getByTestId("messages-unread-badge").textContent).toBe("3");
+    expect(link.textContent).toContain("3 tin nhắn chưa đọc");
+    unmount();
+    unread.total = 0;
+    render(<Sidebar />);
+    expect(screen.queryByTestId("messages-unread-badge")).toBeNull();
   });
 
   it("badge Bài tập chỉ hỏi API khi vai thật là học viên", () => {

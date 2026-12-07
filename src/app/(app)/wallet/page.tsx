@@ -25,6 +25,8 @@ const STATUS_LABEL: Record<string, string> = {
   paid: "Đã thanh toán",
   failed: "Không thành công",
   cancelled: "Đã huỷ",
+  expired: "Đã hết hạn",
+  processing: "Đang xử lý",
   refunded: "Đã hoàn tiền",
 };
 
@@ -37,12 +39,21 @@ function txTitle(tx: WalletTransaction) {
   if (tx.type === "income") return "Hoàn tiền đơn hàng";
   const status = tx.status.toLowerCase();
   if (status === "cancelled") return "Đơn hàng đã huỷ";
-  if (status === "pending") return "Đơn hàng chờ thanh toán";
+  if (status === "expired") return "Đơn hàng hết hạn";
+  if (status === "failed") return "Đơn hàng không thành công";
+  if (status === "pending" || status === "processing") return "Đơn hàng chờ thanh toán";
   return "Mua khoá học";
+}
+
+/** Chỉ đơn đã thanh toán mới là khoản đã trừ tiền; đơn huỷ/hết hạn/chờ/lỗi không được hiện như khoản trừ. */
+function isWalletDeduction(tx: WalletTransaction) {
+  const status = tx.status.toLowerCase();
+  return tx.type !== "income" && (status === "completed" || status === "paid");
 }
 
 function TransactionRow({ tx }: { tx: WalletTransaction }) {
   const isRefund = tx.type === "income";
+  const isDeduction = isWalletDeduction(tx);
   return (
     <li className="flex items-center justify-between gap-3 py-3" data-testid="wallet-tx">
       <div className="min-w-0">
@@ -51,8 +62,15 @@ function TransactionRow({ tx }: { tx: WalletTransaction }) {
           {tx.order_number} · {formatVnDateTime(tx.paid_at ?? tx.created_at)} · {statusLabel(tx.status)}
         </p>
       </div>
-      <p className={cn("shrink-0 text-sm font-semibold", isRefund ? "text-emerald-700 dark:text-emerald-400" : "text-foreground dark:text-gray-100")}>
-        {isRefund ? "+" : "-"}
+      <p
+        className={cn(
+          "shrink-0 text-sm font-semibold",
+          isRefund && "text-emerald-700 dark:text-emerald-400",
+          isDeduction && "text-foreground dark:text-gray-100",
+          !isRefund && !isDeduction && "font-normal text-muted-foreground"
+        )}
+      >
+        {isRefund ? "+" : isDeduction ? "-" : ""}
         {formatMoney(Math.abs(tx.amount), tx.currency)}
       </p>
     </li>

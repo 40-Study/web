@@ -150,6 +150,19 @@ describe("/teacher/assignments — bước chọn lớp", () => {
     expect(screen.queryByRole("button", { name: /Lớp A/ })).toBeNull();
   });
 
+  it("link ?classId=&sessionId= (từ bài nháp gắn buổi): chọn sẵn cả buổi chứa bài", () => {
+    params = new URLSearchParams("tab=all&view=tree&classId=cl-b&sessionId=sb");
+    render(<TeacherAssignmentsPage />);
+    expect(screen.getByRole("button", { name: /Buổi của lớp B/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("assignment-target-line").textContent).toBe("Giao cho: Khoá 1 / Lớp B / Buổi của lớp B");
+  });
+
+  it("sessionId không thuộc lớp thì bỏ qua, chưa chọn buổi nào", () => {
+    params = new URLSearchParams("tab=all&view=tree&classId=cl-b&sessionId=sa");
+    render(<TeacherAssignmentsPage />);
+    expect(screen.getByRole("button", { name: /Buổi của lớp B/ }).getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("classId không thuộc khoá thì bỏ qua, không chọn sẵn lớp nào", () => {
     params = new URLSearchParams("courseId=c1&classId=cl-other");
     render(<TeacherAssignmentsPage />);

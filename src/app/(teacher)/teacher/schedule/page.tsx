@@ -22,6 +22,7 @@ import type { EventFormData } from "@/components/schedule/schedule-event-form-di
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
 import { ScheduleCreateChoiceDialog, type SelectedRange } from "@/components/schedule/schedule-create-choice-dialog";
+import { TeacherLeaveRequestDialog, type LeaveSessionTarget } from "@/components/teacher-leave/teacher-leave-request-dialog";
 import { PersonalEventDialog } from "@/components/schedule/personal-event-dialog";
 import { usePersonalScheduleEvents } from "@/hooks/queries/use-personal-schedule-events";
 import { isPersonalScheduleEvent, nextPersonalEventSlot } from "@/lib/personal-event-schedule";
@@ -63,6 +64,8 @@ export default function TeacherSchedulePage() {
   const [source, setSource] = useState<TimetableSourceFilter | undefined>();
   // Round 2 (L3): buổi học cụ thể đang chờ xác nhận huỷ từ hộp thoại chi tiết (null = đóng).
   const [cancelling, setCancelling] = useState<ScheduleEvent | null>(null);
+  // Buổi học đang mở hộp "Xin nghỉ buổi này" (null = đóng).
+  const [leaveTarget, setLeaveTarget] = useState<LeaveSessionTarget | null>(null);
   // Buổi live đã kết thúc đang chờ xác nhận xoá từ hộp chi tiết (null = đóng).
   const [deletingLive, setDeletingLive] = useState<ScheduleEvent | null>(null);
 
@@ -276,9 +279,20 @@ export default function TeacherSchedulePage() {
         open={!!detail}
         onOpenChange={open => { if (!open) setDetail(null); }}
         onCancelSession={(event) => { setDetail(null); setCancelling(event); }}
+        onRequestLeave={(event) => {
+          const target = event.cancelTarget;
+          if (!target) return;
+          setDetail(null);
+          setLeaveTarget({
+            sessionId: target.sessionId,
+            classId: target.classId,
+            label: `${event.title} · ${format(new Date(event.startTime), "dd/MM/yyyy")} · ${format(new Date(event.startTime), "HH:mm")}–${format(new Date(event.endTime), "HH:mm")}`,
+          });
+        }}
         onDeleteLiveSession={(event) => { setDetail(null); setDeletingLive(event); }}
         viewer="teacher"
       />
+      <TeacherLeaveRequestDialog open={leaveTarget !== null} onOpenChange={(open) => { if (!open) setLeaveTarget(null); }} target={leaveTarget} />
       <ConfirmDialog
         open={deletingLive !== null}
         onOpenChange={(next) => { if (!next && !deleteLiveSession.isPending) setDeletingLive(null); }}

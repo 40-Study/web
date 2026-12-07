@@ -42,7 +42,7 @@ export default function TeacherAssignmentsPage() {
     // Đổi tab / cách xem bằng tay: ghi giá trị tường minh và bỏ tham số của link cũ, nếu không link cũ sẽ khoá trang ở
     // Khoá → Lớp → Buổi (tab/view suy ra từ courseId/classId khi không có tham số).
     if ("tab" in patch || "view" in patch) {
-      for (const k of ["courseId", "classId", "lessonId"]) next.delete(k);
+      for (const k of ["courseId", "classId", "sessionId", "lessonId"]) next.delete(k);
     }
     for (const [k, v] of Object.entries(patch)) {
       if (v === null) next.delete(k);

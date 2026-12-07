@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ClassScheduleSlotsField } from "@/components/teacher/class-schedule-slots-field";
 import { ClassSchedulePlanTable } from "@/components/teacher/class-schedule-plan-table";
-import { vnToday } from "@/lib/class-session-paging";
+import { vnNowTime, vnToday } from "@/lib/class-session-paging";
 import { getErrorMessage } from "@/lib/error-messages";
 import {
   appendRow,
@@ -50,7 +50,9 @@ export function ClassSchedulePlanEditor({
   disabled?: boolean;
 }) {
   const fieldId = useId();
-  const today = vnToday(new Date());
+  const now = new Date();
+  const today = vnToday(now);
+  const nowTime = vnNowTime(now);
   const [startDate, setStartDate] = useState(today);
   const [slots, setSlots] = useState<WeeklySlot[]>([NEW_SLOT]);
   const [proposal, setProposal] = useState<ScheduleProposal | null>(null);
@@ -61,7 +63,7 @@ export function ClassSchedulePlanEditor({
 
   const slotErrors = validateSlots(slots);
   const slotsValid = slots.length > 0 && slotErrors.every((e) => e === null) && startDate >= today;
-  const localErrors = useMemo(() => validateRows(rows, startDate, today), [rows, startDate, today]);
+  const localErrors = useMemo(() => validateRows(rows, startDate, today, nowTime), [rows, startDate, today, nowTime]);
   // Lỗi backend chỉ đè lên dòng chưa có lỗi tại chỗ.
   const rowErrors = localErrors.map((e, i) => e ?? (serverError?.index === i ? serverError.message : null));
   const errorCount = localErrors.filter(Boolean).length;

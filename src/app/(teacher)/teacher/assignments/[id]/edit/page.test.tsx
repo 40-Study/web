@@ -247,6 +247,98 @@ describe("Sửa đề — luật ô", () => {
   });
 });
 
+const quizStarter = JSON.stringify({
+  type: "multiple_choice",
+  questions: [
+    { question: "1 + 1 bằng mấy?", answers: ["1", "2", "3", "4"], correctIndex: 1 },
+    { question: "Thủ đô của Việt Nam?", answers: ["Huế", "Hà Nội", "Đà Nẵng", "Cần Thơ"], correctIndex: 1 },
+  ],
+});
+
+describe("Sửa đề — bài không phải code", () => {
+  it("bài về nhà khai loại tự luận trong starter_code (language rỗng) dù backend cũ trả kind=code: không hỏi ngôn ngữ, không có code mẫu và bộ test", async () => {
+    vi.mocked(assignmentService.getById).mockResolvedValue({ ...detail, language: [], starter_code: '{"type":"essay"}' } as never);
+    setup();
+    expect(await screen.findByLabelText("Tên bài tập *")).toBeTruthy();
+    expect(screen.queryByLabelText(/Ngôn ngữ/)).toBeNull();
+    expect(screen.queryByTestId("assignment-language-readonly")).toBeNull();
+    expect(screen.queryByLabelText("Code mẫu")).toBeNull();
+    expect(screen.queryByRole("heading", { name: /Bộ test/ })).toBeNull();
+    expect(m.getTestCases).not.toHaveBeenCalled();
+  });
+});
+
+describe("Sửa đề — câu hỏi bài trắc nghiệm", () => {
+  beforeEach(() => {
+    vi.mocked(assignmentService.getById).mockResolvedValue({ ...detail, language: [], starter_code: quizStarter } as never);
+  });
+
+  it("hiện các câu hỏi và đáp án đúng đã lưu, không có bộ test / code mẫu", async () => {
+    setup(0, { kind: "multiple_choice" });
+    expect(((await screen.findByLabelText("Câu 1")) as HTMLTextAreaElement).value).toBe("1 + 1 bằng mấy?");
+    expect((screen.getByLabelText("Câu 2") as HTMLTextAreaElement).value).toBe("Thủ đô của Việt Nam?");
+    expect(screen.getByLabelText("Đáp án đúng của câu 1: B").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByLabelText("Đáp án đúng của câu 2: B").getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByLabelText("Code mẫu")).toBeNull();
+    expect(screen.queryByRole("heading", { name: /Bộ test/ })).toBeNull();
+    expect((screen.getByRole("button", { name: "Lưu câu hỏi" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("sửa câu hỏi, đổi đáp án đúng, thêm câu: PUT starter_code mới", async () => {
+    m.update.mockResolvedValue({ ...detail, starter_code: "" } as never);
+    setup(0, { kind: "multiple_choice" });
+    fireEvent.change(await screen.findByLabelText("Câu 1"), { target: { value: "2 + 2 bằng mấy?" } });
+    fireEvent.click(screen.getByLabelText("Đáp án đúng của câu 1: D"));
+    fireEvent.click(screen.getByRole("button", { name: "Xoá câu 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Thêm câu hỏi" }));
+    fireEvent.change(screen.getByLabelText("Câu 2"), { target: { value: "Màu của bầu trời?" } });
+    ["Xanh", "Đỏ", "Vàng", "Tím"].forEach((text, i) => {
+      fireEvent.change(screen.getAllByLabelText(new RegExp(`^Đáp án ${"ABCD"[i]}`))[1], { target: { value: text } });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu câu hỏi" }));
+
+    await waitFor(() => expect(m.update).toHaveBeenCalledTimes(1));
+    const [id, payload] = m.update.mock.calls[0];
+    expect(id).toBe("a1");
+    expect(Object.keys(payload)).toEqual(["starter_code"]);
+    expect(JSON.parse(payload.starter_code as string)).toEqual({
+      type: "multiple_choice",
+      questions: [
+        { question: "2 + 2 bằng mấy?", answers: ["1", "2", "3", "4"], correctIndex: 3 },
+        { question: "Màu của bầu trời?", answers: ["Xanh", "Đỏ", "Vàng", "Tím"], correctIndex: 0 },
+      ],
+    });
+    expect(await screen.findByText("Đã lưu câu hỏi.")).toBeTruthy();
+  });
+
+  it("đáp án trống: báo lỗi tại chỗ, không gọi API", async () => {
+    setup(0, { kind: "multiple_choice" });
+    fireEvent.change((await screen.findAllByLabelText("Đáp án C"))[0], { target: { value: "  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu câu hỏi" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Câu 1: hãy nhập đủ 4 đáp án \(thiếu đáp án C\)/);
+    expect(m.update).not.toHaveBeenCalled();
+  });
+
+  it("đã có bài nộp: hỏi lại (bài nộp cũ giữ điểm) rồi mới PUT", async () => {
+    m.update.mockResolvedValue(detail as never);
+    setup(3, { kind: "multiple_choice" });
+    fireEvent.change(await screen.findByLabelText("Câu 1"), { target: { value: "Sửa đề" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu câu hỏi" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/giữ điểm đã chấm theo đề cũ/)).toBeTruthy();
+    expect(m.update).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Vẫn lưu" }));
+    await waitFor(() => expect(m.update).toHaveBeenCalledTimes(1));
+  });
+
+  it("người chỉ xem: liệt kê câu hỏi, không có nút sửa", async () => {
+    setup(0, { kind: "multiple_choice", can_write: false });
+    expect(await screen.findByDisplayValue("1 + 1 bằng mấy?")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Lưu câu hỏi" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Thêm câu hỏi" })).toBeNull();
+  });
+});
+
 describe("Sửa đề — người chỉ xem (can_write=false)", () => {
   it("không có form, chỉ thông báo; bộ test chỉ liệt kê", async () => {
     setup(0, { can_write: false });

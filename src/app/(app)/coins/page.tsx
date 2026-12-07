@@ -333,7 +333,7 @@ export default function CoinsPage() {
             Đổi quà
           </TabsTrigger>
         </TabsList>
-        {/* G19 + G21: chuỗi ngày học / thẻ đóng băng và cửa hàng đổi xu lấy voucher (contract C3). */}
+        {/* G19 + G21: chuỗi ngày học và cửa hàng đổi xu lấy voucher (contract C3). */}
         <TabsContent value="rewards" className="space-y-6">
           <StreakPanel />
           <section>

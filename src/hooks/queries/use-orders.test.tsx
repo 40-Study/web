@@ -69,6 +69,17 @@ describe("useCreateOrder — lỗi 409", () => {
     vi.unstubAllGlobals();
   });
 
+  it("ERR_ALREADY_ENROLLED: toast nêu tên khoá của backend và làm mới giỏ hàng", async () => {
+    const msg = 'Bạn đã học khoá học "Khoá Docker" rồi.';
+    vi.mocked(orderService.createOrder).mockRejectedValue(new ApiError(409, "ERR_ALREADY_ENROLLED", msg));
+    const { wrapper, invalidate } = setup();
+    const { result } = renderHook(() => useCreateOrder(), { wrapper });
+
+    act(() => result.current.mutate({ source: "cart", idempotency_key: "k" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(msg));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["cart"] });
+  });
+
   it("ERR_ORDER_IN_PROGRESS do phụ huynh đặt (created_by_parent): câu 'nhờ phụ huynh huỷ' kèm 'Xem đơn hàng'", async () => {
     vi.mocked(orderService.createOrder).mockRejectedValue(
       new ApiError(409, "ERR_ORDER_IN_PROGRESS", "x", undefined, { code: "ERR_ORDER_IN_PROGRESS", created_by_parent: true })

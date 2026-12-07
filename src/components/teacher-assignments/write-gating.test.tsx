@@ -104,7 +104,7 @@ describe("Việc cần làm — nháp gắn buổi", () => {
       },
     });
     expect((await screen.findByRole("link", { name: "Công bố Nháp buổi ở Khoá → Lớp → Buổi" })).getAttribute("href")).toBe(
-      "/teacher/assignments?tab=all&view=tree&classId=c1"
+      "/teacher/assignments?tab=all&view=tree&classId=c1&sessionId=s1"
     );
     expect(screen.getByRole("link", { name: "Sửa đề Nháp buổi" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Sửa đề Hẹn giờ buổi" })).toBeTruthy();

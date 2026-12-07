@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/stores/auth.store";
 import { createTestQueryClient, createWrapper } from "@/test-utils/query-wrapper";
 import { classScheduleKeys } from "./queries/use-class-schedule";
+import { conversationKeys } from "./queries/use-conversations";
 import { liveSessionKeys } from "./queries/use-live-sessions";
 import { useNotificationSocket } from "./use-notification-socket";
 
@@ -126,5 +127,33 @@ describe("useNotificationSocket — thông báo phòng live", () => {
     const keys = spy.mock.calls.map((c) => JSON.stringify((c[0] as { queryKey: unknown }).queryKey));
     expect(keys).toContain(JSON.stringify(liveSessionKeys.all));
     expect(keys).toContain(JSON.stringify(classScheduleKeys.all));
+  });
+
+  // Sự kiện chat/presence tới cùng socket người dùng: không còn log "Unknown event"; tin mới làm mới danh sách hội thoại và
+  // số tin chưa đọc (badge "Tin nhắn" của menu), trạng thái trực tuyến thì bỏ qua im lặng.
+  it("conversation_new_message / user_online / user_offline / conversation_created: không log Unknown; tin mới làm mới hội thoại và số chưa đọc", () => {
+    const client = createTestQueryClient();
+    const spy = vi.spyOn(client, "invalidateQueries");
+    const log = vi.mocked(console.log);
+    renderHook(() => useNotificationSocket(), { wrapper: createWrapper(client) });
+    act(() => FakeWebSocket.instances[0].open());
+    const emit = (event: string) =>
+      act(() => FakeWebSocket.instances[0].onmessage?.({ data: JSON.stringify({ event, payload: { user_id: "u1", conversation_id: "c1" } }) }));
+    const keys = () => spy.mock.calls.map((c) => JSON.stringify((c[0] as { queryKey: unknown }).queryKey));
+
+    emit("user_online");
+    emit("user_offline");
+    expect(keys()).not.toContain(JSON.stringify(conversationKeys.unread()));
+
+    emit("conversation_new_message");
+    expect(keys()).toContain(JSON.stringify(conversationKeys.list()));
+    expect(keys()).toContain(JSON.stringify(conversationKeys.unread()));
+
+    spy.mockClear();
+    emit("conversation_created");
+    expect(keys()).toContain(JSON.stringify(conversationKeys.list()));
+
+    const unknown = log.mock.calls.filter((c) => c[0] === "[WS] Unknown event:");
+    expect(unknown).toEqual([]);
   });
 });

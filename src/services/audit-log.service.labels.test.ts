@@ -85,7 +85,6 @@ const BACKEND_AUDIT_ACTIONS = [
   "org_room.create",
   "org_room.update",
   "org_room.delete",
-  "class.create",
   "class.archive",
   "course.org_review_approve",
   "course.org_review_reject",
@@ -101,6 +100,12 @@ const BACKEND_AUDIT_ACTIONS = [
   "timesheet.reject",
   "student_alert_threshold.update",
   "student_alert.recompute",
+  // Thao tác lớp của tổ chức
+  "class.create",
+  "class.activate",
+  "class.student_enroll",
+  "class.teacher_assign",
+  "class.teacher_change",
 ];
 
 describe("nhãn tiếng Việt cho mã hành động nhật ký", () => {

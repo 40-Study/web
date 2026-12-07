@@ -26,6 +26,7 @@ import { ConversationChatMenu } from "./conversation-chat-menu";
 import { MessageSearchPanel } from "./message-search-panel";
 import { ComposerReplyPreview } from "./message-reply-quote";
 import { useMessageBubbleActions } from "./use-message-bubble-actions";
+import { useBufferedRealtimeMessages } from "./use-buffered-realtime-messages";
 import { scrollToMessage } from "./scroll-to-message";
 import { replyPreviewOf, type ReplyPreview } from "@/lib/chat-message-actions";
 import { CHAT_ATTACHMENT_ACCEPT } from "@/lib/chat-attachment";
@@ -112,9 +113,12 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
     onReply: handleReply,
   });
 
+  const { apply: applyRealtimeMessage, flush: flushRealtimeMessages, hasPending } = useBufferedRealtimeMessages(messagesKey);
+
   const { status } = useConversationSocket(conversationId, {
     onMessage: (message) => {
-      qc.setQueryData<MessageListData>(messagesKey, (data) => prependMessage(data, message));
+      // Tin về lúc lịch sử còn đang tải được giữ lại và gộp theo id khi lịch sử về (useBufferedRealtimeMessages).
+      applyRealtimeMessage(message);
       qc.invalidateQueries({ queryKey: conversationKeys.list() });
       // Đang mở khung chat thì tin của người khác coi như đã đọc.
       if (message.sender_id !== currentUserId) markAsRead(conversationId);
@@ -164,6 +168,11 @@ function ConversationChatInner({ conversationId, currentUserId, className, isDir
   } = useMessages(conversationId, PAGE_PARAMS, { refetchInterval: isLive ? false : CHAT_FALLBACK_POLL_MS });
 
   const messages = useMemo(() => msgData?.messages ?? [], [msgData?.messages]);
+
+  // Lịch sử vừa về: gộp các tin WebSocket đã tới trước đó.
+  useEffect(() => {
+    if (msgData && hasPending) flushRealtimeMessages();
+  }, [msgData, hasPending, flushRealtimeMessages]);
 
   // React Query v5 vẫn bật `isError` khi refetch nền lỗi trong lúc `data` cũ còn cache: chỉ hiện màn
   // lỗi khi không còn gì để hiển thị (Phase 0 review #5). 401 là nhịp đăng xuất — bỏ qua (MEDIUM #10),

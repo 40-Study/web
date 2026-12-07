@@ -22,10 +22,3 @@ export type { League, LeagueType } from "./league-badge";
 
 // Daily check-in
 export { DailyCheckin, DailyCheckinCompact } from "./daily-checkin";
-
-// Streak
-export {
-  StreakFreeze,
-  StreakAtRiskWarning,
-  StreakCard,
-} from "./streak-freeze";

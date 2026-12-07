@@ -16,7 +16,7 @@ export const STUDENT_MENU_GROUPS: { key: StudentMenuGroup; label: string }[] = [
 ];
 
 /** Badge cắm vào mục menu; component thật nằm ở `student-nav-badges.tsx` (file này không chứa JSX). */
-export type StudentMenuBadge = "friends" | "assignments";
+export type StudentMenuBadge = "friends" | "assignments" | "messages";
 
 export interface StudentMenuItem {
   label: string;
@@ -71,7 +71,7 @@ export function buildStudentMenuItems(homeHref: string, familyLabel: string): St
     { label: "Chuyên cần", href: "/my-attendance", icon: CalendarCheck, roles: rolesFromRouteTable("/my-attendance"), group: "learn" },
     { label: "Xin nghỉ", href: "/my-absence-requests", icon: CalendarX, roles: rolesFromRouteTable("/my-absence-requests"), group: "learn" },
     { label: "Chứng chỉ", href: "/certificates", icon: ScrollText, roles: rolesFromRouteTable("/certificates"), group: "learn" },
-    { label: "Tin nhắn", href: "/messages", icon: MessageSquare, roles: rolesFromRouteTable("/messages"), group: "social" },
+    { label: "Tin nhắn", href: "/messages", icon: MessageSquare, roles: rolesFromRouteTable("/messages"), group: "social", badge: "messages" },
     { label: "Nhóm", href: "/groups", icon: UsersRound, roles: rolesFromRouteTable("/groups"), group: "social" },
     { label: "Bạn bè", href: "/friends", icon: UserCheck, roles: rolesFromRouteTable("/friends"), group: "social", badge: "friends" },
     // Diễn đàn là trang công khai (không có trong ROLE_SCOPED_ROUTES) nên khai vai trực tiếp; trước đây chỉ có link ở footer.

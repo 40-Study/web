@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PersonPicker } from "@/components/classes/person-picker";
 
@@ -13,12 +13,15 @@ export function ClassPersonPickerDialog({
   onOpenChange,
   title,
   description,
+  header,
   ...pickerProps
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
+  /** Phần đặt giữa mô tả và ô tìm (vd. ô chọn vai của giảng viên được gán). */
+  header?: ReactNode;
 } & ComponentProps<typeof PersonPicker>) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -27,6 +30,7 @@ export function ClassPersonPickerDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {header}
         <PersonPicker {...pickerProps} />
       </DialogContent>
     </Dialog>

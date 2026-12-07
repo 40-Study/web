@@ -90,7 +90,7 @@ export function ChildOrderPaymentDialog({
       ? "expired"
       : state === "failed"
         ? "error"
-        : state === "unknown" || finalWindowOver
+        : finalWindowOver
           ? "reconciling"
           : "pending";
 
@@ -106,7 +106,14 @@ export function ChildOrderPaymentDialog({
       qrPaymentCode={intent.payment_code}
       expiresAt={intent.expired_at}
       status={status}
-      errorMessage={status === "error" ? "Đơn đã huỷ hoặc thanh toán không thành công. Nếu bạn đã chuyển khoản đúng nội dung, vui lòng liên hệ hỗ trợ." : undefined}
+      errorMessage={
+        status === "error"
+          ? "Đơn đã huỷ hoặc thanh toán không thành công. Nếu bạn đã chuyển khoản đúng nội dung, vui lòng liên hệ hỗ trợ."
+          : // Ngân hàng lỗi chỉ làm việc đối chiếu chậm: mã QR và thông tin chuyển khoản vẫn phải hiện để trả đơn mới tạo.
+            status === "pending" && (latest?.bank_unavailable || state === "unknown")
+            ? BANK_UNAVAILABLE_NOTICE
+            : undefined
+      }
       successTitle="Thanh toán hộ thành công!"
       successDescription={<>Khoá học đã được thêm vào tài khoản của con. Bạn có thể tải biên lai ở chi tiết đơn.</>}
       onCheckNow={() => {

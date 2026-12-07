@@ -176,7 +176,6 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "org_room.create": "Tạo phòng học",
   "org_room.update": "Cập nhật phòng học",
   "org_room.delete": "Xoá phòng học",
-  "class.create": "Tạo lớp học",
   "class.archive": "Lưu trữ lớp học",
   "course.org_review_approve": "Tổ chức duyệt khoá học",
   "course.org_review_reject": "Tổ chức từ chối khoá học",
@@ -192,6 +191,12 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "timesheet.reject": "Từ chối bảng chấm công",
   "student_alert_threshold.update": "Cập nhật ngưỡng cảnh báo học viên",
   "student_alert.recompute": "Tính lại cảnh báo học viên",
+  // Thao tác lớp của tổ chức.
+  "class.create": "Tạo lớp",
+  "class.activate": "Kích hoạt lớp",
+  "class.student_enroll": "Ghi danh học viên vào lớp",
+  "class.teacher_assign": "Gán giảng viên cho lớp",
+  "class.teacher_change": "Đổi vai giảng viên của lớp",
 };
 
 export function auditActionLabel(code: string): string {

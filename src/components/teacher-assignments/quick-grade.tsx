@@ -21,12 +21,14 @@ import { OptionSelect } from "@/components/common/option-select";
 import { getErrorMessage } from "@/lib/error-messages";
 import { formatScoreInput } from "@/lib/format-score-vi";
 import { submissionVerdictLabel } from "@/lib/live-submission-verdict";
+import { isQuizLanguage } from "@/lib/quiz-submission-review";
 import { GRADE_MAX_SCORE, machineScoreToTen, parseScoreInput, submissionText } from "@/lib/submission-grading";
 import { useAssignmentRosterPages, useSaveFinalGrade } from "@/hooks/queries/use-assignment-manage";
 import { useSubmission } from "@/hooks/queries/use-submissions";
 import { useStudentGrades } from "@/hooks/queries/use-grades";
 import type { RosterRow, RosterStateFilter, TeacherAssignmentRef } from "@/services/assignment-manage.service";
 import { ActionStatus } from "./assignment-actions";
+import { QuizSubmissionReview } from "./quiz-submission-review";
 import {
   ROSTER_STATE_LABEL,
   assignmentHref,
@@ -261,6 +263,7 @@ interface GradePanelProps {
 function GradePanel({ assignment, row, position, focusOnMount, gradeId, gradeMax, saving, locked, onPrev, onNext, onSave }: GradePanelProps) {
   const sub = row.latest_submission;
   const detail = useSubmission(sub?.id ?? "");
+  const isQuiz = isQuizLanguage(sub?.language);
   // Nhận xét đã lưu: roster không trả, nên đọc điểm của học viên trong lớp và lấy đúng bản ghi của bài này.
   const studentGrades = useStudentGrades(gradeId ? assignment.class_id ?? "" : "", row.student_id);
   const savedFeedback = useMemo(() => {
@@ -342,7 +345,7 @@ function GradePanel({ assignment, row, position, focusOnMount, gradeId, gradeMax
             {[
               sub && `Nộp ${formatShortDateTime(sub.submitted_at)}`,
               row.attempts > 1 && `lần nộp ${row.attempts}`,
-              sub?.language,
+              isQuiz ? "trắc nghiệm" : sub?.language,
               sub?.is_late && "nộp muộn",
               position && `bài ${position}`,
             ]
@@ -364,12 +367,22 @@ function GradePanel({ assignment, row, position, focusOnMount, gradeId, gradeMax
         <h3 id="quick-grade-code" className="mb-1 text-sm font-medium">
           Bài làm
         </h3>
-        <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg border bg-muted/40 p-3 text-xs" data-testid="quick-grade-code">
-          {!sub ? "(chưa nộp bài)" : detail.isLoading ? "Đang tải bài làm…" : detail.data ? submissionText(detail.data) || "(bài nộp trống)" : "(không tải được nội dung bài nộp)"}
-        </pre>
+        {isQuiz && detail.data ? (
+          <QuizSubmissionReview assignmentId={assignment.id} code={detail.data.code} />
+        ) : (
+          <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg border bg-muted/40 p-3 text-xs" data-testid="quick-grade-code">
+            {!sub ? "(chưa nộp bài)" : detail.isLoading ? "Đang tải bài làm…" : detail.data ? submissionText(detail.data) || "(bài nộp trống)" : "(không tải được nội dung bài nộp)"}
+          </pre>
+        )}
       </section>
 
-      {sub && (sub.total_test_cases > 0 || compileOutput) && (
+      {sub && isQuiz && (
+        <p className="text-sm font-medium" data-testid="quick-grade-quiz-result">
+          Kết quả trắc nghiệm: {sub.test_cases_passed}/{sub.total_test_cases} câu đúng · điểm tự động {formatMachineScore(sub.score)}
+        </p>
+      )}
+
+      {sub && !isQuiz && (sub.total_test_cases > 0 || compileOutput) && (
         <section aria-labelledby="quick-grade-tests">
           <h3 id="quick-grade-tests" className="mb-1 text-sm font-medium">
             Kết quả test: {submissionVerdictLabel(sub.verdict)}
@@ -418,7 +431,11 @@ function GradePanel({ assignment, row, position, focusOnMount, gradeId, gradeMax
             value={scoreText}
             onChange={(e) => setScoreText(e.target.value)}
             error={scoreError}
-            helperText={suggestion !== null ? `Máy chấm gợi ý: ${formatScoreInput(suggestion)}` : "Bài cần chấm tay, không có điểm máy chấm."}
+            helperText={
+              suggestion !== null
+                ? `${isQuiz ? "Điểm trắc nghiệm gợi ý" : "Máy chấm gợi ý"}: ${formatScoreInput(suggestion)}`
+                : "Bài cần chấm tay, không có điểm máy chấm."
+            }
           />
         </div>
         <Textarea

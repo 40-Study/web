@@ -3,6 +3,7 @@
 import { FriendsNavBadge } from "@/components/friends/friends-nav-badge";
 import { useDueAssignmentCount, useHasLiveSessionNow } from "@/hooks/queries/use-student-nav-badges";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { MessagesNavBadge } from "./messages-nav-badge";
 import { mapOrgRoleToSystemRole } from "@/lib/role-resolution";
 import { normalizeRole } from "@/lib/routes";
 import { useAuthStore } from "@/stores/auth.store";
@@ -49,5 +50,6 @@ export function LiveNowDot() {
 export function StudentMenuBadgeView({ badge }: { badge?: StudentMenuBadge }) {
   if (badge === "friends") return <FriendsNavBadge />;
   if (badge === "assignments") return <AssignmentsNavBadge />;
+  if (badge === "messages") return <MessagesNavBadge />;
   return null;
 }
