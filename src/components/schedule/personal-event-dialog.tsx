@@ -41,10 +41,12 @@ interface PersonalEventDialogProps {
   event?: PersonalEvent | null;
   defaultDate?: Date;
   defaultHour?: number;
+  /** HH:mm: giờ kết thúc đã chọn (kéo trên lịch); vắng = một giờ sau giờ bắt đầu. */
+  defaultEndTime?: string;
 }
 
 /** Hộp thoại việc riêng trên lịch: thêm, sửa, xoá qua `personalEventService` (backend chỉ cho chủ việc đó). */
-export function PersonalEventDialog({ open, onOpenChange, event, defaultDate, defaultHour }: PersonalEventDialogProps) {
+export function PersonalEventDialog({ open, onOpenChange, event, defaultDate, defaultHour, defaultEndTime }: PersonalEventDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
@@ -53,6 +55,7 @@ export function PersonalEventDialog({ open, onOpenChange, event, defaultDate, de
           event={event ?? null}
           defaultDate={defaultDate ?? new Date()}
           defaultHour={defaultHour ?? 9}
+          defaultEndTime={defaultEndTime}
           onClose={() => onOpenChange(false)}
         />
       </DialogContent>
@@ -64,17 +67,19 @@ function PersonalEventForm({
   event,
   defaultDate,
   defaultHour,
+  defaultEndTime,
   onClose,
 }: {
   event: PersonalEvent | null;
   defaultDate: Date;
   defaultHour: number;
+  defaultEndTime?: string;
   onClose: () => void;
 }) {
   const editing = !!event;
   const timesLocked = !!event && hasLockedTimes(event);
   const [values, setValues] = useState<PersonalEventFormValues>(() =>
-    event ? personalEventToForm(event) : emptyPersonalEventForm(defaultDate, defaultHour)
+    event ? personalEventToForm(event) : emptyPersonalEventForm(defaultDate, defaultHour, defaultEndTime)
   );
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);

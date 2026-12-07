@@ -21,6 +21,7 @@ import type { ScheduleEvent, ScheduleStat } from "@/components/schedule/week-cal
 import type { EventFormData } from "@/components/schedule/schedule-event-form-dialog";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { staleQueries } from "@/components/common/stale-queries";
+import { ScheduleCreateChoiceDialog, type SelectedRange } from "@/components/schedule/schedule-create-choice-dialog";
 import { PersonalEventDialog } from "@/components/schedule/personal-event-dialog";
 import { usePersonalScheduleEvents } from "@/hooks/queries/use-personal-schedule-events";
 import { isPersonalScheduleEvent, nextPersonalEventSlot } from "@/lib/personal-event-schedule";
@@ -102,7 +103,9 @@ export default function TeacherSchedulePage() {
   const personalFailed = personalError && personalData === undefined;
   const personalStale = staleQueries([{ isError: personalError, data: personalData, refetch: refetchPersonal }]);
   // `event` null = thêm việc riêng mới (nút "Thêm việc riêng"); có giá trị = xem/sửa/xoá việc vừa bấm trên lịch.
-  const [personalDialog, setPersonalDialog] = useState<{ open: boolean; event: PersonalEvent | null; date: Date; hour: number }>({ open: false, event: null, date: new Date(), hour: 9 });
+  const [personalDialog, setPersonalDialog] = useState<{ open: boolean; event: PersonalEvent | null; date: Date; hour: number; endTime?: string }>({ open: false, event: null, date: new Date(), hour: 9 });
+  // Khoảng vừa kéo chọn trên lịch, chờ giảng viên chọn tạo buổi học cho lớp hay lịch riêng (null = đóng).
+  const [pendingRange, setPendingRange] = useState<SelectedRange | null>(null);
   const calendarEvents = useMemo(() => [...events, ...personalEvents], [events, personalEvents]);
   // Khối "Hôm nay" + đơn vắng chờ duyệt ở màn đầu (chỉ đọc total).
   const today = useTeacherScheduleToday(liveEvents, source);
@@ -182,7 +185,23 @@ export default function TeacherSchedulePage() {
   // Việc riêng (nhắc việc, họp, ...) không phải buổi học: hộp thoại riêng, mặc định giờ tròn kế tiếp hôm nay.
   const openNewPersonalEvent = () => {
     const slot = nextPersonalEventSlot(toVnWallClock(new Date()));
-    setPersonalDialog({ open: true, event: null, ...slot });
+    setPersonalDialog({ open: true, event: null, ...slot, endTime: undefined });
+  };
+
+  const pickSessionForRange = ({ start, end }: SelectedRange) => {
+    setPendingRange(null);
+    setEditingEvent(null);
+    setDefaultDate(start);
+    setDefaultHour(start.getHours());
+    setDefaultEndTime(format(end, "HH:mm"));
+    setDialogOpen(true);
+  };
+
+  const pickPersonalForRange = ({ start, end }: SelectedRange) => {
+    setPendingRange(null);
+    // Kéo tới nửa đêm hôm sau cho "00:00": việc riêng cùng ngày nên kết thúc 23:59.
+    const endTime = format(end, "yyyy-MM-dd") === format(start, "yyyy-MM-dd") ? format(end, "HH:mm") : "23:59";
+    setPersonalDialog({ open: true, event: null, date: start, hour: start.getHours(), endTime });
   };
 
   const openNewSession = () => {
@@ -233,13 +252,7 @@ export default function TeacherSchedulePage() {
         loading={isLoading || (timetablePending && !timetableError)}
         selectable
         editable
-        onSelectMore={(start, end) => {
-          setEditingEvent(null);
-          setDefaultDate(start);
-          setDefaultHour(start.getHours());
-          setDefaultEndTime(format(end, "HH:mm"));
-          setDialogOpen(true);
-        }}
+        onSelectMore={(start, end) => setPendingRange({ start, end })}
         onEventChange={async (id, start, end) => {
           await updateLiveSession.mutateAsync({ id, dto: { scheduled_at: vnWallClockToIso(new Date(start)), scheduled_end_at: vnWallClockToIso(new Date(end)) } });
         }}
@@ -256,7 +269,8 @@ export default function TeacherSchedulePage() {
       />
       </div>
 
-      <PersonalEventDialog open={personalDialog.open} onOpenChange={(open) => setPersonalDialog((current) => ({ ...current, open }))} event={personalDialog.event} defaultDate={personalDialog.date} defaultHour={personalDialog.hour} />
+      <ScheduleCreateChoiceDialog range={pendingRange} onOpenChange={(open) => { if (!open) setPendingRange(null); }} onPickSession={pickSessionForRange} onPickPersonal={pickPersonalForRange} />
+      <PersonalEventDialog open={personalDialog.open} onOpenChange={(open) => setPersonalDialog((current) => ({ ...current, open }))} event={personalDialog.event} defaultDate={personalDialog.date} defaultHour={personalDialog.hour} defaultEndTime={personalDialog.endTime} />
       <ScheduleEventDetailDialog
         event={detail}
         open={!!detail}

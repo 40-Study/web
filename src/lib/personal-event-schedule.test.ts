@@ -113,6 +113,11 @@ describe("personal events on the schedule", () => {
     expect(validatePersonalEventForm({ ...form, title: "x" }, false)).toBeNull();
   });
 
+  it("a dragged range keeps its own end time instead of start + 1h", () => {
+    const form = emptyPersonalEventForm(new Date(2026, 11, 8), 14, "15:30");
+    expect([form.start, form.end]).toEqual(["14:00", "15:30"]);
+  });
+
   it("edit form reads Vietnam time back; the update dto sends RFC3339 +07:00 and clears emptied text", () => {
     const form = personalEventToForm(event({ location: "Phòng A", description: "x" }));
     expect(form).toMatchObject({ date: "2026-12-05", start: "20:00", end: "21:00", location: "Phòng A", reminder: "0" });
