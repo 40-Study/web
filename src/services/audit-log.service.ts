@@ -197,6 +197,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "class.student_enroll": "Ghi danh học viên vào lớp",
   "class.teacher_assign": "Gán giảng viên cho lớp",
   "class.teacher_change": "Đổi vai giảng viên của lớp",
+  "class.teacher_remove": "Gỡ giảng viên khỏi lớp",
+  "class.student_remove": "Xoá học viên khỏi lớp",
 };
 
 export function auditActionLabel(code: string): string {
