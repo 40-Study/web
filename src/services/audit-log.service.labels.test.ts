@@ -106,6 +106,8 @@ const BACKEND_AUDIT_ACTIONS = [
   "class.student_enroll",
   "class.teacher_assign",
   "class.teacher_change",
+  "class.teacher_remove",
+  "class.student_remove",
 ];
 
 describe("nhãn tiếng Việt cho mã hành động nhật ký", () => {
