@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuthStore } from "@/stores";
 import { Avatar } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -27,7 +27,7 @@ export function TeacherSidebar({ className }: TeacherSidebarProps) {
     const { user } = useAuthStore();
     const pathname = usePathname();
     const { collapsed: isCollapsed, toggle, animate } = useTeacherSidebarCollapsed(pathname);
-    const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
+    const ToggleIcon = isCollapsed ? ChevronRight : ChevronLeft;
     const toggleLabel = isCollapsed ? "Mở rộng menu" : "Thu gọn menu";
     // AI Studio không có Header chung: thanh này chạy từ đỉnh màn hình và mang logo ở đầu.
     const studio = isTeacherStudioPath(pathname);
@@ -109,25 +109,24 @@ export function TeacherSidebar({ className }: TeacherSidebarProps) {
                 })}
             </nav>
 
-            {/* Thu gọn thành thanh biểu tượng / mở rộng lại; ghi nhớ theo từng phạm vi (Studio và các trang khác). */}
-            <div className={cn("shrink-0 border-t p-2", isCollapsed && "flex justify-center")}>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={toggle}
-                            aria-label={toggleLabel}
-                            aria-expanded={!isCollapsed}
-                            className={cn("h-9 w-9 text-muted-foreground hover:text-foreground", !isCollapsed && "ml-auto")}
-                        >
-                            <ToggleIcon className="h-5 w-5" aria-hidden="true" />
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="right">{toggleLabel}</TooltipContent>
-                </Tooltip>
-            </div>
+            {/* Thu gọn / mở rộng: nút tròn nằm trên mép phải thanh, giữa chiều cao (cùng vị trí với sidebar các vai
+                khác, sidebar.tsx); ghi nhớ theo từng phạm vi (Studio và các trang khác). */}
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={toggle}
+                        aria-label={toggleLabel}
+                        aria-expanded={!isCollapsed}
+                        className="absolute top-1/2 -right-3 z-50 h-6 w-6 -translate-y-1/2 rounded-full bg-card text-muted-foreground shadow-xs hover:bg-muted hover:text-foreground"
+                    >
+                        <ToggleIcon className="h-3 w-3" aria-hidden="true" />
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent side="right">{toggleLabel}</TooltipContent>
+            </Tooltip>
 
             {/* User Profile at Bottom */}
             <div className="border-t p-3 shrink-0">
