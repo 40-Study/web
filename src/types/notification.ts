@@ -39,7 +39,11 @@ export type NotificationType =
   | "assignment_published"
   | "assignment_extension_requested"
   | "grade_published"
-  | "child_grade_published";
+  | "child_grade_published"
+  // Nhận xét sau buổi học (reference_type "session_evaluation", reference_id = id nhận xét): session_evaluated -> học viên
+  // (cũng khi phụ huynh để lời nhắn); child_session_evaluated -> phụ huynh (data.child_id).
+  | "session_evaluated"
+  | "child_session_evaluated";
 
 export interface Notification {
   id: string;

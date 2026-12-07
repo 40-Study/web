@@ -16,6 +16,7 @@ import {
   Clock,
   Flame,
   GraduationCap,
+  MessageSquareText,
   Trophy,
   Users,
   Video,
@@ -48,6 +49,7 @@ import { ChildAttendanceTab } from "@/components/parent/child-attendance-tab";
 import { ChildTuitionTab } from "@/components/parent/child-tuition-tab";
 import { ChildAbsenceTab } from "@/components/parent/child-absence-tab";
 import { ChildRecordingsTab } from "@/components/parent/child-recordings-tab";
+import { SessionEvaluationPanel } from "@/components/evaluations/session-evaluation-panel";
 import { assignmentTypeLabel, difficultyLabel, gradeTypeLabel, roomLabel } from "@/lib/display-labels";
 import { formatStudyMinutes } from "@/lib/format-study-time";
 import { ApiError } from "@/lib/errors";
@@ -75,7 +77,8 @@ type TabType =
   | "assignments"
   | "tuition"
   | "absence"
-  | "recordings";
+  | "recordings"
+  | "evaluations";
 
 const TABS: { id: TabType; label: string; icon: React.ElementType }[] = [
   { id: "overview", label: "Tổng quan", icon: Users },
@@ -91,6 +94,8 @@ const TABS: { id: TabType; label: string; icon: React.ElementType }[] = [
   { id: "absence", label: "Xin phép vắng", icon: CalendarX },
   // Xem lại bản ghi các buổi live đã kết thúc của lớp con đang học (chỉ đọc).
   { id: "recordings", label: "Bản ghi buổi học", icon: Video },
+  // Nhận xét sau buổi học của con (đích của thông báo child_session_evaluated); cần quyền xem tiến độ.
+  { id: "evaluations", label: "Nhận xét buổi học", icon: MessageSquareText },
 ];
 
 /** QA-B-26: "90.0%" thừa ".0", và dùng dấu phẩy thập phân kiểu Việt ("87,5%"). */
@@ -466,6 +471,15 @@ export default function ChildDetailPage() {
           {activeTab === "tuition" && <ChildTuitionTab childId={dataChildId} childName={displayName} />}
           {activeTab === "absence" && <ChildAbsenceTab childId={dataChildId} />}
           {activeTab === "recordings" && <ChildRecordingsTab childId={dataChildId} />}
+          {activeTab === "evaluations" &&
+            (overview.can_view_progress ? (
+              <SessionEvaluationPanel
+                scope={{ kind: "parent", childId: dataChildId }}
+                emptyText="Chưa có nhận xét sau buổi học nào của con."
+              />
+            ) : (
+              <ChildPermissionDeniedNote permission="progress" />
+            ))}
 
           {activeTab === "classes" &&
             (overview.can_view_progress ? (

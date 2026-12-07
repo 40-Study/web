@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Home, BookOpen, MessageSquare, Calendar, Award, Users, Trophy, Coins, UsersRound, GraduationCap,
+  Home, BookOpen, MessageSquare, Calendar, Award, Users, Trophy, Coins, UsersRound, GraduationCap, MessageSquareText,
   CalendarCheck, CalendarX, ScrollText, UserCheck, Radio, Bot, ClipboardList, BarChart3, School,
   MessagesSquare,
 } from "lucide-react";
@@ -67,6 +67,7 @@ export function buildStudentMenuItems(homeHref: string, familyLabel: string): St
     { label: "Lịch học", href: "/schedule", icon: Calendar, roles: rolesFromRouteTable("/schedule"), group: "learn" },
     { label: "Livestream", href: "/livestream", icon: Radio, roles: rolesFromRouteTable("/livestream"), group: "learn" },
     { label: "Điểm của tôi", href: "/my-grades", icon: Award, roles: rolesFromRouteTable("/my-grades"), group: "learn" },
+    { label: "Nhận xét buổi học", href: "/my-evaluations", icon: MessageSquareText, roles: rolesFromRouteTable("/my-evaluations"), group: "learn" },
     { label: "Chuyên cần", href: "/my-attendance", icon: CalendarCheck, roles: rolesFromRouteTable("/my-attendance"), group: "learn" },
     { label: "Xin nghỉ", href: "/my-absence-requests", icon: CalendarX, roles: rolesFromRouteTable("/my-absence-requests"), group: "learn" },
     { label: "Chứng chỉ", href: "/certificates", icon: ScrollText, roles: rolesFromRouteTable("/certificates"), group: "learn" },

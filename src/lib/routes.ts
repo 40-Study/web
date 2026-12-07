@@ -140,6 +140,8 @@ export const ROLE_SCOPED_ROUTES: RoleScopedRoute[] = [
   // Buổi livestream và sổ điểm là của học viên (A-08, A-07); sidebar/bottom-nav đọc roles từ đây.
   { href: "/livestream", roles: ["STUDENT"], realStudentOnly: true },
   { href: "/my-grades", roles: ["STUDENT"], realStudentOnly: true },
+  // Nhận xét sau buổi học (GET /me/session-evaluations): của học viên; đích của thông báo session_evaluated.
+  { href: "/my-evaluations", roles: ["STUDENT"], realStudentOnly: true },
   { href: "/my-attendance", roles: ["STUDENT"], realStudentOnly: true, teacherFallback: "/teacher/classes" },
   // Học sinh tự xin nghỉ (backend /student/absence-requests chỉ nhận vai học sinh); giảng viên về trang duyệt đơn.
   { href: "/my-absence-requests", roles: ["STUDENT"], realStudentOnly: true, teacherFallback: "/teacher/absence-requests" },

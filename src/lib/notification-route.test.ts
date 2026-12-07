@@ -156,3 +156,17 @@ describe("getNotificationHref — thông báo của giảng viên (Q4-T12)", () 
     expect(getNotificationHref({ notification_type: "child_grade_published" }, "PARENT")).toBe("/settings/family");
   });
 });
+
+describe("nhận xét sau buổi học", () => {
+  it("học viên bấm session_evaluated -> /my-evaluations mở sẵn nhận xét", () => {
+    const n = { notification_type: "session_evaluated", reference_type: "session_evaluation", reference_id: "e1" };
+    expect(getNotificationHref(n, "STUDENT")).toBe("/my-evaluations?evaluation=e1");
+    expect(getNotificationHref({ ...n, reference_id: null }, "STUDENT")).toBe("/my-evaluations");
+  });
+
+  it("phụ huynh bấm child_session_evaluated -> tab Nhận xét buổi học của con (data.child_id)", () => {
+    const n = { notification_type: "child_session_evaluated", reference_type: "session_evaluation", reference_id: "e1", data: { child_id: "c9" } };
+    expect(getNotificationHref(n, "PARENT")).toBe("/parent/children/c9?tab=evaluations&evaluation=e1");
+    expect(getNotificationHref({ ...n, data: null }, "PARENT")).toBe("/settings/family");
+  });
+});
