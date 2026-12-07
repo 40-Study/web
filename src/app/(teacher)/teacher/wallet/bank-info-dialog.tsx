@@ -14,11 +14,11 @@ import {
 import { useUpdateBankInfo } from "@/hooks/queries/use-wallet";
 import {
   BANK_ACCOUNT_NAME_MAX_LENGTH,
-  BANK_NAME_MAX_LENGTH,
   validateBankInfo,
   type BankInfoInput,
 } from "@/lib/bank-info-validation";
 import { Label } from "@/components/ui/label";
+import { BankCombobox } from "@/components/common/bank-combobox";
 
 interface BankInfoDialogProps {
   open: boolean;
@@ -81,17 +81,16 @@ export function BankInfoDialog({
         <div className="space-y-4 py-4">
           <div>
             <Label htmlFor="bank-name" className="text-sm font-medium">Tên ngân hàng</Label>
-            <Input
-              id="bank-name"
-              placeholder="VD: Vietcombank, MB Bank, ..."
-              value={bankName}
-              maxLength={BANK_NAME_MAX_LENGTH}
-              aria-invalid={!!shown("bankName")}
-              aria-describedby={shown("bankName") ? "bank-name-error" : undefined}
-              onChange={(e) => setBankName(e.target.value)}
-              onBlur={() => touch("bankName")}
-              className="mt-1"
-            />
+            <div className="mt-1">
+              <BankCombobox
+                id="bank-name"
+                value={bankName}
+                onChange={setBankName}
+                onBlur={() => touch("bankName")}
+                aria-invalid={!!shown("bankName")}
+                aria-describedby={shown("bankName") ? "bank-name-error" : undefined}
+              />
+            </div>
             <FieldError id="bank-name-error" message={shown("bankName")} />
           </div>
           <div>

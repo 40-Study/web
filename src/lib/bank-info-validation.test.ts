@@ -27,7 +27,7 @@ describe("validateBankInfo (Q8-T04)", () => {
   });
 
   it("tên ngân hàng bắt buộc và tối đa 100 ký tự", () => {
-    expect(validateBankInfo({ ...valid, bankName: "  " }).bankName).toMatch(/Vui lòng nhập/);
+    expect(validateBankInfo({ ...valid, bankName: "  " }).bankName).toMatch(/Vui lòng chọn ngân hàng/);
     expect(validateBankInfo({ ...valid, bankName: "B".repeat(101) }).bankName).toMatch(/tối đa 100/);
   });
 });
