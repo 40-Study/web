@@ -2,7 +2,7 @@
 
 /**
  * "Sửa đề" — /teacher/assignments/[id]/edit. Đề bài dùng lại form giao bài ở chế độ sửa (PUT /assignments/:id, chỉ gửi trường
- * đã đổi); bài code có thêm bộ test (thêm / sửa / xoá từng test). Đọc GET /assignments/:id (giá trị hiện tại) và
+ * đã đổi); bài code có thêm bộ test (thêm / sửa / xoá từng test), bài trắc nghiệm có thêm bộ câu hỏi. Đọc GET /assignments/:id (giá trị hiện tại) và
  * GET /assignments/:id/stats (loại bài, lớp, số bài nộp để hỏi lại trước khi đổi phần ảnh hưởng tới chấm bài).
  */
 
@@ -19,10 +19,12 @@ import {
 } from "@/components/common/resource-unavailable";
 import { useAssignmentStats, useUpdateAssignmentContent } from "@/hooks/queries/use-assignment-manage";
 import { useAssignment } from "@/hooks/queries/use-assignments";
+import { AssignmentQuizQuestions } from "@/components/teacher-assignments/edit/assignment-quiz-questions";
 import { AssignmentTestCases } from "@/components/teacher-assignments/edit/assignment-test-cases";
 import { STATUS_LABEL, assignmentHref, canWriteAssignment } from "@/components/teacher-assignments/assignment-manage-format";
 import type { AssignmentEditPayload } from "@/services/assignment-manage.service";
 import { AssignmentCreateFormCard, type AssignmentEditSaveResult } from "../../assignment-create-form-card";
+import { resolveAssignmentKind } from "../../assignment-edit-kind";
 import { mapEditError } from "../../assignment-edit-values";
 
 export default function TeacherAssignmentEditPage() {
@@ -66,7 +68,8 @@ export default function TeacherAssignmentEditPage() {
   }
 
   const a = stats.assignment;
-  const isCode = a.kind === "code";
+  const kind = resolveAssignmentKind(a.kind, detail.starter_code);
+  const isCode = kind === "code";
   // Bộ test chỉ có nghĩa với bài code có ngôn ngữ chấm được.
   const showTestCases = isCode && (detail.language ?? []).length > 0;
   const canWrite = canWriteAssignment(a);
@@ -125,6 +128,15 @@ export default function TeacherAssignmentEditPage() {
             Quay lại bài tập
           </Link>
         </div>
+      )}
+
+      {kind === "multiple_choice" && (
+        <AssignmentQuizQuestions
+          assignmentId={a.id}
+          starterCode={detail.starter_code ?? ""}
+          submissionCount={stats.submitted_count}
+          readOnly={!canWrite}
+        />
       )}
 
       {showTestCases && <AssignmentTestCases assignmentId={a.id} submissionCount={stats.submitted_count} readOnly={!canWrite} />}

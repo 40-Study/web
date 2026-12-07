@@ -14,10 +14,11 @@ import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/error-messages";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { usePublishDraft, useTeacherTodo } from "@/hooks/queries/use-assignment-manage";
+import { useTeacherTodo } from "@/hooks/queries/use-assignment-manage";
 import type { ManageScope, TeacherAssignmentItem, TeacherTodo, TodoExtensionItem } from "@/services/assignment-manage.service";
 import {
   ActionStatus,
+  PublishDraftAction,
   ExtendDialog,
   RegradeAction,
   ExtensionDecision,
@@ -422,48 +423,6 @@ function DueSoonSection({ bucket }: { bucket: TeacherTodo["due_soon"] }) {
 
 // ─── Nháp / hẹn giờ ────────────────────────────────────────────────────────
 
-/** "Giao ngay" một bản nháp: POST /assignments/:id/publish (bài theo lớp, không cần buổi). Có xác nhận vì học viên được báo. */
-function PublishDraftAction({ a }: { a: TeacherAssignmentItem }) {
-  const publish = usePublishDraft();
-  const [open, setOpen] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
-  return (
-    <span className="inline-flex flex-col gap-1">
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)} disabled={publish.isPending} aria-label={`Giao ngay ${a.title}`}>
-        Giao ngay
-      </Button>
-      <ActionStatus message={status} />
-      <ConfirmDialog
-        open={open}
-        onOpenChange={(next) => !publish.isPending && setOpen(next)}
-        title="Giao bài ngay?"
-        description={`“${a.title}” sẽ được giao cho ${a.class_name ?? "lớp"} và học viên nhận thông báo.`}
-        confirmLabel="Giao ngay"
-        pending={publish.isPending}
-        onConfirm={() =>
-          publish.mutate(a.id, {
-            onSuccess: () => {
-              setOpen(false);
-              const message = `Đã giao “${a.title}”.`;
-              toast.success(message);
-              setStatus(message);
-            },
-            onError: (error) => {
-              setOpen(false);
-              const message =
-                errorCode(error) === "ERR_DUE_DATE_IN_PAST"
-                  ? "Hạn nộp của bản nháp đã qua. Hãy sửa hạn nộp rồi giao lại."
-                  : getErrorMessage(error, "Không giao được bài");
-              toast.error(message);
-              setStatus(message);
-            },
-          })
-        }
-      />
-    </span>
-  );
-}
-
 function UnpublishedSection({ bucket }: { bucket: TeacherTodo["unpublished"] }) {
   if (bucket.count === 0) return null;
   return (
@@ -480,7 +439,7 @@ function UnpublishedSection({ bucket }: { bucket: TeacherTodo["unpublished"] }) 
         >
           {canWriteAssignment(a) && (
             <>
-              {a.status === "draft" && <PublishDraftAction a={a} />}
+              {a.status === "draft" && <PublishDraftAction assignmentId={a.id} title={a.title} className={a.class_name} />}
               <Button size="sm" variant="ghost" asChild>
                 <Link href={assignmentEditHref(a.id)} aria-label={`Sửa đề ${a.title}`}>
                   Sửa đề
@@ -489,7 +448,7 @@ function UnpublishedSection({ bucket }: { bucket: TeacherTodo["unpublished"] }) 
               {/* Nháp gắn buổi học: công bố cần chọn buổi ở luồng Khoá → Lớp → Buổi. */}
               {a.status === "draft" && a.session_id && (
                 <Button size="sm" variant="ghost" asChild>
-                  <Link href={draftEditHref(a.class_id)} aria-label={`Công bố ${a.title} ở Khoá → Lớp → Buổi`}>
+                  <Link href={draftEditHref(a.class_id, a.session_id)} aria-label={`Công bố ${a.title} ở Khoá → Lớp → Buổi`}>
                     Công bố ở Khoá → Lớp → Buổi
                   </Link>
                 </Button>

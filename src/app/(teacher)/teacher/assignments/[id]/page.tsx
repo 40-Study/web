@@ -20,10 +20,12 @@ import {
 } from "@/components/common/resource-unavailable";
 import { useAssignmentExtensionRequests, useAssignmentStats, useGradingQueueCount } from "@/hooks/queries/use-assignment-manage";
 import { useAssignment } from "@/hooks/queries/use-assignments";
+import { PublishDraftAction } from "@/components/teacher-assignments/assignment-actions";
 import { OverviewTab } from "@/components/teacher-assignments/detail/overview-tab";
 import { MissingTab, SubmissionsTab } from "@/components/teacher-assignments/detail/roster-tabs";
 import { ExtensionsTab } from "@/components/teacher-assignments/detail/extensions-tab";
 import { SettingsTab } from "@/components/teacher-assignments/detail/settings-tab";
+import { resolveAssignmentKind } from "../assignment-edit-kind";
 import {
   KIND_LABEL,
   STATUS_LABEL,
@@ -87,10 +89,12 @@ export default function TeacherAssignmentDetailPage() {
   const canWrite = canWriteAssignment(a);
   const notSubmitted = Math.max(0, stats.student_count - stats.submitted_count);
   const pendingExtensions = (extensions.data ?? []).filter((r) => r.status === "pending").length;
+  // Bài tạo ở trang Bài tập / phòng live khai loại trong starter_code (language rỗng); backend cũ vẫn báo "code" cho bài đó.
+  const kind = resolveAssignmentKind(a.kind, detail?.starter_code);
   const meta = [
     a.class_name,
     TYPE_LABEL[a.type] ?? a.type,
-    KIND_LABEL[a.kind] ?? a.kind,
+    KIND_LABEL[kind] ?? kind,
     a.end_time ? `Hạn ${formatShortDateTime(a.end_time)}` : "Chưa có hạn nộp",
     STATUS_LABEL[a.status] ?? a.status,
   ].filter(Boolean);
@@ -111,6 +115,9 @@ export default function TeacherAssignmentDetailPage() {
           <p className="mt-1 text-sm text-muted-foreground">{meta.join(" · ")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {canWrite && a.status === "draft" && (
+            <PublishDraftAction assignmentId={a.id} title={a.title} className={a.class_name} label="Công bố" />
+          )}
           {canWrite && (
             <Button variant="outline" asChild>
               <Link href={assignmentEditHref(a.id)}>Sửa đề</Link>
@@ -141,7 +148,7 @@ export default function TeacherAssignmentDetailPage() {
         </TabsList>
 
         <TabsContent value="overview" className="pt-4">
-          <OverviewTab stats={stats} />
+          <OverviewTab stats={stats} kind={kind} />
         </TabsContent>
         <TabsContent value="submissions" className="pt-4">
           {tab === "submissions" && <SubmissionsTab assignment={a} />}

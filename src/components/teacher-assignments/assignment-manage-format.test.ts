@@ -65,3 +65,12 @@ describe("submissionWindowClosed", () => {
     expect(submissionWindowClosed({ ...ref, status: "open" }, undefined, now)).toBe(false);
   });
 });
+
+describe("draftEditHref", () => {
+  it("mở cây ở đúng lớp và buổi chứa bài; thiếu buổi hoặc lớp thì bỏ phần đó", async () => {
+    const { draftEditHref } = await import("./assignment-manage-format");
+    expect(draftEditHref("c1", "s1")).toBe("/teacher/assignments?tab=all&view=tree&classId=c1&sessionId=s1");
+    expect(draftEditHref("c1")).toBe("/teacher/assignments?tab=all&view=tree&classId=c1");
+    expect(draftEditHref(null, "s1")).toBe("/teacher/assignments?tab=all&view=tree");
+  });
+});

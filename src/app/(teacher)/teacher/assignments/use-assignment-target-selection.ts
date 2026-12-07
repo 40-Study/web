@@ -32,6 +32,8 @@ export function useAssignmentTargetSelection(ordered: OrderedCourses) {
   // Khoá yêu cầu qua URL cũng chỉ đọc MỘT lần: trang cha ghi lại URL (đổi tab / cách xem / phạm vi) không được đặt lại khoá
   // giảng viên đang chọn.
   const requestedCourseRef = useRef(searchParams.get("courseId"));
+  // Buổi yêu cầu qua URL (link từ bài nháp gắn buổi): chọn sẵn một lần khi danh sách buổi của lớp đã tải.
+  const requestedSessionRef = useRef(searchParams.get("sessionId"));
   const courseInitializedRef = useRef(false);
   const classesQuery = useMyClasses();
 
@@ -86,6 +88,13 @@ export function useAssignmentTargetSelection(ordered: OrderedCourses) {
 
   const sessionsQuery = useTeacherLivestreamsForCourse(user?.id ?? "", courseId);
   const sessions = useMemo(() => sessionsOfClass(sessionsQuery.data ?? [], classId), [sessionsQuery.data, classId]);
+
+  useEffect(() => {
+    const requested = requestedSessionRef.current;
+    if (!requested || !classId || !sessionsQuery.data) return;
+    requestedSessionRef.current = null;
+    if (sessions.some((s) => s.id === requested)) setSessionChoice(requested);
+  }, [classId, sessions, sessionsQuery.data]);
 
   const isClassWide = !!classId && sessionChoice === CLASS_WIDE_SESSION;
   // Buổi đã chọn phải còn trong danh sách vừa tải lại (bị xoá/đổi lớp thì coi như chưa chọn, không gửi id cũ).

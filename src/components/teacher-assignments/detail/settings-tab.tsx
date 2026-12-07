@@ -87,7 +87,7 @@ export function SettingsTab({ assignment, submittedCount = 0 }: { assignment: Te
           {/* Bản nháp gắn buổi học vẫn công bố ở luồng Khoá → Lớp → Buổi (cần chọn buổi). */}
           {assignment.status === "draft" && (
             <Button size="sm" variant="ghost" asChild>
-              <Link href={draftEditHref(assignment.class_id)}>Công bố ở Khoá → Lớp → Buổi</Link>
+              <Link href={draftEditHref(assignment.class_id, assignment.session_id)}>Công bố ở Khoá → Lớp → Buổi</Link>
             </Button>
           )}
         </div>

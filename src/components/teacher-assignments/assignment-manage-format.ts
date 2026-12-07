@@ -170,8 +170,12 @@ export function zeroGradeVisible(a: { zero_grade_allowed?: boolean; can_write?: 
   return a.zero_grade_allowed === undefined ? fallback : a.zero_grade_allowed;
 }
 
-export function draftEditHref(classId?: string | null) {
-  return classId ? `/teacher/assignments?tab=all&view=tree&classId=${classId}` : "/teacher/assignments?tab=all&view=tree";
+/** Mở cây Khoá → Lớp → Buổi ở đúng lớp (và buổi chứa bài, nếu có) để công bố / sửa bản nháp. */
+export function draftEditHref(classId?: string | null, sessionId?: string | null) {
+  const params = new URLSearchParams({ tab: "all", view: "tree" });
+  if (classId) params.set("classId", classId);
+  if (classId && sessionId) params.set("sessionId", sessionId);
+  return `/teacher/assignments?${params.toString()}`;
 }
 
 export function submissionsPageHref(id: string) {
