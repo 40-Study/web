@@ -93,6 +93,10 @@ const submitState = vi.hoisted(() => ({
   // Khác `undefined` thì modal giả gửi đúng payload này thay cho video mặc định.
   payload: undefined as unknown,
 }));
+const mockExerciseCreate = vi.fn();
+vi.mock("@/services/exercise.service", () => ({
+  exerciseService: { create: (...a: unknown[]) => mockExerciseCreate(...a), delete: vi.fn(), importTestCases: vi.fn() },
+}));
 const mockQuizCreate = vi.fn();
 const mockQuizDelete = vi.fn();
 const mockQuizCreateQuestion = vi.fn();
@@ -147,6 +151,7 @@ function resetMocks() {
   submitState.payload = undefined;
   vi.mocked(toast.success).mockClear();
   vi.mocked(toast.error).mockClear();
+  mockExerciseCreate.mockReset().mockResolvedValue({ id: "ex-1" });
   mockQuizCreate.mockReset().mockResolvedValue({ id: "quiz-1" });
   mockQuizDelete.mockReset().mockResolvedValue(undefined);
   mockDeleteContent.mockReset().mockResolvedValue(undefined);
@@ -322,5 +327,21 @@ describe("/teacher/courses/[id] — nhánh trắc nghiệm và bài viết (T2/T
     const result = await submit({ type: "article", title: "Bài đọc 1", articleBody: "<p>x</p>" });
     expect(result).toEqual({ error: "Nội dung bài viết quá dài" });
     expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("tự luận: tạo bài tập kèm `language` rỗng (backend 400 nếu thiếu trường), rồi gắn vào bài học", async () => {
+    const result = await submit({ type: "exercise", exerciseType: "essay", title: "Bài luận", description: "Hãy trình bày" });
+
+    expect(result).toBe(true);
+    expect(mockExerciseCreate).toHaveBeenCalledTimes(1);
+    const body = mockExerciseCreate.mock.calls[0][0] as { language?: string[] };
+    expect(body.language).toEqual([]);
+    expect(mockCreateContent).toHaveBeenCalledWith("les-1", {
+      type: "exercise",
+      title: "Bài luận",
+      exercise_id: "ex-1",
+      is_mandatory: true,
+    });
+    expect(toast.success).toHaveBeenCalledWith("Đã tạo bài tự luận");
   });
 });
