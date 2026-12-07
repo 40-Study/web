@@ -1,6 +1,7 @@
 ﻿"use client";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { LANGUAGES, BOILERPLATES } from "./config/languages";
+import { codeAfterLanguageChange } from "@/lib/code-starter-swap";
 import { THEMES } from "./config/themes";
 import { getActiveTab, makeDefaultEditorState, langFromFilename } from "./lib/editorHelpers";
 import { apiGetFile, apiSaveFile } from "./api/filesApi";
@@ -75,7 +76,7 @@ export default function CodeEditor() {
       ...s,
       tabs: s.tabs.map((t) =>
         t.id === s.activeTabId
-          ? { ...t, lang: l, code: t.filePath ? t.code : (BOILERPLATES[l.id] || "") }
+          ? { ...t, lang: l, code: t.filePath ? t.code : codeAfterLanguageChange(t.code, BOILERPLATES[t.lang.id] || "", BOILERPLATES[l.id] || "") }
           : t
       ),
     }));
