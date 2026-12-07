@@ -63,6 +63,15 @@ describe("BankInfoDialog (Q8-T04)", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/Vui lòng nhập tên chủ tài khoản/);
   });
 
+  it("tên ngân hàng chọn từ danh sách tìm kiếm được, giá trị gửi đi là tên ngắn của ngân hàng", () => {
+    renderDialog();
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "quan doi" } });
+    fireEvent.click(screen.getByRole("option", { name: /MB Bank/ }));
+    save();
+    expect(mutate.mock.calls[0][0].bank_name).toBe("MB Bank");
+  });
+
   it("dữ liệu hợp lệ được cắt khoảng trắng rồi gửi đi", () => {
     renderDialog();
     fireEvent.change(screen.getByLabelText("Tên chủ tài khoản"), { target: { value: "  TRAN B  " } });

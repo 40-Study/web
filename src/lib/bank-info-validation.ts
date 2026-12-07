@@ -24,7 +24,7 @@ export function validateBankInfo(input: BankInfoInput): BankInfoErrors {
   const accountNumber = input.accountNumber.trim();
   const accountName = input.accountName.trim();
 
-  if (!bankName) errors.bankName = "Vui lòng nhập tên ngân hàng.";
+  if (!bankName) errors.bankName = "Vui lòng chọn ngân hàng.";
   else if (bankName.length > BANK_NAME_MAX_LENGTH) {
     errors.bankName = `Tên ngân hàng tối đa ${BANK_NAME_MAX_LENGTH} ký tự.`;
   }
