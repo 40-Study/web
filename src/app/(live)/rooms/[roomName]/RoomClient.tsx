@@ -37,6 +37,7 @@ import type { LocalMicState } from './tabs/study-room-reporter';
 import { showStudentAttention } from './student-attention-gate';
 import { RoomToolRail } from './room-tool-rail';
 import { useRandomPicker } from './use-random-picker';
+import { useLeaveRoomOnExit } from './use-leave-room-on-exit';
 import { buildToolItems, type SideTab } from './room-tool-items';
 import type { RoomHeaderInfo } from './room-header';
 import './room-layout.css';
@@ -79,6 +80,7 @@ export default function RoomClient({
   initialCanManage?: boolean;
 }) {
   const router = useRouter();
+  useLeaveRoomOnExit(sessionId);
   const activeRole = useAuthStore((s) => s.activeRole);
   const roles = useAuthStore((s) => s.roles);
   // Ngăn bên cạnh video (chat, hỏi AI, trợ giảng, người tham gia): chỉ một tab mở một lúc. Desktop gắn cạnh video,

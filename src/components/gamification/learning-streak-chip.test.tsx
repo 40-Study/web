@@ -64,7 +64,7 @@ describe("LearningStreakChip", () => {
     await userEvent.setup().click(button);
     expect(screen.getByText("Chuỗi học 12 ngày")).toBeTruthy();
     expect(screen.getByText("Một ngày được tính khi bạn học bài hoặc nộp bài tập.")).toBeTruthy();
-    expect(screen.getByText(/Khác “Chuỗi ngày học” ở trang Xu/)).toBeTruthy();
+    expect(screen.queryByText(/Khác “Chuỗi ngày học”/)).toBeNull();
     expect(screen.getByText(/dài nhất 21/)).toBeTruthy();
     const week = screen.getByRole("list", { name: "7 ngày gần nhất" });
     expect(week.querySelectorAll("li")).toHaveLength(7);

@@ -60,10 +60,10 @@ export function todayClassItems(
     });
 }
 
-/** Số ngày widget "Buổi sắp tới" nhìn tới (không tính hôm nay, đã có khối "Hôm nay"). */
 /** Cùng tham số cho trang Lịch học và khối "Hôm nay" để dùng chung cache danh sách buổi live. */
 export const STUDENT_LIVE_PARAMS = { page_size: 100 } as const;
 
+/** Số ngày widget "Buổi sắp tới" nhìn tới, tính từ hôm nay (buổi tối nay chưa kết thúc cũng là buổi sắp tới). */
 export const UPCOMING_DAYS = 7;
 
 /** Khoảng YYYY-MM-DD từ hôm nay tới hôm nay + `UPCOMING_DAYS`: một request phục vụ cả "Hôm nay" lẫn "Buổi sắp tới". */
@@ -71,16 +71,16 @@ export function upcomingRange(now: Date): { from: string; to: string } {
   return { from: dayKey(now), to: dayKey(addDays(now, UPCOMING_DAYS)) };
 }
 
-/** Buổi lớp từ ngày mai tới hết `UPCOMING_DAYS` ngày, bỏ buổi đã xong, sắp theo giờ. */
+/** Buổi lớp chưa kết thúc từ bây giờ tới hết `UPCOMING_DAYS` ngày (gồm buổi tối nay), bỏ buổi đã xong, sắp theo giờ. */
 export function upcomingClassItems(
   entries: TimetableEntry[],
   cancelled: TimetableOccurrence[],
   now: Date,
 ): Extract<StudentTodayItem, { kind: "class" }>[] {
-  const from = dayKey(addDays(now, 1));
+  const from = dayKey(now);
   const to = dayKey(addDays(now, UPCOMING_DAYS));
   return timetableEntriesToEvents(entries, { range: { from, to }, cancelled, audience: "student" })
-    .filter((ev) => ev.status !== "completed")
+    .filter((ev) => ev.status !== "completed" && new Date(ev.endTime).getTime() > now.getTime())
     .filter((ev) => {
       const key = dayKey(new Date(ev.startTime));
       return key >= from && key <= to;
@@ -162,13 +162,16 @@ export function todayAssignmentItems(
   });
 }
 
-/** Ghép và sắp: bài quá hạn lên đầu, còn lại theo giờ. */
+/**
+ * Ghép và sắp theo giờ: buổi học và bài đến hạn hôm nay trước, bài quá hạn (còn nộp muộn) xuống cuối để không che buổi
+ * học trong khối có giới hạn số dòng.
+ */
 export function buildStudentTodayItems(parts: {
   classes: StudentTodayItem[];
   lives: StudentTodayItem[];
   assignments: StudentTodayItem[];
 }): StudentTodayItem[] {
-  const rank = (i: StudentTodayItem) => (i.kind === "assignment" && i.overdue ? 0 : 1);
+  const rank = (i: StudentTodayItem) => (i.kind === "assignment" && i.overdue ? 1 : 0);
   return [...parts.classes, ...parts.lives, ...parts.assignments].sort(
     (a, b) => rank(a) - rank(b) || a.start.getTime() - b.start.getTime(),
   );

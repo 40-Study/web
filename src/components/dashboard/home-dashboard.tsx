@@ -39,6 +39,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { useEnrolledCourses, useFeaturedCourses } from "@/hooks/use-courses";
 import { useMyTimetableEntries } from "@/hooks/queries/use-class-schedule";
 import { usePublicProfile } from "@/hooks/queries/use-user-stats";
+import { useMyLearningStreak } from "@/hooks/queries/use-student-insights";
 import { formatLessonProgress } from "@/lib/lesson-progress-label";
 import { cn } from "@/lib/utils";
 import { todayClassItems, upcomingClassItems, upcomingRange } from "@/lib/student-today-items";
@@ -233,6 +234,10 @@ export function HomeDashboard() {
   const todayClasses = todayClassItems(schedule.data?.entries ?? [], schedule.data?.cancelled ?? [], vnNow);
   const upcoming = upcomingClassItems(schedule.data?.entries ?? [], schedule.data?.cancelled ?? [], vnNow).slice(0, 4);
   const stats = profile.data?.stats;
+  // Chuỗi ngày học: một nguồn với header và trang Xu (backend). Hồ sơ công khai trả cùng số nên dùng làm dự phòng khi API chuỗi lỗi.
+  const learningStreak = useMyLearningStreak().data;
+  const currentStreak = learningStreak?.current_streak ?? stats?.current_streak ?? 0;
+  const longestStreak = learningStreak?.longest_streak ?? stats?.longest_streak ?? 0;
   const activity = Array.from({ length: 7 }, (_, index) => {
     const date = new Date();
     date.setDate(date.getDate() - 6 + index);
@@ -444,9 +449,10 @@ export function HomeDashboard() {
           <Widget key={id} id={id}>
             {profileContent(
               <StreakCard
-                currentStreak={stats?.current_streak || 0}
-                longestStreak={stats?.longest_streak || 0}
-                hasStreakToday={activity[6].count > 0}
+                currentStreak={currentStreak}
+                longestStreak={longestStreak}
+                hasStreakToday={learningStreak?.active_today ?? activity[6].count > 0}
+                last7Days={learningStreak?.last_7_days}
                 className="h-full border-0 p-0 shadow-none md:p-0"
               />
             )}
@@ -668,7 +674,7 @@ export function HomeDashboard() {
           <Flame className="h-3.5 w-3.5 text-streak dark:text-streak-light" aria-hidden="true" />
           {profile.isLoading || (profile.isError && profile.data === undefined)
             ? "Chuỗi ngày học"
-            : `${stats?.current_streak || 0} ngày liên tiếp`}
+            : `${currentStreak} ngày liên tiếp`}
         </Badge>
       </div>
       <section

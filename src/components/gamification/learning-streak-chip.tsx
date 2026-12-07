@@ -24,9 +24,6 @@ export function activitiesSentence(activities: string[] | undefined): string {
   return `Một ngày được tính khi bạn ${text}.`;
 }
 
-/** Tách với chuỗi gamification (/gamification/streak/me, có thẻ đóng băng mua bằng xu). */
-const DIFFERS_NOTE = "Khác “Chuỗi ngày học” ở trang Xu (chỉ tính bài hoàn thành, có thẻ đóng băng): chuỗi học tính mọi hoạt động học.";
-
 /** "YYYY-MM-DD" → nhãn thứ (đọc theo lịch, không qua múi giờ). */
 export function weekdayLabel(ymd: string): string {
   const [y, m, d] = ymd.split("-").map(Number);
@@ -49,7 +46,7 @@ export function LearningStreakChip({ className }: { className?: string }) {
     streak === 0
       ? "Chuỗi học: chưa có, xem chi tiết"
       : `Chuỗi học ${streak} ngày${data.active_today ? "" : ", chưa học hôm nay"}, xem chi tiết`;
-  const title = data.at_risk ? `Học 1 bài hôm nay để giữ chuỗi học ${streak} ngày. ${DIFFERS_NOTE}` : `Chuỗi học. ${DIFFERS_NOTE}`;
+  const title = data.at_risk ? `Học 1 bài hôm nay để giữ chuỗi học ${streak} ngày.` : "Chuỗi học";
 
   return (
     <Popover>
@@ -96,7 +93,6 @@ export function LearningStreakChip({ className }: { className?: string }) {
           </ul>
         )}
         <p className="mt-2.5 text-xs text-muted-foreground">{activitiesSentence(data.activities)}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{DIFFERS_NOTE}</p>
       </PopoverContent>
     </Popover>
   );
