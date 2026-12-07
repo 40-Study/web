@@ -11,6 +11,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { getRoleFromToken } from "@/lib/jwt";
 import { getRoleHomeRoute, normalizeRole } from "@/lib/routes";
 import { bootstrapAuthSession } from "@/components/providers/auth-session";
+import { toAuthUser } from "@/components/providers/auth-session-load";
 import {
   ACCOUNT_DELETED_DESCRIPTION,
   ACCOUNT_DELETED_TITLE,
@@ -90,14 +91,14 @@ export const authKeys = {
 // Queries
 // ═══════════════════════════════════════════════════════════════════════════
 
-/** GET /auth/me - Get current user info */
-export function useMe() {
+/** GET /auth/me - Get current user info. `enabled: false` cho nơi chỉ cần khi điều kiện riêng đúng (vd xem hồ sơ của chính mình). */
+export function useMe(enabled = true) {
   const { isAuthenticated } = useAuthStore();
 
   return useQuery({
     queryKey: authKeys.me(),
     queryFn: authService.getMe,
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && enabled,
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -130,9 +131,14 @@ export function useUpdateProfile() {
 
   return useMutation({
     mutationFn: authService.updateProfile,
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      // Tên / ảnh ở header, sidebar và hồ sơ đọc từ auth store (đã persist): ghi đè bằng bản vừa lưu, nếu không chúng
+      // giữ nguyên bản chụp lúc đăng nhập tới khi tải lại trang.
+      if (updated?.id) useAuthStore.getState().setUser(toAuthUser(updated));
       qc.invalidateQueries({ queryKey: authKeys.me() });
       qc.invalidateQueries({ queryKey: authKeys.profile() });
+      // Trang hồ sơ công khai (kể cả của chính mình) được cache 5 phút: nạp lại để thấy tên / ảnh / bio mới ngay.
+      qc.invalidateQueries({ queryKey: [...authKeys.all, "public-profile"] });
       toast.success("Cập nhật thành công");
     },
     // Hiện lý do thật của backend (vd. user_name sai định dạng) thay vì câu chung "Cập nhật thất bại"
@@ -189,6 +195,7 @@ export function useChildren() {
  */
 export function useLogin() {
   const { login, setRoles, setSessionToken, setActiveRole, setActiveUnifiedRole } = useAuthStore();
+  const qc = useQueryClient();
 
   return useMutation({
     mutationFn: authService.login,
@@ -225,6 +232,9 @@ export function useLogin() {
           setActiveRole(normalizeRole(getRoleFromToken(data.access_token)));
         }
         await bootstrapAuthSession(true);
+        // Hồ sơ đầy đủ (/auth/me, hồ sơ công khai...) có thể còn là bản cache của phiên trước (phiên hết hạn không
+        // xoá cache): nạp lại để trang hồ sơ hiện đúng dữ liệu của tài khoản vừa đăng nhập, giống nhánh chọn vai.
+        qc.invalidateQueries({ queryKey: authKeys.all });
         return;
       }
 

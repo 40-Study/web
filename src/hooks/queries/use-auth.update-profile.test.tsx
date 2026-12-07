@@ -45,3 +45,25 @@ describe("useUpdateProfile — lỗi", () => {
     expect(toast.error.mock.calls[0][0]).toMatch(/quyền/);
   });
 });
+
+describe("useUpdateProfile — đồng bộ sau khi lưu", () => {
+  it("ghi tên / ảnh mới vào auth store và nạp lại hồ sơ công khai đang cache", async () => {
+    const { useAuthStore } = await import("@/stores/auth.store");
+    useAuthStore.setState({ user: { id: "u1", email: "a@x.vn", name: "Tên cũ", avatar: undefined } });
+    mockApi.put.mockResolvedValue({
+      data: {
+        data: { id: "u1", username: "a", email: "a@x.vn", full_name: "Tên mới", avatar_url: "https://cdn/x.png", is_active: true, created_at: "2026-01-01T00:00:00Z" },
+      },
+    });
+    const client = createTestQueryClient();
+    client.setQueryData(["auth", "public-profile", "u1"], { user_id: "u1" });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const { result } = renderHook(() => useUpdateProfile(), {
+      wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
+    result.current.mutate({ full_name: "Tên mới" });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(useAuthStore.getState().user).toEqual({ id: "u1", email: "a@x.vn", name: "Tên mới", avatar: "https://cdn/x.png" });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["auth", "public-profile"] });
+  });
+});

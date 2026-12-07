@@ -62,3 +62,25 @@ describe("ProfileHeader — hồ sơ của chính mình (Q5-T01, S5-07)", () => 
     expect(frame.className).toContain("[&>div:first-child]:h-full");
   });
 });
+
+describe("ProfileHeader — thông tin liên hệ của chính mình", () => {
+  const contact = { email: "a@x.vn", phone: "+84901234567", dateOfBirth: "2005-01-01" };
+
+  it("hồ sơ của mình hiện email, số điện thoại và ngày sinh", () => {
+    render(<ProfileHeader user={USER} stats={STATS} isOwnProfile contact={contact} />);
+    const text = screen.getByTestId("profile-contact").textContent ?? "";
+    expect(text).toContain("a@x.vn");
+    expect(text).toContain("+84901234567");
+    expect(text).toContain("Sinh ngày 01/01/2005");
+  });
+
+  it("hồ sơ người khác không bao giờ hiện thông tin liên hệ", () => {
+    render(<ProfileHeader user={USER} stats={STATS} isOwnProfile={false} contact={contact} />);
+    expect(screen.queryByTestId("profile-contact")).toBeNull();
+  });
+
+  it("không có gì để hiện thì không vẽ dòng trống", () => {
+    render(<ProfileHeader user={USER} stats={STATS} isOwnProfile contact={{}} />);
+    expect(screen.queryByTestId("profile-contact")).toBeNull();
+  });
+});

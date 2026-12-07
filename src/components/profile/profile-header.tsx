@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProfileFriendAction } from "@/components/friends/profile-friend-action";
 import { cn, formatDate } from "@/lib/utils";
+import { formatVnDateOnly } from "@/lib/vn-datetime";
 
 export interface User {
   id: string;
@@ -38,6 +39,8 @@ interface ProfileHeaderProps {
    * (P-05, QA3 261104).
    */
   showLearningStats?: boolean;
+  /** Thông tin liên hệ lấy từ /auth/me; chỉ hiện khi xem hồ sơ của chính mình. */
+  contact?: { email?: string; phone?: string; dateOfBirth?: string };
   className?: string;
 }
 
@@ -54,8 +57,16 @@ export function ProfileHeader({
   isOwnProfile,
   stats,
   showLearningStats = true,
+  contact,
   className,
 }: ProfileHeaderProps) {
+  const contactItems = isOwnProfile
+    ? [
+        contact?.email,
+        contact?.phone,
+        contact?.dateOfBirth ? `Sinh ngày ${formatVnDateOnly(contact.dateOfBirth)}` : undefined,
+      ].filter((item): item is string => Boolean(item))
+    : [];
   return (
     <div
       className={cn(
@@ -97,6 +108,13 @@ export function ProfileHeader({
             </div>
             <p className="text-white mb-2">@{user.username}</p>
             {user.bio && <p className="mb-3 max-w-lg">{user.bio}</p>}
+            {contactItems.length > 0 && (
+              <p data-testid="profile-contact" className="mb-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm md:justify-start">
+                {contactItems.map((item) => (
+                  <span key={item}>{item}</span>
+                ))}
+              </p>
+            )}
             <div className="flex items-center justify-center md:justify-start gap-4 text-sm text-white">
               {showLearningStats && (
                 <>
