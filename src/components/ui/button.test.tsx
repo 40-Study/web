@@ -47,3 +47,14 @@ describe("Button asChild", () => {
     expect(screen.getByRole("link", { name: "Z" }).getAttribute("aria-disabled")).toBe("true");
   });
 });
+
+describe("Button motion classes", () => {
+  it("never resets the whole transform, so positioning translates keep working under reduced motion", () => {
+    render(<Button className="-translate-x-1/2">Centered</Button>);
+    const classes = screen.getByRole("button", { name: "Centered" }).className.split(/\s+/);
+    expect(classes).toContain("-translate-x-1/2");
+    expect(classes.some((c) => c.endsWith("transform-none"))).toBe(false);
+    // reduced motion tắt hiệu ứng nhấn bằng cách trả scale về 1, không đụng tới translate
+    expect(classes).toContain("motion-reduce:active:scale-100");
+  });
+});
