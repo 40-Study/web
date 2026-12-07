@@ -113,7 +113,7 @@ function ParentChildOverviewCard({ child }: { child: Child }) {
         <p className="text-sm text-muted-foreground mb-4">Chưa có dữ liệu tổng quan.</p>
       )}
 
-      <div className="grid sm:grid-cols-2 gap-4 pt-3 border-t border-border">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-border">
         {/* Bài tập sắp hạn */}
         <div>
           <div className="flex items-center gap-1.5 mb-2">

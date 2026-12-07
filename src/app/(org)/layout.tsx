@@ -8,6 +8,7 @@ import { Building2, LogOut, Settings } from "lucide-react";
 import { QueryState } from "@/components/common/query-state";
 import { RoleGuard } from "@/components/guards";
 import { CommandPalette } from "@/components/layout/command-palette";
+import { HeaderNotificationBell } from "@/components/layout/header-notification-bell";
 import { RoleSwitchList } from "@/components/layout/role-switch-list";
 import { OrgAreaGate } from "@/components/org/org-area-gate";
 import { PlatformFeeLockGuard } from "@/components/platform-fee/platform-fee-lock-guard";
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useLogout } from "@/hooks/queries/use-auth";
 import { useOrgAreaAccess } from "@/hooks/queries/use-org-permissions";
+import { useNotificationSocket } from "@/hooks/use-notification-socket";
 import { canSeeOrgMenuItem, groupOrgMenu, orgMenu, visibleOrgMenu, type OrgMenuItem } from "@/lib/org-menu";
 import { normalizeRole } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -34,6 +36,8 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, activeOrg, sessionStatus, activeRole } = useAuthStore();
   const logoutMutation = useLogout();
+  // Header chung (nơi mở kết nối thông báo thời gian thực) không có mặt ở khu /org; chuông bên dưới cần kết nối này để nhảy số ngay.
+  useNotificationSocket();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const normalizedRole = normalizeRole(activeRole);
@@ -116,6 +120,7 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <CommandPalette items={menu} areaLabel="khu quản lý tổ chức" />
+                <HeaderNotificationBell />
                 <DropdownMenu open={isProfileOpen} onOpenChange={setIsProfileOpen}>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="h-auto gap-2 px-2 py-1.5 font-normal">

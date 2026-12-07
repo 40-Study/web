@@ -25,6 +25,11 @@ const orgMeta = {
 };
 
 describe("auditTargetText (QA4-A02)", () => {
+  it("dịch kiểu đối tượng của khu tổ chức (phòng học, chi nhánh)", () => {
+    expect(auditTargetText(log({ target_type: "org_room", target_id: "r1", metadata: { room_name: "P.102" } }))).toMatch(/^Phòng học/);
+    expect(auditTargetText(log({ target_type: "org_branch", target_id: "b1" }))).toMatch(/^Chi nhánh/);
+  });
+
   it("dịch kiểu đối tượng sang tiếng Việt và dùng tên người dùng từ metadata", () => {
     expect(auditTargetText(log({ metadata: orgMeta }))).toBe("Người dùng: Đặng Bá Quân");
   });
