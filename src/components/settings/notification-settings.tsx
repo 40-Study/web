@@ -6,6 +6,7 @@ import { useNotificationSettings, useUpdateNotificationSettings } from "@/hooks/
 import { useAuthStore } from "@/stores/auth.store";
 import { normalizeRole } from "@/lib/routes";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ParentLessonReminderSetting } from "./parent-lesson-reminder-setting";
 
 // ─── Field mapping ───────────────────────────────────────────────────────────
 // Maps UI items to backend field names for email + push channels
@@ -155,6 +156,8 @@ export function NotificationSettings() {
             </div>
           </div>
         ))}
+        {/* Nhắc lịch học của con có cài đặt riêng (reminder_settings), không nằm trong notification_settings. */}
+        {isParent && <ParentLessonReminderSetting />}
       </div>
 
       <p className="text-xs text-muted-foreground px-1">

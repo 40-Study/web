@@ -37,6 +37,11 @@ vi.mock("@/hooks/queries/use-student-nav-badges", () => ({
   useHasLiveSessionNow: (enabled: boolean) => (navBadges.liveEnabledCalls.push(enabled), enabled && navBadges.live),
 }));
 
+// Mục "Tin nhắn" trong hộp Khác mang badge tin chưa đọc (React Query).
+vi.mock("@/hooks/queries/use-conversations", () => ({
+  useUnreadCount: () => ({ data: { total_unread: 0, conversations: [] } }),
+}));
+
 vi.mock("@/hooks/queries/use-friends", () => ({
   useFriendSummary: () => ({ data: { friends_count: 0, incoming_requests: 2, outgoing_requests: 0 } }),
 }));

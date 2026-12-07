@@ -15,6 +15,7 @@ import { classScheduleKeys } from "./queries/use-class-schedule";
 import { handlePaymentStatusMessage } from "./payment-status-socket-handler";
 import { friendKeys } from "./queries/use-friends";
 import { liveSessionKeys } from "./queries/use-live-sessions";
+import { conversationKeys } from "./queries/use-conversations";
 import { notificationKeys } from "./queries/use-notifications";
 
 interface WebSocketMessage {
@@ -135,6 +136,20 @@ export function useNotificationSocket() {
               break;
             case "pong":
               // Heartbeat response
+              break;
+            case "conversation_new_message":
+              // Tin mới của một hội thoại (gói nhẹ tới kênh user): làm mới danh sách hội thoại và số tin chưa đọc ngay
+              // để badge "Tin nhắn" ở menu không phải chờ lượt tải lại định kỳ. Nội dung tin do khung chat tự nhận.
+              queryClient.invalidateQueries({ queryKey: conversationKeys.list() });
+              queryClient.invalidateQueries({ queryKey: conversationKeys.unread() });
+              break;
+            case "user_online":
+            case "user_offline":
+              // Trạng thái trực tuyến phát cho mọi kết nối; giao diện chưa có chỗ hiển thị nên bỏ qua, không ghi log "unknown".
+              break;
+            case "conversation_created":
+              // DM mới tạo (người còn lại): hội thoại mới xuất hiện trong danh sách.
+              queryClient.invalidateQueries({ queryKey: conversationKeys.list() });
               break;
             case "conversation_blocked_changed":
               // Backend gửi sự kiện theo NGƯỜI DÙNG tới mọi kết nối của họ, nên socket thông báo này cũng nhận

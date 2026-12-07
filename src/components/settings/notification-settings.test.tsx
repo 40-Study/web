@@ -11,6 +11,11 @@ vi.mock("@/hooks/queries/use-notification-settings", () => ({
   useUpdateNotificationSettings: () => ({ mutate: vi.fn() }),
 }));
 
+vi.mock("@/hooks/queries/use-sessions", () => ({
+  useReminderSettings: () => ({ data: [], isLoading: false }),
+  useUpdateReminderSettings: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
 import { NotificationSettings } from "./notification-settings";
 
 const LEARNER_ONLY = ["Nhắc nhở chuỗi học", "Mở khoá thành tích", "Thay đổi bảng xếp hạng"];
@@ -25,6 +30,8 @@ describe("NotificationSettings: hàng theo vai trò", () => {
     expect(screen.getByText("Cập nhật khoá học")).toBeTruthy();
     expect(screen.getByText("Khuyến mãi & Tin tức")).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Cảnh báo con mất tập trung — push" })).toBeTruthy();
+    // Phụ huynh có công tắc nhắc lịch học của con (reminder_settings loại class).
+    expect(screen.getByRole("switch", { name: "Nhắc lịch học của con" })).toBeTruthy();
   });
 
   it("học viên: đủ năm hàng", () => {
@@ -33,5 +40,6 @@ describe("NotificationSettings: hàng theo vai trò", () => {
     for (const title of LEARNER_ONLY) expect(screen.getByText(title)).toBeTruthy();
     expect(screen.getByText("Cập nhật khoá học")).toBeTruthy();
     expect(screen.queryByText("Cảnh báo con mất tập trung")).toBeNull();
+    expect(screen.queryByText("Nhắc lịch học của con")).toBeNull();
   });
 });

@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 /** Badge cắm vào mục menu; component thật nằm ở `teacher-nav-badges.tsx` (file này không chứa JSX). */
-export type TeacherMenuBadge = "assignment-todo";
+export type TeacherMenuBadge = "assignment-todo" | "messages";
 
 export interface TeacherMenuItem {
   label: string;
@@ -46,7 +46,7 @@ export const TEACHER_MENU_ITEMS: TeacherMenuItem[] = [
   // Badge = số việc bài tập cần xử lý (backend #251, GET /teacher/assignments/todo/count).
   { label: "Quản lý bài tập", href: "/teacher/assignments", icon: ClipboardList, badgeKey: "assignment-todo" },
   { label: "Cuộc thi", href: "/teacher/contests", icon: Trophy },
-  { label: "Tin nhắn", href: "/messages", icon: MessageSquare },
+  { label: "Tin nhắn", href: "/messages", icon: MessageSquare, badgeKey: "messages" },
   { label: "Thống kê", href: "/teacher/analytics", icon: BarChart3 },
   { label: "Ví", href: "/teacher/wallet", icon: Wallet },
   // Phí sàn theo kỳ (backend #204): mức phí, hạn, hoá đơn và thanh toán; vẫn mở được khi tài khoản bị khoá.

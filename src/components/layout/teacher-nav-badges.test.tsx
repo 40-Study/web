@@ -12,6 +12,12 @@ vi.mock("@/services/assignment-manage.service", async (orig) => ({
   assignmentManageService: { getTodoCount: vi.fn() },
 }));
 
+vi.mock("@/services/conversation.service", async (orig) => ({
+  ...(await orig<typeof import("@/services/conversation.service")>()),
+  conversationService: { getUnreadCount: vi.fn() },
+}));
+
+import { conversationService } from "@/services/conversation.service";
 import { assignmentManageService as svc } from "@/services/assignment-manage.service";
 import { TODO_COUNT_REFETCH_MS } from "@/hooks/queries/use-assignment-manage";
 import { AssignmentTodoNavBadge, TeacherMenuBadgeView } from "./teacher-nav-badges";
@@ -74,5 +80,21 @@ describe("AssignmentTodoNavBadge", () => {
     expect(TODO_COUNT_REFETCH_MS).toBe(60_000);
     const { container } = renderWithProviders(<TeacherMenuBadgeView />);
     expect(container.innerHTML).toBe("");
+  });
+});
+
+describe("Badge menu Tin nhắn của giảng viên", () => {
+  const getUnreadCount = vi.mocked(conversationService.getUnreadCount);
+
+  it("mục Tin nhắn dùng badge messages và hiện tổng tin chưa đọc; 0 thì ẩn", async () => {
+    expect(TEACHER_MENU_ITEMS.find((i) => i.href === "/messages")?.badgeKey).toBe("messages");
+    getUnreadCount.mockResolvedValue({ total_unread: 7, conversations: [] });
+    const { unmount } = renderWithProviders(<TeacherMenuBadgeView badge="messages" />);
+    expect((await screen.findByTestId("messages-unread-badge")).textContent).toBe("7");
+    unmount();
+    getUnreadCount.mockResolvedValue({ total_unread: 0, conversations: [] });
+    renderWithProviders(<TeacherMenuBadgeView badge="messages" collapsed />);
+    await waitFor(() => expect(getUnreadCount).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId("messages-unread-badge")).toBeNull();
   });
 });
