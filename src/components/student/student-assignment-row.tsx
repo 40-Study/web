@@ -18,7 +18,8 @@ const formatDeadline = (iso?: string): string => {
 /**
  * Một dòng bài tập: tên bài, TÊN LỚP · loại bài, hạn và một nút theo trạng thái.
  * "Làm bài" (chính) khi còn nhận bài và chưa nộp; "Xem bài nộp" (phụ) khi đã nộp và bài còn mở; bài đã nộp nhưng đã
- * đóng dẫn tới "Xem điểm" (không mở lại màn làm bài vì web không chặn nộp theo hạn); chưa mở / đã đóng thì nút bị khoá.
+ * đóng dẫn tới "Xem điểm" khi điểm đã được chốt (không mở lại màn làm bài vì web không chặn nộp theo hạn); chưa chốt thì
+ * nút "Chờ chốt điểm" bị khoá (điểm tự chấm chỉ vào "Điểm của tôi" sau khi giảng viên chốt); chưa mở / đã đóng thì nút bị khoá.
  * Tên lớp lấy từ `class_name` của API; không có thì ẩn, tuyệt đối không hiện id lớp.
  */
 export function StudentAssignmentRow({
@@ -34,6 +35,7 @@ export function StudentAssignmentRow({
   const extended = Boolean(item.has_extension);
   const className = item.class_name?.trim();
   const overdueUnsent = pastDue && !submitted;
+  const gradePending = submitted && typeof item.my_submission?.score !== "number";
 
   let action: React.ReactNode;
   if (status === "active" && submitted) {
@@ -46,6 +48,12 @@ export function StudentAssignmentRow({
     action = (
       <Button type="button" size="sm" className="max-sm:min-h-11" onClick={() => onOpen(item)}>
         Làm bài
+      </Button>
+    );
+  } else if (submitted && gradePending) {
+    action = (
+      <Button type="button" variant="outline" size="sm" className="max-sm:min-h-11" disabled>
+        Chờ chốt điểm
       </Button>
     );
   } else if (submitted) {
@@ -87,6 +95,7 @@ export function StudentAssignmentRow({
                 {label}
               </Badge>
             )}
+            {gradePending && <span className="text-muted-foreground">Điểm hiện ở "Điểm của tôi" sau khi giảng viên chốt</span>}
             {!item.is_published && <span className="text-muted-foreground">Chưa công bố</span>}
             {deadline && (
               <span className={cn(overdueUnsent ? "font-medium text-orange-600 dark:text-orange-400" : "text-muted-foreground")}>
