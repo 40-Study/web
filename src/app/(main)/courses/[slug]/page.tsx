@@ -21,6 +21,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { getErrorMessage } from "@/lib/error-messages";
 import { normalizeDeliveryMode } from "@/lib/course-delivery-mode";
 import { courseLearnHref } from "@/lib/course-learn-href";
+import { CourseFreePreviewDialog } from "@/components/course/course-free-preview-dialog";
 import { RetryButton } from "@/components/common/retry-button";
 import { StaleDataNotice } from "@/components/common/stale-data-notice";
 
@@ -46,6 +47,7 @@ export default function CourseDetailPage() {
   const slug = params.slug;
 
   const [justEnrolled, setJustEnrolled] = useState(false);
+  const [trialOpen, setTrialOpen] = useState(false);
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
@@ -148,8 +150,9 @@ export default function CourseDetailPage() {
     }
   };
 
+  // Phát video xem thử ngay trên trang bằng endpoint công khai; /learn cần đăng nhập nên khách bị đá về /login.
   const handleTrial = () => {
-    if (previewLessonId) router.push(`/learn/${courseSlug}/${previewLessonId}`);
+    if (previewLessonId) setTrialOpen(true);
   };
 
   return (
@@ -201,6 +204,12 @@ export default function CourseDetailPage() {
           </div>
         </div>
       </div>
+      <CourseFreePreviewDialog
+        open={trialOpen}
+        onOpenChange={setTrialOpen}
+        courseSlug={courseSlug}
+        lessonId={previewLessonId ? String(previewLessonId) : null}
+      />
     </div>
   );
 }
