@@ -91,7 +91,14 @@ export function OrderPaymentDialog({
   // Gọi payment-intent đúng 1 lần cho mỗi order (backend không cho gọi lại
   // khi order đã "processing").
   useEffect(() => {
-    if (!open || !orderId) return;
+    // Đóng hộp = bỏ phiên đang giữ: lần mở kế tiếp (cùng đơn hoặc đơn khác) hỏi lại server. Backend trả lại ĐÚNG mã và hạn
+    // cũ cho đơn đang chờ còn hạn, còn đơn đã huỷ / hết hạn thì báo lỗi riêng; nếu không, hộp mở lại dùng hạn cũ giữ từ
+    // lần trước nên đồng hồ không khớp với đơn hiện tại của server.
+    if (!open) {
+      requestedForOrderId.current = null;
+      return;
+    }
+    if (!orderId) return;
     if (requestedForOrderId.current === orderId) return;
     requestedForOrderId.current = orderId;
     // Đổi sang đơn khác (vd "Tạo đơn mới" sau khi đơn cũ hết hạn) mà dialog không đóng qua
