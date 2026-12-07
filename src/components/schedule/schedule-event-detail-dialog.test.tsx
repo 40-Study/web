@@ -98,6 +98,32 @@ describe("ScheduleEventDetailDialog", () => {
       expect(screen.queryByRole("button", { name: /Huỷ buổi/ })).toBeNull();
     });
   });
+  describe("nút Xin nghỉ buổi này", () => {
+    const target = (over = {}) => ({ classId: "c1", sessionId: "s1", date: "2026-11-25", startTime: "19:00", ...over });
+    const upcoming = (over: Partial<ScheduleEvent> = {}) =>
+      event({ startTime: "2026-11-25T19:00:00.000Z", endTime: "2026-11-25T21:00:00.000Z", cancelTarget: target(), ...over });
+    const showWith = (e: ScheduleEvent, onRequestLeave?: (e: ScheduleEvent) => void) =>
+      render(<ScheduleEventDetailDialog event={e} open onOpenChange={() => {}} onRequestLeave={onRequestLeave} />);
+
+    it("buổi chưa bắt đầu + có handler: hiện nút và gọi handler với đúng buổi", () => {
+      const onRequestLeave = vi.fn();
+      const e = upcoming();
+      showWith(e, onRequestLeave);
+      fireEvent.click(screen.getByRole("button", { name: /Xin nghỉ buổi này/ }));
+      expect(onRequestLeave).toHaveBeenCalledWith(e);
+    });
+
+    it("không truyền handler (phụ huynh/học viên), buổi đã bắt đầu hoặc không có cancelTarget: không có nút", () => {
+      const { unmount } = showWith(upcoming());
+      expect(screen.queryByRole("button", { name: /Xin nghỉ buổi này/ })).toBeNull();
+      unmount();
+      const started = showWith(upcoming({ cancelTarget: target({ date: "2026-11-24", startTime: "16:00" }) }), vi.fn());
+      expect(screen.queryByRole("button", { name: /Xin nghỉ buổi này/ })).toBeNull();
+      started.unmount();
+      showWith(upcoming({ cancelTarget: undefined }), vi.fn());
+      expect(screen.queryByRole("button", { name: /Xin nghỉ buổi này/ })).toBeNull();
+    });
+  });
   it("buổi live đã kết thúc ở lịch giảng viên: có Xem bản ghi và Xoá buổi live; buổi của lớp thì không có nút xoá", () => {
     const onDelete = vi.fn();
     const live = event({ kind: "livestream", type: "livestream", status: "completed", recordingsUrl: "/rooms/s1/recordings" });

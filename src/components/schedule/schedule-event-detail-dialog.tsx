@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { vi } from "date-fns/locale";
-import { Ban, Trash2, Clock, User, MapPin, Building2, FileText, Users, Video, Radio, Layers } from "lucide-react";
+import { Ban, CalendarOff, Trash2, Clock, User, MapPin, Building2, FileText, Users, Video, Radio, Layers } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -24,6 +24,11 @@ interface ScheduleEventDetailDialogProps {
    * phụ huynh/học viên không truyền nên không có nút.
    */
   onCancelSession?: (event: ScheduleEvent) => void;
+  /**
+   * Có thì buổi học cụ thể chưa bắt đầu hiện nút "Xin nghỉ buổi này" (giảng viên gửi đơn xin nghỉ, tổ chức duyệt). Khác
+   * `onCancelSession`: xin nghỉ không huỷ buổi, lớp vẫn học nếu có người dạy thay.
+   */
+  onRequestLeave?: (event: ScheduleEvent) => void;
   /**
    * Có thì buổi livestream hiện nút "Xoá buổi live". Trang giảng viên mở hộp này cho buổi live đã kết thúc (thay form
    * sửa); trước đây form sửa có nút xoá nên vẫn phải xoá được từ đây.
@@ -68,6 +73,7 @@ export default function ScheduleEventDetailDialog({
   open,
   onOpenChange,
   onCancelSession,
+  onRequestLeave,
   onDeleteLiveSession,
   viewer,
 }: ScheduleEventDetailDialogProps) {
@@ -81,7 +87,9 @@ export default function ScheduleEventDetailDialog({
   // Backend không tự chuyển buổi sang "đã kết thúc" và từ chối huỷ buổi đã bắt đầu (422), nên chỉ mời huỷ khi CHỨNG
   // MINH được buổi còn ở tương lai (cùng quy tắc `isVnSessionUpcoming` với danh sách buổi trong trang lớp).
   const target = event.cancelTarget;
-  const canCancel = !!onCancelSession && !!target && isVnSessionUpcoming(target.date, target.startTime);
+  const upcomingSession = !!target && isVnSessionUpcoming(target.date, target.startTime);
+  const canCancel = !!onCancelSession && upcomingSession;
+  const canRequestLeave = !!onRequestLeave && upcomingSession;
   // Lối vào phòng live (buổi lớp có phòng tự mở từ T-15, buổi live lẻ mang phòng của chính nó): quy tắc chung
   // `classRoomEntry`. Giờ của sự kiện là giờ tường VN nên so với giờ tường VN hiện tại.
   const room = event.room;
@@ -152,6 +160,11 @@ export default function ScheduleEventDetailDialog({
             <DetailRow icon={FileText}>
               <span className="text-muted-foreground">{event.description}</span>
             </DetailRow>
+          )}
+          {canRequestLeave && (
+            <Button size="sm" variant="outline" onClick={() => onRequestLeave?.(event)}>
+              <CalendarOff className="mr-1 h-4 w-4" aria-hidden="true" /> Xin nghỉ buổi này
+            </Button>
           )}
           {canCancel && (
             <Button
