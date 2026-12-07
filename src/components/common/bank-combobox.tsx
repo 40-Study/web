@@ -75,6 +75,7 @@ export function BankCombobox({ value, onChange, id, onBlur, disabled, ...aria }:
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
+        {/* ui-primitives-ignore: Select của shadcn không có ô tìm kiếm; combobox có lọc theo gõ nên tự dựng trên Popover, cần role=combobox/listbox/option */}
         <Button
           type="button"
           id={id}
@@ -106,10 +107,12 @@ export function BankCombobox({ value, onChange, id, onBlur, disabled, ...aria }:
         {results.length === 0 ? (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">Không tìm thấy ngân hàng phù hợp.</p>
         ) : (
+          // ui-primitives-ignore: Select của shadcn không có ô tìm kiếm; combobox lọc theo gõ tự dựng trên Popover nên cần role=combobox/listbox/option
           <ul id={listId} role="listbox" aria-label="Danh sách ngân hàng" className="mt-2 max-h-60 overflow-y-auto">
             {results.map((bank, index) => {
               const selected = bank.name === value;
               return (
+                // ui-primitives-ignore: Select của shadcn không có ô tìm kiếm; combobox lọc theo gõ tự dựng trên Popover nên cần role=combobox/listbox/option
                 <li
                   key={bank.name}
                   ref={(el) => {
