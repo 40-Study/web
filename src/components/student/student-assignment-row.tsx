@@ -95,7 +95,7 @@ export function StudentAssignmentRow({
                 {label}
               </Badge>
             )}
-            {gradePending && <span className="text-muted-foreground">Điểm hiện ở "Điểm của tôi" sau khi giảng viên chốt</span>}
+            {gradePending && <span className="text-muted-foreground">Điểm hiện ở mục Điểm của tôi sau khi giảng viên chốt</span>}
             {!item.is_published && <span className="text-muted-foreground">Chưa công bố</span>}
             {deadline && (
               <span className={cn(overdueUnsent ? "font-medium text-orange-600 dark:text-orange-400" : "text-muted-foreground")}>

@@ -67,7 +67,9 @@ export function classUpcomingSessions(
   const today = todayClassItems(mine, cancelled, vnNow)
     .filter((s) => s.end.getTime() > vnNow.getTime() && s.sessionStatus !== "completed" && s.sessionStatus !== "cancelled")
     .sort((a, b) => a.start.getTime() - b.start.getTime());
-  return [...today, ...upcomingClassItems(mine, cancelled, vnNow)];
+  // `upcomingClassItems` đã gồm buổi tối nay; ở đây buổi hôm nay lấy từ `today` (kèm phòng/trạng thái) nên chỉ nhận từ ngày mai.
+  const tomorrow = new Date(vnNow.getFullYear(), vnNow.getMonth(), vnNow.getDate() + 1).getTime();
+  return [...today, ...upcomingClassItems(mine, cancelled, vnNow).filter((s) => s.start.getTime() >= tomorrow)];
 }
 
 /** Tiêu đề buổi trong trang của chính lớp đó: bỏ tiền tố "Tên lớp: " (đã có ở tiêu đề trang), còn lại chủ đề buổi. */
