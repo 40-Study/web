@@ -1,6 +1,8 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import type { McpScope } from "@/services/mcp-access.service";
 
 /** Chọn phạm vi quyền cho token / ứng dụng. Chỉ có các phạm vi của vai trò hiện tại; mọi phạm vi đều chỉ đọc. */
@@ -24,24 +26,24 @@ export function McpScopePicker({
         const id = `${idPrefix}-${scope.id}`;
         const checked = selected.includes(scope.id);
         return (
-          <label
+          <Label
             key={scope.id}
             htmlFor={id}
-            className="flex cursor-pointer gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-muted/50 has-[[data-state=checked]]:border-primary/60 has-[[data-state=checked]]:bg-primary/5"
+            className="flex cursor-pointer font-normal leading-normal gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-muted/50 has-[[data-state=checked]]:border-primary/60 has-[[data-state=checked]]:bg-primary/5"
           >
             <Checkbox id={id} checked={checked} onCheckedChange={(v) => toggle(scope.id, v === true)} className="mt-0.5" />
             <span className="min-w-0">
               <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
                 {scope.label}
                 {scope.sensitive && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-normal text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
+                  <Badge variant="warning" className="font-normal">
                     Nhạy cảm
-                  </span>
+                  </Badge>
                 )}
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">{scope.description}</span>
             </span>
-          </label>
+          </Label>
         );
       })}
     </fieldset>

@@ -1,6 +1,7 @@
 "use client";
 
 import { KeyRound, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useRevokeMcpApp, useRevokeMcpToken } from "@/hooks/queries/use-mcp-access";
 import { getErrorMessage } from "@/lib/error-messages";
@@ -16,9 +17,9 @@ function ScopeBadges({ scopes }: { scopes: string[] }) {
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {scopes.map((s) => (
-        <span key={s} className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+        <Badge key={s} variant="secondary" className="font-normal">
           {scopeLabel(s)}
-        </span>
+        </Badge>
       ))}
     </div>
   );
