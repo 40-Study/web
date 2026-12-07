@@ -102,7 +102,7 @@ export function ClassScheduleList({
             <DialogTitle>Xoá lịch học này?</DialogTitle>
             <DialogDescription>
               {deleting ? `${weekdayLabel(deleting.day_of_week)} ${toTimeOfDay(deleting.start_time)}–${toTimeOfDay(deleting.end_time)}. ` : ""}
-              Các buổi học đã sinh ra từ lịch này vẫn được giữ lại.
+              Các buổi sắp tới sinh từ lịch này mà chưa điểm danh và chưa sửa riêng sẽ bị xoá cùng lịch; buổi đã diễn ra hoặc đã chỉnh sửa vẫn được giữ lại.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

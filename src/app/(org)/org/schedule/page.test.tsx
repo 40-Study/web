@@ -136,6 +136,22 @@ describe("/org/schedule", () => {
     expect(screen.queryByText(/ORG_/)).toBeNull();
   });
 
+  it("buổi có giảng viên đã duyệt nghỉ mà chưa có người dạy thay: gắn nhãn trên dòng và cạnh tên giảng viên", async () => {
+    nav.set("from=2026-12-07&to=2026-12-13");
+    setup({
+      entries: [
+        entry({
+          teacher_absent: true,
+          teachers: [{ id: "t1", name: "Nguyễn Lan", role: "primary", absent: true }],
+        }),
+      ],
+    });
+    renderWithProviders(<OrgSchedulePage />);
+    const row = (await screen.findByText("Toán 6A")).closest("li")!;
+    expect(within(row).getByText("Giảng viên nghỉ, chưa có người dạy thay")).toBeTruthy();
+    expect(within(row).getByText(/Nguyễn Lan \(đã duyệt nghỉ\)/)).toBeTruthy();
+  });
+
   it("khoảng ngày và bộ lọc đọc từ URL, gửi đúng tham số", async () => {
     nav.set("from=2026-12-07&to=2026-12-13&branch_id=b1&room_id=r1&teacher_id=t1");
     setup();

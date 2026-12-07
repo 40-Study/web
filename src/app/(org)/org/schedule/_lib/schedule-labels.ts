@@ -24,6 +24,7 @@ const TEACHER_ROLE: Record<string, string> = { assistant: "trợ giảng", subst
 export function teacherText(t: OrgScheduleTeacher): string {
   const role = TEACHER_ROLE[t.role];
   const name = t.name || "Giảng viên";
+  if (t.absent) return `${name} (đã duyệt nghỉ)`;
   return role ? `${name} (${role})` : name;
 }
 

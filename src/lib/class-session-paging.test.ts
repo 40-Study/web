@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageContainingToday } from "./class-session-paging";
+import { pageContainingToday, vnNowTime } from "./class-session-paging";
 
 // 12:00 giờ VN ngày 2026-06-10.
 const NOW = new Date("2026-06-10T05:00:00Z");
@@ -24,5 +24,12 @@ describe("pageContainingToday (Q8-T06)", () => {
 
   it("date RFC3339 nửa đêm giờ VN vẫn lấy đúng ngày", () => {
     expect(pageContainingToday([{ date: "2026-06-09T00:00:00+07:00" }, { date: "2026-06-10T00:00:00+07:00" }], 1, NOW)).toBe(2);
+  });
+});
+
+describe("vnNowTime", () => {
+  it("giờ Việt Nam dạng HH:mm 24 giờ, kể cả khi UTC còn ở ngày hôm trước", () => {
+    expect(vnNowTime(new Date("2026-12-07T08:07:00Z"))).toBe("15:07");
+    expect(vnNowTime(new Date("2026-12-06T17:05:00Z"))).toBe("00:05");
   });
 });

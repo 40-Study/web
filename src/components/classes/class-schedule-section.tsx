@@ -61,7 +61,7 @@ export function ClassScheduleSection({
         onAdd={() => setAddingSession(true)}
       />
       {editing !== undefined && (
-        <ClassScheduleForm classId={classId} schedule={editing} onClose={() => setEditing(undefined)} />
+        <ClassScheduleForm classId={classId} organizationId={organizationId} schedule={editing} onClose={() => setEditing(undefined)} />
       )}
       {generating && <ClassGenerateSessionsDialog classId={classId} onClose={() => setGenerating(false)} />}
       {addingSession && (

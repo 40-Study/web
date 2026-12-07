@@ -197,6 +197,10 @@ describe("ClassScheduleSection", () => {
     renderWithProviders(<ClassScheduleSection classId={CLASS_ID} canWrite />);
     await userEvent.click(await screen.findByRole("button", { name: "Xoá lịch Thứ hai" }));
     expect(mockApi.delete).not.toHaveBeenCalled();
+    // Backend xoá các buổi sắp tới còn nguyên theo lịch: hộp thoại không được nói buổi sinh ra đều được giữ.
+    const warning = within(screen.getByRole("dialog")).getByText(/sẽ bị xoá cùng lịch/);
+    expect(warning.textContent).toMatch(/chưa điểm danh/);
+    expect(warning.textContent).toMatch(/đã diễn ra hoặc đã chỉnh sửa vẫn được giữ lại/);
 
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Xoá lịch" }));
     await waitFor(() => expect(mockApi.delete).toHaveBeenCalledWith(`/classes/${CLASS_ID}/schedules/sch1`));
