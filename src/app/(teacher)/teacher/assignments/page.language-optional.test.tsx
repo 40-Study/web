@@ -107,6 +107,21 @@ describe("/teacher/assignments — chỉ bài lập trình mới có ngôn ngữ
     expect(JSON.parse(dto.starter_code)).toEqual({ type: "essay" });
   });
 
+  it("bài tập lập trình (type homework): có ô ngôn ngữ bắt buộc, gửi đúng ngôn ngữ, không khai tự luận", () => {
+    fillSession();
+    fireEvent.click(screen.getByRole("button", { name: "Bài tập lập trình" }));
+
+    expect(screen.getByText("Ngôn ngữ (phân cách bởi dấu phẩy) *")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Ngôn ngữ/), { target: { value: "" } });
+    expect(createButton().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Ngôn ngữ/), { target: { value: "cpp" } });
+    fireEvent.click(createButton());
+
+    const dto = createMutate.mock.calls[0][0].dto;
+    expect(dto).toMatchObject({ type: "homework", language: ["cpp"] });
+    expect(dto.starter_code).toBeUndefined();
+  });
+
   it("dự án cũng không hỏi ngôn ngữ", () => {
     fillSession();
     fireEvent.click(screen.getByRole("button", { name: "Dự án" }));

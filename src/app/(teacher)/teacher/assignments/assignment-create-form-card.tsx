@@ -17,7 +17,16 @@ import type { AssignmentResponseDTO, AssignmentType, DifficultyLevel } from "@/s
 import { fromDateTimeLocalValue } from "@/components/teacher-assignments/assignment-manage-format";
 import { DUE_DATE_IN_PAST_MESSAGE, isDueDateInPast } from "./assignment-due-date";
 import { NON_CODE_ASSIGNMENT_STARTER_CODE } from "./assignment-edit-kind";
-import { ASSIGNMENT_TYPE_OPTIONS, CLASS_WIDE_TYPE_OPTIONS, DIFFICULTY_OPTIONS, TYPE_LABEL } from "./assignment-type-options";
+import {
+  ASSIGNMENT_TYPE_OPTIONS,
+  CLASS_WIDE_TYPE_OPTIONS,
+  DIFFICULTY_OPTIONS,
+  FORM_TYPE_LABEL,
+  TYPE_LABEL,
+  backendTypeOf,
+  isCodeFormType,
+  type AssignmentFormType,
+} from "./assignment-type-options";
 import {
   TIME_LIMIT_MAX_SECONDS,
   buildEditPayload,
@@ -87,16 +96,16 @@ function TypeSelect({
   onChange,
   disabled,
 }: {
-  value: AssignmentType;
+  value: AssignmentFormType;
   options: typeof ASSIGNMENT_TYPE_OPTIONS;
-  onChange: (v: AssignmentType) => void;
+  onChange: (v: AssignmentFormType) => void;
   disabled?: boolean;
 }) {
   return (
-    <Select value={value} onValueChange={(v) => onChange(v as AssignmentType)}>
+    <Select value={value} onValueChange={(v) => onChange(v as AssignmentFormType)}>
       <SelectTrigger disabled={disabled}>
         {/* SelectValue dùng chung chỉ biết nhãn sau khi mở danh sách lần đầu -> tự in nhãn (QA T #4). */}
-        <span>{TYPE_LABEL[value]}</span>
+        <span>{FORM_TYPE_LABEL[value]}</span>
       </SelectTrigger>
       <SelectContent>
         {options.map((opt) => (
@@ -152,7 +161,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 function CreateForm({ enabled, classWide, targetLabel, pending, onCreate }: CreateProps) {
   const [title, setTitle] = useState("");
-  const [type, setType] = useState<AssignmentType>("live_coding");
+  const [type, setType] = useState<AssignmentFormType>("live_coding");
   const [difficulty, setDifficulty] = useState<DifficultyLevel>("medium");
   const [language, setLanguage] = useState("python");
   const [dueAt, setDueAt] = useState("");
@@ -160,9 +169,9 @@ function CreateForm({ enabled, classWide, targetLabel, pending, onCreate }: Crea
   // Ô hạn nộp hiểu theo GIỜ VIỆT NAM như form sửa (cùng helper), không theo múi giờ của máy.
   const dueIso = dueAt ? fromDateTimeLocalValue(dueAt) : null;
   const dueInPast = isDueDateInPast(dueIso);
-  // Chỉ bài lập trình trực tiếp là bài code (có ngôn ngữ, bộ test); bài về nhà / dự án không có trình chấm code nên không hỏi
-  // và không lưu ngôn ngữ.
-  const isCode = type === "live_coding";
+  // Bài code (lập trình trực tiếp, bài tập lập trình) có ngôn ngữ và bộ test; bài về nhà / dự án không có trình chấm code nên
+  // không hỏi và không lưu ngôn ngữ.
+  const isCode = isCodeFormType(type);
   const typeOptions = classWide ? CLASS_WIDE_TYPE_OPTIONS : ASSIGNMENT_TYPE_OPTIONS;
 
   useEffect(() => {
@@ -191,7 +200,7 @@ function CreateForm({ enabled, classWide, targetLabel, pending, onCreate }: Crea
     if (!canSubmit) return;
     onCreate(
       {
-        type,
+        type: backendTypeOf(type),
         title: title.trim(),
         description: instructions.trim(),
         difficulty,

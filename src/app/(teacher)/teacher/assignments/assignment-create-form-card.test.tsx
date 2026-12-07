@@ -39,6 +39,19 @@ function renderCreate() {
 }
 
 describe("Form giao bài", () => {
+  it("giao cả lớp: không có lập trình trực tiếp; chọn Bài tập lập trình thì có ngôn ngữ và gửi type homework", () => {
+    const { onCreate, submit } = renderCreate();
+    expect(screen.queryByRole("button", { name: "Lập trình trực tiếp" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Yêu cầu chi tiết"), { target: { value: "<p>Viết hàm</p>" } });
+    expect(screen.queryByLabelText(/Ngôn ngữ/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Bài tập lập trình" }));
+    fireEvent.change(screen.getByLabelText(/Ngôn ngữ/), { target: { value: "java" } });
+    fireEvent.click(submit());
+    expect(onCreate.mock.calls[0][0]).toMatchObject({ type: "homework", language: ["java"] });
+    expect(onCreate.mock.calls[0][0].starter_code).toBeUndefined();
+  });
+
   it("hạn nộp hiểu theo giờ Việt Nam; form sửa đọc lại ra đúng ô đó", () => {
     const { onCreate, submit } = renderCreate();
     fireEvent.change(screen.getByLabelText("Yêu cầu chi tiết"), { target: { value: "<p>Làm bài 1</p>" } });
