@@ -96,7 +96,7 @@ describe("ClassManagePanel", () => {
     expect(screen.queryByPlaceholderText("Tìm giảng viên theo tên")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Gán giảng viên" }));
     await userEvent.click(await screen.findByRole("button", { name: "Gán Thầy Nam" }));
-    await waitFor(() => expect(mockApi.post).toHaveBeenCalledWith(`/classes/${CLASS_ID}/teachers`, { teacher_id: "t2", role: "primary" }));
+    await waitFor(() => expect(mockApi.post).toHaveBeenCalledWith(`/classes/${CLASS_ID}/teachers`, { teacher_id: "t2", role: "assistant" }));
     await userEvent.keyboard("{Escape}");
 
     await userEvent.click(await screen.findByRole("button", { name: "Gỡ giảng viên Cô Lan" }));

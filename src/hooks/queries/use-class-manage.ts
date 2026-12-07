@@ -6,7 +6,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-messages";
-import { classService, type UpdateClassDTO } from "@/services/class.service";
+import { classService, type TeacherClassRole, type UpdateClassDTO } from "@/services/class.service";
 import { classKeys } from "@/hooks/queries/use-classes";
 
 export const classManageKeys = {
@@ -72,12 +72,23 @@ export function useClassManageActions(classId: string) {
   });
 
   const assignTeacher = useMutation({
-    mutationFn: (teacherId: string) => classService.assignTeacherByClassId(classId, teacherId),
-    onSuccess: () => {
+    mutationFn: ({ teacherId, role }: { teacherId: string; role: TeacherClassRole }) =>
+      classService.assignTeacherByClassId(classId, teacherId, role),
+    onSuccess: (_, { role }) => {
       refreshAll();
-      toast.success("Đã gán giảng viên vào lớp");
+      toast.success(role === "primary" ? "Đã gán giảng viên chính vào lớp" : "Đã gán trợ giảng vào lớp");
     },
     onError: fail("Không thể gán giảng viên"),
+  });
+
+  // Đặt một trợ giảng làm giảng viên chính: người chính cũ thành trợ giảng (backend hoán vai trong một transaction).
+  const makePrimaryTeacher = useMutation({
+    mutationFn: (teacherId: string) => classService.changeTeacherRoleByClassId(classId, teacherId, "primary"),
+    onSuccess: () => {
+      refreshAll();
+      toast.success("Đã đổi giảng viên chính", { description: "Giảng viên chính trước đó trở thành trợ giảng." });
+    },
+    onError: fail("Không thể đổi giảng viên chính"),
   });
 
   const removeTeacher = useMutation({
@@ -98,5 +109,5 @@ export function useClassManageActions(classId: string) {
     onError: fail("Không thể ghi danh học viên"),
   });
 
-  return { update, reopen, assignTeacher, removeTeacher, enrollStudent };
+  return { update, reopen, assignTeacher, makePrimaryTeacher, removeTeacher, enrollStudent };
 }

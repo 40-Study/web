@@ -14,6 +14,7 @@ import { ClassOverviewTab, ClassStatStrip, summarizeSessions } from "@/component
 import { ClassPersonPickerDialog } from "@/components/classes/class-person-picker-dialog";
 import { ClassStudentsTab } from "@/components/classes/class-students-tab";
 import { ClassTeachersTab } from "@/components/classes/class-teachers-tab";
+import { ClassAssignTeacherRoleField, defaultAssignRole } from "@/components/classes/class-assign-teacher-role-field";
 import { ClassSourceBadge } from "@/components/classes/class-source-badge";
 import { TeacherPageHeader } from "@/components/teacher/teacher-page-header";
 import { useAssignmentsByClass } from "@/hooks/queries/use-assignments";
@@ -28,7 +29,7 @@ import {
 } from "@/hooks/queries/use-class-manage";
 import { getClassDisplayBadge, isClassArchived } from "@/lib/class-status";
 import { formatVnDate } from "@/lib/vn-datetime";
-import { classService } from "@/services/class.service";
+import { classService, type TeacherClassRole } from "@/services/class.service";
 
 export type ClassPanelTab = "overview" | "students" | "schedule" | "assignments" | "recordings" | "teachers";
 const PANEL_TABS: readonly ClassPanelTab[] = ["overview", "students", "schedule", "assignments", "recordings", "teachers"];
@@ -98,6 +99,8 @@ export function ClassManagePanel({
   const [confirmingArchive, setConfirmingArchive] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [assigning, setAssigning] = useState(false);
+  // Vai chọn ở hộp "Gán giảng viên"; null = chưa chọn, dùng vai mặc định theo lớp.
+  const [pickedRole, setPickedRole] = useState<TeacherClassRole | null>(null);
   const [editingInfo, setEditingInfo] = useState(false);
   const [localTab, setLocalTab] = useState<ClassPanelTab>(initialTab);
   const tab = controlledTab ?? localTab;
@@ -115,6 +118,9 @@ export function ClassManagePanel({
   const canEnroll = canWrite && cls?.is_ended !== true;
   const canAssignTeachers = cls?.can_assign_teachers === true && !archived;
   const teachers = teachersQuery.data ?? [];
+  const orgClass = !!cls?.organization_id;
+  const hasPrimary = teachers.some((t) => t.role === "primary");
+  const assignRole = pickedRole ?? defaultAssignRole(hasPrimary, orgClass);
   const students = studentsQuery.data?.items ?? [];
   const studentTotal = studentsQuery.data?.total ?? students.length;
   const sessions = summarizeSessions(sessionsQuery.data?.sessions ?? []);
@@ -262,7 +268,9 @@ export function ClassManagePanel({
                 query={teachersQuery}
                 teachers={teachers}
                 canAssign={canAssignTeachers}
+                canChangePrimary={orgClass}
                 onAssign={() => setAssigning(true)}
+                onMakePrimary={(t) => actions.makePrimaryTeacher.mutate(t.teacher_id)}
                 onRemove={(t) => setPending({ kind: "teacher", id: t.teacher_id, name: t.name })}
               />
             </TabsContent>
@@ -295,12 +303,16 @@ export function ClassManagePanel({
       {canAssignTeachers && (
         <ClassPersonPickerDialog
           open={assigning}
-          onOpenChange={setAssigning}
+          onOpenChange={(open) => {
+            setAssigning(open);
+            if (!open) setPickedRole(null);
+          }}
           title="Gán giảng viên"
-          description="Tìm theo tên rồi bấm Gán để thêm giảng viên vào lớp."
+          description="Chọn vai, tìm theo tên rồi bấm Gán để thêm giảng viên vào lớp."
+          header={<ClassAssignTeacherRoleField value={assignRole} onChange={setPickedRole} hasPrimary={hasPrimary} orgClass={orgClass} />}
           queryKey={["class-manage", "teacher-candidates", classId]}
           search={(keyword) => classService.searchAssignableTeachers(classId, keyword)}
-          onPick={(id) => actions.assignTeacher.mutate(id)}
+          onPick={(id) => actions.assignTeacher.mutate({ teacherId: id, role: assignRole })}
           isPicking={actions.assignTeacher.isPending}
           placeholder="Tìm giảng viên theo tên"
           addLabel="Gán"

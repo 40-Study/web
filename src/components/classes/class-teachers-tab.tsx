@@ -1,7 +1,7 @@
 "use client";
 
 import type { UseQueryResult } from "@tanstack/react-query";
-import { UserMinus, UserPlus } from "lucide-react";
+import { Crown, UserMinus, UserPlus } from "lucide-react";
 import { QueryState } from "@/components/common/query-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,13 +13,18 @@ export function ClassTeachersTab({
   query,
   teachers,
   canAssign,
+  canChangePrimary = false,
   onAssign,
+  onMakePrimary,
   onRemove,
 }: {
   query: UseQueryResult<unknown>;
   teachers: ClassTeacherRow[];
   canAssign: boolean;
+  /** Lớp của tổ chức: được đặt một trợ giảng làm giảng viên chính (lớp cá nhân giữ người tạo lớp làm giảng viên chính). */
+  canChangePrimary?: boolean;
   onAssign: () => void;
+  onMakePrimary?: (teacher: ClassTeacherRow) => void;
   onRemove: (teacher: ClassTeacherRow) => void;
 }) {
   return (
@@ -49,6 +54,12 @@ export function ClassTeachersTab({
                 <span className="truncate text-sm font-medium">{t.name}</span>
                 <span className="flex items-center gap-2">
                   <Badge variant="outline">{t.role === "assistant" ? "Trợ giảng" : "Giảng viên chính"}</Badge>
+                  {canAssign && canChangePrimary && t.role === "assistant" && onMakePrimary && (
+                    <Button variant="outline" size="sm" aria-label={`Đặt ${t.name} làm giảng viên chính`} onClick={() => onMakePrimary(t)}>
+                      <Crown className="mr-1 h-4 w-4" aria-hidden="true" />
+                      Đặt làm giảng viên chính
+                    </Button>
+                  )}
                   {canAssign && (
                     <Button variant="destructiveGhost" size="sm" aria-label={`Gỡ giảng viên ${t.name}`} onClick={() => onRemove(t)}>
                       <UserMinus className="h-4 w-4" aria-hidden="true" />
