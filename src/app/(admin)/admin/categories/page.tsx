@@ -42,6 +42,9 @@ type CategoryFormState = {
 const emptyForm: CategoryFormState = { name: "", description: "" };
 
 /** Khớp ràng buộc backend (tên bắt buộc); trả thông báo cụ thể thay vì để bấm mà không có phản hồi. */
+/** Backend từ chối tên dài hơn 100 ký tự (dto.CreateCategoryRequest). */
+const CATEGORY_NAME_MAX_LENGTH = 100;
+
 function validateCategoryName(name: string): string | null {
   return name.trim() ? null : "Vui lòng nhập tên danh mục";
 }
@@ -192,11 +195,15 @@ export default function AdminCategoriesPage() {
                 aria-invalid={nameError ? true : undefined}
                 aria-describedby={nameError ? "category-name-error" : undefined}
                 value={form.name}
+                maxLength={CATEGORY_NAME_MAX_LENGTH}
                 onChange={(e) => {
                   setForm((prev) => ({ ...prev, name: e.target.value }));
                   if (nameError) setNameError(null);
                 }}
               />
+              <p className="text-right text-xs text-muted-foreground" aria-live="off" data-testid="category-name-counter">
+                {form.name.length}/{CATEGORY_NAME_MAX_LENGTH}
+              </p>
               {nameError && (
                 <p id="category-name-error" role="alert" className="text-xs text-red-600 dark:text-red-400">
                   {nameError}

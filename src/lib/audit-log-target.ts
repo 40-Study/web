@@ -29,6 +29,16 @@ export const AUDIT_TARGET_TYPE_LABEL: Record<string, string> = {
   order: "Đơn hàng",
   withdrawal: "Yêu cầu rút tiền",
   setting: "Cài đặt",
+  org_branch: "Chi nhánh",
+  org_room: "Phòng học",
+  teacher_leave_request: "Đơn xin nghỉ của giảng viên",
+  platform_subscription: "Gói phí nền tảng",
+  platform_fee: "Phí nền tảng",
+  platform_fee_payment_review: "Rà soát thanh toán phí nền tảng",
+  class: "Lớp học",
+  staff: "Nhân sự",
+  contract: "Hợp đồng",
+  timesheet: "Bảng chấm công",
 };
 
 function metaText(log: AuditLogItem, key: string): string | undefined {

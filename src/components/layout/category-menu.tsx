@@ -13,11 +13,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { LayoutGrid, BookOpen, LayoutList, Loader2 } from "lucide-react";
+import { LayoutGrid, LayoutList, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useCategories } from "@/hooks/use-courses";
+import { CategoryIcon } from "@/components/layout/category-icon";
 import type { Category } from "@/types/course";
 
 /** Đếm số mục trong lưới 2 cột để tô màu xen kẽ nhẹ theo chỉ số (đa dạng thị giác, không phải dữ liệu). */
@@ -54,12 +55,7 @@ function CategoryTile({
         )}
         aria-hidden="true"
       >
-        {category.icon ? (
-          // eslint-disable-next-line @next/next/no-img-element -- icon_url là icon nhỏ do backend quản lý, không cần optimizer
-          <img src={category.icon} alt="" className="w-5 h-5 object-contain" />
-        ) : (
-          <BookOpen className="w-4.5 h-4.5" />
-        )}
+        <CategoryIcon icon={category.icon} className="w-5 h-5 object-contain" />
       </span>
       <span className="text-sm font-medium text-foreground line-clamp-2 leading-snug">{category.name}</span>
     </Link>

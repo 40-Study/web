@@ -36,3 +36,11 @@ describe("ParentHomeOverview — mục 'Cần chú ý'", () => {
     expect(screen.queryByText(/Cần làm lại/)).toBeNull();
   });
 });
+
+describe("ParentHomeOverview — màn hình hẹp", () => {
+  it("lưới bài tập/điểm danh dùng cột minmax(0,1fr) để dòng truncate không kéo thẻ rộng hơn màn hình (390px)", () => {
+    render(<ParentHomeOverview />);
+    const grid = screen.getByRole("heading", { name: "Bài tập sắp hạn" }).closest("div.grid");
+    expect(grid?.className).toContain("grid-cols-1");
+  });
+});
