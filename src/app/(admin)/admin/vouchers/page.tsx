@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { useAdminVouchers, useCreateVoucher, useUpdateVoucher } from "@/hooks/queries/use-voucher";
 import { formatVoucherDiscountLabel, type Voucher } from "@/services/voucher.service";
 import {
@@ -244,17 +245,17 @@ export default function AdminVouchersPage() {
                 <Input type="number" value={form.discount_percent} onChange={(e) => set("discount_percent", e.target.value)} />
               </Field>
               <Field label={isMoney ? "Giảm tối đa (VNĐ)" : "Giảm tối đa (điểm)"} hint={editingId ? "Để trống rồi lưu = bỏ trần giảm" : "Để trống = không giới hạn"}>
-                <Input type="number" min={0} value={form.max_discount} onChange={(e) => set("max_discount", e.target.value)} />
+                <MoneyInput value={form.max_discount} onValueChange={(plain) => set("max_discount", plain)} />
               </Field>
             </div>
           ) : (
             <Field label={isMoney ? "Số tiền giảm (VNĐ)" : "Số điểm giảm"}>
-              <Input type="number" min={0} value={form.discount_amount} onChange={(e) => set("discount_amount", e.target.value)} />
+              <MoneyInput value={form.discount_amount} onValueChange={(plain) => set("discount_amount", plain)} />
             </Field>
           )}
 
           <Field label="Đơn tối thiểu (VNĐ)" hint="Để trống = không yêu cầu">
-            <Input type="number" min={0} value={form.min_purchase_money} onChange={(e) => set("min_purchase_money", e.target.value)} />
+            <MoneyInput value={form.min_purchase_money} onValueChange={(plain) => set("min_purchase_money", plain)} />
           </Field>
 
           <div className="grid grid-cols-2 gap-3">

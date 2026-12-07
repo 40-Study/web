@@ -65,7 +65,7 @@ describe("wizard tạo khoá — giá bán (Q3-09)", () => {
 
   it("nhập giá > 0 thì mở nút Tiếp tục", () => {
     goToPricingStep();
-    fireEvent.change(screen.getByPlaceholderText("1200000"), { target: { value: "500000" } });
+    fireEvent.change(screen.getByPlaceholderText("1.200.000"), { target: { value: "500000" } });
     expect(next().disabled).toBe(false);
   });
 
@@ -78,7 +78,7 @@ describe("wizard tạo khoá — giá bán (Q3-09)", () => {
   // Q6 #130 L2: bước xem lại hiện giá cùng định dạng tiền với ví/rút tiền ("500.000 ₫"), không còn "500.000đ".
   it("bước xem lại hiện giá bằng formatCurrency, không phải 'đ' tự ghép", () => {
     goToPricingStep();
-    fireEvent.change(screen.getByPlaceholderText("1200000"), { target: { value: "500000" } });
+    fireEvent.change(screen.getByPlaceholderText("1.200.000"), { target: { value: "500000" } });
     fireEvent.click(next()); // -> bước xem lại
     expect(screen.getByText(/^500\.000\s₫$/)).toBeTruthy();
     expect(screen.queryByText("500.000đ")).toBeNull();
@@ -93,7 +93,7 @@ describe("wizard tạo khoá — giá bán (Q3-09)", () => {
 
   it("'Tất cả trình độ' gửi level all_levels (Q3-23), giá gửi đúng số đã nhập", async () => {
     goToPricingStep();
-    fireEvent.change(screen.getByPlaceholderText("1200000"), { target: { value: "500000" } });
+    fireEvent.change(screen.getByPlaceholderText("1.200.000"), { target: { value: "500000" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Lưu nháp" })[0]);
     await waitFor(() => expect(createCourse).toHaveBeenCalledTimes(1));
     expect(createCourse.mock.calls[0][0]).toMatchObject({ level: "all_levels", price: 500000, is_free: false });

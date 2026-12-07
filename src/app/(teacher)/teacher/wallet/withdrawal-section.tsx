@@ -11,7 +11,7 @@ import { useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Landmark, Wallet } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import {
   Dialog,
   DialogContent,
@@ -217,13 +217,11 @@ export function WithdrawalSection({ showWalletStaleNotice = true }: { showWallet
               <Label htmlFor="withdrawal-amount" className="mb-1 block text-sm font-medium">
                 Số tiền muốn rút <span className="text-red-600 dark:text-red-400">*</span>
               </Label>
-              <Input
+              <MoneyInput
                 id="withdrawal-amount"
-                type="number"
-                min={0}
                 placeholder="Nhập số tiền muốn rút..."
                 value={amountInput}
-                onChange={(e) => setAmountInput(e.target.value)}
+                onValueChange={setAmountInput}
               />
               {isAmountEntered && !isAmountValid && (
                 <p className="mt-1 text-xs text-red-600 dark:text-red-400">

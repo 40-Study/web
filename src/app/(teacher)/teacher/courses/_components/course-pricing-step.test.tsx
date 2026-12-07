@@ -1,6 +1,6 @@
 /**
- * Q7-T02/T03 qua ô nhập thật: ô giá là type="number" thì trình duyệt đọc "1e", "-", "2." thành "" — giá báo nhầm
- * "hãy nhập giá", giá khuyến mãi bị coi là trống (lưu im lặng không khuyến mãi). Ô là text nên chuỗi gõ tới được bộ kiểm.
+ * Ô giá là ô nhập tiền (MoneyInput): hiện "1.200.000" khi đang gõ, chỉ nhận chữ số nên "1e", "-", "abc" không vào được
+ * ô (không còn chuỗi rác trôi tới bộ kiểm), còn giá trị trong form luôn là số thuần.
  */
 
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -9,13 +9,16 @@ import { describe, expect, it } from "vitest";
 import { CoursePricingStep } from "./course-pricing-step";
 import { initialCourseFormData, type CourseFormData } from "./course-form-model";
 
+let latest: CourseFormData = initialCourseFormData;
+
 function Harness({ start }: { start?: Partial<CourseFormData> }) {
   const [form, setForm] = useState<CourseFormData>({ ...initialCourseFormData, is_free: false, ...start });
+  latest = form;
   return <CoursePricingStep formData={form} update={(k, v) => setForm((f) => ({ ...f, [k]: v }))} />;
 }
 
-const priceInput = () => screen.getByPlaceholderText("1200000") as HTMLInputElement;
-const saleInput = () => screen.getByPlaceholderText("890000") as HTMLInputElement;
+const priceInput = () => screen.getByPlaceholderText("1.200.000") as HTMLInputElement;
+const saleInput = () => screen.getByPlaceholderText("890.000") as HTMLInputElement;
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
 
 describe("CoursePricingStep — nhập giá qua ô (Q7-T02/T03)", () => {
@@ -27,26 +30,34 @@ describe("CoursePricingStep — nhập giá qua ô (Q7-T02/T03)", () => {
     }
   });
 
-  it.each(["1e", "-", "2.", "1.5", "abc"])("giá khuyến mãi %s: hiện lỗi tại ô, giữ nguyên chuỗi đã gõ", (value) => {
+  it("gõ giá bán: ô hiện dấu chấm hàng nghìn, form giữ số thuần", () => {
+    render(<Harness />);
+    type(priceInput(), "1200000");
+    expect(priceInput().value).toBe("1.200.000");
+    expect(latest.price).toBe("1200000");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it.each(["1e", "-", "abc"])("ký tự không phải chữ số (%s) không vào được ô giá khuyến mãi", (value) => {
     render(<Harness start={{ price: "500000" }} />);
     type(saleInput(), value);
-    expect(saleInput().value).toBe(value);
-    expect(saleInput().getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByRole("alert").textContent).toMatch(/Giá khuyến mãi phải|Giá phải là số/);
+    expect(saleInput().value).toBe(value === "1e" ? "1" : "");
+    expect(latest.discount_price).toBe(value === "1e" ? "1" : "");
   });
 
-  it.each(["1e", "2.", "1.5", "abc"])("giá bán %s: hiện lỗi tại ô, giữ nguyên chuỗi đã gõ", (value) => {
+  it("giá khuyến mãi không thấp hơn giá bán: hiện lỗi tại ô", () => {
+    render(<Harness start={{ price: "500000" }} />);
+    type(saleInput(), "500000");
+    expect(saleInput().value).toBe("500.000");
+    expect(saleInput().getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByRole("alert").textContent).toMatch(/Giá khuyến mãi phải/);
+  });
+
+  it("giá bán bằng 0: báo hãy nhập giá", () => {
     render(<Harness />);
-    type(priceInput(), value);
-    expect(priceInput().value).toBe(value);
+    type(priceInput(), "0");
     expect(priceInput().getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByRole("alert").textContent).toBeTruthy();
-  });
-
-  it("giá bán '2.' báo sai định dạng (không phải 'hãy nhập giá')", () => {
-    render(<Harness />);
-    type(priceInput(), "2.");
-    expect(screen.getByRole("alert").textContent).toContain("số tiền VNĐ nguyên");
   });
 
   it("số nguyên hợp lệ: không lỗi; ô khuyến mãi để trống: không lỗi", () => {

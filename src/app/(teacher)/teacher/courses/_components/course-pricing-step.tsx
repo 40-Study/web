@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { validateDiscountPrice, validatePrice, type CourseFormData, type UpdateCourseFormField } from "./course-form-model";
@@ -80,13 +81,10 @@ export function CoursePricingStep({ formData, update }: { formData: CourseFormDa
             <div className="grid grid-cols-2 gap-4 pt-2">
               <div className="space-y-2">
                 <Label>Giá bán (VNĐ)</Label>
-                <Input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="1200000"
+                <MoneyInput
+                  placeholder="1.200.000"
                   value={formData.price}
-                  onChange={(e) => update("price", e.target.value)}
+                  onValueChange={(plain) => update("price", plain)}
                   className={cn("h-11", priceError && "border-red-500 focus-visible:ring-red-500")}
                   aria-invalid={priceError ? true : undefined}
                   aria-describedby={priceError ? "price-error" : undefined}
@@ -99,13 +97,10 @@ export function CoursePricingStep({ formData, update }: { formData: CourseFormDa
               </div>
               <div className="space-y-2">
                 <Label>Giá khuyến mãi (VNĐ)</Label>
-                <Input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="890000"
+                <MoneyInput
+                  placeholder="890.000"
                   value={formData.discount_price}
-                  onChange={(e) => update("discount_price", e.target.value)}
+                  onValueChange={(plain) => update("discount_price", plain)}
                   className={cn("h-11", discountError && "border-red-500 focus-visible:ring-red-500")}
                   aria-invalid={discountError ? true : undefined}
                   aria-describedby={discountError ? "discount-price-error" : undefined}

@@ -78,7 +78,7 @@ describe("wizard tạo khoá — Lưu nháp thiếu giá (Q7-T04)", () => {
     fireEvent.change(screen.getByLabelText("Tên khoá học"), { target: { value: "Khoá test" } });
     fireEvent.click(draftButton());
     fireEvent.click(screen.getByRole("button", { name: "Đến bước Cài đặt giá" })); // -> bước 3
-    const price = screen.getByPlaceholderText("1200000");
+    const price = screen.getByPlaceholderText("1.200.000");
     fireEvent.change(price, { target: { value: "5000" } });
     fireEvent.change(price, { target: { value: "" } });
     fireEvent.click(backButton()); // -> bước 2
