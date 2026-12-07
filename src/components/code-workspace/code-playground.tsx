@@ -34,6 +34,7 @@ export function CodePlayground() {
   const { running, result, runCode, setResult } = useCodeRunner();
   const language = languages.find((l) => l.id === languageID) ?? languages[0];
   const key = `fortex:code-drafts:v1:${userID}`;
+  const languageKey = `fortex:code-language:v1:${userID}`;
   useEffect(() => {
     try {
       const raw = JSON.parse(localStorage.getItem(key) || "{}");
@@ -41,13 +42,18 @@ export function CodePlayground() {
     } catch {
       setError("Không đọc được nháp đã lưu.");
     }
-    const first = drafts.current[languages[0].id];
-    if (first && typeof first.code === "string") {
-      setCode(first.code);
-      setStdin(typeof first.stdin === "string" ? first.stdin : "");
-    }
+    // Mở lại phải về đúng ngôn ngữ đang dùng lần trước, không phải ngôn ngữ đầu danh sách.
+    let lastID = languages[0].id;
+    try {
+      const saved = languages.find((l) => String(l.id) === localStorage.getItem(languageKey));
+      if (saved) lastID = saved.id;
+    } catch {}
+    const first = drafts.current[lastID];
+    setLanguageID(lastID);
+    setCode(first && typeof first.code === "string" ? first.code : BOILERPLATES[lastID]);
+    setStdin(first && typeof first.stdin === "string" ? first.stdin : "");
     setReady(true);
-  }, [key]);
+  }, [key, languageKey]);
   function save(nextCode: string, nextStdin: string, nextID = languageID) {
     setCode(nextCode);
     setStdin(nextStdin);
@@ -61,6 +67,9 @@ export function CodePlayground() {
   }
   function changeLanguage(id: number) {
     setLanguageID(id);
+    try {
+      localStorage.setItem(languageKey, String(id));
+    } catch {}
     const saved = drafts.current[id];
     setCode(saved?.code ?? BOILERPLATES[id]);
     setStdin(saved?.stdin ?? "");
@@ -80,7 +89,7 @@ export function CodePlayground() {
     }
     try {
       const text = await file.text();
-      setLanguageID(found.id);
+      changeLanguage(found.id);
       save(text, "", found.id);
       setResult(null);
       setError("");

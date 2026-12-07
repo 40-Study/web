@@ -7,6 +7,9 @@ import { api } from '@/lib/meet/api';
 import { describeExecuteResult, type ExecuteResponse } from '@/lib/meet/sandbox-execute-result';
 import { codeJudgeErrorMessage } from '@/lib/meet/code-judge-error-message';
 import { initialSandboxFrame } from './sandbox-frame';
+import { codeAfterLanguageChange } from '@/lib/code-starter-swap';
+import { loadSandboxDraft, sandboxDraftKey, saveSandboxDraft, type SandboxDraft } from './sandbox-draft';
+import { useAuthStore } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -854,7 +857,14 @@ interface Props {
 }
 
 export default function SandboxTab({ sessionId, onClose }: Props) {
+  // Cửa sổ bị gỡ mỗi lần đóng: đọc nháp theo người dùng một lần lúc mở, lưu lại mỗi khi nội dung đổi.
+  const userId = useAuthStore((s) => s.user?.id);
+  const draftKey = sandboxDraftKey(userId);
+  const [draft] = useState(() => loadSandboxDraft(draftKey, LANGUAGES.map((l) => l.id)));
   const [tabs, setTabs] = useState<TabItem[]>(() => {
+    if (draft) {
+      return draft.tabs.map((t) => ({ id: t.id, fileName: t.fileName, code: t.code, lang: LANGUAGES.find((l) => l.id === t.langId) ?? LANGUAGES[0] }));
+    }
     const defaultLang = LANGUAGES[0];
     return [{
       id: `file-${Date.now()}`,
@@ -863,7 +873,7 @@ export default function SandboxTab({ sessionId, onClose }: Props) {
       lang: defaultLang,
     }];
   });
-  const [activeTabId, setActiveTabId] = useState(tabs[0]?.id || '');
+  const [activeTabId, setActiveTabId] = useState(draft?.activeTabId ?? tabs[0]?.id ?? '');
   // Màn hẹp: đóng cây thư mục mặc định để khung soạn code còn đủ chỗ (mở lại bằng nút ở thanh bên).
   const [activeView, setActiveView] = useState(() => (typeof window !== 'undefined' && window.innerWidth <= 767 ? '' : 'explorer'));
   const [sidebarWidth, setSidebarWidth] = useState(200);
@@ -871,7 +881,7 @@ export default function SandboxTab({ sessionId, onClose }: Props) {
   const [output, setOutput] = useState('');
   const [outputType, setOutputType] = useState<'stdout' | 'stderr'>('stdout');
   const [running, setRunning] = useState(false);
-  const [stdin, setStdin] = useState('');
+  const [stdin, setStdin] = useState(draft?.stdin ?? '');
   const [initialFrame] = useState(initialSandboxFrame);
   const [position, setPosition] = useState(initialFrame.position);
   const [size, setSize] = useState(initialFrame.size);
@@ -902,6 +912,15 @@ export default function SandboxTab({ sessionId, onClose }: Props) {
   const handleEditorMount = useCallback((editor: editor.IStandaloneCodeEditor) => {
     editorRef.current = editor;
   }, []);
+
+  // Lưu nháp sau khi ngừng gõ một chút; đóng cửa sổ (unmount) thì ghi ngay phần chưa kịp ghi.
+  const latestDraftRef = useRef<SandboxDraft | null>(null);
+  latestDraftRef.current = { tabs: tabs.map((t) => ({ id: t.id, fileName: t.fileName, code: t.code, langId: t.lang.id })), activeTabId, stdin };
+  useEffect(() => {
+    const timer = setTimeout(() => latestDraftRef.current && saveSandboxDraft(draftKey, latestDraftRef.current), 300);
+    return () => clearTimeout(timer);
+  }, [tabs, activeTabId, stdin, draftKey]);
+  useEffect(() => () => { if (latestDraftRef.current) saveSandboxDraft(draftKey, latestDraftRef.current); }, [draftKey]);
 
   const activeTab = tabs.find((t) => t.id === activeTabId) || tabs[0];
   const lineCount = activeTab?.code.split('\n').length || 0;
@@ -942,7 +961,7 @@ export default function SandboxTab({ sessionId, onClose }: Props) {
       // Detect language from extension
       const ext = newName.match(/\.[^.]+$/)?.[0] || t.lang.ext;
       const newLang = LANGUAGES.find(l => l.ext === ext) || t.lang;
-      return { ...t, fileName: newName, lang: newLang };
+      return { ...t, fileName: newName, lang: newLang, code: codeAfterLanguageChange(t.code, DEFAULT_CODE[t.lang.id] || '', DEFAULT_CODE[newLang.id] || '') };
     }));
   }, []);
 
@@ -982,7 +1001,7 @@ export default function SandboxTab({ sessionId, onClose }: Props) {
     setTabs(prev => prev.map(t => {
       if (t.id !== activeTabId) return t;
       const baseName = t.fileName.replace(/\.[^.]+$/, '');
-      return { ...t, lang, fileName: baseName + lang.ext, code: t.code || DEFAULT_CODE[lang.id] || '' };
+      return { ...t, lang, fileName: baseName + lang.ext, code: codeAfterLanguageChange(t.code, DEFAULT_CODE[t.lang.id] || '', DEFAULT_CODE[lang.id] || '') };
     }));
   }, [activeTabId]);
 
