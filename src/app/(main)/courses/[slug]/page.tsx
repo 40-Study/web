@@ -204,12 +204,15 @@ export default function CourseDetailPage() {
           </div>
         </div>
       </div>
-      <CourseFreePreviewDialog
-        open={trialOpen}
-        onOpenChange={setTrialOpen}
-        courseSlug={courseSlug}
-        lessonId={previewLessonId ? String(previewLessonId) : null}
-      />
+      {/* Chỉ dựng khi mở: hộp thoại tự gọi API xem thử, không gọi khi khách chưa bấm. */}
+      {trialOpen && (
+        <CourseFreePreviewDialog
+          open
+          onOpenChange={setTrialOpen}
+          courseSlug={courseSlug}
+          lessonId={previewLessonId ? String(previewLessonId) : null}
+        />
+      )}
     </div>
   );
 }
