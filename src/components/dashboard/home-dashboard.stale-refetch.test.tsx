@@ -162,3 +162,30 @@ describe("HomeDashboard — chuỗi ngày học cùng nguồn với header", () 
     expect(screen.getAllByText("3 ngày liên tiếp").length).toBeGreaterThan(0);
   });
 });
+
+describe("HomeDashboard — khối Hôm nay", () => {
+  it("bài quá hạn không che buổi học tối nay; '+ N mục nữa' là link tới Lịch học", () => {
+    const lateAt = new Date(Date.now() - 3_600_000).toISOString();
+    const overdue = Array.from({ length: 6 }, (_, i) => ({
+      ...OPEN_ASSIGNMENT,
+      id: `late${i}`,
+      title: `Bài trễ ${i}`,
+      end_time: lateAt,
+      allow_late_submission: true,
+      max_late_days: 3,
+    }));
+    assignments = q(overdue);
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
+    schedule = q({
+      entries: [
+        { session_id: "s1", class_id: "c1", class_name: "Lớp Tối nay", day_of_week: 0, date: today, start_time: "23:30", end_time: "23:59", status: "scheduled" },
+      ],
+      cancelled: [],
+    });
+    render(<HomeDashboard />);
+    const todayBlock = screen.getByRole("region", { name: /^Hôm nay/ });
+    expect(within(todayBlock).getByText("Lớp Tối nay")).toBeTruthy();
+    const more = within(todayBlock).getByRole("link", { name: /\+ \d+ mục nữa/ });
+    expect(more.getAttribute("href")).toBe("/schedule");
+  });
+});

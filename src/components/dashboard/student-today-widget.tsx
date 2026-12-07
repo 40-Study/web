@@ -180,7 +180,9 @@ export function StudentTodayWidget({ showEmpty = false, reportSources = [], coll
       <TodaySessions
         items={rows}
         now={vnNow}
-        limit={4}
+        // Trang chủ rút gọn 4 dòng và "+ N mục nữa" dẫn tới danh sách đầy đủ ở trang Lịch học; chính trang đó hiện đủ.
+        limit={showEmpty ? 4 : rows.length}
+        moreHref={showEmpty ? "/schedule" : undefined}
         unit="mục"
         footerLink={showEmpty ? { href: "/schedule", label: "Xem lịch học" } : undefined}
       />

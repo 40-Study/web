@@ -159,7 +159,7 @@ describe("dueAssignments / todayAssignmentItems", () => {
 });
 
 describe("buildStudentTodayItems", () => {
-  it("bài quá hạn lên đầu, còn lại theo giờ", () => {
+  it("theo giờ, bài quá hạn xuống cuối để không che buổi học", () => {
     const classes = todayClassItems([entry({ session_id: "s36", date: "2026-12-02" })], [], vnNow);
     const lives = todayLiveItems([live({})], vnNow);
     const due = todayAssignmentItems(
@@ -168,16 +168,16 @@ describe("buildStudentTodayItems", () => {
       vnNow,
     );
     expect(buildStudentTodayItems({ classes, lives, assignments: due }).map((i) => i.id)).toEqual([
-      "assignment-late",
       "class-session-s36",
       "live-l1",
       "assignment-today",
+      "assignment-late",
     ]);
   });
 });
 
 describe("upcomingClassItems", () => {
-  it("từ ngày mai tới 7 ngày, bỏ hôm nay, buổi đã xong và buổi quá 7 ngày", () => {
+  it("từ bây giờ tới 7 ngày: có buổi tối nay chưa kết thúc, bỏ buổi đã xong và buổi quá 7 ngày", () => {
     const items = upcomingClassItems(
       [
         entry({ session_id: "today", date: "2026-12-02" }),
@@ -189,7 +189,12 @@ describe("upcomingClassItems", () => {
       [],
       vnNow,
     );
-    expect(items.map((i) => i.id)).toEqual(["class-session-fri", "class-session-mon"]);
+    expect(items.map((i) => i.id)).toEqual(["class-session-today", "class-session-fri", "class-session-mon"]);
+  });
+
+  it("buổi hôm nay đã kết thúc không còn là buổi sắp tới", () => {
+    const evening = new Date(2026, 11, 2, 23, 0);
+    expect(upcomingClassItems([entry({ session_id: "today", date: "2026-12-02" })], [], evening)).toEqual([]);
   });
 
   it("khoảng tải gồm hôm nay tới +7 ngày", () => {
