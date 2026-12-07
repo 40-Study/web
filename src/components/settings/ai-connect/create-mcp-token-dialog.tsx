@@ -18,7 +18,7 @@ const EXPIRY_LABEL: Record<number, string> = { 7: "7 ngày", 30: "30 ngày", 90:
 /** Hộp thoại tạo token cá nhân: tên, phạm vi (mặc định các phạm vi không nhạy cảm), thời hạn; xong hiện token một lần. */
 export function CreateMcpTokenDialog({ config, disabled }: { config: McpConfig; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
-  const defaults = () => config.scopes.filter((s) => !s.sensitive).map((s) => s.id);
+  const defaults = () => config.scopes.filter((s) => !s.sensitive && !s.write).map((s) => s.id);
   const [name, setName] = useState("Trợ lý AI của tôi");
   const [scopes, setScopes] = useState<string[]>(defaults);
   const [expiry, setExpiry] = useState(String(config.default_expiry_days));
@@ -73,7 +73,7 @@ export function CreateMcpTokenDialog({ config, disabled }: { config: McpConfig; 
             <DialogHeader>
               <DialogTitle>Tạo token kết nối AI</DialogTitle>
               <DialogDescription>
-                Token chỉ cho AI <strong>đọc</strong> dữ liệu trong các quyền bạn chọn, không thay đổi được gì trên tài khoản.
+                Token chỉ cho AI dùng các quyền bạn chọn. Với quyền thao tác, AI chỉ chuẩn bị và phải được bạn đồng ý từng lần mới thực hiện.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-1.5">

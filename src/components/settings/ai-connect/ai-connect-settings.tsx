@@ -13,7 +13,7 @@ import { McpRevokeButton } from "./mcp-revoke-button";
 /**
  * Cài đặt > Kết nối AI: nối trợ lý AI của chính người dùng (Claude, ChatGPT, Cursor...) với nền tảng qua MCP.
  * Cách 1 (ứng dụng Claude/ChatGPT): dán địa chỉ, đăng nhập và chọn quyền (OAuth). Cách 2 (công cụ cho lập trình viên):
- * token cá nhân. Mọi quyền chỉ đọc, thu hồi có hiệu lực ngay, có nhật ký AI đã đọc gì.
+ * token cá nhân. Quyền đọc và quyền thao tác (cần đồng ý từng lần) tách riêng, thu hồi có hiệu lực ngay, có nhật ký AI đã làm gì.
  */
 export function AiConnectSettings() {
   const config = useMcpConfig();
@@ -46,9 +46,12 @@ export function AiConnectSettings() {
       <div className="flex gap-3 rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden />
         <ul className="list-disc space-y-1 pl-4">
-          <li>AI chỉ <strong className="text-foreground">đọc</strong>, không gửi tin, nộp bài hay thanh toán thay bạn.</li>
+          <li>
+            Mặc định AI chỉ <strong className="text-foreground">đọc</strong>. Quyền thao tác (gửi tin, sửa lịch dạy...) phải tự bật, và
+            mỗi lần AI làm đều phải được bạn đồng ý. AI không bao giờ nộp bài hay thanh toán thay bạn.
+          </li>
           <li>AI chỉ thấy phần bạn cho phép và không bao giờ vượt quyền của chính tài khoản (phụ huynh chỉ thấy những gì con cho phép).</li>
-          <li>Thu hồi bất cứ lúc nào, có hiệu lực ngay. Mỗi lần AI đọc dữ liệu đều được ghi lại để bạn xem.</li>
+          <li>Thu hồi bất cứ lúc nào, có hiệu lực ngay. Mỗi lần AI đọc hay thao tác đều được ghi lại để bạn xem.</li>
         </ul>
       </div>
 

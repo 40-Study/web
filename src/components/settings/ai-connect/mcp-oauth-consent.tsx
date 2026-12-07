@@ -121,8 +121,8 @@ export function McpOAuthConsent() {
         ) : (
           <>
             <p className="text-sm text-muted-foreground">
-              AI sẽ dùng quyền <strong className="text-foreground">{ROLE_LABEL[d.role] ?? d.role}</strong> của bạn, chỉ để{" "}
-              <strong className="text-foreground">đọc</strong> những mục bạn chọn. Bạn có thể ngắt kết nối bất cứ lúc nào trong Cài đặt
+              AI sẽ dùng quyền <strong className="text-foreground">{ROLE_LABEL[d.role] ?? d.role}</strong> của bạn, chỉ trong
+              những mục bạn chọn. Quyền thao tác luôn cần bạn đồng ý từng lần. Bạn có thể ngắt kết nối bất cứ lúc nào trong Cài đặt
               &gt; Kết nối AI.
             </p>
             <McpScopePicker scopes={d.scopes} selected={scopes} onChange={setSelected} idPrefix="mcp-consent" />
