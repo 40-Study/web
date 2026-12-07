@@ -55,6 +55,16 @@ describe("schedule plan draft", () => {
     expect(validateRows(rows, "2026-12-07", "2026-12-03")).toEqual(["Ngày đã qua", "Trước ngày bắt đầu", "Trùng giờ với buổi khác", "Trùng giờ với buổi khác", null]);
   });
 
+  it("flags a session today whose start time has already passed, but not later today or other days", () => {
+    const rows = [row("2026-12-07", "08:00", "10:00"), row("2026-12-07", "15:07", "16:00"), row("2026-12-07", "18:00", "20:00"), row("2026-12-14", "08:00", "10:00")];
+    const errors = validateRows(rows, "2026-12-07", "2026-12-07", "15:07");
+    expect(errors[0]).toContain("Giờ đã qua");
+    expect(errors[1]).toContain("Giờ đã qua");
+    expect(errors.slice(2)).toEqual([null, null]);
+    // Không truyền giờ hiện tại thì không xét giờ (giữ hành vi cũ cho nơi gọi khác).
+    expect(validateRows(rows, "2026-12-07", "2026-12-07")).toEqual([null, null, null, null]);
+  });
+
   it("blocks a proposed session that clashes with the teacher's timetable until its time changes", () => {
     const clashing: PlanRow = { ...row("2026-12-07", "18:00", "20:00"), conflict: true };
     expect(validateRows([clashing], "2026-12-07", "2026-12-03")).toEqual(["Trùng giờ một buổi bạn đang dạy, hãy đổi ngày hoặc giờ"]);

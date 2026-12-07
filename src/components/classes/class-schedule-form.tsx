@@ -15,6 +15,10 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 import { ScheduleField } from "@/components/classes/class-schedule-field";
+import { OrgRoomField } from "@/components/classes/org-room-field";
+import { useOrgRooms } from "@/hooks/queries/use-org-branches";
+import { useActiveOrgRole } from "@/hooks/queries/use-org-permissions";
+import { roomIdForName, scheduleRoomToSend } from "@/lib/schedule-room";
 import { useCreateSchedule, useUpdateSchedule } from "@/hooks/queries/use-sessions";
 import {
   WEEKDAY_OPTIONS,
@@ -38,14 +42,17 @@ function initialValues(schedule: ClassSchedule | null): ScheduleFormValues {
 
 /**
  * Tạo hoặc sửa một lịch học lặp hằng tuần (`schedule` null = tạo mới). Chỉ mount khi đang mở để mỗi lần mở
- * form bắt đầu từ giá trị của lịch được chọn.
+ * form bắt đầu từ giá trị của lịch được chọn. Lớp của tổ chức (`organizationId`) chọn phòng từ danh sách phòng của tổ chức như
+ * các form lớp/buổi khác (lịch lưu tên phòng); lớp cá nhân vẫn nhập tay.
  */
 export function ClassScheduleForm({
   classId,
+  organizationId,
   schedule,
   onClose,
 }: {
   classId: string;
+  organizationId?: string;
   schedule: ClassSchedule | null;
   onClose: () => void;
 }) {
@@ -57,6 +64,12 @@ export function ClassScheduleForm({
   const update = useUpdateSchedule(classId);
   const pending = create.isPending || update.isPending;
 
+  // Phòng của tổ chức: ô chọn cho id, lịch lưu tên. Chưa đụng tới ô thì giữ nguyên chuỗi phòng cũ của lịch.
+  const activeOrg = useActiveOrgRole();
+  const rooms = useOrgRooms(organizationId ?? "", {}, { enabled: !!organizationId && activeOrg.orgId === organizationId });
+  const [pickedRoomId, setPickedRoomId] = useState<string | null>(null);
+  const roomId = pickedRoomId ?? roomIdForName(rooms.data, schedule?.room);
+
   const setField = (field: keyof ScheduleFormValues, value: string) => setValues((prev) => ({ ...prev, [field]: value }));
   const set = (field: keyof ScheduleFormValues) => (e: { target: { value: string } }) => setField(field, e.target.value);
 
@@ -67,7 +80,9 @@ export function ClassScheduleForm({
     const common = {
       start_time: values.startTime,
       end_time: values.endTime,
-      room: values.room.trim() || undefined,
+      room: organizationId
+        ? scheduleRoomToSend({ touched: pickedRoomId !== null, roomId, rooms: rooms.data, original: schedule?.room, editing: !!schedule })
+        : values.room.trim() || undefined,
       effective_from: values.effectiveFrom,
       effective_until: values.effectiveUntil || undefined,
     };
@@ -112,9 +127,21 @@ export function ClassScheduleForm({
               <TimeInput24h id="schedule-end" aria-invalid={Boolean(errors.endTime)} aria-describedby={errors.endTime ? "schedule-end-error" : undefined} value={values.endTime} onValueChange={(v) => setField("endTime", v)} />
             </ScheduleField>
           </div>
-          <ScheduleField id="schedule-room" label="Phòng học (không bắt buộc)">
-            <Input id="schedule-room" value={values.room} onChange={set("room")} placeholder="VD: Phòng 301" />
-          </ScheduleField>
+          {organizationId ? (
+            <OrgRoomField
+              id="schedule-room"
+              organizationId={organizationId}
+              value={roomId}
+              onChange={setPickedRoomId}
+              emptyLabel="Không gắn phòng"
+              hint="Chọn từ phòng của tổ chức; lịch ghi tên phòng. Phòng dùng để kiểm trùng phòng của các buổi đặt ở Sửa thông tin lớp."
+              disabled={pending}
+            />
+          ) : (
+            <ScheduleField id="schedule-room" label="Phòng học (không bắt buộc)">
+              <Input id="schedule-room" value={values.room} onChange={set("room")} placeholder="VD: Phòng 301" />
+            </ScheduleField>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <ScheduleField id="schedule-from" label="Áp dụng từ ngày" error={errors.effectiveFrom}>
               <Input id="schedule-from" type="date" value={values.effectiveFrom} onChange={set("effectiveFrom")} />

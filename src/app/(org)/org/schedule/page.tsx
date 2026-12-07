@@ -366,10 +366,11 @@ function ScheduleRow({ entry }: { entry: OrgScheduleEntry }) {
           {status && <span>{status}</span>}
         </p>
       </div>
-      {(roomClash || teacherClash) && (
+      {(roomClash || teacherClash || entry.teacher_absent) && (
         <span className="flex flex-wrap gap-1">
           {roomClash && <Badge variant="destructive">Trùng phòng</Badge>}
           {teacherClash && <Badge variant="warning">Trùng giảng viên</Badge>}
+          {entry.teacher_absent && <Badge variant="warning">Giảng viên nghỉ, chưa có người dạy thay</Badge>}
         </span>
       )}
     </li>

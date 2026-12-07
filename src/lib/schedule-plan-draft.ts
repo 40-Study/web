@@ -1,7 +1,7 @@
 /**
  * Bản nháp lịch theo khung chương trình ở form tạo lớp: lịch tuần, các buổi của bản đề xuất mà giảng viên sửa trước khi
  * "Xác nhận lịch". Luật khớp backend (schedule_proposal.go, schedule_plan_confirm.go): giờ kết thúc sau giờ bắt đầu, hai
- * khung cùng thứ không giao nhau, buổi không trước hôm nay / ngày bắt đầu, hai buổi cùng ngày không trùng giờ.
+ * khung cùng thứ không giao nhau, buổi không trước hôm nay / ngày bắt đầu và hôm nay không quá giờ bắt đầu, hai buổi cùng ngày không trùng giờ.
  */
 
 import { ApiError } from "@/lib/errors";
@@ -62,14 +62,18 @@ export function lessonOptions(p: ScheduleProposal): ProposedLesson[] {
   return out;
 }
 
-/** Lỗi của từng buổi (theo vị trí), null khi hợp lệ. `today` và `startDate` dạng YYYY-MM-DD. */
-export function validateRows(rows: PlanRow[], startDate: string, today: string): (string | null)[] {
+/**
+ * Lỗi của từng buổi (theo vị trí), null khi hợp lệ. `today` và `startDate` dạng YYYY-MM-DD; `nowTime` ("HH:mm", giờ Việt Nam)
+ * để bắt buổi hôm nay đã quá giờ bắt đầu như backend (SCHEDULE_TIME_IN_PAST), thay vì để lớp tạo xong mới bị từ chối lịch.
+ */
+export function validateRows(rows: PlanRow[], startDate: string, today: string, nowTime = ""): (string | null)[] {
   const dup = duplicateLessonErrors(rows);
   return rows.map((row, i) => {
     if (!row.date) return "Chọn ngày";
     if (row.date < today) return "Ngày đã qua";
     if (startDate && row.date < startDate) return "Trước ngày bắt đầu";
     if (!row.start_time || !row.end_time) return "Chọn giờ";
+    if (nowTime && row.date === today && row.start_time <= nowTime) return `Giờ đã qua (bây giờ là ${nowTime}), chọn giờ muộn hơn hoặc ngày khác`;
     if (row.end_time <= row.start_time) return timeOrderMessage(row.start_time, row.end_time);
     if (row.conflict) return "Trùng giờ một buổi bạn đang dạy, hãy đổi ngày hoặc giờ";
     const clash = rows.some(

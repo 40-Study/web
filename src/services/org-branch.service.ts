@@ -85,6 +85,8 @@ export interface OrgScheduleTeacher {
   id: string;
   name: string;
   role: "primary" | "assistant" | "substitute" | string;
+  /** Giảng viên đã được duyệt nghỉ buổi này và buổi chưa có người dạy thay. */
+  absent?: boolean;
 }
 
 export interface OrgScheduleTeacherConflict {
@@ -110,6 +112,8 @@ export interface OrgScheduleEntry {
   substitute_teacher_id?: string;
   room: OrgScheduleRoom | null;
   teachers: OrgScheduleTeacher[];
+  /** Có giảng viên của buổi đã được duyệt nghỉ mà chưa có người dạy thay. */
+  teacher_absent?: boolean;
   has_conflict: boolean;
   conflicts: { room: string[]; teacher: OrgScheduleTeacherConflict[] };
 }

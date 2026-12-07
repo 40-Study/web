@@ -155,6 +155,12 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   // GD2 B2b: duyệt đơn xin nghỉ của giảng viên (ghi kèm tổ chức của lớp).
   "leave.approve": "Duyệt đơn xin nghỉ của giảng viên",
   "leave.reject": "Từ chối đơn xin nghỉ của giảng viên",
+  // Thao tác lớp của tổ chức.
+  "class.create": "Tạo lớp",
+  "class.activate": "Kích hoạt lớp",
+  "class.student_enroll": "Ghi danh học viên vào lớp",
+  "class.teacher_assign": "Gán giảng viên cho lớp",
+  "class.teacher_change": "Đổi vai giảng viên của lớp",
 };
 
 export function auditActionLabel(code: string): string {

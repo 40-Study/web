@@ -64,6 +64,12 @@ const BACKEND_AUDIT_ACTIONS = [
   // GD2 B2b
   "leave.approve",
   "leave.reject",
+  // Thao tác lớp của tổ chức
+  "class.create",
+  "class.activate",
+  "class.student_enroll",
+  "class.teacher_assign",
+  "class.teacher_change",
 ];
 
 describe("nhãn tiếng Việt cho mã hành động nhật ký", () => {
