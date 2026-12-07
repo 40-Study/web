@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/errors";
 import { formatVnDate, formatVnDateTime } from "@/lib/vn-datetime";
 import { isClassConflictError } from "@/lib/class-selection";
 import { isNoOpenClassError } from "@/lib/course-delivery-mode";
-import { invalidateAfterEnrollment, openClassKeys } from "./open-class-keys";
+import { cartKeyRoot, invalidateAfterEnrollment, openClassKeys } from "./open-class-keys";
 
 /** HTTP 402 = khoá học trong đơn cần thanh toán trước khi enroll (backend trả message tiếng Việt). */
 function orderErrorMessage(error: unknown, fallback: string): string {
@@ -271,6 +271,10 @@ export function useCreateOrder() {
           action: { label: "Xem đơn hàng", onClick: () => window.location.assign("/orders") },
         });
         return;
+      }
+      // Khoá đã học còn nằm trong giỏ (409 ERR_ALREADY_ENROLLED, message nêu tên khoá): làm mới giỏ để dòng đó được đánh dấu.
+      if (error instanceof ApiError && error.status === 409 && error.code === "ERR_ALREADY_ENROLLED") {
+        qc.invalidateQueries({ queryKey: cartKeyRoot });
       }
       toast.error(orderErrorMessage(error, "Không thể tạo đơn hàng"));
     },

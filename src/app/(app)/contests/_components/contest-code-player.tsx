@@ -236,6 +236,9 @@ export function ContestCodePlayer({
       </div>
     );
   const data = session.data;
+  // Chưa bấm bắt đầu: backend không gửi đề (đồng hồ chưa chạy), nên chỉ hiện màn "Sẵn sàng" thay cho khu đề bài.
+  const awaitingStart = !data.started_at && !readOnly;
+  const problemCount = data.problem_count ?? data.problems.length;
   const ended = !!data.finished_at || (!!data.started_at && remaining === 0);
   const solved = data.problems.filter((item) =>
     data.submissions.some(
@@ -321,14 +324,15 @@ export function ContestCodePlayer({
             {error}
           </p>
         )}
-        {!data.started_at && !readOnly && (
+        {awaitingStart && (
           <div className="code-summary flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2>Sẵn sàng thử sức?</h2>
               <p>
-                {data.problems.length} bài lập trình · {detail.duration_minutes} phút · Tính điểm
+                {problemCount} bài lập trình · {detail.duration_minutes} phút · Tính điểm
                 cao nhất mỗi bài.
               </p>
+              <p>Đề bài chỉ hiện sau khi bạn bấm bắt đầu; đồng hồ làm bài chạy từ lúc đó.</p>
             </div>
             <Button
               className="code-submit-button"
@@ -459,7 +463,7 @@ export function ContestCodePlayer({
             )}
           </section>
         )}
-        {activeTab === "problems" && (
+        {activeTab === "problems" && !awaitingStart && (
           <div className="code-contest-columns">
             <section className="code-problem-panel" aria-label="Đề bài lập trình">
               <nav className="code-problem-tabs" aria-label="Danh sách bài lập trình">

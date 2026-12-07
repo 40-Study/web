@@ -85,7 +85,16 @@ export function InvoicesSection() {
               {items.map((inv) => (
                 <TableRow key={inv.id} className="border-0">
                   <TableCell className="p-3 font-mono text-xs">{inv.payment_code}</TableCell>
-                  <TableCell className="p-3">{PLATFORM_FEE_TARGET_LABELS[inv.owner_type]}</TableCell>
+                  <TableCell className="p-3">
+                    {inv.owner_name ? (
+                      <>
+                        <p className="font-medium">{inv.owner_name}</p>
+                        <p className="text-xs text-muted-foreground">{PLATFORM_FEE_TARGET_LABELS[inv.owner_type]}</p>
+                      </>
+                    ) : (
+                      PLATFORM_FEE_TARGET_LABELS[inv.owner_type]
+                    )}
+                  </TableCell>
                   <TableCell className="p-3">
                     {inv.tier_name} · {PLATFORM_FEE_PERIOD_LABELS[inv.period]}
                   </TableCell>

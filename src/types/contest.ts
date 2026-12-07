@@ -448,7 +448,10 @@ export interface ContestCodeTestResult {
   execution_time_ms?: number;
 }
 export interface ContestCodeSession {
+  /** Rỗng khi thí sinh chưa bấm "Bắt đầu thi code": đề chỉ được gửi sau khi đồng hồ làm bài chạy. */
   problems: ContestCodeProblem[];
+  /** Số bài thật của cuộc thi (backend cũ không có: dùng `problems.length`). */
+  problem_count?: number;
   submissions: ContestCodeResult[];
   started_at: string | null;
   deadline_at: string | null;

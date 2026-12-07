@@ -103,6 +103,22 @@ describe("OrderPaymentDialog — đối chiếu ngân hàng", () => {
     await waitFor(() => expect(screen.getByText(BANK_UNAVAILABLE_NOTICE)).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Tạo đơn mới" })).toBeNull();
   });
+
+  it("mã còn hạn mà ngân hàng lỗi: vẫn hiện thông tin chuyển khoản, kèm cảnh báo đối chiếu chậm", async () => {
+    vi.mocked(orderService.createPaymentIntent).mockResolvedValue({
+      order_id: "order-live", payment_code: "PAYLIVE", amount: 499000, currency: "VND",
+      expired_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+      bank_transfer_info: { bank_name: "MB Bank", account_number: "0123456789", account_name: "FORTEX", content: "40STUDY PAYLIVE" },
+    });
+    vi.mocked(orderService.getPaymentStatus).mockResolvedValue({
+      order_id: "order-live", status: "processing", amount: 499000, reconciling: true, bank_unavailable: true,
+    });
+    renderDialog("order-live");
+
+    expect(await screen.findByText("0123456789")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(BANK_UNAVAILABLE_NOTICE)).toBeTruthy());
+    expect(screen.queryByText("Đang đối chiếu thanh toán")).toBeNull();
+  });
 });
 
 describe("OrderPaymentDialog — đơn hết hạn", () => {
