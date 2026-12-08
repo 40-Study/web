@@ -3,9 +3,12 @@
 import { useLocalParticipant, useParticipants } from "@livekit/components-react";
 import { useState } from "react";
 import { Mic, MicOff, VideoOff, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { getErrorMessage } from "@/lib/error-messages";
 import { getInitials } from "@/lib/initials";
 import { avatarColorClass } from "./room-layout-rules";
+import { KickParticipantButton } from "./kick-participant-button";
 import { isManagerParticipant } from "./room-manager";
 import { livestreamClassroomService } from "@/services/livestream-classroom.service";
 
@@ -33,6 +36,19 @@ export function RoomParticipantList({ onClose, hostId, sessionId, canModerate = 
       await livestreamClassroomService.muteParticipant(sessionId, identity, source);
     } catch {
       setError("Không tắt được thiết bị của học sinh. Vui lòng thử lại.");
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const kick = async (identity: string, name: string) => {
+    if (!sessionId || !canModerate || pending) return;
+    setPending(true);
+    try {
+      await livestreamClassroomService.kickParticipant(sessionId, identity);
+      toast.success(`Đã mời ${name} ra khỏi lớp.`);
+    } catch (e) {
+      toast.error(getErrorMessage(e, `Không mời được ${name} ra khỏi lớp. Vui lòng thử lại.`));
     } finally {
       setPending(false);
     }
@@ -96,6 +112,7 @@ export function RoomParticipantList({ onClose, hostId, sessionId, canModerate = 
                 <Button type="button" variant="ghost" size="icon" disabled={pending || !p.isCameraEnabled} aria-label={`Tắt camera của ${p.name}`} onClick={() => void mute(p.identity, "camera")}>
                   <VideoOff size={16} aria-hidden="true" />
                 </Button>
+                <KickParticipantButton name={p.name} disabled={pending} onConfirm={() => void kick(p.identity, p.name)} />
               </>
             )}
           </li>
