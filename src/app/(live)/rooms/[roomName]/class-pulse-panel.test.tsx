@@ -4,6 +4,8 @@ import { createPulseStore } from "@/lib/class-pulse-store";
 import type { PulsePayload, PulseSample } from "@/lib/class-pulse";
 import { ClassPulsePanel } from "./class-pulse-panel";
 
+vi.mock("./class-pulse-timeline-section", () => ({ ClassPulseTimelineSection: () => <div data-testid="pulse-timeline" /> }));
+
 const beat = (over: Partial<PulseSample> = {}): PulsePayload => ({
   kind: "heartbeat",
   state: "focused",
@@ -22,7 +24,7 @@ const people = [
 
 function renderPanel(store = createPulseStore(), extra: Partial<React.ComponentProps<typeof ClassPulsePanel>> = {}) {
   const props = { onCallOn: vi.fn(), onLowerHand: vi.fn(), onClearHands: vi.fn(), onClose: vi.fn() };
-  const view = render(<ClassPulsePanel store={store} participants={people} handQueue={[]} canActOnHands {...props} {...extra} />);
+  const view = render(<ClassPulsePanel sessionId="live-1" store={store} participants={people} handQueue={[]} canActOnHands {...props} {...extra} />);
   return { store, props, ...view };
 }
 const tileNames = () => screen.queryAllByTestId("pulse-tile").map((t) => within(t).getAllByText(/^(An|Bình|Chi)$/)[0].textContent);
@@ -72,9 +74,9 @@ describe("ClassPulsePanel", () => {
     const { rerender, props } = renderPanel(store);
     act(() => store.apply("s1", beat({ state: "drifting", focus_score: 40 }), Date.now()));
     expect(screen.getByText("Lơ đễnh")).toBeTruthy();
-    rerender(<ClassPulsePanel store={store} participants={[...people, { identity: "s4", name: "Dũng" }]} handQueue={[]} canActOnHands {...props} />);
+    rerender(<ClassPulsePanel sessionId="live-1" store={store} participants={[...people, { identity: "s4", name: "Dũng" }]} handQueue={[]} canActOnHands {...props} />);
     expect(screen.getAllByTestId("pulse-tile")).toHaveLength(4);
-    rerender(<ClassPulsePanel store={store} participants={people.slice(0, 2)} handQueue={[]} canActOnHands {...props} />);
+    rerender(<ClassPulsePanel sessionId="live-1" store={store} participants={people.slice(0, 2)} handQueue={[]} canActOnHands {...props} />);
     expect(screen.getAllByTestId("pulse-tile")).toHaveLength(1);
   });
 
