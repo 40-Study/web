@@ -29,6 +29,7 @@ import { VideoStage } from '../video-stage';
 import type { SideTab } from '../room-tool-items';
 import { isSessionEndedPacket, SESSION_ENDED_TOPIC } from '../session-ended';
 import { StudyRoomReporter, type LocalMicState } from './study-room-reporter';
+import { ClassPulseTransport, type PulsePublisher } from './class-pulse-transport';
 
 interface AssignmentPublishedEvent {
   type: 'assignment_published';
@@ -84,6 +85,15 @@ interface VideoTabProps {
    * Có thể được gọi hai lần (gói rồi tới ngắt kết nối); bên nhận tự chặn lần sau.
    */
   onSessionEnded?: () => void;
+  /** Đang giơ tay (theo hàng chờ do RoomClient giữ); nút giơ/hạ tay của thanh hành động gọi `onToggleHand`. */
+  handRaised?: boolean;
+  /** Vị trí trong hàng chờ giơ tay (1 = được gọi trước); null khi chưa có trong hàng. */
+  handPosition?: number | null;
+  onToggleHand?: () => void;
+  /** Gói nhịp lớp (topic `class_pulse`) gửi riêng tới người điều hành, kèm danh tính người gửi do LiveKit xác thực. */
+  onPulsePacket?: (payload: Uint8Array, senderIdentity: string | undefined) => void;
+  /** Hàm gửi gói nhịp lớp của phòng này (null khi phòng bị gỡ). */
+  onPulsePublisherReady?: (publisher: PulsePublisher | null) => void;
   /** Thông tin hiện trên thanh tiêu đề gọn (tên buổi, tên lớp, giờ bắt đầu). */
   header?: RoomHeaderInfo;
   /** Tab đang mở của ngăn bên cạnh video (chat, hỏi AI, trợ giảng, người tham gia). */
@@ -124,6 +134,11 @@ export default function VideoTab({
   whiteboardLocked = false,
   onKicked,
   onSessionEnded,
+  handRaised = false,
+  handPosition = null,
+  onToggleHand,
+  onPulsePacket,
+  onPulsePublisherReady,
   header,
   sideTab = null,
   onSideTabChange,
@@ -135,21 +150,11 @@ export default function VideoTab({
   onAiNotesChange,
 }: VideoTabProps) {
   const [disconnectReason, setDisconnectReason] = useState<DisconnectReason | undefined>(undefined);
-  const [handRaised, setHandRaised] = useState(false);
   const [pendingShareRequest, setPendingShareRequest] = useState(false);
   const [shareApproved, setShareApproved] = useState(false);
   const [pendingLeaveRequest, setPendingLeaveRequest] = useState(false);
   const [leaveApproved, setLeaveApproved] = useState(false);
   const broadcastRef = useRef<((event: any) => void) | null>(null);
-
-  const handleToggleHand = () => {
-    const newState = !handRaised;
-    setHandRaised(newState);
-    // Broadcast hand raise/lower event
-    if (broadcastRef.current) {
-      broadcastRef.current({ type: 'hand_raised', name: currentUserName, raised: newState });
-    }
-  };
 
   // Request to share screen.
   //
@@ -257,12 +262,12 @@ export default function VideoTab({
       <LayoutContextProvider>
         {/* Khung đầy đủ luôn giữ mount (chỉ ẩn khi thu nhỏ) để bảng vẽ và trợ giảng không mất trạng thái. Chỉ một
             VideoStage được dựng tại một thời điểm, tránh phát âm thanh hai lần. */}
-        {pip && <VideoStage pip handRaised={handRaised} isHost={isHost} hostId={hostId} disconnectReason={disconnectReason} />}
+        {pip && <VideoStage pip handRaised={handRaised} handPosition={handPosition} isHost={isHost} hostId={hostId} disconnectReason={disconnectReason} />}
         <div className="rl-frame" hidden={pip}>
           <RoomHeader {...header} />
           <div className="rl-body">
             <div className="rl-stage">
-              {!pip && <VideoStage handRaised={handRaised} isHost={isHost} hostId={hostId} disconnectReason={disconnectReason} />}
+              {!pip && <VideoStage handRaised={handRaised} handPosition={handPosition} isHost={isHost} hostId={hostId} disconnectReason={disconnectReason} />}
               {stageOverlay && <div className="rl-stage__overlay">{stageOverlay}</div>}
             </div>
             <RoomSidePanel
@@ -285,7 +290,8 @@ export default function VideoTab({
             onToggleWhiteboardLock={onToggleWhiteboardLock}
             hostId={hostId}
             handRaised={handRaised}
-            onToggleHand={handleToggleHand}
+            handPosition={handPosition}
+            onToggleHand={onToggleHand}
             onLeave={handleRequestLeave}
             onRequestShare={handleRequestShare}
             pendingShareRequest={pendingShareRequest}
@@ -310,6 +316,7 @@ export default function VideoTab({
           onShareResponse={handleShareResponse}
           onLeaveResponse={handleLeaveResponse}
         />
+        <ClassPulseTransport onPacket={onPulsePacket} onPublisherReady={onPulsePublisherReady} />
         <ParticipantsReporter onParticipantsChange={onParticipantsChange} />
         <StudyRoomReporter onLocalMicChange={onLocalMicChange} onAiNotesChange={onAiNotesChange} />
         <ParticipantLeaveNotifier onParticipantLeft={onParticipantLeft} />

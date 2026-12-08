@@ -27,6 +27,8 @@ export interface AttentionReporterOptions {
   onQuizSet?: (set: StudyQuizSet) => void;
   /** Return false to suppress the trigger (for example while a quiz is already open). */
   canTrigger?: () => boolean;
+  /** Called with every finished bin right after it is posted (realtime class pulse for the teacher). */
+  onBinClosed?: (bin: AttentionBin) => void;
 }
 
 /** Collects 30 s attention bins, runs focused -> drifting -> distracted, posts bins and triggers the quiz. */
@@ -55,7 +57,9 @@ export function useAttentionReporter(options: AttentionReporterOptions) {
     bin.current = null;
     if (!current || current.seconds < 1) return;
     machine.current = machineOnBin(machine.current, focusScore(current));
-    post(finalizeBin(current, opts.current.getQuality?.() ?? "none", machine.current.state));
+    const finished = finalizeBin(current, opts.current.getQuality?.() ?? "none", machine.current.state);
+    post(finished);
+    opts.current.onBinClosed?.(finished);
   }, [post]);
 
   const onTick = useCallback(

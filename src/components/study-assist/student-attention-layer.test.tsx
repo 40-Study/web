@@ -15,13 +15,39 @@ vi.mock("@/hooks/use-attention-camera", () => ({
     };
   },
 }));
-vi.mock("@/hooks/use-study-signals", () => ({ useStudySignals: vi.fn() }));
+const signals = vi.hoisted(() => ({ options: undefined as { onBinClosed?: (bin: unknown) => void } | undefined }));
+vi.mock("@/hooks/use-study-signals", () => ({
+  useStudySignals: (_m: unknown, _l: unknown, _e: unknown, _s: unknown, options: { onBinClosed?: (bin: unknown) => void }) => {
+    signals.options = options;
+    return { attention: { state: "drifting", focusScore: 61 } };
+  },
+}));
 vi.mock("./study-quiz-modal", () => ({ StudyQuizModal: () => null }));
 
 import { StudentAttentionLayer } from "./student-attention-layer";
 
 const OPT_OUT_KEY = "study-attention-camera-opt-out";
 const lastEnabled = () => camera.enabledCalls[camera.enabledCalls.length - 1];
+
+describe("StudentAttentionLayer nhịp lớp", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("gửi trạng thái chú ý hiện tại cho giáo viên và gói riêng khi đóng bin", () => {
+    const publishPulse = vi.fn();
+    render(<StudentAttentionLayer sessionId="s1" publishPulse={publishPulse} />);
+    expect(publishPulse).toHaveBeenCalledWith(expect.objectContaining({ kind: "heartbeat", state: "drifting", focus_score: 61, camera_on: false }), false);
+    signals.options?.onBinClosed?.({ state: "distracted", focus_score: 30, camera_mode: "on" });
+    expect(publishPulse).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "bin", state: "distracted", focus_score: 30, camera_on: true }), true);
+  });
+
+  it("học sinh đã tắt chia sẻ thì không gửi gì", () => {
+    window.localStorage.setItem("class-pulse-sharing-opt-out", "1");
+    const publishPulse = vi.fn();
+    render(<StudentAttentionLayer sessionId="s1" publishPulse={publishPulse} />);
+    signals.options?.onBinClosed?.({ state: "distracted", focus_score: 30, camera_mode: "on" });
+    expect(publishPulse).not.toHaveBeenCalled();
+  });
+});
 
 describe("StudentAttentionLayer camera", () => {
   beforeEach(() => {

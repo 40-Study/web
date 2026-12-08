@@ -37,6 +37,10 @@ import type { LocalMicState } from './tabs/study-room-reporter';
 import { showStudentAttention } from './student-attention-gate';
 import { RoomToolRail } from './room-tool-rail';
 import { useRandomPicker } from './use-random-picker';
+import { useHandRaiseQueue } from './use-hand-raise-queue';
+import { useClassPulse } from './use-class-pulse';
+import { ClassPulsePanel } from './class-pulse-panel';
+import { AttentionPrivacyPopover } from './attention-privacy-popover';
 import { useLeaveRoomOnExit } from './use-leave-room-on-exit';
 import { buildToolItems, type SideTab } from './room-tool-items';
 import type { RoomHeaderInfo } from './room-header';
@@ -145,8 +149,7 @@ export default function RoomClient({
   const [timerPosition, setTimerPosition] = useState({ x: 100, y: 100 });
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Hand state
-  const [handRaisedName, setHandRaisedName] = useState<string | null>(null);
+  // Hand state (hàng chờ giơ tay nằm ở useHandRaiseQueue)
   const [leaveRequestName, setLeaveRequestName] = useState<string | null>(null);
   const [shareRequestName, setShareRequestName] = useState<string | null>(null);
   // `user_id` THẬT của học sinh đang xin chia sẻ — từ `senderIdentity` (danh
@@ -212,6 +215,10 @@ export default function RoomClient({
   const isManager = isHost || initialCanManage;
   const randomPicker = useRandomPicker({ isHost, hostId, classId: sessionClassId, participants, broadcastRef: whiteboardBroadcastRef });
   const handleRandomEvent = randomPicker.handleEvent;
+  // Hàng chờ giơ tay (host giữ nguồn sự thật, phát lại cho cả phòng) và "Nhịp lớp" (trạng thái chú ý gửi riêng tới người điều hành).
+  const hand = useHandRaiseQueue({ isHost, hostId, selfIdentity: currentUserId, selfName: currentUserName, participants, broadcastRef: whiteboardBroadcastRef, onNewHand: playNotificationSound });
+  const handleHandEvent = hand.handleEvent;
+  const classPulse = useClassPulse({ isManager, hostId, selfIdentity: currentUserId, participants });
   // Ghi hình (C3): backend cho host, GV lớp, instructor khoá và admin (ManageableSession). Web không biết chắc ai là GV
   // lớp/instructor, nên hiện nút cho host + vai TEACHER/SYSTEM_ADMIN; người không đủ quyền nhận 403 có câu riêng.
   // Học viên đang mở bài tập/trắc nghiệm được giao trong phòng: ẩn trợ lý AI nổi cho tới khi đóng bài.
@@ -519,20 +526,8 @@ export default function RoomClient({
     // Random picker events
     if (handleRandomEvent(event)) return;
 
-    // Hand raised events
-    if (event?.type === 'hand_raised') {
-      if (isHost && event.name) {
-        if (event.raised) {
-          setHandRaisedName(event.name);
-          // Play sound
-          playNotificationSound();
-        } else {
-          // Hand lowered - clear notification
-          setHandRaisedName(null);
-        }
-      }
-      return;
-    }
+    // Giơ tay: hàng chờ, gói hand_queue, yêu cầu đồng bộ
+    if (handleHandEvent(event)) return;
 
     // Leave request events
     if (event?.type === 'leave_request') {
@@ -668,7 +663,7 @@ export default function RoomClient({
       }
       return;
     }
-  }, [isHost, isManager, hostId, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId, handleRandomEvent, shareRequestUserId, participants, noteIncomingChat]);
+  }, [isHost, isManager, hostId, currentUserId, currentUserName, playNotificationSound, timerTotal, sessionId, handleRandomEvent, handleHandEvent, shareRequestUserId, participants, noteIncomingChat]);
 
   const handleWhiteboardBroadcasterReady = useCallback((broadcast: (event: any) => void) => {
     whiteboardBroadcastRef.current = broadcast;
@@ -770,6 +765,8 @@ export default function RoomClient({
 
   const toolItems = buildToolItems({
     isHost,
+    isManager,
+    handRaisedCount: hand.queue.length,
     hasAssistant: !!hostId,
     sideTab,
     toggleSideTab,
@@ -805,6 +802,21 @@ export default function RoomClient({
   } else if (sideTab === 'ai') {
     // Live AI Q&A (AIZ Light) — hỏi đáp bám sát nội dung giáo viên đang giảng
     sideContent = <LiveAiQaPanel key={sessionId} scope={{ session_id: sessionId }} onClose={() => setSideTab(null)} />;
+  }
+
+  if (sideTab === 'pulse' && isManager) {
+    sideContent = (
+      <ClassPulsePanel
+        store={classPulse.store}
+        participants={participants}
+        handQueue={hand.queue}
+        canActOnHands={isHost}
+        onCallOn={hand.callOn}
+        onLowerHand={hand.lower}
+        onClearHands={hand.clear}
+        onClose={() => setSideTab(null)}
+      />
+    );
   }
 
   // Trợ giảng AI giữ mount suốt buổi cho giáo viên (chỉ ẩn khi ở tab khác): gỡ ra sẽ tắt micro chép lời, mất bản chép
@@ -901,12 +913,18 @@ export default function RoomClient({
             sideContent={sideContent}
             assistantPanel={assistantPanel}
             stageOverlay={whiteboardOverlay}
+            handRaised={hand.myRaised}
+            handPosition={hand.myPosition}
+            onToggleHand={hand.toggleMyHand}
+            onPulsePacket={classPulse.handlePacket}
+            onPulsePublisherReady={classPulse.setPublisher}
             onLocalMicChange={setLocalMic}
             onAiNotesChange={setServerNotesOn}
             toolRail={
               <RoomToolRail items={toolItems}>
                 {/* Ghi hình thật (contract C3): nút start/stop chỉ host thấy, danh sách bản ghi mọi người trong phòng xem được. */}
                 <RecordingControls sessionId={sessionId} canManage={canManageRecording} />
+                {!isManager && <AttentionPrivacyPopover />}
               </RoomToolRail>
             }
           />
@@ -919,7 +937,7 @@ export default function RoomClient({
         )}
         {/* Điểm danh chú ý + quiz can thiệp 2 phút (chỉ học sinh); modal căn giữa vùng video */}
         {showStudentAttention({ hostId, isManager, hasActiveAssignment: !!activeAssignment }) && (
-          <StudentAttentionLayer sessionId={sessionId} startedAt={sessionInfo.startedAt ?? null} />
+          <StudentAttentionLayer sessionId={sessionId} startedAt={sessionInfo.startedAt ?? null} publishPulse={classPulse.publishPulse} />
         )}
 
         {/* Sandbox - floating panel */}
@@ -1022,8 +1040,8 @@ export default function RoomClient({
       )}
 
       {/* Hand raised notification (for host) */}
-      {handRaisedName && isHost && (
-        <HandRaisedNotification name={handRaisedName} onClose={() => setHandRaisedName(null)} />
+      {hand.lastRaised && isHost && (
+        <HandRaisedNotification name={hand.lastRaised.name} onClose={hand.dismissLastRaised} />
       )}
 
       {/* Participant left notification (for host) */}

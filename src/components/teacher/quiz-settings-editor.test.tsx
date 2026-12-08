@@ -127,7 +127,8 @@ describe("QuizSettingsEditor", () => {
     renderWithProviders(<QuizSettingsEditor quizId="q1" onChange={onChange} />);
     await screen.findByDisplayValue("70");
     expect((screen.getByLabelText("Thời gian làm bài (phút)") as HTMLInputElement).value).toBe("");
-    expect(lastState(onChange)).toEqual({ payload: null, blocked: false });
+    // onChange chạy trong effect sau khi form nạp xong; trên máy CI chậm lần gọi cuối có thể đến sau findByDisplayValue.
+    await waitFor(() => expect(lastState(onChange)).toEqual({ payload: null, blocked: false }));
   });
 
   it("Q4-T03: còn câu hỏi sửa dở thì chặn nút lưu chung và báo số câu", async () => {
