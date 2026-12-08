@@ -49,6 +49,23 @@ describe("useHandRaiseQueue (host)", () => {
     expect(lastQueueMessage(broadcast).queue.map((e: { identity: string }) => e.identity)).toEqual(["s2", "s1"]);
   });
 
+  it("host tải lại trang: tay gửi lại kèm mốc cũ giữ đúng thứ tự cũ dù tới theo thứ tự khác", () => {
+    const { result } = setup();
+    act(() => {
+      vi.setSystemTime(50_000);
+      result.current.handleEvent({ ...raise("s1"), raisedAt: 20_000 });
+      vi.setSystemTime(50_100);
+      result.current.handleEvent({ ...raise("s2"), raisedAt: 10_000 });
+      vi.setSystemTime(50_200);
+      result.current.handleEvent({ ...raise("s3"), raisedAt: 99_999 });
+    });
+    expect(result.current.queue.map((e) => [e.identity, e.raisedAt])).toEqual([
+      ["s2", 10_000],
+      ["s1", 20_000],
+      ["s3", 50_200],
+    ]);
+  });
+
   it("giơ lại không nhân đôi, không đẩy xuống cuối và không rung chuông lần nữa", () => {
     const onNewHand = vi.fn();
     const { result } = setup({ onNewHand });
@@ -186,6 +203,46 @@ describe("useHandRaiseQueue (học sinh)", () => {
     act(() => void vi.advanceTimersByTime(600));
     expect(broadcast).toHaveBeenLastCalledWith({ type: "hand_queue_request" });
     act(() => result.current.toggleMyHand());
+    rerender({ ...base, participants: noHost });
+    rerender({ ...base, participants: people });
+    act(() => void vi.advanceTimersByTime(600));
+    expect(broadcast).toHaveBeenLastCalledWith({ type: "hand_raised", name: "Bình", raised: true });
+  });
+
+  it("host tải lại nhanh (không thấy host rời phòng): hàng rỗng từ host làm học sinh đang giơ tay gửi lại ngay", () => {
+    const { result, broadcast } = student();
+    act(() => result.current.toggleMyHand());
+    act(() => void result.current.handleEvent(fromHost([{ identity: "s1", raisedAt: 5 }, { identity: "s2", raisedAt: 7 }])));
+    broadcast.mockClear();
+    act(() => void result.current.handleEvent(fromHost([])));
+    expect(broadcast).toHaveBeenCalledTimes(1);
+    expect(broadcast).toHaveBeenLastCalledWith({ type: "hand_raised", name: "Bình", raised: true, raisedAt: 7 });
+    expect(result.current.myRaised).toBe(true);
+    // Không giơ tay hoặc vừa bị hạ thì không gửi gì.
+    act(() => void result.current.handleEvent(fromHost([], { dismissed: ["s2"] })));
+    broadcast.mockClear();
+    act(() => void result.current.handleEvent(fromHost([{ identity: "s1", raisedAt: 5 }])));
+    expect(broadcast).not.toHaveBeenCalled();
+  });
+
+  it("host vào lại: gửi lại tay kèm mốc giơ tay host đã phát; giơ mới hoặc bị hạ thì bỏ mốc cũ", () => {
+    const noHost = people.filter((p) => p.identity !== "host");
+    const { result, rerender, base, broadcast } = student();
+    act(() => result.current.toggleMyHand());
+    act(() => void result.current.handleEvent(fromHost([{ identity: "s1", raisedAt: 5 }, { identity: "s2", raisedAt: 7 }])));
+    rerender({ ...base, participants: noHost });
+    rerender({ ...base, participants: people });
+    act(() => void vi.advanceTimersByTime(600));
+    expect(broadcast).toHaveBeenLastCalledWith({ type: "hand_raised", name: "Bình", raised: true, raisedAt: 7 });
+    // Host mới vào phát hàng rỗng trước khi nhận tay gửi lại: vẫn giữ mốc cũ.
+    act(() => void result.current.handleEvent(fromHost([])));
+    rerender({ ...base, participants: noHost });
+    rerender({ ...base, participants: people });
+    act(() => void vi.advanceTimersByTime(600));
+    expect(broadcast).toHaveBeenLastCalledWith({ type: "hand_raised", name: "Bình", raised: true, raisedAt: 7 });
+    act(() => void result.current.handleEvent(fromHost([], { dismissed: ["s2"] })));
+    act(() => result.current.toggleMyHand());
+    expect(broadcast).toHaveBeenLastCalledWith({ type: "hand_raised", name: "Bình", raised: true });
     rerender({ ...base, participants: noHost });
     rerender({ ...base, participants: people });
     act(() => void vi.advanceTimersByTime(600));

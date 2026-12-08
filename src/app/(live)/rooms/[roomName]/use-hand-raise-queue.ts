@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { toast } from "sonner";
 import {
+  acceptedRaisedAt,
   buildQueueMessage,
   clearQueue,
   lowerHand,
@@ -49,6 +50,8 @@ export function useHandRaiseQueue(options: UseHandRaiseQueueOptions) {
   const [queue, setQueueState] = useState<HandRaiseQueue>([]);
   const [myRaised, setMyRaised] = useState(false);
   const myRaisedRef = useRef(false);
+  /** Mốc giơ tay host đã phát cho chính mình; gửi kèm khi host vào lại để giữ vị trí cũ trong hàng. */
+  const myRaisedAtRef = useRef<number | null>(null);
   const [lastRaised, setLastRaised] = useState<HandRaiseEntry | null>(null);
 
   const setQueue = useCallback((next: HandRaiseQueue) => {
@@ -58,6 +61,13 @@ export function useHandRaiseQueue(options: UseHandRaiseQueueOptions) {
   const setIntent = useCallback((raised: boolean) => {
     myRaisedRef.current = raised;
     setMyRaised(raised);
+  }, []);
+
+  /** Gửi lại tay đang giơ kèm mốc host đã phát (nếu có) để host mới giữ đúng vị trí cũ. */
+  const reannounceRaised = useCallback(() => {
+    const { broadcastRef, selfName } = opts.current;
+    const raisedAt = myRaisedAtRef.current;
+    broadcastRef.current?.({ type: "hand_raised", name: selfName, raised: true, ...(raisedAt !== null && { raisedAt }) });
   }, []);
 
   const broadcastQueue = useCallback((next: HandRaiseQueue, dismissed: string[] = [], called: string | null = null) => {
@@ -78,7 +88,7 @@ export function useHandRaiseQueue(options: UseHandRaiseQueueOptions) {
           return true;
         }
         const name = participants.find((p) => p.identity === identity)?.name || (typeof event.name === "string" && event.name) || identity;
-        const entry: HandRaiseEntry = { identity, name, raisedAt: Date.now() };
+        const entry: HandRaiseEntry = { identity, name, raisedAt: acceptedRaisedAt(event.raisedAt, Date.now()) };
         const next = raiseHand(queueRef.current, entry);
         const added = next !== queueRef.current;
         setQueue(next);
@@ -98,15 +108,24 @@ export function useHandRaiseQueue(options: UseHandRaiseQueueOptions) {
         // Chỉ nhận từ host (danh tính LiveKit thật); host tự giữ hàng nên không nhận lại gói của chính mình.
         if (!message || isHost || !hostId || event.senderIdentity !== hostId) return true;
         setQueue(message.queue);
-        const mine = positionOf(message.queue, selfIdentity) !== null;
-        if (mine) setIntent(true);
-        else if (selfIdentity && message.dismissed.includes(selfIdentity)) setIntent(false);
+        const mine = message.queue.find((e) => e.identity === selfIdentity);
+        if (mine) {
+          myRaisedAtRef.current = mine.raisedAt;
+          setIntent(true);
+        } else if (selfIdentity && message.dismissed.includes(selfIdentity)) {
+          myRaisedAtRef.current = null;
+          setIntent(false);
+        } else if (myRaisedRef.current) {
+          // Đang giơ tay mà hàng của host không có mình: host vừa tải lại trang (hàng rỗng). Tải lại nhanh thì học sinh
+          // không kịp thấy host rời phòng, nên không thể chỉ dựa vào lúc host "vào lại"; gửi lại ngay khi thấy lệch.
+          reannounceRaised();
+        }
         if (selfIdentity && message.called === selfIdentity) toast.success("Giáo viên mời bạn phát biểu.", { id: "hand-called" });
         return true;
       }
       return false;
     },
-    [broadcastQueue, setIntent, setQueue]
+    [broadcastQueue, reannounceRaised, setIntent, setQueue]
   );
 
   // Host: người rời phòng bị bỏ khỏi hàng; người mới vào thì phát lại hàng (hiện trạng) cho họ.
@@ -136,15 +155,15 @@ export function useHandRaiseQueue(options: UseHandRaiseQueueOptions) {
   useEffect(() => {
     if (!hostPresent) return;
     const timer = setTimeout(() => {
-      const { broadcastRef, selfName } = opts.current;
-      if (myRaisedRef.current) broadcastRef.current?.({ type: "hand_raised", name: selfName, raised: true });
-      else broadcastRef.current?.({ type: "hand_queue_request" });
+      if (myRaisedRef.current) reannounceRaised();
+      else opts.current.broadcastRef.current?.({ type: "hand_queue_request" });
     }, REANNOUNCE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [hostPresent]);
+  }, [hostPresent, reannounceRaised]);
 
   const toggleMyHand = useCallback(() => {
     const next = !myRaisedRef.current;
+    myRaisedAtRef.current = null;
     setIntent(next);
     opts.current.broadcastRef.current?.({ type: "hand_raised", name: opts.current.selfName, raised: next });
   }, [setIntent]);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  acceptedRaisedAt,
   buildQueueMessage,
   clearQueue,
   lowerHand,
@@ -61,5 +62,15 @@ describe("hand raise queue", () => {
     expect(dirty?.dismissed).toEqual(["d"]);
     expect(parseQueueMessage({ type: "other" })).toBeNull();
     expect(parseQueueMessage({ type: "hand_queue" })).toBeNull();
+  });
+
+  it("nhận mốc giơ tay gửi lại khi hợp lệ; mốc tương lai, quá cũ hoặc sai kiểu thì dùng giờ nhận", () => {
+    const now = 10 * 60 * 60 * 1000;
+    expect(acceptedRaisedAt(now - 60_000, now)).toBe(now - 60_000);
+    expect(acceptedRaisedAt(now + 1, now)).toBe(now);
+    expect(acceptedRaisedAt(now - 7 * 60 * 60 * 1000, now)).toBe(now);
+    expect(acceptedRaisedAt("1", now)).toBe(now);
+    expect(acceptedRaisedAt(Number.NaN, now)).toBe(now);
+    expect(acceptedRaisedAt(undefined, now)).toBe(now);
   });
 });

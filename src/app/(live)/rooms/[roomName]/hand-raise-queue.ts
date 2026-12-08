@@ -33,6 +33,19 @@ export function positionOf(queue: HandRaiseQueue, identity: string | null | unde
   return index < 0 ? null : index + 1;
 }
 
+/** Mốc giơ tay cũ quá khoảng này thì không nhận (dài hơn mọi buổi học). */
+const MAX_RAISED_AT_HINT_AGE_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Giờ dùng để xếp một yêu cầu giơ tay. Học sinh gửi lại tay đang giơ khi host tải lại trang kèm mốc `raisedAt` host cũ
+ * đã phát, để hàng giữ đúng thứ tự cũ thay vì thứ tự gói gửi lại tới. Mốc trong tương lai, quá cũ hoặc sai kiểu thì
+ * bỏ, dùng giờ nhận. Học sinh tự khai mốc sớm hơn chỉ chen được hàng giơ tay, không lấy được quyền gì khác.
+ */
+export function acceptedRaisedAt(hint: unknown, now: number): number {
+  if (typeof hint !== "number" || !Number.isFinite(hint)) return now;
+  return hint <= now && now - hint <= MAX_RAISED_AT_HINT_AGE_MS ? hint : now;
+}
+
 /** Bỏ người đã rời phòng. Danh sách rỗng bị bỏ qua: đó là lúc chưa có dữ liệu, không phải cả lớp vừa thoát. */
 export function pruneAbsent(queue: HandRaiseQueue, present: ReadonlySet<string>): HandRaiseQueue {
   if (present.size === 0) return queue;
