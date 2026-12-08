@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { StaleDataNotice } from "@/components/common/stale-data-notice";
 import { buildTimelinePoints } from "@/lib/class-pulse-timeline";
 import { liveAttentionTimelineService } from "@/services/live-attention-timeline.service";
 import { ClassPulseTimelineChart } from "./class-pulse-timeline-chart";
@@ -14,7 +15,7 @@ export const TIMELINE_REFETCH_MS = 30_000;
  * mỗi 30 giây), nên tải lại trang vẫn còn đủ lịch sử; không dùng AI.
  */
 export function ClassPulseTimelineSection({ sessionId }: { sessionId: string }) {
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["live-attention-timeline", sessionId],
     queryFn: ({ signal }) => liveAttentionTimelineService.get(sessionId, signal),
     enabled: !!sessionId,
@@ -49,6 +50,9 @@ export function ClassPulseTimelineSection({ sessionId }: { sessionId: string }) 
           <ClassPulseTimelineChart points={points} />
         </div>
       )}
+      {isError && points.length > 0 ? (
+        <StaleDataNotice className="mt-2" resourceLabel="biểu đồ nhịp lớp" onRetry={() => refetch()} />
+      ) : null}
     </section>
   );
 }
