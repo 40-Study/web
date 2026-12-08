@@ -94,6 +94,8 @@ export interface RoomActionBarProps {
   onToggleWhiteboardLock?: (locked: boolean) => void;
   hostId?: string;
   handRaised?: boolean;
+  /** Vị trí trong hàng chờ giơ tay; hiện trên tooltip nút "Hạ tay". */
+  handPosition?: number | null;
   onToggleHand?: () => void;
   onLeave?: () => void;
   onRequestShare?: () => void;
@@ -116,6 +118,7 @@ export function RoomActionBar({
   onToggleWhiteboardLock,
   hostId,
   handRaised,
+  handPosition,
   onToggleHand,
   onLeave,
   onRequestShare,
@@ -200,6 +203,7 @@ export function RoomActionBar({
         <span className="rl-actions__sep" aria-hidden="true" />
         <ActionButton
           label={handRaised ? "Hạ tay" : "Giơ tay"}
+          title={handRaised ? (handPosition ? `Hạ tay (bạn đang ở vị trí ${handPosition})` : "Hạ tay") : "Giơ tay"}
           icon={<Hand size={20} aria-hidden="true" />}
           pressed={!!handRaised}
           tone={handRaised ? "warn" : undefined}

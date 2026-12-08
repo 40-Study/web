@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAttentionCamera } from "@/hooks/use-attention-camera";
+import { useClassPulsePublisher, type PulseSender } from "@/hooks/use-class-pulse-publisher";
 import { useStudySignals } from "@/hooks/use-study-signals";
+import type { AttentionBin } from "@/lib/attention-bins";
+import { usePulseSharing } from "@/lib/pulse-sharing-preference";
 import type { StudyQuizSet } from "@/services/study-assist.service";
 import { AttentionCameraConsent } from "./attention-camera-consent";
 import { StudyQuizModal } from "./study-quiz-modal";
@@ -31,13 +34,17 @@ function writeOptOut(optOut: boolean) {
  * (unless they switched it off before, which is remembered), attention bins posted to the backend and the
  * 2-minute intervention quiz. Mounted inside the (relatively positioned) video area so the quiz modal
  * is centred on it. With the camera off only tab time and interactions count, with no penalty.
+ * `publishPulse` (host and co-teachers only) streams the aggregate state to the teacher's "Nhịp lớp" panel
+ * while the student keeps sharing on (see AttentionPrivacyPopover); it never carries frames or landmarks.
  */
 export function StudentAttentionLayer({
   sessionId,
   startedAt,
+  publishPulse,
 }: {
   sessionId: string;
   startedAt?: string | null;
+  publishPulse?: PulseSender;
 }) {
   const [cameraOn, setCameraOn] = useState(() => !readOptOut());
   const [dismissed, setDismissed] = useState(false);
@@ -47,12 +54,23 @@ export function StudentAttentionLayer({
   quizOpen.current = quizSet !== null;
   const scope = useMemo(() => ({ session_id: sessionId }), [sessionId]);
 
-  useStudySignals(null, true, true, startedAt, {
+  const [sharing] = usePulseSharing();
+  const binClosed = useRef<(bin: AttentionBin) => void>();
+  const { attention } = useStudySignals(null, true, true, startedAt, {
     scope,
     gazeRef: camera.gazeRef,
     onQuizSet: setQuizSet,
     canTrigger: () => !quizOpen.current,
+    onBinClosed: (bin) => binClosed.current?.(bin),
   });
+  const pulse = useClassPulsePublisher({
+    sharing,
+    publish: publishPulse,
+    state: attention.state,
+    focusScore: attention.focusScore,
+    cameraOn: camera.status === "running" || camera.status === "calibrating",
+  });
+  binClosed.current = pulse.onBinClosed;
 
   const { setQuizActive } = camera;
   useEffect(() => setQuizActive(quizSet !== null), [quizSet, setQuizActive]);

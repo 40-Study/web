@@ -1,0 +1,194 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+import { useHandRaiseQueue, type UseHandRaiseQueueOptions } from "./use-hand-raise-queue";
+
+const people = [
+  { identity: "host", name: "Cô Lan", isManager: true },
+  { identity: "s1", name: "An" },
+  { identity: "s2", name: "Bình" },
+  { identity: "s3", name: "Chi" },
+];
+
+function setup(over: Partial<UseHandRaiseQueueOptions> = {}) {
+  const broadcast = vi.fn();
+  const base: UseHandRaiseQueueOptions = {
+    isHost: true,
+    hostId: "host",
+    selfIdentity: "host",
+    selfName: "Cô Lan",
+    participants: people,
+    broadcastRef: { current: broadcast },
+    ...over,
+  };
+  const hook = renderHook((props: UseHandRaiseQueueOptions) => useHandRaiseQueue(props), { initialProps: base });
+  return { ...hook, broadcast, base };
+}
+
+const raise = (identity: string, raised = true, name = "tự khai") => ({ type: "hand_raised", name, raised, senderIdentity: identity });
+const lastQueueMessage = (broadcast: ReturnType<typeof vi.fn>) => [...broadcast.mock.calls].map((c) => c[0]).filter((m) => m.type === "hand_queue").at(-1);
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe("useHandRaiseQueue (host)", () => {
+  it("nhiều học sinh giơ tay cùng lúc không ghi đè nhau và có đúng thứ tự", () => {
+    const onNewHand = vi.fn();
+    const { result, broadcast } = setup({ onNewHand });
+    act(() => {
+      vi.setSystemTime(1000);
+      result.current.handleEvent(raise("s2"));
+      vi.setSystemTime(2000);
+      result.current.handleEvent(raise("s1"));
+    });
+    expect(result.current.queue.map((e) => e.identity)).toEqual(["s2", "s1"]);
+    expect(result.current.queue.map((e) => e.name)).toEqual(["Bình", "An"]);
+    expect(onNewHand).toHaveBeenCalledTimes(2);
+    expect(lastQueueMessage(broadcast).queue.map((e: { identity: string }) => e.identity)).toEqual(["s2", "s1"]);
+  });
+
+  it("giơ lại không nhân đôi, không đẩy xuống cuối và không rung chuông lần nữa", () => {
+    const onNewHand = vi.fn();
+    const { result } = setup({ onNewHand });
+    act(() => {
+      result.current.handleEvent(raise("s1"));
+      vi.setSystemTime(Date.now() + 5000);
+      result.current.handleEvent(raise("s2"));
+      result.current.handleEvent(raise("s1"));
+    });
+    expect(result.current.queue.map((e) => e.identity)).toEqual(["s1", "s2"]);
+    expect(onNewHand).toHaveBeenCalledTimes(2);
+  });
+
+  it("đồng giảng viên giơ tay không vào hàng của học sinh", () => {
+    const { result } = setup({ participants: [...people, { identity: "ta", name: "Trợ giảng", isManager: true }] });
+    act(() => void result.current.handleEvent(raise("ta")));
+    expect(result.current.queue).toEqual([]);
+  });
+
+  it("học sinh hạ tay thì ra khỏi hàng; bỏ qua gói không có danh tính", () => {
+    const { result } = setup();
+    act(() => {
+      result.current.handleEvent(raise("s1"));
+      result.current.handleEvent({ type: "hand_raised", raised: true, name: "Giả" });
+    });
+    expect(result.current.queue).toHaveLength(1);
+    act(() => void result.current.handleEvent(raise("s1", false)));
+    expect(result.current.queue).toHaveLength(0);
+  });
+
+  it("gọi phát biểu, hạ một người, hạ tất cả đều phát lại hàng kèm danh sách bị hạ", () => {
+    const { result, broadcast } = setup();
+    act(() => {
+      vi.setSystemTime(1);
+      result.current.handleEvent(raise("s1"));
+      vi.setSystemTime(2);
+      result.current.handleEvent(raise("s2"));
+      vi.setSystemTime(3);
+      result.current.handleEvent(raise("s3"));
+    });
+    act(() => result.current.callOn("s1"));
+    expect(lastQueueMessage(broadcast)).toMatchObject({ dismissed: ["s1"], called: "s1" });
+    expect(result.current.queue.map((e) => e.identity)).toEqual(["s2", "s3"]);
+    act(() => result.current.lower("s3"));
+    expect(lastQueueMessage(broadcast)).toMatchObject({ dismissed: ["s3"], called: null });
+    act(() => result.current.clear());
+    expect(lastQueueMessage(broadcast)).toMatchObject({ queue: [], dismissed: ["s2"] });
+    expect(result.current.queue).toEqual([]);
+  });
+
+  it("người rời phòng bị bỏ khỏi hàng", () => {
+    const { result, rerender, base } = setup();
+    act(() => void result.current.handleEvent(raise("s1")));
+    rerender({ ...base, participants: people.filter((p) => p.identity !== "s1") });
+    expect(result.current.queue).toEqual([]);
+  });
+
+  it("phát lại hàng cho người mới vào để người vào muộn khớp trạng thái", () => {
+    const { result, rerender, base, broadcast } = setup();
+    act(() => void result.current.handleEvent(raise("s1")));
+    broadcast.mockClear();
+    rerender({ ...base, participants: [...people, { identity: "s4", name: "Dũng" }] });
+    expect(broadcast).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(1100));
+    expect(lastQueueMessage(broadcast).queue.map((e: { identity: string }) => e.identity)).toEqual(["s1"]);
+  });
+
+  it("trả hàng hiện tại khi có yêu cầu đồng bộ", () => {
+    const { result, broadcast } = setup();
+    act(() => void result.current.handleEvent(raise("s1")));
+    broadcast.mockClear();
+    act(() => void result.current.handleEvent({ type: "hand_queue_request", senderIdentity: "s2" }));
+    expect(lastQueueMessage(broadcast).queue).toHaveLength(1);
+  });
+});
+
+describe("useHandRaiseQueue (học sinh)", () => {
+  const student = (over: Partial<UseHandRaiseQueueOptions> = {}) => setup({ isHost: false, selfIdentity: "s2", selfName: "Bình", ...over });
+  const fromHost = (queue: { identity: string; raisedAt: number }[], extra: Record<string, unknown> = {}) => ({
+    type: "hand_queue",
+    queue: queue.map((e) => ({ ...e, name: e.identity })),
+    dismissed: [],
+    called: null,
+    senderIdentity: "host",
+    ...extra,
+  });
+
+  it("giơ tay gửi sự kiện và thấy vị trí khi giáo viên phát hàng", () => {
+    const { result, broadcast } = student();
+    act(() => result.current.toggleMyHand());
+    expect(broadcast).toHaveBeenCalledWith({ type: "hand_raised", name: "Bình", raised: true });
+    expect(result.current.myRaised).toBe(true);
+    expect(result.current.myPosition).toBeNull();
+    act(() => void result.current.handleEvent(fromHost([{ identity: "s1", raisedAt: 1 }, { identity: "s2", raisedAt: 2 }])));
+    expect(result.current.myPosition).toBe(2);
+    act(() => void result.current.handleEvent(fromHost([{ identity: "s2", raisedAt: 2 }])));
+    expect(result.current.myPosition).toBe(1);
+  });
+
+  it("bị giáo viên hạ tay thì nút hạ theo; hàng của người khác phát tới không làm mất tay đang chờ", () => {
+    const { result } = student();
+    act(() => result.current.toggleMyHand());
+    act(() => void result.current.handleEvent(fromHost([{ identity: "s1", raisedAt: 1 }])));
+    expect(result.current.myRaised).toBe(true);
+    act(() => void result.current.handleEvent(fromHost([], { dismissed: ["s2"] })));
+    expect(result.current.myRaised).toBe(false);
+  });
+
+  it("vào muộn (hoặc tải lại trang) thấy mình đang trong hàng thì tự đồng bộ nút", () => {
+    const { result } = student();
+    act(() => void result.current.handleEvent(fromHost([{ identity: "s2", raisedAt: 1 }])));
+    expect(result.current.myRaised).toBe(true);
+    expect(result.current.myPosition).toBe(1);
+  });
+
+  it("chỉ tin gói hàng từ host", () => {
+    const { result } = student();
+    act(() => void result.current.handleEvent(fromHost([{ identity: "s2", raisedAt: 1 }], { senderIdentity: "s3" })));
+    expect(result.current.queue).toEqual([]);
+    expect(result.current.myRaised).toBe(false);
+  });
+
+  it("học sinh không giữ hàng: bỏ qua giơ tay của người khác", () => {
+    const { result } = student();
+    act(() => void result.current.handleEvent(raise("s1")));
+    expect(result.current.queue).toEqual([]);
+  });
+
+  it("host vào lại: gửi lại tay đang giơ, hoặc xin hàng hiện tại nếu đang hạ", () => {
+    const noHost = people.filter((p) => p.identity !== "host");
+    const { result, rerender, base, broadcast } = student({ participants: noHost });
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(broadcast).not.toHaveBeenCalled();
+    rerender({ ...base, participants: people });
+    act(() => void vi.advanceTimersByTime(600));
+    expect(broadcast).toHaveBeenLastCalledWith({ type: "hand_queue_request" });
+    act(() => result.current.toggleMyHand());
+    rerender({ ...base, participants: noHost });
+    rerender({ ...base, participants: people });
+    act(() => void vi.advanceTimersByTime(600));
+    expect(broadcast).toHaveBeenLastCalledWith({ type: "hand_raised", name: "Bình", raised: true });
+  });
+});

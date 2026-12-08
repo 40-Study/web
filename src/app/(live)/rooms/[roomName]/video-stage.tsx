@@ -19,6 +19,8 @@ import { GridLayout, PipLayout, ScreenLayout, SingleLayout, type StageEntry } fr
 interface VideoStageProps {
   pip?: boolean;
   handRaised?: boolean;
+  /** Vị trí trong hàng chờ giơ tay (1 = đầu hàng). */
+  handPosition?: number | null;
   isHost?: boolean;
   hostId?: string;
   /** Lý do LiveKit ngắt kết nối (nếu đã ngắt), để chỉ mời "Vào lại phòng" khi thật sự là rớt mạng. */
@@ -49,7 +51,7 @@ function useLostConnection(state: ConnectionState): boolean {
   return wasConnected && state === ConnectionState.Disconnected;
 }
 
-export function VideoStage({ pip = false, handRaised = false, isHost = false, hostId, disconnectReason }: VideoStageProps) {
+export function VideoStage({ pip = false, handRaised = false, handPosition = null, isHost = false, hostId, disconnectReason }: VideoStageProps) {
   const isMobile = useIsMobile();
   const connectionState = useConnectionState();
   const participants = useParticipants();
@@ -109,7 +111,7 @@ export function VideoStage({ pip = false, handRaised = false, isHost = false, ho
       {handRaised && (
         <div className="rl-hand" role="status" style={pip ? { top: 4, left: 4, padding: "0.125rem 0.25rem" } : undefined}>
           <Hand size={pip ? 12 : 16} aria-hidden="true" />
-          {!pip && <span>Bạn đang giơ tay</span>}
+          {!pip && <span>{handPosition ? `Bạn đang ở vị trí ${handPosition}` : "Bạn đang giơ tay"}</span>}
         </div>
       )}
       {lostConnection && !pip && disconnectReason === DisconnectReason.ROOM_DELETED && (

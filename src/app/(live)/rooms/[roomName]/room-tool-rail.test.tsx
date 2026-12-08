@@ -41,6 +41,7 @@ describe("buildToolItems", () => {
       "whiteboard",
       "chat",
       "aiQa",
+      "classPulse",
       "assistant",
       "sandbox",
       "exercises",
@@ -48,6 +49,15 @@ describe("buildToolItems", () => {
       "random",
       "sharedBoard",
     ]);
+  });
+
+  it("Nhịp lớp: người điều hành (kể cả đồng giảng viên) thấy, học sinh không; huy hiệu là số tay đang giơ", () => {
+    const pulse = (over: Partial<ToolItemInput>) => buildToolItems(input(over)).find((i) => i.id === "classPulse")!;
+    expect(pulse({}).show).toBe(false);
+    expect(pulse({ isManager: true }).show).toBe(true);
+    expect(pulse({ isManager: true }).badge).toBeUndefined();
+    expect(pulse({ isManager: true, handRaisedCount: 3 }).badge).toBe(3);
+    expect(pulse({ isManager: true, sideTab: "pulse" }).active).toBe(true);
   });
 
   it("chưa xác định được giáo viên của buổi thì không hiện trợ giảng AI", () => {
