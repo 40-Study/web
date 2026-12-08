@@ -7,6 +7,14 @@ import { LivePollBars } from "@/components/livestream/live-poll-bars";
 import { correctRate } from "@/lib/live-poll";
 import { livePollService, type LivePoll } from "@/services/live-poll.service";
 
+/** "4/10 học sinh đã trả lời (40%)": mẫu số là số học sinh đã vào phòng, chốt lúc đóng câu hỏi. */
+function answeredLabel(poll: LivePoll): string {
+  const answered = poll.results?.voter_count ?? 0;
+  const eligible = poll.results?.eligible_count ?? 0;
+  if (eligible <= 0) return "Chưa có học sinh nào vào phòng";
+  return `${answered}/${eligible} học sinh đã trả lời (${Math.round((answered / eligible) * 100)}%)`;
+}
+
 /** Các câu hỏi nhanh của buổi (dữ liệu đã tải): từng câu kèm biểu đồ, số người trả lời và tỷ lệ đúng. Tách khỏi phần tải để test. */
 export function SessionPollsView({ polls }: { polls: LivePoll[] }) {
   return (
@@ -29,7 +37,7 @@ export function SessionPollsView({ polls }: { polls: LivePoll[] }) {
                 </div>
                 <LivePollBars poll={poll} />
                 <p className="text-sm text-muted-foreground">
-                  {poll.results?.voter_count ?? 0}/{poll.results?.eligible_count ?? 0} học sinh đã trả lời
+                  {answeredLabel(poll)}
                   {rate !== null && (
                     <>
                       {" "}

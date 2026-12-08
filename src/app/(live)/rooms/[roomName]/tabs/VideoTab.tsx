@@ -98,6 +98,7 @@ interface VideoTabProps {
   onPulsePublisherReady?: (publisher: PulsePublisher | null) => void;
   /** Gói câu hỏi nhanh (topic `live_poll`) do máy chủ phát cho cả phòng hoặc riêng giáo viên. */
   onLivePollPacket?: (packet: LivePollPacket) => void;
+  onLivePollReconnected?: () => void;
   /** Thông tin hiện trên thanh tiêu đề gọn (tên buổi, tên lớp, giờ bắt đầu). */
   header?: RoomHeaderInfo;
   /** Tab đang mở của ngăn bên cạnh video (chat, hỏi AI, trợ giảng, người tham gia). */
@@ -144,6 +145,7 @@ export default function VideoTab({
   onPulsePacket,
   onPulsePublisherReady,
   onLivePollPacket,
+  onLivePollReconnected,
   header,
   sideTab = null,
   onSideTabChange,
@@ -322,7 +324,7 @@ export default function VideoTab({
           onLeaveResponse={handleLeaveResponse}
         />
         <ClassPulseTransport onPacket={onPulsePacket} onPublisherReady={onPulsePublisherReady} />
-        <LivePollReceiver onPacket={onLivePollPacket} />
+        <LivePollReceiver onPacket={onLivePollPacket} onReconnected={onLivePollReconnected} />
         <ParticipantsReporter onParticipantsChange={onParticipantsChange} />
         <StudyRoomReporter onLocalMicChange={onLocalMicChange} onAiNotesChange={onAiNotesChange} />
         <ParticipantLeaveNotifier onParticipantLeft={onParticipantLeft} />

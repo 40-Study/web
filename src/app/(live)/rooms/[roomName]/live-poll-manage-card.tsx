@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Eye, Lock, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -21,19 +21,43 @@ interface LivePollManageCardProps {
 /** Một câu hỏi nhanh trong ngăn của giáo viên: biểu đồ trực tiếp, công bố, đánh dấu đáp án đúng, đóng, xem ai chọn gì. */
 export function LivePollManageCard({ poll, sessionId, onClose, onReveal, onSetCorrect }: LivePollManageCardProps) {
   const [voters, setVoters] = useState<LivePollVoter[] | null>(null);
+  const [showVoters, setShowVoters] = useState(false);
+  const loadedOnce = useRef(false);
   const open = poll.status === "open";
   const results = poll.results;
   const rate = correctRate(results);
   const correct = results?.correct_option ?? null;
 
-  const toggleVoters = async () => {
-    if (voters) return setVoters(null);
-    try {
-      const detail = await livePollService.getResults(sessionId, poll.id);
-      setVoters(detail.results?.voters ?? []);
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Không tải được danh sách chọn đáp án."));
-    }
+  // Danh sách "Ai chọn gì" tải lại mỗi khi số liệu đổi (có phiếu mới, đổi ý, câu hỏi vừa đóng) trong lúc đang mở.
+  const resultsKey = `${poll.status}:${results?.counts?.join(",") ?? ""}`;
+  const pollId = poll.id;
+  useEffect(() => {
+    if (!showVoters) return;
+    let stale = false; // phản hồi của lần tải cũ đến muộn không được ghi đè danh sách mới hơn
+    livePollService
+      .getResults(sessionId, pollId)
+      .then((detail) => {
+        if (stale) return;
+        loadedOnce.current = true;
+        setVoters(detail.results?.voters ?? []);
+      })
+      .catch((error) => {
+        if (stale) return;
+        // Lần đầu lỗi thì báo và thu lại; các lần làm mới ngầm giữ danh sách cũ.
+        if (!loadedOnce.current) {
+          setShowVoters(false);
+          toast.error(getErrorMessage(error, "Không tải được danh sách chọn đáp án."));
+        }
+      });
+    return () => {
+      stale = true;
+    };
+  }, [showVoters, resultsKey, sessionId, pollId]);
+
+  const toggleVoters = () => {
+    loadedOnce.current = false;
+    setVoters(null);
+    setShowVoters((v) => !v);
   };
 
   return (
@@ -56,6 +80,7 @@ export function LivePollManageCard({ poll, sessionId, onClose, onReveal, onSetCo
               key={i}
               type="button"
               size="sm"
+              className="h-11 min-w-11"
               variant={correct === i ? "default" : "outline"}
               aria-pressed={correct === i}
               title={correct === i ? "Bỏ đánh dấu đáp án đúng" : `Đánh dấu "${label}" là đáp án đúng`}
@@ -81,11 +106,11 @@ export function LivePollManageCard({ poll, sessionId, onClose, onReveal, onSetCo
             Đóng câu hỏi
           </Button>
         )}
-        <Button type="button" size="sm" variant="ghost" aria-expanded={voters !== null} onClick={() => void toggleVoters()}>
+        <Button type="button" size="sm" variant="ghost" aria-expanded={showVoters} onClick={toggleVoters}>
           Ai chọn gì
         </Button>
       </div>
-      {voters && (
+      {showVoters && voters && (
         <ul className="space-y-1 text-sm" data-testid="poll-voters">
           {voters.length === 0 && <li className="text-muted-foreground">Chưa có ai trả lời.</li>}
           {voters.map((v) => (

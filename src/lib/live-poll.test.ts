@@ -54,6 +54,18 @@ describe("mergePoll", () => {
     expect(stale.results?.voter_count).toBe(2); // gói mở (không số liệu) không xoá số liệu đã có
   });
 
+  it("câu đã đóng không nhận lại số liệu từ gói còn mở đến muộn", () => {
+    const final = { counts: [0, 5, 0], voter_count: 5, eligible_count: 6, correct_option: 1 };
+    const closed = poll({ status: "closed", results_visible: true, results: final });
+    const staleOpen = poll({ status: "open", results: { counts: [0, 3, 0], voter_count: 3, eligible_count: 6 } });
+    expect(mergePoll([closed], staleOpen)[0].results).toEqual(final);
+    // Gói đóng mới hơn vẫn cập nhật (vd đổi đáp án đúng sau khi đóng).
+    const marked = poll({ status: "closed", results_visible: true, results: { ...final, correct_option: 2 } });
+    expect(mergePoll([closed], marked)[0].results?.correct_option).toBe(2);
+    // Câu còn mở vẫn nhận số liệu mới như thường.
+    expect(mergePoll([poll({ results: staleOpen.results })], poll({ results: final }))[0].results).toEqual(final);
+  });
+
   it("đóng câu hỏi làm kết quả hiện cho học sinh", () => {
     expect(mergePoll([poll()], poll({ status: "closed" }))[0].results_visible).toBe(true);
   });

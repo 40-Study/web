@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LivePollBars } from "@/components/livestream/live-poll-bars";
@@ -15,14 +15,17 @@ interface LivePollStudentCardProps {
 
 /**
  * Câu hỏi nhanh cho học sinh: thẻ nổi ở góc dưới, không chặn video hay bảng. Nút chọn cao 48px để chạm được trên điện thoại.
- * Chọn rồi vẫn đổi được cho tới khi giáo viên đóng. Khi giáo viên công bố hoặc đóng thì thẻ chuyển sang biểu đồ.
+ * Chọn rồi vẫn đổi được cho tới khi giáo viên đóng, kể cả sau khi giáo viên công bố (biểu đồ hiện cùng các nút). Đóng thì
+ * thẻ chỉ còn biểu đồ.
  * Câu đã đóng chỉ hiện nếu học sinh đã thấy nó mở trong phiên này (vào muộn không bị dội lại câu cũ).
  */
 export function LivePollStudentCard({ polls, votingId, onVote }: LivePollStudentCardProps) {
-  const seenOpen = useRef(new Set<string>());
+  const [seenOpen, setSeenOpen] = useState<ReadonlySet<string>>(new Set());
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
-  polls.forEach((p) => p.status === "open" && seenOpen.current.add(p.id));
-  const poll = [...polls].reverse().find((p) => !dismissed.has(p.id) && (p.status === "open" || (p.results_visible && seenOpen.current.has(p.id))));
+  // Ghi nhận câu đã thấy mở ngay trong lúc render (React dựng lại tức thì, không đụng ref).
+  const newlySeen = polls.filter((p) => p.status === "open" && !seenOpen.has(p.id));
+  if (newlySeen.length > 0) setSeenOpen(new Set([...seenOpen, ...newlySeen.map((p) => p.id)]));
+  const poll = [...polls].reverse().find((p) => !dismissed.has(p.id) && (p.status === "open" || (p.results_visible && seenOpen.has(p.id))));
   if (!poll) return null;
 
   const open = poll.status === "open";
@@ -42,6 +45,7 @@ export function LivePollStudentCard({ polls, votingId, onVote }: LivePollStudent
           type="button"
           variant="ghost"
           size="icon"
+          className="size-11 shrink-0"
           aria-label="Ẩn câu hỏi"
           title="Ẩn câu hỏi"
           onClick={() => setDismissed((prev) => new Set(prev).add(poll.id))}
@@ -49,9 +53,7 @@ export function LivePollStudentCard({ polls, votingId, onVote }: LivePollStudent
           <X size={16} aria-hidden="true" />
         </Button>
       </div>
-      {showChart ? (
-        <LivePollBars poll={poll} mine={poll.my_option} />
-      ) : (
+      {(open || !showChart) && (
         <div className="grid gap-2" role="group" aria-label="Các lựa chọn">
           {poll.options.map((label, i) => {
             const chosen = poll.my_option === i;
@@ -72,6 +74,7 @@ export function LivePollStudentCard({ polls, votingId, onVote }: LivePollStudent
           })}
         </div>
       )}
+      {showChart && <LivePollBars poll={poll} mine={poll.my_option} />}
       <p className="text-xs text-muted-foreground" role="status">
         {!open
           ? "Giáo viên đã đóng câu hỏi."

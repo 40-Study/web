@@ -31,10 +31,15 @@ describe("SessionPollsView", () => {
     renderWithQuery(<SessionPollsView polls={[poll(), poll({ id: "p2", kind: "understanding", question: "Hiểu chưa?", options: ["Hiểu rồi", "Chưa hiểu"], results: { counts: [5, 1], voter_count: 6, eligible_count: 8 } })]} />);
     const items = screen.getAllByTestId("session-poll");
     expect(items).toHaveLength(2);
-    expect(items[0].textContent).toContain("4/10 học sinh đã trả lời");
+    expect(items[0].textContent).toContain("4/10 học sinh đã trả lời (40%)");
     expect(items[0].textContent).toContain("Tỷ lệ đúng 75%");
     expect(items[1].textContent).toContain("Mức hiểu bài");
     expect(items[1].textContent).not.toContain("Tỷ lệ đúng");
+  });
+
+  it("chưa có học sinh nào vào phòng thì không chia cho 0", () => {
+    renderWithQuery(<SessionPollsView polls={[poll({ results: { counts: [0, 0, 0], voter_count: 0, eligible_count: 0 } })]} />);
+    expect(screen.getByTestId("session-poll").textContent).toContain("Chưa có học sinh nào vào phòng");
   });
 
   it("buổi không có câu hỏi nào thì nói rõ", () => {

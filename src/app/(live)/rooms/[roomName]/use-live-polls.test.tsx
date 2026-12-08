@@ -53,6 +53,15 @@ describe("useLivePolls", () => {
     expect(result.current.polls[0]).toMatchObject({ status: "closed", results_visible: true });
   });
 
+  it("gói còn mở đến muộn (mốc mới hơn gói đóng) không ghi đè số liệu cuối của câu đã đóng", async () => {
+    const final = { counts: [0, 5], voter_count: 5, eligible_count: 6 };
+    const { result } = renderHook(() => useLivePolls({ sessionId: "s1" }));
+    await waitFor(() => expect(service.list).toHaveBeenCalled());
+    act(() => result.current.handlePacket(packet(poll({ status: "closed", results_visible: true, results: final }), 500, "poll_closed")));
+    act(() => result.current.handlePacket(packet(poll({ results: { counts: [0, 3], voter_count: 3, eligible_count: 6 } }), 600)));
+    expect(result.current.polls[0]).toMatchObject({ status: "closed", results: final });
+  });
+
   it("bình chọn: hiện lựa chọn ngay, gộp kết quả máy chủ", async () => {
     service.vote.mockResolvedValue(poll({ my_option: 1 }));
     const { result } = renderHook(() => useLivePolls({ sessionId: "s1" }));

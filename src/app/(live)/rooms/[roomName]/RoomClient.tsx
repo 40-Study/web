@@ -929,6 +929,7 @@ export default function RoomClient({
             onPulsePacket={classPulse.handlePacket}
             onPulsePublisherReady={classPulse.setPublisher}
             onLivePollPacket={livePolls.handlePacket}
+            onLivePollReconnected={livePolls.refresh}
             onLocalMicChange={setLocalMic}
             onAiNotesChange={setServerNotesOn}
             toolRail={

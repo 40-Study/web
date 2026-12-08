@@ -103,6 +103,36 @@ describe("LivePollPanel", () => {
     expect(getResults).toHaveBeenCalledWith("s1", "p1");
   });
 
+  it("'Ai chọn gì' tự tải lại khi số liệu đổi trong lúc câu còn mở, và không ghi đè bằng phản hồi cũ", async () => {
+    getResults.mockResolvedValueOnce({ results: { voters: [{ user_id: "u1", user_name: "Nguyễn An", option_index: 1 }] } });
+    const actions = { create: vi.fn(), close: vi.fn(), reveal: vi.fn(), setCorrect: vi.fn() };
+    const { rerender } = render(<LivePollPanel sessionId="s1" polls={[poll()]} actions={actions} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ai chọn gì" }));
+    await screen.findByText("Nguyễn An");
+    getResults.mockResolvedValueOnce({
+      results: {
+        voters: [
+          { user_id: "u1", user_name: "Nguyễn An", option_index: 1 },
+          { user_id: "u2", user_name: "Trần Bình", option_index: 0 },
+        ],
+      },
+    });
+    rerender(<LivePollPanel sessionId="s1" polls={[poll({ results: { counts: [2, 3, 0], voter_count: 5, eligible_count: 10 } })]} actions={actions} onClose={vi.fn()} />);
+    await screen.findByText("Trần Bình");
+    expect(getResults).toHaveBeenCalledTimes(2);
+    // Đóng danh sách rồi số liệu đổi tiếp: không tải thêm.
+    fireEvent.click(screen.getByRole("button", { name: "Ai chọn gì" }));
+    rerender(<LivePollPanel sessionId="s1" polls={[poll({ results: { counts: [3, 3, 0], voter_count: 6, eligible_count: 10 } })]} actions={actions} onClose={vi.fn()} />);
+    expect(getResults).toHaveBeenCalledTimes(2);
+  });
+
+  it("nút đáp án đúng A-F đủ lớn để chạm (>= 44px)", () => {
+    setup([poll()]);
+    for (const b of within(screen.getByRole("group", { name: "Đánh dấu đáp án đúng" })).getAllByRole("button")) {
+      expect(b.className).toContain("h-11");
+    }
+  });
+
   it("câu mới nhất ở trên cùng", () => {
     setup([poll({ id: "old", question: "Câu cũ" }), poll({ id: "new", question: "Câu mới" })]);
     expect(screen.getAllByTestId("poll-card")[0].textContent).toContain("Câu mới");

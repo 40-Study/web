@@ -40,14 +40,32 @@ describe("LivePollStudentCard", () => {
     expect(onVote).toHaveBeenCalledWith("p1", 2);
   });
 
-  it("giáo viên công bố: hiện biểu đồ thay cho nút; đóng thì báo đã đóng", () => {
+  it("giáo viên công bố khi câu còn mở: biểu đồ hiện cùng nút, vẫn bình chọn và đổi được", () => {
     const results = { counts: [3, 1, 0], voter_count: 4, eligible_count: 5 };
-    const { rerender } = render(<LivePollStudentCard polls={[poll({ my_option: 0 })]} votingId={null} onVote={vi.fn()} />);
-    rerender(<LivePollStudentCard polls={[poll({ my_option: 0, revealed: true, results_visible: true, results })]} votingId={null} onVote={vi.fn()} />);
+    const onVote = vi.fn();
+    const { rerender } = render(<LivePollStudentCard polls={[poll()]} votingId={null} onVote={onVote} />);
+    rerender(<LivePollStudentCard polls={[poll({ revealed: true, results_visible: true, results })]} votingId={null} onVote={onVote} />);
     expect(screen.getAllByTestId("poll-bar")).toHaveLength(3);
     expect(screen.getByText("3 · 75%")).toBeTruthy();
-    rerender(<LivePollStudentCard polls={[poll({ my_option: 0, status: "closed", results_visible: true, results })]} votingId={null} onVote={vi.fn()} />);
+    const button = screen.getByRole("button", { name: "Chưa hiểu" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    expect(onVote).toHaveBeenCalledWith("p1", 2);
+    expect(screen.getByRole("status").textContent).toContain("Chọn một đáp án.");
+  });
+
+  it("câu đã đóng: chỉ còn biểu đồ, không còn nút chọn", () => {
+    const results = { counts: [3, 1, 0], voter_count: 4, eligible_count: 5 };
+    const { rerender } = render(<LivePollStudentCard polls={[poll({ my_option: 0 })]} votingId={null} onVote={vi.fn()} />);
+    rerender(<LivePollStudentCard polls={[poll({ my_option: 0, status: "closed", revealed: true, results_visible: true, results })]} votingId={null} onVote={vi.fn()} />);
+    expect(screen.getAllByTestId("poll-bar")).toHaveLength(3);
+    expect(screen.queryByRole("group", { name: "Các lựa chọn" })).toBeNull();
     expect(screen.getByRole("status").textContent).toContain("Giáo viên đã đóng câu hỏi.");
+  });
+
+  it("nút ẩn câu hỏi đủ lớn để chạm (>= 44px)", () => {
+    render(<LivePollStudentCard polls={[poll()]} votingId={null} onVote={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Ẩn câu hỏi" }).className).toContain("size-11");
   });
 
   it("câu đã đóng mà học sinh chưa từng thấy mở (vào muộn) không bị dội lại; ẩn được từng câu", () => {

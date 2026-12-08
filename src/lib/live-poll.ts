@@ -46,13 +46,16 @@ export function parseLivePollPacket(payload: Uint8Array, topic: string | undefin
 
 /**
  * Gộp một bản câu hỏi mới vào danh sách (thêm nếu chưa có). Giữ lựa chọn của chính mình (gói phát không mang), và không
- * cho bản cũ làm lùi trạng thái: đã đóng/đã công bố thì không quay lại mở/chưa công bố.
+ * cho bản cũ làm lùi trạng thái: đã đóng/đã công bố thì không quay lại mở/chưa công bố, và câu đã đóng không nhận lại số
+ * liệu từ bản còn mở.
  */
 export function mergePoll(list: readonly LivePoll[], incoming: LivePoll): LivePoll[] {
   const existing = list.find((p) => p.id === incoming.id);
   if (!existing) return [...list, incoming].sort(byCreatedAt);
   const closed = existing.status === "closed" || incoming.status === "closed";
   const revealed = existing.revealed || incoming.revealed;
+  // Gói/phản hồi mở đến muộn (đọc trước lúc đóng) mang số liệu cũ: câu đã đóng thì giữ số liệu cuối đã có.
+  const staleOpen = existing.status === "closed" && incoming.status !== "closed";
   const merged: LivePoll = {
     ...existing,
     ...incoming,
@@ -61,7 +64,7 @@ export function mergePoll(list: readonly LivePoll[], incoming: LivePoll): LivePo
     results_visible: existing.results_visible || incoming.results_visible || closed || revealed,
     closed_at: incoming.closed_at ?? existing.closed_at,
     my_option: incoming.my_option ?? existing.my_option,
-    results: incoming.results ?? existing.results,
+    results: staleOpen ? (existing.results ?? incoming.results) : (incoming.results ?? existing.results),
   };
   return list.map((p) => (p.id === incoming.id ? merged : p));
 }
