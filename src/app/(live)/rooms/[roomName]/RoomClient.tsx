@@ -813,6 +813,7 @@ export default function RoomClient({
   if (sideTab === 'pulse' && isManager) {
     sideContent = (
       <ClassPulsePanel
+        sessionId={sessionId}
         store={classPulse.store}
         participants={participants}
         handQueue={hand.queue}

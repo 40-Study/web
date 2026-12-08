@@ -14,6 +14,7 @@ import {
 } from "@/lib/class-pulse";
 import type { PulseStore } from "@/lib/class-pulse-store";
 import { getInitials } from "@/lib/initials";
+import { ClassPulseTimelineSection } from "./class-pulse-timeline-section";
 import { HandRaiseQueueSection } from "./hand-raise-queue-section";
 import type { HandRaiseQueue } from "./hand-raise-queue";
 import { avatarColorClass } from "./room-layout-rules";
@@ -30,6 +31,7 @@ const STATUS_LABEL: Record<PulseTileStatus, string> = {
 const CLOCK_TICK_MS = 5000;
 
 interface ClassPulsePanelProps {
+  sessionId: string;
   store: PulseStore;
   /** Mọi người trong phòng; người điều hành bị loại khỏi lưới. */
   participants: readonly { identity: string; name: string; isManager?: boolean }[];
@@ -81,7 +83,7 @@ function PulseTileCard({ tile }: { tile: PulseTile }) {
  * Ngăn "Nhịp lớp" của giáo viên: hàng chờ giơ tay + lưới trạng thái chú ý của từng học sinh (nhận realtime qua LiveKit).
  * Học sinh cần chú ý nhất nổi lên đầu; ô xám khi quá 45 giây không có gói mới.
  */
-export function ClassPulsePanel({ store, participants, handQueue, canActOnHands, onCallOn, onLowerHand, onClearHands, onClose }: ClassPulsePanelProps) {
+export function ClassPulsePanel({ sessionId, store, participants, handQueue, canActOnHands, onCallOn, onLowerHand, onClearHands, onClose }: ClassPulsePanelProps) {
   const records = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -108,6 +110,7 @@ export function ClassPulsePanel({ store, participants, handQueue, canActOnHands,
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <HandRaiseQueueSection queue={handQueue} canAct={canActOnHands} onCallOn={onCallOn} onLower={onLowerHand} onClear={onClearHands} />
+        <ClassPulseTimelineSection sessionId={sessionId} />
         <section aria-label="Mức độ chú ý của lớp" className="px-3 py-2">
           <p className="text-sm font-semibold" role="status" data-testid="pulse-summary">
             Đang tập trung {summary.focused}/{summary.live}
