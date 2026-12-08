@@ -41,6 +41,9 @@ import { useHandRaiseQueue } from './use-hand-raise-queue';
 import { useClassPulse } from './use-class-pulse';
 import { ClassPulsePanel } from './class-pulse-panel';
 import { AttentionPrivacyPopover } from './attention-privacy-popover';
+import { useLivePolls } from './use-live-polls';
+import { LivePollPanel } from './live-poll-panel';
+import { LivePollStudentCard } from './live-poll-student-card';
 import { useLeaveRoomOnExit } from './use-leave-room-on-exit';
 import { buildToolItems, type SideTab } from './room-tool-items';
 import type { RoomHeaderInfo } from './room-header';
@@ -219,6 +222,8 @@ export default function RoomClient({
   const hand = useHandRaiseQueue({ isHost, hostId, selfIdentity: currentUserId, selfName: currentUserName, roomId: sessionId, participants, broadcastRef: whiteboardBroadcastRef, onNewHand: playNotificationSound });
   const handleHandEvent = hand.handleEvent;
   const classPulse = useClassPulse({ isManager, hostId, selfIdentity: currentUserId, participants });
+  // Câu hỏi nhanh: REST là nguồn sự thật, gói `live_poll` của máy chủ chỉ cập nhật tức thời.
+  const livePolls = useLivePolls({ sessionId });
   // Ghi hình (C3): backend cho host, GV lớp, instructor khoá và admin (ManageableSession). Web không biết chắc ai là GV
   // lớp/instructor, nên hiện nút cho host + vai TEACHER/SYSTEM_ADMIN; người không đủ quyền nhận 403 có câu riêng.
   // Học viên đang mở bài tập/trắc nghiệm được giao trong phòng: ẩn trợ lý AI nổi cho tới khi đóng bài.
@@ -767,6 +772,7 @@ export default function RoomClient({
     isHost,
     isManager,
     handRaisedCount: hand.queue.length,
+    openPollCount: livePolls.polls.filter((p) => p.status === 'open').length,
     hasAssistant: !!hostId,
     sideTab,
     toggleSideTab,
@@ -817,6 +823,10 @@ export default function RoomClient({
         onClose={() => setSideTab(null)}
       />
     );
+  }
+
+  if (sideTab === 'poll' && isManager) {
+    sideContent = <LivePollPanel sessionId={sessionId} polls={livePolls.polls} actions={livePolls} onClose={() => setSideTab(null)} />;
   }
 
   // Trợ giảng AI giữ mount suốt buổi cho giáo viên (chỉ ẩn khi ở tab khác): gỡ ra sẽ tắt micro chép lời, mất bản chép
@@ -918,6 +928,7 @@ export default function RoomClient({
             onToggleHand={hand.toggleMyHand}
             onPulsePacket={classPulse.handlePacket}
             onPulsePublisherReady={classPulse.setPublisher}
+            onLivePollPacket={livePolls.handlePacket}
             onLocalMicChange={setLocalMic}
             onAiNotesChange={setServerNotesOn}
             toolRail={
@@ -996,6 +1007,9 @@ export default function RoomClient({
       {notification && (
         <AssignmentNotificationToast title={notification.title} onOpen={handleOpenAssignment} onDismiss={() => setNotification(null)} />
       )}
+
+      {/* Câu hỏi nhanh cho học sinh: thẻ nổi không chặn video */}
+      {!isManager && <LivePollStudentCard polls={livePolls.polls} votingId={livePolls.votingId} onVote={livePolls.vote} />}
 
       {/* Exercise panel */}
       {showExercises && isHost && (

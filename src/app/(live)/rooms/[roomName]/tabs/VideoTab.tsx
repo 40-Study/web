@@ -30,6 +30,8 @@ import type { SideTab } from '../room-tool-items';
 import { isSessionEndedPacket, SESSION_ENDED_TOPIC } from '../session-ended';
 import { StudyRoomReporter, type LocalMicState } from './study-room-reporter';
 import { ClassPulseTransport, type PulsePublisher } from './class-pulse-transport';
+import { LivePollReceiver } from './live-poll-receiver';
+import type { LivePollPacket } from '@/lib/live-poll';
 
 interface AssignmentPublishedEvent {
   type: 'assignment_published';
@@ -94,6 +96,8 @@ interface VideoTabProps {
   onPulsePacket?: (payload: Uint8Array, senderIdentity: string | undefined) => void;
   /** Hàm gửi gói nhịp lớp của phòng này (null khi phòng bị gỡ). */
   onPulsePublisherReady?: (publisher: PulsePublisher | null) => void;
+  /** Gói câu hỏi nhanh (topic `live_poll`) do máy chủ phát cho cả phòng hoặc riêng giáo viên. */
+  onLivePollPacket?: (packet: LivePollPacket) => void;
   /** Thông tin hiện trên thanh tiêu đề gọn (tên buổi, tên lớp, giờ bắt đầu). */
   header?: RoomHeaderInfo;
   /** Tab đang mở của ngăn bên cạnh video (chat, hỏi AI, trợ giảng, người tham gia). */
@@ -139,6 +143,7 @@ export default function VideoTab({
   onToggleHand,
   onPulsePacket,
   onPulsePublisherReady,
+  onLivePollPacket,
   header,
   sideTab = null,
   onSideTabChange,
@@ -317,6 +322,7 @@ export default function VideoTab({
           onLeaveResponse={handleLeaveResponse}
         />
         <ClassPulseTransport onPacket={onPulsePacket} onPublisherReady={onPulsePublisherReady} />
+        <LivePollReceiver onPacket={onLivePollPacket} />
         <ParticipantsReporter onParticipantsChange={onParticipantsChange} />
         <StudyRoomReporter onLocalMicChange={onLocalMicChange} onAiNotesChange={onAiNotesChange} />
         <ParticipantLeaveNotifier onParticipantLeft={onParticipantLeft} />

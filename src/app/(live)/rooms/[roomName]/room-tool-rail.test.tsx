@@ -42,6 +42,7 @@ describe("buildToolItems", () => {
       "chat",
       "aiQa",
       "classPulse",
+      "quickPoll",
       "assistant",
       "sandbox",
       "exercises",
@@ -58,6 +59,15 @@ describe("buildToolItems", () => {
     expect(pulse({ isManager: true }).badge).toBeUndefined();
     expect(pulse({ isManager: true, handRaisedCount: 3 }).badge).toBe(3);
     expect(pulse({ isManager: true, sideTab: "pulse" }).active).toBe(true);
+  });
+
+  it("Câu hỏi nhanh: chỉ người điều hành thấy; huy hiệu là số câu đang mở", () => {
+    const poll = (over: Partial<ToolItemInput>) => buildToolItems(input(over)).find((i) => i.id === "quickPoll")!;
+    expect(poll({}).show).toBe(false);
+    expect(poll({ isManager: true }).show).toBe(true);
+    expect(poll({ isManager: true }).badge).toBeUndefined();
+    expect(poll({ isManager: true, openPollCount: 2 }).badge).toBe(2);
+    expect(poll({ isManager: true, sideTab: "poll" }).active).toBe(true);
   });
 
   it("chưa xác định được giáo viên của buổi thì không hiện trợ giảng AI", () => {

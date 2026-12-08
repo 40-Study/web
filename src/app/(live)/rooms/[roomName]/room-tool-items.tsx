@@ -1,5 +1,6 @@
 import {
   Activity,
+  BarChart3,
   Bot,
   ClipboardCheck,
   Code,
@@ -14,7 +15,7 @@ import {
 import type { ReactNode } from "react";
 
 /** Các tab của ngăn bên cạnh video; chỉ một tab mở tại một thời điểm. */
-export type SideTab = "chat" | "ai" | "assistant" | "participants" | "pulse";
+export type SideTab = "chat" | "ai" | "assistant" | "participants" | "pulse" | "poll";
 
 export interface ToolItem {
   id: string;
@@ -35,6 +36,8 @@ export interface ToolItemInput {
   isManager?: boolean;
   /** Số học sinh đang giơ tay: hiện làm huy hiệu trên nút "Nhịp lớp". */
   handRaisedCount?: number;
+  /** Số câu hỏi nhanh đang mở: huy hiệu trên nút "Câu hỏi nhanh" của người điều hành. */
+  openPollCount?: number;
   /** Trợ giảng AI chỉ có khi đã biết chắc người dùng là giáo viên của buổi. */
   hasAssistant: boolean;
   sideTab: SideTab | null;
@@ -67,6 +70,7 @@ export function buildToolItems(s: ToolItemInput): ToolItem[] {
     { id: "chat", label: "Chat", title: "Chat lớp học", active: s.sideTab === "chat", onClick: () => s.toggleSideTab("chat"), icon: <MessageSquare size={ICON_SIZE} aria-hidden="true" />, badge: s.chatUnreadCount && s.chatUnreadCount > 0 ? s.chatUnreadCount : undefined, show: true },
     { id: "aiQa", label: "Hỏi AI", title: "Hỏi AI về bài giảng", active: s.sideTab === "ai", onClick: () => s.toggleSideTab("ai"), icon: <Sparkles size={ICON_SIZE} aria-hidden="true" />, show: true },
     { id: "classPulse", label: "Nhịp lớp", title: "Nhịp lớp: chú ý và giơ tay", active: s.sideTab === "pulse", onClick: () => s.toggleSideTab("pulse"), icon: <Activity size={ICON_SIZE} aria-hidden="true" />, badge: s.handRaisedCount && s.handRaisedCount > 0 ? s.handRaisedCount : undefined, show: s.isManager ?? s.isHost },
+    { id: "quickPoll", label: "Câu hỏi", title: "Câu hỏi nhanh", active: s.sideTab === "poll", onClick: () => s.toggleSideTab("poll"), icon: <BarChart3 size={ICON_SIZE} aria-hidden="true" />, badge: s.openPollCount && s.openPollCount > 0 ? s.openPollCount : undefined, show: s.isManager ?? s.isHost },
     { id: "assistant", label: "Trợ giảng", title: "Trợ giảng AI", active: s.sideTab === "assistant", onClick: () => s.toggleSideTab("assistant"), icon: <Bot size={ICON_SIZE} aria-hidden="true" />, show: s.isHost && s.hasAssistant },
     { id: "sandbox", label: "Code", title: "Trình soạn code", active: s.showSandbox, onClick: s.toggleSandbox, icon: <Code size={ICON_SIZE} aria-hidden="true" />, show: true },
     { id: "exercises", label: "Bài tập", title: "Giao bài tập", active: s.showExercises, onClick: s.toggleExercises, icon: <FileText size={ICON_SIZE} aria-hidden="true" />, show: s.isHost },

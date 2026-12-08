@@ -13,6 +13,7 @@ import { canManageLiveRecording, RECORDING_ACTIVE_POLL_MS } from "../recording-s
 import { useLivestreamRecordings, useRecordingsCanManage } from "../use-livestream-recording";
 import { Button } from "@/components/ui/button";
 import { SessionAnalyticsReport } from "@/components/evaluations/session-analytics-report";
+import { SessionPollsReport } from "@/components/evaluations/session-polls-report";
 import { recordingPlaybackNote } from "@/components/meet/recording-playback-note";
 
 /**
@@ -62,6 +63,11 @@ export default function SessionRecordingsPage() {
               : undefined
           }
         />
+        {canManage && (
+          <div className="mt-8">
+            <SessionPollsReport sessionId={sessionId} />
+          </div>
+        )}
         {recordings.isSuccess && !canManage && (
           <section aria-label="Báo cáo tập trung của bạn" className="mt-8">
             <Button
