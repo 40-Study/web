@@ -248,4 +248,53 @@ describe("useHandRaiseQueue (học sinh)", () => {
     act(() => void vi.advanceTimersByTime(600));
     expect(broadcast).toHaveBeenLastCalledWith({ type: "hand_raised", name: "Bình", raised: true });
   });
+
+  describe("tay giơ sống sót qua việc tải lại trang của chính học sinh", () => {
+    beforeEach(() => window.sessionStorage.clear());
+    const reloaded = (over: Partial<UseHandRaiseQueueOptions> = {}) => student({ roomId: "room-1", ...over });
+
+    it("giơ tay rồi tải lại: nút vẫn là 'đang giơ' và gửi lại kèm mốc host đã phát khi host có mặt", () => {
+      const first = reloaded();
+      act(() => first.result.current.toggleMyHand());
+      act(() => void first.result.current.handleEvent(fromHost([{ identity: "s1", raisedAt: 5 }, { identity: "s2", raisedAt: 7 }])));
+      first.unmount();
+
+      const noHost = people.filter((p) => p.identity !== "host");
+      const second = reloaded({ participants: noHost });
+      expect(second.result.current.myRaised).toBe(true);
+      second.broadcast.mockClear();
+      second.rerender({ ...second.base, participants: people });
+      act(() => void vi.advanceTimersByTime(600));
+      expect(second.broadcast).toHaveBeenLastCalledWith({ type: "hand_raised", name: "Bình", raised: true, raisedAt: 7 });
+    });
+
+    it("hạ tay (tự hạ hoặc bị giáo viên hạ) thì tải lại không còn giơ", () => {
+      const first = reloaded();
+      act(() => first.result.current.toggleMyHand());
+      act(() => first.result.current.toggleMyHand());
+      first.unmount();
+      expect(reloaded().result.current.myRaised).toBe(false);
+
+      const second = reloaded();
+      act(() => second.result.current.toggleMyHand());
+      act(() => void second.result.current.handleEvent(fromHost([], { dismissed: ["s2"] })));
+      second.unmount();
+      expect(reloaded().result.current.myRaised).toBe(false);
+    });
+
+    it("lưu theo từng phòng và bỏ bản đã quá cũ", () => {
+      const first = reloaded();
+      act(() => first.result.current.toggleMyHand());
+      first.unmount();
+      expect(student({ roomId: "room-2" }).result.current.myRaised).toBe(false);
+
+      vi.setSystemTime(Date.now() + 7 * 60 * 60 * 1000);
+      expect(reloaded().result.current.myRaised).toBe(false);
+    });
+
+    it("host không lưu cũng không khôi phục tay giơ", () => {
+      window.sessionStorage.setItem("hand-raise:room-1", JSON.stringify({ raisedAt: 1, savedAt: Date.now() }));
+      expect(setup({ roomId: "room-1" }).result.current.myRaised).toBe(false);
+    });
+  });
 });

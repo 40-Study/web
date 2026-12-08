@@ -216,7 +216,7 @@ export default function RoomClient({
   const randomPicker = useRandomPicker({ isHost, hostId, classId: sessionClassId, participants, broadcastRef: whiteboardBroadcastRef });
   const handleRandomEvent = randomPicker.handleEvent;
   // Hàng chờ giơ tay (host giữ nguồn sự thật, phát lại cho cả phòng) và "Nhịp lớp" (trạng thái chú ý gửi riêng tới người điều hành).
-  const hand = useHandRaiseQueue({ isHost, hostId, selfIdentity: currentUserId, selfName: currentUserName, participants, broadcastRef: whiteboardBroadcastRef, onNewHand: playNotificationSound });
+  const hand = useHandRaiseQueue({ isHost, hostId, selfIdentity: currentUserId, selfName: currentUserName, roomId: sessionId, participants, broadcastRef: whiteboardBroadcastRef, onNewHand: playNotificationSound });
   const handleHandEvent = hand.handleEvent;
   const classPulse = useClassPulse({ isManager, hostId, selfIdentity: currentUserId, participants });
   // Ghi hình (C3): backend cho host, GV lớp, instructor khoá và admin (ManageableSession). Web không biết chắc ai là GV
