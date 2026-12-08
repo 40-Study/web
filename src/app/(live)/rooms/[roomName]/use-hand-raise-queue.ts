@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { toast } from "sonner";
+import { loadRaisedHand, saveRaisedHand } from "./hand-raise-persistence";
 import {
   acceptedRaisedAt,
   buildQueueMessage,
@@ -28,6 +29,8 @@ export interface UseHandRaiseQueueOptions {
   hostId: string | null;
   selfIdentity: string | null;
   selfName: string;
+  /** Mã phòng: tay đang giơ của học sinh được lưu theo phòng để sống sót qua việc tải lại trang. */
+  roomId?: string;
   participants: readonly Participant[];
   broadcastRef: MutableRefObject<Broadcast | null>;
   /** Host: có người vừa giơ tay (phát tiếng chuông). */
@@ -58,10 +61,39 @@ export function useHandRaiseQueue(options: UseHandRaiseQueueOptions) {
     queueRef.current = next;
     setQueueState(next);
   }, []);
-  const setIntent = useCallback((raised: boolean) => {
-    myRaisedRef.current = raised;
-    setMyRaised(raised);
+  /** Lưu (hoặc xoá) tay đang giơ của học sinh; host không giơ tay nên không lưu. */
+  const persistHand = useCallback(() => {
+    const { roomId, isHost } = opts.current;
+    if (!roomId || isHost) return;
+    saveRaisedHand(roomId, myRaisedRef.current ? { raisedAt: myRaisedAtRef.current } : null);
   }, []);
+  const setIntent = useCallback(
+    (raised: boolean) => {
+      myRaisedRef.current = raised;
+      setMyRaised(raised);
+      persistHand();
+    },
+    [persistHand]
+  );
+  const setRaisedAt = useCallback(
+    (raisedAt: number | null) => {
+      myRaisedAtRef.current = raisedAt;
+      persistHand();
+    },
+    [persistHand]
+  );
+
+  // Học sinh tải lại trang: khôi phục tay đang giơ (sau khi hydrate). Hiệu ứng "host có mặt" bên dưới sẽ tự gửi lại kèm
+  // mốc cũ, nên vị trí trong hàng được giữ như khi host tải lại.
+  const roomId = options.roomId;
+  useEffect(() => {
+    if (!roomId || opts.current.isHost) return;
+    const saved = loadRaisedHand(roomId);
+    if (!saved) return;
+    myRaisedAtRef.current = saved.raisedAt;
+    myRaisedRef.current = true;
+    setMyRaised(true);
+  }, [roomId]);
 
   /** Gửi lại tay đang giơ kèm mốc host đã phát (nếu có) để host mới giữ đúng vị trí cũ. */
   const reannounceRaised = useCallback(() => {
@@ -110,10 +142,10 @@ export function useHandRaiseQueue(options: UseHandRaiseQueueOptions) {
         setQueue(message.queue);
         const mine = message.queue.find((e) => e.identity === selfIdentity);
         if (mine) {
-          myRaisedAtRef.current = mine.raisedAt;
+          setRaisedAt(mine.raisedAt);
           setIntent(true);
         } else if (selfIdentity && message.dismissed.includes(selfIdentity)) {
-          myRaisedAtRef.current = null;
+          setRaisedAt(null);
           setIntent(false);
         } else if (myRaisedRef.current) {
           // Đang giơ tay mà hàng của host không có mình: host vừa tải lại trang (hàng rỗng). Tải lại nhanh thì học sinh
@@ -125,7 +157,7 @@ export function useHandRaiseQueue(options: UseHandRaiseQueueOptions) {
       }
       return false;
     },
-    [broadcastQueue, reannounceRaised, setIntent, setQueue]
+    [broadcastQueue, reannounceRaised, setIntent, setQueue, setRaisedAt]
   );
 
   // Host: người rời phòng bị bỏ khỏi hàng; người mới vào thì phát lại hàng (hiện trạng) cho họ.
@@ -164,7 +196,7 @@ export function useHandRaiseQueue(options: UseHandRaiseQueueOptions) {
   const toggleMyHand = useCallback(() => {
     const next = !myRaisedRef.current;
     myRaisedAtRef.current = null;
-    setIntent(next);
+    setIntent(next); // lưu luôn mốc null: host chưa xác nhận mốc mới
     opts.current.broadcastRef.current?.({ type: "hand_raised", name: opts.current.selfName, raised: next });
   }, [setIntent]);
 
