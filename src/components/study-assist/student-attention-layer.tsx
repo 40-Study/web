@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useClearOfBottomBars } from "@/hooks/use-clear-of-bottom-bars";
 import { useAttentionCamera } from "@/hooks/use-attention-camera";
 import { useClassPulsePublisher, type PulseSender } from "@/hooks/use-class-pulse-publisher";
 import { useStudySignals } from "@/hooks/use-study-signals";
@@ -52,6 +53,9 @@ export function StudentAttentionLayer({
   const camera = useAttentionCamera(cameraOn);
   const quizOpen = useRef(false);
   quizOpen.current = quizSet !== null;
+  const anchorRef = useRef<HTMLDivElement>(null);
+  // Thẻ camera nổi phía trên các thanh nút ở đáy phòng (Mic, Cam, Giơ tay...), không đè lên chúng.
+  const bottomClearance = useClearOfBottomBars(anchorRef);
   const scope = useMemo(() => ({ session_id: sessionId }), [sessionId]);
 
   const [sharing] = usePulseSharing();
@@ -77,7 +81,12 @@ export function StudentAttentionLayer({
 
   return (
     <>
-      <div className="absolute bottom-3 left-3 z-30">
+      <div
+        ref={anchorRef}
+        data-testid="attention-camera-anchor"
+        className="pointer-events-none absolute left-3 z-30 max-w-[calc(100%-1.5rem)] [&>*]:pointer-events-auto"
+        style={{ bottom: bottomClearance + 12 }}
+      >
         <AttentionCameraConsent
           enabled={cameraOn}
           status={camera.status}

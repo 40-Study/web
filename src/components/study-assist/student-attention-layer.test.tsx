@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const camera = vi.hoisted(() => ({ enabledCalls: [] as boolean[], status: "starting" }));
@@ -77,5 +77,27 @@ describe("StudentAttentionLayer camera", () => {
     fireEvent.click(screen.getByRole("button", { name: /bật camera/i }));
     expect(lastEnabled()).toBe(true);
     expect(window.localStorage.getItem(OPT_OUT_KEY)).toBeNull();
+  });
+});
+
+describe("StudentAttentionLayer không đè thanh nút", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("đặt thẻ camera phía trên thanh nút ở đáy phòng và không chặn chạm vùng trống", async () => {
+    render(<StudentAttentionLayer sessionId="s1" />);
+    const anchor = screen.getByTestId("attention-camera-anchor");
+    const main = anchor.parentElement as HTMLElement;
+    const rect = (top: number, height: number) =>
+      ({ top, bottom: top + height, left: 0, right: 390, width: 390, height, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    vi.spyOn(main, "getBoundingClientRect").mockReturnValue(rect(0, 700));
+    // LiveKit dựng thanh nút sau khi kết nối: lớp phủ phải đo lại khi cây DOM đổi.
+    const actions = Object.assign(document.createElement("div"), { className: "rl-actions" });
+    vi.spyOn(actions, "getBoundingClientRect").mockReturnValue(rect(636, 64));
+    main.append(actions);
+    // 64px thanh nút + 12px khoảng cách
+    await waitFor(() => expect(anchor.style.bottom).toBe("76px"));
+    expect(anchor.className).toContain("pointer-events-none");
+    expect(anchor.className).toContain("max-w-[calc(100%-1.5rem)]");
+    vi.restoreAllMocks();
   });
 });
