@@ -27,7 +27,7 @@ export function AttentionCameraConsent({
     "h-auto min-h-9 gap-2 border-white/20 bg-transparent px-3 py-1.5 text-xs text-white shadow-none hover:bg-white/10 hover:text-white";
   if (enabled) {
     return (
-      <div className="w-72 space-y-2 rounded-xl border border-white/15 bg-neutral-900/95 p-3 text-xs text-white shadow-xl">
+      <div className="max-h-[40dvh] w-72 max-w-full space-y-2 overflow-y-auto rounded-xl border border-white/15 bg-neutral-900/95 p-3 text-xs text-white shadow-xl">
         <p role="status" className="leading-relaxed">
           {status === "running"
             ? "Camera đang giúp ước lượng sự chú ý ngay trên máy bạn."
@@ -54,7 +54,7 @@ export function AttentionCameraConsent({
   return (
     <section
       aria-label="Theo dõi sự chú ý bằng camera"
-      className="w-72 space-y-2 rounded-xl border border-white/15 bg-neutral-900/95 p-3 text-xs text-white shadow-xl"
+      className="max-h-[40dvh] w-72 max-w-full space-y-2 overflow-y-auto rounded-xl border border-white/15 bg-neutral-900/95 p-3 text-xs text-white shadow-xl"
     >
       <div className="flex items-start justify-between gap-2">
         <strong className="text-sm">Theo dõi sự chú ý bằng camera (tuỳ chọn)</strong>
