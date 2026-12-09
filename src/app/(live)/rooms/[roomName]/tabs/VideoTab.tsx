@@ -330,6 +330,7 @@ export default function VideoTab({
             whiteboardLocked={whiteboardLocked}
             onToggleWhiteboardLock={onToggleWhiteboardLock}
             hostId={hostId}
+            sessionId={sessionId}
             handRaised={handRaised}
             handPosition={handPosition}
             onToggleHand={onToggleHand}

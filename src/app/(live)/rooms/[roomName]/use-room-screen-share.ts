@@ -8,6 +8,7 @@ import { canPublishSource } from "./screen-share-approval";
 import { useShareRequestExpiry, type ShareRequestExpiry } from "./use-share-request-expiry";
 
 export const NO_APPROVER_MESSAGE = "Giáo viên chưa có trong phòng nên chưa thể xin chia sẻ màn hình.";
+export const STUDENT_SHARE_DISABLED_MESSAGE = "Giáo viên đã tắt chia sẻ màn hình cho học viên";
 const EXPIRY_MESSAGES: Record<ShareRequestExpiry, string> = {
   timeout: "Giáo viên chưa phản hồi yêu cầu chia sẻ màn hình. Bạn có thể xin lại.",
   "approver-left": "Giáo viên đã rời phòng nên yêu cầu chia sẻ màn hình đã bị huỷ.",
@@ -74,6 +75,8 @@ interface ScreenShareOptions {
   canManage?: boolean;
   hostId?: string;
   shareApproved?: boolean;
+  /** Giáo viên cho phép học viên chia sẻ màn hình (cài đặt buổi). Mặc định bật; tắt thì học viên không xin/chia sẻ được. */
+  studentShareEnabled?: boolean;
   onShareStarted?: () => void;
   onRequestShare?: () => void;
   /** Có yêu cầu xin chia sẻ đang chờ duyệt (học sinh). */
@@ -91,6 +94,7 @@ export function useRoomScreenShare({
   canManage,
   hostId,
   shareApproved,
+  studentShareEnabled = true,
   onShareStarted,
   onRequestShare,
   pendingShareRequest,
@@ -105,6 +109,7 @@ export function useRoomScreenShare({
   // Người duyệt chia sẻ là host hoặc người điều hành khác (đồng giảng viên, trợ giảng), không chỉ host.
   const approverInRoom = participants.some((p) => !p.isLocal && isManagerParticipant(p, hostId));
   const isStudent = !isHost && !canManage;
+  const studentShareBlocked = isStudent && !studentShareEnabled;
 
   useShareRequestExpiry({
     pending: !!pendingShareRequest,
@@ -114,6 +119,16 @@ export function useRoomScreenShare({
       setShareError(EXPIRY_MESSAGES[reason]);
     },
   });
+
+  // Giáo viên tắt chia sẻ của học viên: huỷ yêu cầu đang chờ (người điều hành bỏ thông báo xin) và báo lý do. Phần đang chia sẻ
+  // do backend thu quyền, LiveKit gỡ track nên nhánh unpublish bên dưới tự chạy.
+  useEffect(() => {
+    if (!studentShareBlocked) return;
+    if (pendingShareRequest) onCancelShareRequest?.();
+    if (pendingShareRequest || isScreenSharing) setShareError(STUDENT_SHARE_DISABLED_MESSAGE);
+    // Chỉ phản ứng lúc cờ chuyển sang tắt; trạng thái chờ/đang chia sẻ đổi sau đó không được báo lại.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studentShareBlocked]);
 
   // Học sinh dừng chia sẻ bằng bất kỳ cách nào (nút của app, thanh "Stop sharing" của trình duyệt, bị thu quyền): báo người
   // điều hành để họ thu quyền publish, nên chia sẻ lại phải xin duyệt lại.
@@ -157,6 +172,10 @@ export function useRoomScreenShare({
   // Tự bật khi được duyệt — đợi quyền publish LiveKit thật sự áp dụng (xem waitForScreenSharePermission).
   useEffect(() => {
     if (!shareApproved || !localParticipant || isScreenSharing) return;
+    if (studentShareBlocked) {
+      onShareStartedRef.current?.(); // duyệt tới sau khi giáo viên đã tắt: bỏ, không bật chia sẻ
+      return;
+    }
     let cancelled = false;
 
     (async () => {
@@ -182,7 +201,7 @@ export function useRoomScreenShare({
     return () => {
       cancelled = true;
     };
-  }, [shareApproved, localParticipant, isScreenSharing]);
+  }, [shareApproved, localParticipant, isScreenSharing, studentShareBlocked]);
 
   // Tự xoá lỗi sau vài giây, tránh dính mãi trên thanh công cụ.
   useEffect(() => {
@@ -202,6 +221,7 @@ export function useRoomScreenShare({
       }
       return;
     }
+    if (studentShareBlocked && !isScreenSharing) return; // nút đã khoá; chặn cả lời gọi lọt qua
     if (isScreenSharing) {
       // Học sinh dừng chia sẻ bất cứ lúc nào: dừng publish ở LiveKit; sự kiện unpublish ở trên báo người điều hành thu quyền.
       await localParticipant?.setScreenShareEnabled(false);
@@ -212,7 +232,7 @@ export function useRoomScreenShare({
     } else {
       onRequestShare?.();
     }
-  }, [isHost, canManage, isScreenSharing, localParticipant, approverInRoom, pendingShareRequest, onCancelShareRequest, onRequestShare]);
+  }, [isHost, canManage, studentShareBlocked, isScreenSharing, localParticipant, approverInRoom, pendingShareRequest, onCancelShareRequest, onRequestShare]);
 
-  return { isScreenSharing, shareError, hostInRoom, participantCount: participants.length, handleScreenShareClick };
+  return { isScreenSharing, shareError, studentShareBlocked, hostInRoom, participantCount: participants.length, handleScreenShareClick };
 }

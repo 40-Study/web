@@ -2,12 +2,13 @@
 
 import { useConnectionState, useTrackToggle } from "@livekit/components-react";
 import { ConnectionState, Track } from "livekit-client";
-import { Hand, Loader2, Lock, LogOut, Mic, MicOff, MonitorUp, Unlock, Users, Video, VideoOff } from "lucide-react";
+import { Hand, Loader2, Lock, LogOut, Mic, MicOff, MonitorOff, MonitorUp, Unlock, Users, Video, VideoOff } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { HostLeaveDialog } from "./host-leave-dialog";
-import { useRoomScreenShare } from "./use-room-screen-share";
+import { STUDENT_SHARE_DISABLED_MESSAGE, useRoomScreenShare } from "./use-room-screen-share";
+import { useStudentScreenShareSetting } from "./use-student-screen-share-setting";
 
 const MEDIA_ERROR_VISIBLE_MS = 8000;
 
@@ -93,6 +94,8 @@ export interface RoomActionBarProps {
   /** Khoá (true) hoặc mở (false) bảng; thiếu thì không hiện nút. */
   onToggleWhiteboardLock?: (locked: boolean) => void;
   hostId?: string;
+  /** Mã buổi: để người điều hành bật/tắt chia sẻ màn hình của học viên (REST). */
+  sessionId?: string;
   handRaised?: boolean;
   /** Vị trí trong hàng chờ giơ tay; hiện trên tooltip nút "Hạ tay". */
   handPosition?: number | null;
@@ -118,6 +121,7 @@ export function RoomActionBar({
   whiteboardLocked,
   onToggleWhiteboardLock,
   hostId,
+  sessionId,
   handRaised,
   handPosition,
   onToggleHand,
@@ -139,11 +143,13 @@ export function RoomActionBar({
     const timer = setTimeout(() => setMediaError(null), MEDIA_ERROR_VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [mediaError]);
-  const { isScreenSharing, shareError, hostInRoom, participantCount, handleScreenShareClick } = useRoomScreenShare({
+  const studentShare = useStudentScreenShareSetting(sessionId);
+  const { isScreenSharing, shareError, studentShareBlocked, hostInRoom, participantCount, handleScreenShareClick } = useRoomScreenShare({
     isHost,
     canManage,
     hostId,
     shareApproved,
+    studentShareEnabled: studentShare.enabled,
     onShareStarted,
     onRequestShare,
     pendingShareRequest,
@@ -153,14 +159,17 @@ export function RoomActionBar({
   // Chỉ host và người điều hành (đồng giảng viên, trợ giảng) chia sẻ màn hình thẳng; học sinh luôn phải xin giáo viên cho phép.
   const canShareDirectly = !!isHost || !!canManage;
 
-  const shareTitle = pendingShareRequest
+  const shareBlocked = studentShareBlocked && !isScreenSharing;
+  const shareTitle = shareBlocked
+    ? STUDENT_SHARE_DISABLED_MESSAGE
+    : pendingShareRequest
     ? "Huỷ yêu cầu chia sẻ (đang chờ giáo viên cho phép)"
     : isScreenSharing
       ? "Dừng chia sẻ màn hình"
       : canShareDirectly
         ? "Chia sẻ màn hình"
         : "Xin chia sẻ màn hình";
-  const shareLabel = pendingShareRequest ? "Huỷ xin" : isScreenSharing ? "Dừng chia sẻ" : canShareDirectly ? "Chia sẻ" : "Xin chia sẻ";
+  const shareLabel = shareBlocked ? "Đã tắt" : pendingShareRequest ? "Huỷ xin" : isScreenSharing ? "Dừng chia sẻ" : canShareDirectly ? "Chia sẻ" : "Xin chia sẻ";
 
   const leaveTitle = pendingLeaveRequest ? "Đang chờ giáo viên cho phép..." : canActDirectly ? "Rời phòng" : "Xin rời phòng";
   const leaveLabel = pendingLeaveRequest ? "Đang chờ" : canActDirectly ? "Rời phòng" : "Xin rời";
@@ -186,11 +195,27 @@ export function RoomActionBar({
         <ActionButton
           label={shareLabel}
           title={shareTitle}
-          icon={<MonitorUp size={20} aria-hidden="true" />}
+          icon={shareBlocked ? <MonitorOff size={20} aria-hidden="true" /> : <MonitorUp size={20} aria-hidden="true" />}
           pressed={isScreenSharing}
-          tone={pendingShareRequest ? "warn" : undefined}
+          tone={pendingShareRequest || shareBlocked ? "warn" : undefined}
+          disabled={shareBlocked}
           onClick={handleScreenShareClick}
         />
+        {canManage && sessionId && (
+          <ActionButton
+            label={studentShare.enabled ? "HV chia sẻ: bật" : "HV chia sẻ: tắt"}
+            title="Cho phép học viên chia sẻ màn hình"
+            icon={studentShare.enabled ? <MonitorUp size={20} aria-hidden="true" /> : <MonitorOff size={20} aria-hidden="true" />}
+            pressed={studentShare.enabled}
+            tone={studentShare.enabled ? undefined : "warn"}
+            disabled={studentShare.pending}
+            onClick={() =>
+              void studentShare.setEnabled(!studentShare.enabled).then((ok) => {
+                if (!ok) setMediaError("Không thể bật/tắt chia sẻ màn hình của học viên. Vui lòng thử lại.");
+              })
+            }
+          />
+        )}
         {canManage && onToggleWhiteboardLock && (
           <ActionButton
             label={whiteboardLocked ? "Mở bảng" : "Khoá bảng"}

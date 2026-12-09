@@ -191,6 +191,16 @@ export const livestreamService = {
       })
       .then((r) => r.data),
 
+  /**
+   * POST /livestream/:sessionId/screenshare/enable|disable — giáo viên/người điều hành cho phép hoặc cấm học viên chia sẻ
+   * màn hình trong buổi (settings.is_screen_share_enabled). Tắt thì backend thu luôn quyền của học viên đang chia sẻ.
+   * Trạng thái mới tới mọi client qua metadata phòng LiveKit.
+   */
+  setStudentScreenShare: (sessionId: string, enabled: boolean) =>
+    api
+      .post<R<null>>(`/livestream/${sessionId}/screenshare/${enabled ? "enable" : "disable"}`, {})
+      .then((r) => r.data),
+
   /** POST /livestream/:sessionId/screenshare/stop — cùng ý nghĩa `targetUserId` như trên. */
   stopScreenShare: (sessionId: string, targetUserId?: string) =>
     api

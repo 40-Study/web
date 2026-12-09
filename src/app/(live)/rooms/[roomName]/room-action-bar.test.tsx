@@ -19,7 +19,8 @@ vi.mock("@livekit/components-react", () => ({
   },
   useConnectionState: () => toggles.state,
 }));
-vi.mock("./use-room-screen-share", () => ({ useRoomScreenShare: () => share.value }));
+vi.mock("./use-room-screen-share", () => ({ useRoomScreenShare: () => share.value, STUDENT_SHARE_DISABLED_MESSAGE: "Giáo viên đã tắt chia sẻ màn hình cho học viên" }));
+vi.mock("./use-student-screen-share-setting", () => ({ useStudentScreenShareSetting: () => ({ enabled: true, pending: false, setEnabled: vi.fn() }) }));
 
 import { RoomActionBar, type RoomActionBarProps } from "./room-action-bar";
 
