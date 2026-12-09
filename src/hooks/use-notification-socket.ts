@@ -34,6 +34,15 @@ interface NotificationPayload {
   created_at: string;
 }
 
+/**
+ * Thông báo về một buổi live trong khi người dùng đang ở chính phòng đó (vd. giáo viên vừa bấm "Dạy ngay" nhận
+ * "Phòng học đã mở… Bấm để vào lớp"): không cần toast, chỉ làm mới dữ liệu.
+ */
+export function isInsideNotifiedRoom(payload: { reference_type?: string; reference_id?: string }): boolean {
+  if (payload.reference_type !== "livestream" || !payload.reference_id || typeof window === "undefined") return false;
+  return window.location.pathname === `/rooms/${payload.reference_id}`;
+}
+
 export function useNotificationSocket() {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -54,7 +63,8 @@ export function useNotificationSocket() {
       const href = getNotificationHref(payload, normalizeRole(roleRef.current), userIdRef.current);
       // Hộp thanh toán của chính khoản này đang mở hoặc vừa hiện màn thành công (rồi tự đóng): không bật thêm toast trùng.
       const shownInDialog =
-        payload.notification_type === "payment_success" && isPaymentShownInDialog(payload.reference_id);
+        (payload.notification_type === "payment_success" && isPaymentShownInDialog(payload.reference_id)) ||
+        isInsideNotifiedRoom(payload);
       // Show toast notification with icon based on type
       if (!shownInDialog) toast(payload.title, {
         description: payload.content,
