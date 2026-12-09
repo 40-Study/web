@@ -8,7 +8,7 @@ const access = (perms: readonly OrgPermission[], isOwner = false) => ({
   hasAny: (req: readonly OrgPermission[]) => req.some((p) => perms.includes(p)),
 });
 const ALL_OPEN = [
-  "Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Ví tổ chức", "Lịch tổng", "Chi nhánh & phòng", "Đơn nghỉ GV", "Nhật ký hoạt động", "Vai trò",
+  "Tổng quan", "Thành viên", "Lớp học", "Phí sàn", "Ví tổ chức", "Lịch tổng", "Chi nhánh & phòng", "Đơn nghỉ GV", "Bảng công", "Nhật ký hoạt động", "Vai trò",
   "Cài đặt tổ chức",
 ];
 const labels = (perms: readonly OrgPermission[], isOwner = false) => visibleOrgMenu(access(perms, isOwner)).map((i) => i.label);
@@ -24,7 +24,7 @@ describe("org-menu", () => {
   it("mục GD1/GD2 khai báo sẵn nhưng ẩn, kể cả với người đủ quyền", () => {
     const hidden = ORG_MENU_ITEMS.filter((i) => i.hidden).map((i) => i.label);
     expect(hidden).toEqual([
-      "Khoá học", "Danh mục", "Học viên", "Bảng công",
+      "Khoá học", "Danh mục", "Học viên",
     ]);
     expect(labels(ORG_PERMISSIONS)).toEqual(ALL_OPEN);
     expect(orgMenu.map((i) => i.label)).toEqual(ALL_OPEN);
@@ -52,6 +52,8 @@ describe("org-menu", () => {
     expect(labels(["ORG_ROLES_MANAGE"])).toEqual(["Vai trò"]);
     expect(labels(["ORG_AUDIT_VIEW"])).toEqual(["Nhật ký hoạt động"]);
     expect(labels(["ORG_LEAVE_APPROVE"])).toEqual(["Đơn nghỉ GV"]);
+    expect(labels(["ORG_TIMESHEETS_VIEW"])).toEqual(["Bảng công"]);
+    expect(labels(["ORG_TIMESHEETS_APPROVE"])).toEqual(["Bảng công"]);
     expect(labels([])).toEqual([]);
   });
 
@@ -60,7 +62,7 @@ describe("org-menu", () => {
     expect(groups.map((g) => [g.label, g.items.map((i) => i.label)])).toEqual([
       [null, ["Tổng quan"]],
       ["Đào tạo", ["Lớp học", "Lịch tổng", "Chi nhánh & phòng"]],
-      ["Nhân sự", ["Thành viên", "Đơn nghỉ GV"]],
+      ["Nhân sự", ["Thành viên", "Đơn nghỉ GV", "Bảng công"]],
       ["Tài chính", ["Phí sàn", "Ví tổ chức"]],
       ["Quản trị", ["Nhật ký hoạt động", "Vai trò", "Cài đặt tổ chức"]],
     ]);
