@@ -47,4 +47,22 @@ describe("useLeaveRoomOnExit", () => {
     vi.advanceTimersByTime(LEAVE_AFTER_UNMOUNT_MS * 2);
     expect(leaveKeepalive).not.toHaveBeenCalled();
   });
+
+  it("buổi đã kết thúc: không gọi rời (server đã chốt, sẽ trả 404)", () => {
+    const ended = { current: true };
+    const { unmount } = renderHook(() => useLeaveRoomOnExit("s4", ended));
+    pageHide(false);
+    unmount();
+    vi.advanceTimersByTime(LEAVE_AFTER_UNMOUNT_MS);
+    expect(leaveKeepalive).not.toHaveBeenCalled();
+  });
+
+  it("cờ kết thúc bật sau khi dựng hook vẫn được tôn trọng khi gỡ component", () => {
+    const ended = { current: false };
+    const { unmount } = renderHook(() => useLeaveRoomOnExit("s5", ended));
+    ended.current = true;
+    unmount();
+    vi.advanceTimersByTime(LEAVE_AFTER_UNMOUNT_MS);
+    expect(leaveKeepalive).not.toHaveBeenCalled();
+  });
 });

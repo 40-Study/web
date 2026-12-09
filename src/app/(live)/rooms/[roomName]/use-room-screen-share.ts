@@ -3,7 +3,25 @@
 import { useLocalParticipant, useParticipants } from "@livekit/components-react";
 import { ParticipantEvent, Track, type LocalParticipant } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isManagerParticipant } from "./room-manager";
 import { canPublishSource } from "./screen-share-approval";
+import { useShareRequestExpiry, type ShareRequestExpiry } from "./use-share-request-expiry";
+
+export const NO_APPROVER_MESSAGE = "Giáo viên chưa có trong phòng nên chưa thể xin chia sẻ màn hình.";
+const EXPIRY_MESSAGES: Record<ShareRequestExpiry, string> = {
+  timeout: "Giáo viên chưa phản hồi yêu cầu chia sẻ màn hình. Bạn có thể xin lại.",
+  "approver-left": "Giáo viên đã rời phòng nên yêu cầu chia sẻ màn hình đã bị huỷ.",
+};
+
+/** Báo người điều hành (qua data channel) để họ thu quyền chia sẻ: backend chỉ cho người quản trị gọi `screenshare/stop`. */
+async function notifyShareStopped(localParticipant: LocalParticipant) {
+  try {
+    const payload = new TextEncoder().encode(JSON.stringify({ type: "share_stopped" }));
+    await localParticipant.publishData(payload, { reliable: true, topic: "whiteboard" });
+  } catch {
+    // Best-effort — học sinh đã dừng share ở phía LiveKit của chính mình dù gói không tới người điều hành.
+  }
+}
 
 /** Người dùng bấm Huỷ ở hộp chọn màn hình của trình duyệt (getDisplayMedia ném NotAllowedError/AbortError). */
 export function isPickerCancelled(err: unknown): boolean {
@@ -58,20 +76,57 @@ interface ScreenShareOptions {
   shareApproved?: boolean;
   onShareStarted?: () => void;
   onRequestShare?: () => void;
-  onDirectShare?: () => void;
+  /** Có yêu cầu xin chia sẻ đang chờ duyệt (học sinh). */
+  pendingShareRequest?: boolean;
+  /** Huỷ yêu cầu đang chờ: học sinh bấm huỷ, hết thời gian chờ hoặc giáo viên rời phòng. */
+  onCancelShareRequest?: () => void;
 }
 
 /**
  * Toàn bộ luồng chia sẻ màn hình của thanh hành động: theo dõi trạng thái đang chia sẻ, tự bật khi giáo viên duyệt,
  * và quyết định bấm nút nghĩa là bật thẳng, xin phép hay dừng.
  */
-export function useRoomScreenShare({ isHost, canManage, hostId, shareApproved, onShareStarted, onRequestShare, onDirectShare }: ScreenShareOptions) {
+export function useRoomScreenShare({
+  isHost,
+  canManage,
+  hostId,
+  shareApproved,
+  onShareStarted,
+  onRequestShare,
+  pendingShareRequest,
+  onCancelShareRequest,
+}: ScreenShareOptions) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
   const [isScreenSharing, setIsScreenSharing] = useState(false);
   // Lỗi chia sẻ màn hình (PR #18) — hiện rõ cho học sinh khi quyền publish không kịp áp dụng sau khi được duyệt.
   const [shareError, setShareError] = useState<string | null>(null);
   const hostInRoom = hostId ? participants.some((p) => p.identity === hostId) : false;
+  // Người duyệt chia sẻ là host hoặc người điều hành khác (đồng giảng viên, trợ giảng), không chỉ host.
+  const approverInRoom = participants.some((p) => !p.isLocal && isManagerParticipant(p, hostId));
+  const isStudent = !isHost && !canManage;
+
+  useShareRequestExpiry({
+    pending: !!pendingShareRequest,
+    approverInRoom,
+    onExpire: (reason) => {
+      onCancelShareRequest?.();
+      setShareError(EXPIRY_MESSAGES[reason]);
+    },
+  });
+
+  // Học sinh dừng chia sẻ bằng bất kỳ cách nào (nút của app, thanh "Stop sharing" của trình duyệt, bị thu quyền): báo người
+  // điều hành để họ thu quyền publish, nên chia sẻ lại phải xin duyệt lại.
+  useEffect(() => {
+    if (!localParticipant || !isStudent) return;
+    const onUnpublished = (publication: { source: Track.Source }) => {
+      if (publication.source === Track.Source.ScreenShare) void notifyShareStopped(localParticipant);
+    };
+    localParticipant.on(ParticipantEvent.LocalTrackUnpublished, onUnpublished);
+    return () => {
+      localParticipant.off(ParticipantEvent.LocalTrackUnpublished, onUnpublished);
+    };
+  }, [localParticipant, isStudent]);
 
   useEffect(() => {
     if (!localParticipant) return;
@@ -148,26 +203,16 @@ export function useRoomScreenShare({ isHost, canManage, hostId, shareApproved, o
       return;
     }
     if (isScreenSharing) {
-      // Học sinh dừng chia sẻ bất cứ lúc nào: dừng publish ở LiveKit trước.
-      //
-      // R2-I2 (re-review vòng 2 PR #18 lần 2): backend chỉ cho actor QUẢN TRỊ được phiên gọi REST `screenshare/stop`
-      // (`getManageableSession` trong `StopScreenShare`), học sinh gọi CHẮC CHẮN 403. Nên chỉ báo qua data-channel để
-      // HOST (actor hợp lệ) gọi REST hộ — xem `RoomClient.handleWhiteboardEvent` nhánh `share_stopped`.
+      // Học sinh dừng chia sẻ bất cứ lúc nào: dừng publish ở LiveKit; sự kiện unpublish ở trên báo người điều hành thu quyền.
       await localParticipant?.setScreenShareEnabled(false);
-      if (localParticipant) {
-        try {
-          const payload = new TextEncoder().encode(JSON.stringify({ type: "share_stopped" }));
-          await localParticipant.publishData(payload, { reliable: true, topic: "whiteboard" });
-        } catch {
-          // Best-effort — học sinh đã dừng share ở phía LiveKit của chính mình dù gói không tới host.
-        }
-      }
-    } else if (!hostInRoom) {
-      onDirectShare?.(); // không có host trong phòng: học sinh được chia sẻ thẳng
+    } else if (pendingShareRequest) {
+      onCancelShareRequest?.(); // bấm lần nữa khi đang chờ = huỷ yêu cầu
+    } else if (!approverInRoom) {
+      setShareError(NO_APPROVER_MESSAGE); // không có giáo viên để duyệt: báo ngay, không chờ vô ích
     } else {
-      onRequestShare?.(); // có host: phải xin phép
+      onRequestShare?.();
     }
-  }, [isHost, canManage, isScreenSharing, localParticipant, hostInRoom, onDirectShare, onRequestShare]);
+  }, [isHost, canManage, isScreenSharing, localParticipant, approverInRoom, pendingShareRequest, onCancelShareRequest, onRequestShare]);
 
   return { isScreenSharing, shareError, hostInRoom, participantCount: participants.length, handleScreenShareClick };
 }

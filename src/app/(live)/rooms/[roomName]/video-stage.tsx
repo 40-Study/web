@@ -14,6 +14,9 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useIsMobile } from "@/lib/meet/use-is-mobile";
 import { resolveStageLayout, resolveWaitingState } from "./room-layout-rules";
+import { isManagerParticipant } from "./room-manager";
+import { resolveStageScreen, sortScreens } from "./screen-share-stage-selection";
+import { ScreenShareSwitcher } from "./screen-share-switcher";
 import { GridLayout, PipLayout, ScreenLayout, SingleLayout, type StageEntry } from "./video-stage-layouts";
 
 interface VideoStageProps {
@@ -23,6 +26,10 @@ interface VideoStageProps {
   handPosition?: number | null;
   isHost?: boolean;
   hostId?: string;
+  /** Người điều hành: thấy nút dừng chia sẻ màn hình của học sinh. */
+  canManage?: boolean;
+  /** Dừng (thu quyền) chia sẻ màn hình của một học sinh theo identity; cần khi `canManage`. */
+  onStopStudentScreenShare?: (identity: string) => Promise<void>;
   /** Lý do LiveKit ngắt kết nối (nếu đã ngắt), để chỉ mời "Vào lại phòng" khi thật sự là rớt mạng. */
   disconnectReason?: DisconnectReason;
 }
@@ -51,7 +58,16 @@ function useLostConnection(state: ConnectionState): boolean {
   return wasConnected && state === ConnectionState.Disconnected;
 }
 
-export function VideoStage({ pip = false, handRaised = false, handPosition = null, isHost = false, hostId, disconnectReason }: VideoStageProps) {
+export function VideoStage({
+  pip = false,
+  handRaised = false,
+  handPosition = null,
+  isHost = false,
+  hostId,
+  canManage = false,
+  onStopStudentScreenShare,
+  disconnectReason,
+}: VideoStageProps) {
   const isMobile = useIsMobile();
   const connectionState = useConnectionState();
   const participants = useParticipants();
@@ -63,8 +79,14 @@ export function VideoStage({ pip = false, handRaised = false, handPosition = nul
     { onlySubscribed: false }
   );
   const lostConnection = useLostConnection(connectionState);
+  // Người xem chọn xem màn hình nào khi có nhiều người cùng chia sẻ; chưa chọn thì mặc định theo thứ tự ưu tiên (host trước).
+  const [selectedScreen, setSelectedScreen] = useState<string | null>(null);
 
-  const screens = tracks.filter((t): t is TrackReference => t.source === Track.Source.ScreenShare && isTrackReference(t));
+  const screens = sortScreens(
+    tracks.filter((t): t is TrackReference => t.source === Track.Source.ScreenShare && isTrackReference(t)),
+    hostId
+  );
+  const stageScreen = resolveStageScreen(screens, hostId, selectedScreen);
   const cameraByIdentity = new Map(tracks.filter((t) => t.source === Track.Source.Camera).map((t) => [t.participant.identity, t]));
   const entries = sortEntries(
     participants.map((participant) => ({ participant, trackRef: cameraByIdentity.get(participant.identity) })),
@@ -87,9 +109,26 @@ export function VideoStage({ pip = false, handRaised = false, handPosition = nul
 
   let content: React.ReactNode;
   if (pip) {
-    content = <PipLayout screen={screens[0]} entry={entries[0]} hostId={hostId} />;
-  } else if (layout.mode === "screen") {
-    content = <ScreenLayout screen={screens[0]} entries={entries} hostId={hostId} />;
+    content = <PipLayout screen={stageScreen} entry={entries[0]} hostId={hostId} />;
+  } else if (layout.mode === "screen" && stageScreen) {
+    const activeIdentity = stageScreen.participant.identity;
+    const stoppable = canManage && !!onStopStudentScreenShare && !stageScreen.participant.isLocal && !isManagerParticipant(stageScreen.participant, hostId);
+    content = (
+      <ScreenLayout
+        screen={stageScreen}
+        entries={entries}
+        hostId={hostId}
+        controls={
+          <ScreenShareSwitcher
+            screens={screens}
+            activeIdentity={activeIdentity}
+            onSelect={setSelectedScreen}
+            canStopActive={stoppable}
+            onStopActive={(identity) => onStopStudentScreenShare?.(identity) ?? Promise.resolve()}
+          />
+        }
+      />
+    );
   } else if (layout.mode === "single") {
     content = <SingleLayout entry={entries[0]} hostId={hostId} waiting={waiting} />;
   } else if (layout.mode === "grid") {

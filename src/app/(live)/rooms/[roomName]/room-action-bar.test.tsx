@@ -63,8 +63,11 @@ describe("RoomActionBar", () => {
     expect(screen.getByText("Xin chia sẻ")).toBeTruthy();
 
     rerender(<RoomActionBar isHost={false} hostId="t1" pendingShareRequest />);
-    const pending = screen.getByRole("button", { name: "Đang chờ giáo viên cho phép..." });
-    expect((pending as HTMLButtonElement).disabled).toBe(true);
+    // Đang chờ thì nút thành "Huỷ xin": bấm được để huỷ, không khoá vĩnh viễn.
+    const pending = screen.getByRole("button", { name: "Huỷ yêu cầu chia sẻ (đang chờ giáo viên cho phép)" }) as HTMLButtonElement;
+    expect(pending.disabled).toBe(false);
+    fireEvent.click(pending);
+    expect(share.value.handleScreenShareClick).toHaveBeenCalledTimes(1);
 
     share.value = { ...share.value, isScreenSharing: true };
     rerender(<RoomActionBar isHost={false} hostId="t1" />);
@@ -72,12 +75,13 @@ describe("RoomActionBar", () => {
     expect(stop.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("học sinh khi chưa có giáo viên trong phòng được chia sẻ và rời thẳng", () => {
+  it("học sinh khi chưa có giáo viên trong phòng vẫn phải xin chia sẻ (không được chia sẻ thẳng) nhưng rời thẳng", () => {
     share.value = { ...share.value, hostInRoom: false };
     const onDirectLeave = vi.fn();
     const onLeave = vi.fn();
     renderBar({ isHost: false, hostId: "t1", onDirectLeave, onLeave });
-    expect(screen.getByRole("button", { name: "Chia sẻ màn hình" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Xin chia sẻ màn hình" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Chia sẻ màn hình" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Rời phòng" }));
     expect(onDirectLeave).toHaveBeenCalledTimes(1);
     expect(onLeave).not.toHaveBeenCalled();

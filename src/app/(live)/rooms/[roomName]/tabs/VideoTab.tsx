@@ -18,6 +18,7 @@ import {
 } from 'livekit-client';
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
+import { livestreamService } from '@/services/livestream.service';
 import { shouldDiscardWhiteboardEvent } from './whiteboard-gate';
 import { isManagerParticipant } from '../room-manager';
 import { publishRoomData } from './room-data-send';
@@ -158,6 +159,7 @@ export default function VideoTab({
 }: VideoTabProps) {
   const [disconnectReason, setDisconnectReason] = useState<DisconnectReason | undefined>(undefined);
   const [pendingShareRequest, setPendingShareRequest] = useState(false);
+  const pendingShareRef = useRef(false);
   const [shareApproved, setShareApproved] = useState(false);
   const [pendingLeaveRequest, setPendingLeaveRequest] = useState(false);
   const [leaveApproved, setLeaveApproved] = useState(false);
@@ -176,17 +178,40 @@ export default function VideoTab({
   const handleRequestShare = () => {
     if (broadcastRef.current) {
       broadcastRef.current({ type: 'share_request', name: currentUserName });
+      pendingShareRef.current = true;
       setPendingShareRequest(true);
     }
   };
 
-  // Handle share response
+  // Học sinh huỷ yêu cầu, hết thời gian chờ hoặc giáo viên đã rời phòng: thôi chờ và báo người điều hành bỏ thông báo xin chia sẻ.
+  const handleCancelShareRequest = useCallback(() => {
+    pendingShareRef.current = false;
+    setPendingShareRequest(false);
+    broadcastRef.current?.({ type: 'share_cancel' });
+  }, []);
+
+  // Handle share response. Phản hồi tới sau khi đã huỷ/hết hạn thì bỏ qua: nếu không, học sinh sẽ tự bật chia sẻ ngoài ý muốn.
   const handleShareResponse = (approved: boolean) => {
+    if (!pendingShareRef.current) return;
+    pendingShareRef.current = false;
     setPendingShareRequest(false);
     if (approved) {
       setShareApproved(true);
     }
   };
+
+  // Người điều hành dừng chia sẻ của một học sinh: thu quyền publish, LiveKit gỡ track ngay.
+  const handleStopStudentScreenShare = useCallback(
+    async (identity: string) => {
+      if (!sessionId) return;
+      try {
+        await livestreamService.stopScreenShare(sessionId, identity);
+      } catch {
+        toast.error('Không dừng được chia sẻ màn hình của học sinh. Vui lòng thử lại.');
+      }
+    },
+    [sessionId]
+  );
 
   // Request to leave room
   const handleRequestLeave = () => {
@@ -226,7 +251,6 @@ export default function VideoTab({
   // Ổn định tham chiếu: hiệu ứng tự bật chia sẻ (use-room-screen-share) phụ thuộc callback này, nếu đổi mỗi lần render
   // thì hiệu ứng chạy lại giữa chừng và có thể mở hai hộp chọn màn hình.
   const handleShareStarted = useCallback(() => setShareApproved(false), []);
-  const handleDirectShare = useCallback(() => setShareApproved(true), []);
 
   return (
     <LiveKitRoom
@@ -274,7 +298,17 @@ export default function VideoTab({
           <RoomHeader {...header} />
           <div className="rl-body">
             <div className="rl-stage">
-              {!pip && <VideoStage handRaised={handRaised} handPosition={handPosition} isHost={isHost} hostId={hostId} disconnectReason={disconnectReason} />}
+              {!pip && (
+                <VideoStage
+                  handRaised={handRaised}
+                  handPosition={handPosition}
+                  isHost={isHost}
+                  hostId={hostId}
+                  canManage={isHost || canManage}
+                  onStopStudentScreenShare={handleStopStudentScreenShare}
+                  disconnectReason={disconnectReason}
+                />
+              )}
               {stageOverlay && <div className="rl-stage__overlay">{stageOverlay}</div>}
             </div>
             <RoomSidePanel
@@ -307,7 +341,7 @@ export default function VideoTab({
             pendingLeaveRequest={pendingLeaveRequest}
             onDirectLeave={onLeave}
             onEndSession={isHost ? onEndSession : undefined}
-            onDirectShare={handleDirectShare}
+            onCancelShareRequest={handleCancelShareRequest}
           />
         </div>
         <AssignmentReceiver onAssignmentReceived={onAssignmentReceived} />

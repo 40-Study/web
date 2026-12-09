@@ -469,11 +469,18 @@ div.rl-chip {
 .rl-screen__view { position: absolute; inset: 0; }
 /* Màn hình chia sẻ giữ nguyên tỉ lệ (contain), không cắt nội dung như video camera. */
 .rl-screen__video { width: 100%; height: 100%; object-fit: contain; display: block; }
-.rl-screen__label {
+.rl-screen__bar {
   position: absolute;
-  left: 0.5rem;
-  bottom: 0.5rem;
+  top: 0.5rem;
+  right: 0.5rem;
   max-width: calc(100% - 1rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.375rem;
+}
+.rl-screen__label {
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -483,6 +490,8 @@ div.rl-chip {
   color: hsl(var(--foreground));
   background: hsl(var(--background) / 0.75);
 }
+.rl-screen__controls { max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 0.375rem; }
+.rl-screen__tabs { max-width: 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.25rem; }
 .rl-strip {
   flex: none;
   width: 11.5rem;
@@ -584,10 +593,11 @@ div.rl-chip {
   .rl-rail > * { flex: none; }
   .rl-rail .rl-tool { min-width: 3.5rem; }
   .rl-rail__divider { width: 1px; height: auto; margin: 0.25rem; align-self: stretch; }
-  .rl-actions { justify-content: flex-start; gap: 0.25rem; padding: 0.375rem 0.5rem; }
-  /* Không co nút theo bề ngang (nhãn như "Khoá bảng" sẽ tràn đè lên nút bên cạnh): giữ cỡ, cuộn ngang thanh. */
+  .rl-actions { justify-content: flex-start; gap: 0.125rem; padding: 0.375rem 0.25rem; }
+  /* Không co nút theo bề ngang (nhãn như "Khoá bảng" sẽ tràn đè lên nút bên cạnh): giữ cỡ, cuộn ngang thanh. Cỡ gọn để bộ
+     nút của học sinh (mic, cam, xin chia sẻ, giơ tay, mọi người, xin rời) vừa khít bề ngang 390px, nút cuối không bị cắt. */
   .rl-actions > * { flex: none; }
-  .rl-actions .rl-act { min-width: 3.5rem; padding-inline: 0.375rem; }
+  .rl-actions .rl-act { min-width: 3rem; padding-inline: 0.25rem; }
   .rl-screen { flex-direction: column; }
   .rl-strip {
     width: auto;
@@ -603,10 +613,10 @@ div.rl-chip {
   .rl-grid { gap: 0.375rem; padding: 0.375rem; }
 }
 
-/* Điện thoại: ngăn bên (chat, hỏi AI...) phủ cả màn hình, nút trợ lý AI nổi ở góc dưới trái sẽ đè lên ô nhập tin.
-   Ẩn nút khi ngăn bên đang mở; cột công cụ vẫn có "Hỏi AI". */
+/* Điện thoại: nút trợ lý AI nổi (góc dưới trái) đè lên công cụ đầu hàng của cột công cụ (Bảng vẽ) và lên ô nhập tin khi ngăn bên
+   phủ màn hình. Ẩn hẳn trong phòng học; cột công cụ vẫn có "Hỏi AI". */
 @media (max-width: 767px) {
-  body:has(.rl-side:not([hidden])) [data-ai-launcher="live-room"] { display: none; }
+  [data-ai-launcher="live-room"] { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
