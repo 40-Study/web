@@ -46,15 +46,14 @@ const nextConfig = {
         ],
       },
       {
+        // Không đặt Cross-Origin-Embedder-Policy ở đây: với COEP, Chrome chặn web worker theo dõi sự chú ý
+        // (script ở /_next/static không mang COEP) ngay khi khởi tạo, học sinh chỉ thấy "Chưa khởi động được theo dõi
+        // sự chú ý". Phòng không cần cross-origin isolation (COOP dưới đây cũng không đủ để có), nên bỏ COEP.
         source: "/rooms/:path*",
         headers: [
           {
             key: "Cross-Origin-Opener-Policy",
             value: "same-origin-allow-popups",
-          },
-          {
-            key: "Cross-Origin-Embedder-Policy",
-            value: "credentialless",
           },
         ],
       },
