@@ -1195,6 +1195,8 @@ export default function RoomClient({
               whiteboardBroadcastRef.current?.({ type: 'share_response', name: shareRequestName, targetIdentity: shareRequestUserId, approved: false });
               if (err instanceof MeetApiError && err.status === 403) {
                 window.alert('Bạn không có quyền duyệt chia sẻ màn hình trong phiên này.');
+              } else if (err instanceof MeetApiError && err.bodyCode === 'SCREEN_SHARE_DISABLED') {
+                window.alert('Bạn đang tắt chia sẻ màn hình của học viên. Bật lại để duyệt yêu cầu.');
               } else {
                 window.alert('Không cấp được quyền chia sẻ màn hình. Vui lòng thử lại.');
               }
