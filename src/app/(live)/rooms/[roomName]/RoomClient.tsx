@@ -87,7 +87,9 @@ export default function RoomClient({
   initialCanManage?: boolean;
 }) {
   const router = useRouter();
-  useLeaveRoomOnExit(sessionId);
+  // Đã xử lý "buổi kết thúc" (tự bấm kết thúc, hoặc nhận session_ended / ROOM_DELETED): chỉ báo và rời phòng một lần.
+  const sessionEndedRef = useRef(false);
+  useLeaveRoomOnExit(sessionId, sessionEndedRef);
   const activeRole = useAuthStore((s) => s.activeRole);
   const roles = useAuthStore((s) => s.roles);
   // Ngăn bên cạnh video (chat, hỏi AI, trợ giảng, người tham gia): chỉ một tab mở một lúc. Desktop gắn cạnh video,
@@ -321,9 +323,6 @@ export default function RoomClient({
     router.refresh();
   };
 
-  // Đã xử lý "buổi kết thúc" (tự bấm kết thúc, hoặc nhận session_ended / ROOM_DELETED): chỉ báo và rời phòng một lần.
-  const sessionEndedRef = useRef(false);
-
   // Host kết thúc buổi cho cả phòng (cùng API "kết thúc thủ công" của trang lịch). Lỗi để hộp thoại tự báo.
   const handleEndSession = useCallback(async () => {
     // Phòng bị xoá ngay sau khi API trả về: host đã tự rời qua hộp thoại, không báo thêm "buổi đã kết thúc".
@@ -556,6 +555,15 @@ export default function RoomClient({
         // NGƯỜI KHÁC để lừa host duyệt nhầm quyền publish cho nạn nhân đó).
         setShareRequestUserId(typeof event.senderIdentity === 'string' ? event.senderIdentity : null);
         playNotificationSound();
+      }
+      return;
+    }
+
+    // Học sinh huỷ yêu cầu (hoặc hết hạn chờ): bỏ thông báo xin chia sẻ của đúng học sinh đó.
+    if (event?.type === 'share_cancel') {
+      if (isManager && typeof event.senderIdentity === 'string' && event.senderIdentity === shareRequestUserId) {
+        setShareRequestName(null);
+        setShareRequestUserId(null);
       }
       return;
     }

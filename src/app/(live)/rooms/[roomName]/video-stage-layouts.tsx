@@ -1,7 +1,7 @@
 "use client";
 
 import { VideoTrack, type TrackReference, type TrackReferenceOrPlaceholder } from "@livekit/components-react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Participant } from "livekit-client";
 import { MonitorUp } from "lucide-react";
 import { ParticipantCard } from "./participant-card";
@@ -27,16 +27,20 @@ function CardCell({ entry, hostId, size }: CardCellProps) {
 }
 
 /** Màn hình đang chia sẻ: video giữ tỉ lệ gốc, nhãn tiếng Việt nằm trong khung (thay nhãn mặc định "'s screen" của LiveKit). */
-function ScreenShareView({ screen }: { screen: TrackReference }) {
+function ScreenShareView({ screen, controls }: { screen: TrackReference; controls?: ReactNode }) {
   const owner = screen.participant.name || screen.participant.identity;
   const label = `Màn hình của ${owner}${screen.participant.isLocal ? " (Bạn)" : ""}`;
   return (
     <div className="rl-screen__view">
       <VideoTrack trackRef={screen} className="rl-screen__video" />
-      <span className="rl-screen__label" title={label}>
-        <MonitorUp size={14} aria-hidden="true" />
-        <span className="rl-card__name">{label}</span>
-      </span>
+      {/* Nhãn và nút điều khiển nằm ở góc trên bên phải: góc dưới trái dành cho thẻ hiệu chuẩn camera và thanh công cụ nổi. */}
+      <div className="rl-screen__bar">
+        <span className="rl-screen__label" title={label}>
+          <MonitorUp size={14} aria-hidden="true" />
+          <span className="rl-card__name">{label}</span>
+        </span>
+        {controls}
+      </div>
     </div>
   );
 }
@@ -72,11 +76,21 @@ export function GridLayout({ entries, hostId, layout }: { entries: StageEntry[];
 }
 
 /** Chia sẻ màn hình là nội dung chính; người tham gia thu gọn thành một dải bên cạnh (hoặc bên dưới trên mobile). */
-export function ScreenLayout({ screen, entries, hostId }: { screen: TrackReference; entries: StageEntry[]; hostId?: string }) {
+export function ScreenLayout({
+  screen,
+  entries,
+  hostId,
+  controls,
+}: {
+  screen: TrackReference;
+  entries: StageEntry[];
+  hostId?: string;
+  controls?: ReactNode;
+}) {
   return (
     <div className="rl-screen">
       <div className="rl-screen__main" data-testid="screen-share-main">
-        <ScreenShareView screen={screen} />
+        <ScreenShareView screen={screen} controls={controls} />
       </div>
       {entries.length > 0 && (
         <div className="rl-strip" data-testid="participant-strip">

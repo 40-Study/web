@@ -104,7 +104,8 @@ export interface RoomActionBarProps {
   onShareStarted?: () => void;
   pendingLeaveRequest?: boolean;
   onDirectLeave?: () => void;
-  onDirectShare?: () => void;
+  /** Học sinh huỷ yêu cầu chia sẻ đang chờ (bấm huỷ, hết thời gian chờ hoặc giáo viên rời phòng). */
+  onCancelShareRequest?: () => void;
   /** Chỉ host: kết thúc buổi cho cả phòng. Có thì "Rời phòng" của host mở hộp chọn kết thúc / chỉ rời. */
   onEndSession?: () => Promise<void>;
 }
@@ -127,7 +128,7 @@ export function RoomActionBar({
   onShareStarted,
   pendingLeaveRequest,
   onDirectLeave,
-  onDirectShare,
+  onCancelShareRequest,
   onEndSession,
 }: RoomActionBarProps) {
   const [hostLeaveOpen, setHostLeaveOpen] = useState(false);
@@ -145,20 +146,21 @@ export function RoomActionBar({
     shareApproved,
     onShareStarted,
     onRequestShare,
-    onDirectShare,
+    pendingShareRequest,
+    onCancelShareRequest,
   });
   const canActDirectly = isHost || !hostInRoom;
-  // Người điều hành (đồng giảng viên, trợ giảng) chia sẻ màn hình thẳng như host; chỉ học sinh mới phải xin phép khi có host.
-  const canShareDirectly = canActDirectly || !!canManage;
+  // Chỉ host và người điều hành (đồng giảng viên, trợ giảng) chia sẻ màn hình thẳng; học sinh luôn phải xin giáo viên cho phép.
+  const canShareDirectly = !!isHost || !!canManage;
 
   const shareTitle = pendingShareRequest
-    ? "Đang chờ giáo viên cho phép..."
+    ? "Huỷ yêu cầu chia sẻ (đang chờ giáo viên cho phép)"
     : isScreenSharing
       ? "Dừng chia sẻ màn hình"
       : canShareDirectly
         ? "Chia sẻ màn hình"
         : "Xin chia sẻ màn hình";
-  const shareLabel = pendingShareRequest ? "Đang chờ" : isScreenSharing ? "Dừng chia sẻ" : canShareDirectly ? "Chia sẻ" : "Xin chia sẻ";
+  const shareLabel = pendingShareRequest ? "Huỷ xin" : isScreenSharing ? "Dừng chia sẻ" : canShareDirectly ? "Chia sẻ" : "Xin chia sẻ";
 
   const leaveTitle = pendingLeaveRequest ? "Đang chờ giáo viên cho phép..." : canActDirectly ? "Rời phòng" : "Xin rời phòng";
   const leaveLabel = pendingLeaveRequest ? "Đang chờ" : canActDirectly ? "Rời phòng" : "Xin rời";
@@ -187,7 +189,6 @@ export function RoomActionBar({
           icon={<MonitorUp size={20} aria-hidden="true" />}
           pressed={isScreenSharing}
           tone={pendingShareRequest ? "warn" : undefined}
-          disabled={pendingShareRequest}
           onClick={handleScreenShareClick}
         />
         {canManage && onToggleWhiteboardLock && (

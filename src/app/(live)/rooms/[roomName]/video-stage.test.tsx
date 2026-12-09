@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConnectionState, DisconnectReason, Track } from "livekit-client";
 
@@ -87,6 +87,70 @@ describe("VideoStage: bố cục theo số người", () => {
     render(<VideoStage hostId="t1" />);
     const names = screen.getAllByTestId("participant-card").map((c) => c.querySelector(".rl-card__name")?.textContent);
     expect(names).toEqual(["Cô Lan", "Học sinh (Bạn)", "Khác"]);
+  });
+});
+
+describe("VideoStage: nhiều người cùng chia sẻ màn hình", () => {
+  const shareOf = (identity: string, name: string, isLocal = false) => ({
+    participant: { identity, name, isLocal },
+    source: Track.Source.ScreenShare,
+    publication: {},
+  });
+  const mainText = () => screen.getByTestId("screen-share-main").textContent;
+
+  beforeEach(() => {
+    lk.participants = [
+      { identity: "t1", name: "Cô Lan", isLocal: false },
+      { identity: "u1", name: "Bạn 1", isLocal: false },
+      { identity: "me", name: "Tôi", isLocal: true },
+    ];
+  });
+
+  it("mặc định ưu tiên màn hình giáo viên dù track của học sinh đứng trước, và báo còn màn hình khác", () => {
+    lk.screens = [shareOf("u1", "Bạn 1"), shareOf("t1", "Cô Lan")];
+    render(<VideoStage hostId="t1" />);
+    expect(mainText()).toContain("Màn hình của Cô Lan");
+    const group = screen.getByRole("group", { name: "Có 2 màn hình đang chia sẻ" });
+    expect(group.querySelectorAll("button")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Xem màn hình của Cô Lan" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("người xem chuyển sang màn hình học sinh; màn hình đó dừng thì quay về mặc định", () => {
+    lk.screens = [shareOf("t1", "Cô Lan"), shareOf("u1", "Bạn 1")];
+    const { rerender } = render(<VideoStage hostId="t1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Xem màn hình của Bạn 1" }));
+    expect(mainText()).toContain("Màn hình của Bạn 1");
+
+    lk.screens = [shareOf("t1", "Cô Lan")];
+    rerender(<VideoStage hostId="t1" />);
+    expect(mainText()).toContain("Màn hình của Cô Lan");
+    expect(screen.queryByTestId("screen-share-switcher")).toBeNull();
+  });
+
+  it("một màn hình duy nhất: không hiện bộ chọn, học sinh xem không có nút dừng", () => {
+    lk.screens = [shareOf("u1", "Bạn 1")];
+    render(<VideoStage hostId="t1" onStopStudentScreenShare={vi.fn()} />);
+    expect(screen.queryByTestId("screen-share-switcher")).toBeNull();
+  });
+
+  it("người điều hành thấy nút dừng chia sẻ của học sinh và bấm thì gọi dừng đúng người", async () => {
+    lk.screens = [shareOf("u1", "Bạn 1")];
+    const onStop = vi.fn().mockResolvedValue(undefined);
+    render(<VideoStage isHost hostId="t1" canManage onStopStudentScreenShare={onStop} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dừng chia sẻ màn hình của Bạn 1" }));
+    await waitFor(() => expect(onStop).toHaveBeenCalledWith("u1"));
+  });
+
+  it("không có nút dừng trên màn hình của chính giáo viên hay người điều hành", () => {
+    lk.screens = [shareOf("t1", "Cô Lan")];
+    render(<VideoStage hostId="t1" canManage onStopStudentScreenShare={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /Dừng chia sẻ màn hình của/ })).toBeNull();
+  });
+
+  it("người điều hành không thấy nút dừng ở màn hình của chính mình", () => {
+    lk.screens = [shareOf("me", "Tôi", true)];
+    render(<VideoStage isHost hostId="me" canManage onStopStudentScreenShare={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /Dừng chia sẻ màn hình của/ })).toBeNull();
   });
 });
 
