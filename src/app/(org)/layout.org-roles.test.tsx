@@ -107,7 +107,7 @@ describe("(org)/layout — vào khu theo quyền tổ chức", () => {
     renderLayout();
     await screen.findByText("NOI DUNG TO CHUC");
     expect(menuLabels()).toEqual([
-      "Tổng quan", "Lớp học", "Lịch tổng", "Chi nhánh & phòng", "Thành viên", "Đơn nghỉ GV", "Phí sàn", "Ví tổ chức", "Nhật ký hoạt động", "Vai trò",
+      "Tổng quan", "Lớp học", "Lịch tổng", "Chi nhánh & phòng", "Thành viên", "Đơn nghỉ GV", "Bảng công", "Phí sàn", "Ví tổ chức", "Nhật ký hoạt động", "Vai trò",
       "Cài đặt tổ chức",
     ]);
   });
@@ -117,16 +117,16 @@ describe("(org)/layout — vào khu theo quyền tổ chức", () => {
     mockPermissions(ACADEMIC);
     renderLayout();
     await screen.findByText("NOI DUNG TO CHUC");
-    expect(menuLabels()).toEqual(["Tổng quan", "Lớp học", "Lịch tổng", "Chi nhánh & phòng", "Đơn nghỉ GV"]);
+    expect(menuLabels()).toEqual(["Tổng quan", "Lớp học", "Lịch tổng", "Chi nhánh & phòng", "Đơn nghỉ GV", "Bảng công"]);
     expect(screen.getByText("Đào tạo")).toBeTruthy();
   });
 
-  it("kế toán: chỉ Tổng quan, Phí sàn và Ví tổ chức", async () => {
+  it("kế toán: thấy Tổng quan, Bảng công, Phí sàn và Ví tổ chức", async () => {
     login("ORG_ACCOUNTANT", true);
     mockPermissions(ACCOUNTANT);
     renderLayout();
     await screen.findByText("NOI DUNG TO CHUC");
-    expect(menuLabels()).toEqual(["Tổng quan", "Phí sàn", "Ví tổ chức"]);
+    expect(menuLabels()).toEqual(["Tổng quan", "Bảng công", "Phí sàn", "Ví tổ chức"]);
   });
 
   it("gõ thẳng URL mục không có quyền: báo không có quyền, không dựng trang", async () => {
