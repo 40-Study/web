@@ -154,7 +154,7 @@ function MyTimesheet({
   return (
     <QueryState
       isLoading={query.isLoading}
-      isError={query.isError && !notFound}
+      isError={notFound ? false : query.isError}
       hasData={!!data}
       error={describeTimesheetError(query.error)}
       onRetry={query.refetch}
