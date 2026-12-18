@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/test-utils/query-wrapper";
 
@@ -64,29 +64,29 @@ describe("CourseReviewsTab", () => {
     for (const call of list.mock.calls) expect(call[1].page_size).toBeLessThanOrEqual(50);
   });
 
-  it("lỗi tải hiện hộp lỗi có nút thử lại", async () => {
-    list.mockRejectedValue(new Error("boom"));
-    const seen: string[] = [];
-    const onErr = (e: ErrorEvent) => seen.push(`window:${e.message}`);
-    const onRej = (r: unknown) => seen.push(`unhandled:${String(r)}`);
-    const onExc = (r: unknown) => seen.push(`uncaught:${String(r)}`);
-    window.addEventListener("error", onErr);
-    process.on("unhandledRejection", onRej);
-    process.on("uncaughtException", onExc);
+  const errorBox = async () => {
     renderWithQuery(<CourseReviewsTab courseId="course-1" />);
     expect(await screen.findByRole("button", { name: /thử lại/i })).toBeTruthy();
-    seen.push(`found calls=${list.mock.calls.length}`);
-    try {
-      cleanup();
-      seen.push("cleanupOk");
-    } catch (e) {
-      seen.push(`cleanupThrew:${(e as Error).message}`);
-    }
-    await new Promise((r) => setTimeout(r, 200));
-    seen.push(`afterWait calls=${list.mock.calls.length}`);
-    window.removeEventListener("error", onErr);
-    process.off("unhandledRejection", onRej);
-    process.off("uncaughtException", onExc);
-    throw new Error(`DEBUG ${seen.join(" | ")}`);
+  };
+
+  it("lỗi A mockRejectedValue", async () => {
+    list.mockRejectedValue(new Error("boom"));
+    await errorBox();
+  });
+
+  it("lỗi B async throw", async () => {
+    list.mockImplementation(async () => {
+      throw new Error("boom");
+    });
+    await errorBox();
+  });
+
+  it("lỗi C reject trễ", async () => {
+    list.mockImplementation(() => new Promise((_, reject) => setTimeout(() => reject(new Error("boom")), 0)));
+    await errorBox();
+  });
+
+  it("lỗi D reject sau test trống", async () => {
+    await Promise.resolve();
   });
 });
