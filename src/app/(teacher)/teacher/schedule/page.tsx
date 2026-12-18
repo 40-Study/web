@@ -286,6 +286,7 @@ export default function TeacherSchedulePage() {
           setLeaveTarget({
             sessionId: target.sessionId,
             classId: target.classId,
+            personalClass: target.personalClass,
             label: `${event.title} · ${format(new Date(event.startTime), "dd/MM/yyyy")} · ${format(new Date(event.startTime), "HH:mm")}–${format(new Date(event.endTime), "HH:mm")}`,
           });
         }}

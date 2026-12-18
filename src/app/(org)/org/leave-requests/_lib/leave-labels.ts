@@ -48,6 +48,8 @@ const LEAVE_ERROR_MESSAGES: Record<string, string> = {
   ERR_CLASS_ARCHIVED: "Lớp đã lưu trữ nên không duyệt được đơn. Bạn vẫn có thể từ chối.",
   ERR_SESSION_CANCELLED: "Buổi học đã bị huỷ nên không duyệt được đơn. Hãy từ chối đơn này.",
   ERR_SESSION_ALREADY_ENDED: "Buổi học đã kết thúc nên không duyệt được đơn. Hãy từ chối đơn này.",
+  ERR_SESSION_STARTED_NEEDS_SUBSTITUTE:
+    "Buổi học đã bắt đầu nên không huỷ được. Hãy chọn người dạy thay để duyệt, hoặc từ chối đơn này.",
   ERR_LEAVE_SELF_REVIEW: "Bạn không thể tự duyệt đơn xin nghỉ của chính mình.",
   PLATFORM_FEE_EXPIRED: LEAVE_FEE_LOCKED_MESSAGE,
   ERR_FORBIDDEN: LEAVE_FORBIDDEN_MESSAGE,
@@ -61,7 +63,8 @@ export function describeLeaveError(error: unknown, fallback = "Không thực hi�
 
 /**
  * Lỗi "ngõ cụt": đơn không còn xử lý được ở dialog này (đã xử lý ở nơi khác, tổ chức quá hạn phí sàn, lớp lưu trữ, buổi đã
- * huỷ/kết thúc). Nơi gọi đóng dialog + chi tiết, báo toast và làm mới danh sách thay vì để người dùng bấm lại.
+ * huỷ/kết thúc). ERR_SESSION_STARTED_NEEDS_SUBSTITUTE KHÔNG nằm ở đây: đơn vẫn pending và chọn được người dạy thay, nên dialog giữ
+ * nguyên và nhắc chọn người dạy thay. Nơi gọi đóng dialog + chi tiết, báo toast và làm mới danh sách thay vì để người dùng bấm lại.
  */
 const LEAVE_DEAD_END_CODES = new Set([
   "ERR_LEAVE_REQUEST_NOT_PENDING",

@@ -57,6 +57,29 @@ export function myLeaveOutcome(request: Pick<TeacherLeaveRequest, "status" | "su
   return null;
 }
 
+/**
+ * Câu cho toast sau khi gửi đơn, theo phản hồi của POST /me/leave-requests. Lớp cá nhân không có tổ chức duyệt: người chịu trách nhiệm
+ * về buổi (giảng viên chính duy nhất, người dạy thay hiện tại) được duyệt ngay và buổi đổi luôn; người khác (trợ giảng) vẫn chờ chủ lớp.
+ */
+export function describeLeaveSubmitResult(
+  request: Pick<TeacherLeaveRequest, "status" | "session_outcome" | "substitute_teacher_name">,
+  personalClass: boolean
+): string {
+  if (request.status !== "approved") {
+    return personalClass ? "Đã gửi đơn xin nghỉ. Đơn đang chờ chủ lớp duyệt." : "Đã gửi đơn xin nghỉ. Đơn đang chờ tổ chức duyệt.";
+  }
+  switch (request.session_outcome) {
+    case "session_cancelled":
+      return "Đã gửi và được duyệt ngay. Buổi học đã bị huỷ, bài học dồn sang buổi sau; học viên và phụ huynh đã được báo.";
+    case "substitute_assigned": {
+      const name = request.substitute_teacher_name?.trim();
+      return name ? `Đã gửi và được duyệt ngay. ${name} sẽ dạy thay buổi này.` : "Đã gửi và được duyệt ngay. Buổi đã giao cho người dạy thay.";
+    }
+    default:
+      return "Đã gửi và được duyệt ngay. Buổi học giữ nguyên.";
+  }
+}
+
 /** Câu tiếng Việt cho lỗi nghiệp vụ khi gửi / rút / tải đơn (mã từ API_DOCUMENTATION.md, mục đơn xin nghỉ của giảng viên). */
 const MY_LEAVE_ERROR_MESSAGES: Record<string, string> = {
   ERR_LEAVE_REQUEST_DUPLICATE: "Bạn đã có một đơn xin nghỉ còn hiệu lực cho buổi này. Hãy rút đơn cũ trước nếu muốn gửi lại.",

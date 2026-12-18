@@ -174,7 +174,9 @@ describe("timetableEntriesToEvents", () => {
   it("buổi cụ thể đang 'scheduled' mang cancelTarget; buổi đã xong/đang học, hoặc lịch của phụ huynh thì không", () => {
     const base = { session_id: "s1", date: "2026-10-05", start_time: "19:00", end_time: "20:30", class_id: "c9" };
     const [scheduled] = timetableEntriesToEvents([entry({ ...base, status: "scheduled" })]);
-    expect(scheduled.cancelTarget).toEqual({ classId: "c9", sessionId: "s1", date: "2026-10-05", startTime: "19:00" });
+    expect(scheduled.cancelTarget).toEqual({ classId: "c9", sessionId: "s1", date: "2026-10-05", startTime: "19:00", personalClass: true });
+    const [orgScheduled] = timetableEntriesToEvents([entry({ ...base, status: "scheduled", organization_id: "o1" })]);
+    expect(orgScheduled.cancelTarget?.personalClass).toBe(false);
     for (const status of ["completed", "in_progress", "cancelled"]) {
       expect(timetableEntriesToEvents([entry({ ...base, status })])[0].cancelTarget).toBeUndefined();
     }

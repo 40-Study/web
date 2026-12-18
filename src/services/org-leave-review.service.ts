@@ -34,7 +34,16 @@ export interface TeacherLeaveRequest {
   updated_at: string;
   /** Tổ chức quá hạn phí sàn: chỉ xem, duyệt/từ chối bị 403 PLATFORM_FEE_EXPIRED. */
   fee_locked?: boolean;
+  /**
+   * Chỉ ở danh sách / chi tiết của người duyệt, đơn pending: duyệt mà không chọn người dạy thay thì buổi bị huỷ (người xin nghỉ
+   * đang dạy buổi). Vắng = buổi giữ nguyên (trợ giảng, đã có người khác dạy thay).
+   */
+  cancels_session_without_substitute?: boolean;
+  /** Chỉ ở phản hồi duyệt / tự duyệt (lớp cá nhân): điều đã xảy ra với buổi. */
+  session_outcome?: LeaveSessionOutcome;
 }
+
+export type LeaveSessionOutcome = "substitute_assigned" | "session_cancelled" | "session_unchanged";
 
 export interface TeacherLeaveRequestList {
   items: TeacherLeaveRequest[];

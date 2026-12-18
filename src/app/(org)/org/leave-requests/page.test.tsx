@@ -370,6 +370,51 @@ describe("/org/leave-requests", () => {
     expect(confirm.disabled).toBe(false);
   });
 
+  it("không chọn người dạy thay và backend sẽ huỷ buổi: dialog báo buổi sẽ bị huỷ, chọn người thì lời báo biến mất", async () => {
+    setup({
+      items: [leave({ cancels_session_without_substitute: true })],
+      candidates: [{ id: "t2", user_name: "tran.binh", full_name: "Trần Bình", busy: false }],
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    const sheet = await openFirstRequest(user);
+    await user.click(within(sheet).getByRole("button", { name: "Duyệt" }));
+    const dialog = await screen.findByTestId("approve-leave-dialog");
+    expect(within(dialog).getByTestId("leave-no-substitute-hint").textContent).toContain("Không chọn người dạy thay thì buổi sẽ bị huỷ");
+    await user.click(within(dialog).getByRole("combobox", { name: "Chọn người dạy thay" }));
+    await user.click(await screen.findByRole("option", { name: "Trần Bình" }));
+    expect(within(dialog).queryByTestId("leave-no-substitute-hint")).toBeNull();
+  });
+
+  it("backend giữ buổi khi không có người dạy thay (trợ giảng nghỉ, buổi đã có người khác dạy thay): dialog không báo buổi sẽ bị huỷ", async () => {
+    setup({ items: [leave()] });
+    const user = userEvent.setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    const sheet = await openFirstRequest(user);
+    await user.click(within(sheet).getByRole("button", { name: "Duyệt" }));
+    const dialog = await screen.findByTestId("approve-leave-dialog");
+    expect(within(dialog).queryByTestId("leave-no-substitute-hint")).toBeNull();
+    expect(within(dialog).queryByText(/buổi sẽ bị huỷ/)).toBeNull();
+  });
+
+  it("buổi đã bắt đầu, không người dạy thay (ERR_SESSION_STARTED_NEEDS_SUBSTITUTE): dialog vẫn mở, nhắc chọn người dạy thay hoặc từ chối", async () => {
+    setup({
+      items: [leave({ cancels_session_without_substitute: true })],
+      approveError: { status: 409, code: "ERR_SESSION_STARTED_NEEDS_SUBSTITUTE", message: "started" },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    const sheet = await openFirstRequest(user);
+    await user.click(within(sheet).getByRole("button", { name: "Duyệt" }));
+    const dialog = await screen.findByTestId("approve-leave-dialog");
+    await user.click(within(dialog).getByTestId("approve-leave-confirm"));
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert.textContent).toContain("Hãy chọn người dạy thay");
+    expect(alert.textContent).toContain("từ chối");
+    expect(screen.getByTestId("approve-leave-dialog")).toBeTruthy();
+    expect(toastMock.error).not.toHaveBeenCalled();
+  });
+
   it("người đề xuất không còn trong danh sách: cảnh báo duyệt sẽ bị từ chối", async () => {
     setup({ items: [leave({ substitute_teacher_id: "t9", substitute_teacher_name: "Phạm Dũng" })] });
     const user = userEvent.setup();

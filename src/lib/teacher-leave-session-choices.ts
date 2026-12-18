@@ -30,6 +30,7 @@ export function upcomingLeaveChoices(entries: TimetableEntry[], now: Date = new 
       target: {
         sessionId: e.session_id,
         classId: e.class_id,
+        personalClass: !e.organization_id,
         label: `${e.class_name || "Lớp học"} · ${formatVnDateOnly(day)} · ${toTimeOfDay(e.start_time)}–${toTimeOfDay(e.end_time)}`,
       },
     });

@@ -256,7 +256,7 @@ export function timetableEntriesToEvents(entries: TimetableEntry[], options: Tim
         kind: "class-session",
         room: roomOf(e),
         ...(audience !== "family" && e.status === "scheduled" && e.class_id
-          ? { cancelTarget: { classId: e.class_id, sessionId: e.session_id, date: day, startTime: startHHmm } }
+          ? { cancelTarget: { classId: e.class_id, sessionId: e.session_id, date: day, startTime: startHHmm, personalClass: !e.organization_id } }
           : {}),
       });
     }
