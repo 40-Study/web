@@ -66,7 +66,20 @@ describe("CourseReviewsTab", () => {
 
   it("lỗi tải hiện hộp lỗi có nút thử lại", async () => {
     list.mockRejectedValue(new Error("boom"));
-    renderWithQuery(<CourseReviewsTab courseId="course-1" />);
-    expect(await screen.findByRole("button", { name: /thử lại/i })).toBeTruthy();
+    const seen: string[] = [];
+    const onErr = (e: ErrorEvent) => seen.push(`window:${e.message}`);
+    const onRej = (r: unknown) => seen.push(`unhandled:${String(r)}`);
+    window.addEventListener("error", onErr);
+    process.on("unhandledRejection", onRej);
+    try {
+      renderWithQuery(<CourseReviewsTab courseId="course-1" />);
+      seen.push(`afterRender:${document.body.innerHTML.slice(0, 200)}`);
+      expect(await screen.findByRole("button", { name: /thử lại/i })).toBeTruthy();
+    } catch (e) {
+      throw new Error(`DEBUG ${seen.join(" | ")} || calls=${list.mock.calls.length} || html=${document.body.innerHTML.slice(0, 300)} || ${(e as Error).message}`);
+    } finally {
+      window.removeEventListener("error", onErr);
+      process.off("unhandledRejection", onRej);
+    }
   });
 });
