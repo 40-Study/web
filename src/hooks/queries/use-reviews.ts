@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { reviewService, CreateReviewDTO, UpdateReviewDTO } from "@/services/review.service";
 import { getErrorMessage } from "@/lib/error-messages";
@@ -17,6 +17,8 @@ export function useCourseReviews(courseId: string, params?: { page?: number; pag
     queryKey: [...reviewKeys.list(courseId), params],
     queryFn: () => reviewService.list(courseId, params),
     enabled: !!courseId,
+    // Đổi page_size (nút "Xem thêm") không làm danh sách nhấp nháy về trạng thái tải.
+    placeholderData: keepPreviousData,
   });
 }
 

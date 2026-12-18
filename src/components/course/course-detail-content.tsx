@@ -10,8 +10,9 @@ import { CourseSyllabus } from "@/components/course/course-syllabus";
 import { InstructorCard } from "@/components/course/instructor-card";
 import { CourseReviews } from "@/components/course/course-reviews";
 import { Button } from "@/components/ui/button";
-import { CourseDetail, Review as DisplayReview } from "@/types/course";
-import type { Review as ApiReview, ReviewListResponse } from "@/services/review.service";
+import { CourseDetail } from "@/types/course";
+import type { ReviewListResponse } from "@/services/review.service";
+import { mapApiReviewsToDisplay, toRatingPercentages } from "@/components/course/course-reviews-mapping";
 
 interface CourseDetailContentProps {
   course: CourseDetail;
@@ -48,35 +49,6 @@ function ReviewsPlaceholder({ state, onRetry }: { state: "loading" | "error"; on
       )}
     </div>
   );
-}
-
-/** API Review (phẳng: user_name/avatar_url) -> shape CourseReviews đang render (user lồng nhau, content, createdAt...). */
-function mapApiReviewsToDisplay(reviews: ApiReview[]): DisplayReview[] {
-  return reviews.map((r) => ({
-    id: r.id,
-    user: {
-      id: r.user_id,
-      name: r.user_name || "Học viên",
-      avatar: r.avatar_url,
-    },
-    rating: r.rating,
-    content: r.comment ?? "",
-    createdAt: r.created_at ?? "",
-    helpful: r.helpful_count,
-  }));
-}
-
-/** rating_counts là SỐ LƯỢNG review/mức sao — CourseReviews cần PHẦN TRĂM để vẽ thanh phân bố. */
-function toRatingPercentages(
-  counts: Record<number, number> | undefined,
-  total: number
-): Record<number, number> {
-  if (!counts || total <= 0) return {};
-  const result: Record<number, number> = {};
-  for (const star of [1, 2, 3, 4, 5]) {
-    result[star] = Math.round(((counts[star] ?? 0) / total) * 100);
-  }
-  return result;
 }
 
 export function CourseDetailContent({
