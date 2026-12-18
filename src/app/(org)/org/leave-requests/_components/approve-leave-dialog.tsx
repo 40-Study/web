@@ -95,7 +95,7 @@ function ApproveLeaveBody({ request, approve, onClose, onApproved, onDeadEnd }: 
   const keepChosen = substitute !== KEEP_PROPOSED && !items.some((c) => c.id === substitute);
   const keepLabel = proposedId
     ? `Giữ người giảng viên đề xuất: ${proposedName}${proposedBusy ? " (trùng lịch dạy)" : ""}`
-    : "Không cần người dạy thay";
+    : "Không chọn người dạy thay (buổi sẽ bị huỷ)";
   const options = [
     { value: KEEP_PROPOSED, label: keepLabel },
     ...(keepChosen ? [{ value: substitute, label: chosenLabel || "Giảng viên đã chọn" }] : []),
@@ -158,11 +158,16 @@ function ApproveLeaveBody({ request, approve, onClose, onApproved, onDeadEnd }: 
             options={options}
             disabled={approve.isPending}
             aria-invalid={busyError || keepingBusy || undefined}
-            aria-describedby="leave-substitute-hint leave-proposed-hint"
+            aria-describedby="leave-substitute-hint leave-proposed-hint leave-no-substitute-hint"
           />
           <p id="leave-substitute-hint" className="text-xs text-muted-foreground">
             {hint}
           </p>
+          {!proposedId && substitute === KEEP_PROPOSED && (
+            <p id="leave-no-substitute-hint" className="text-xs text-amber-700 dark:text-amber-400" data-testid="leave-no-substitute-hint">
+              Không chọn người dạy thay thì buổi sẽ bị huỷ (bài học dồn sang buổi sau), học viên và phụ huynh sẽ được báo.
+            </p>
+          )}
           {keepingBusy && (
             <p id="leave-proposed-hint" className="text-xs text-amber-700 dark:text-amber-400">
               {proposedName} đã có buổi dạy khác trùng giờ. Hãy chọn người khác để duyệt.

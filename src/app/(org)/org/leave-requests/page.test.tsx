@@ -370,6 +370,19 @@ describe("/org/leave-requests", () => {
     expect(confirm.disabled).toBe(false);
   });
 
+  it("không chọn người dạy thay: dialog báo buổi sẽ bị huỷ, chọn người thì lời báo biến mất", async () => {
+    setup({ candidates: [{ id: "t2", user_name: "tran.binh", full_name: "Trần Bình", busy: false }] });
+    const user = userEvent.setup();
+    renderWithProviders(<OrgLeaveRequestsPage />);
+    const sheet = await openFirstRequest(user);
+    await user.click(within(sheet).getByRole("button", { name: "Duyệt" }));
+    const dialog = await screen.findByTestId("approve-leave-dialog");
+    expect(within(dialog).getByTestId("leave-no-substitute-hint").textContent).toContain("Không chọn người dạy thay thì buổi sẽ bị huỷ");
+    await user.click(within(dialog).getByRole("combobox", { name: "Chọn người dạy thay" }));
+    await user.click(await screen.findByRole("option", { name: "Trần Bình" }));
+    expect(within(dialog).queryByTestId("leave-no-substitute-hint")).toBeNull();
+  });
+
   it("người đề xuất không còn trong danh sách: cảnh báo duyệt sẽ bị từ chối", async () => {
     setup({ items: [leave({ substitute_teacher_id: "t9", substitute_teacher_name: "Phạm Dũng" })] });
     const user = userEvent.setup();
