@@ -72,17 +72,19 @@ describe("TeacherLeaveRequestsPage", () => {
     expect(calls(/^\/me\/leave-requests$/, "GET")[0].params).toMatchObject({ status: "pending", page: 1, page_size: 20 });
   });
 
-  it("hiện kết quả: duyệt có người dạy thay, duyệt không có người dạy thay, từ chối kèm ghi chú; chỉ đơn chờ có nút Rút đơn", async () => {
+  it("hiện kết quả: có người dạy thay, buổi đã huỷ (kèm buổi bù), buổi không đổi, từ chối kèm ghi chú; chỉ đơn chờ có nút Rút đơn", async () => {
     items = [
-      { ...base, id: "a", status: "approved", substitute_teacher_id: "t-2", substitute_teacher_name: "Trần Bình" },
-      { ...base, id: "b", status: "approved" },
+      { ...base, id: "a", status: "approved", session_outcome: "substitute_assigned", substitute_teacher_id: "t-2", substitute_teacher_name: "Trần Bình" },
+      { ...base, id: "b", status: "approved", session_outcome: "session_cancelled", makeup_session_date: "2026-12-30" },
+      { ...base, id: "d", status: "approved", session_outcome: "session_unchanged" },
       { ...base, id: "c", status: "rejected", review_note: "Thiếu người dạy thay" },
     ];
     renderWithProviders(<TeacherLeaveRequestsPage />);
     const outcomes = (await screen.findAllByTestId("leave-outcome")).map((n) => n.textContent);
     expect(outcomes).toEqual([
-      "Đã được duyệt. Trần Bình sẽ dạy thay buổi này.",
-      "Đã được duyệt, chưa có người dạy thay. Tổ chức sẽ sắp xếp người dạy buổi này.",
+      "Đã được duyệt. Người dạy thay: Trần Bình.",
+      "Đã được duyệt. Buổi học đã huỷ, bài được dồn sang buổi sau. Buổi bù: 30/12/2026.",
+      "Đã được duyệt. Buổi vẫn diễn ra với giảng viên chính.",
       "Đơn bị từ chối. Lý do: Thiếu người dạy thay",
     ]);
     expect(screen.queryByRole("button", { name: "Rút đơn" })).toBeNull();

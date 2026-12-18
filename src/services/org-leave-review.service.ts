@@ -39,8 +39,10 @@ export interface TeacherLeaveRequest {
    * đang dạy buổi). Vắng = buổi giữ nguyên (trợ giảng, đã có người khác dạy thay).
    */
   cancels_session_without_substitute?: boolean;
-  /** Chỉ ở phản hồi duyệt / tự duyệt (lớp cá nhân): điều đã xảy ra với buổi. */
+  /** Đơn đã duyệt: điều đã xảy ra với buổi (backend suy ra từ trạng thái hiện tại của buổi). Vắng với đơn chưa duyệt. */
   session_outcome?: LeaveSessionOutcome;
+  /** YYYY-MM-DD: ngày buổi bù khi buổi bị huỷ; chỉ ở danh sách / chi tiết đơn của chính giảng viên, vắng khi huỷ không có bài để bù. */
+  makeup_session_date?: string;
 }
 
 export type LeaveSessionOutcome = "substitute_assigned" | "session_cancelled" | "session_unchanged";

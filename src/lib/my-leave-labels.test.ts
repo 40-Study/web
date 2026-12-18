@@ -8,14 +8,33 @@ describe("myLeaveOutcome", () => {
     expect(myLeaveOutcome({ status: "cancelled" })).toBeNull();
   });
 
-  it("đã duyệt có người dạy thay: nêu tên người dạy thay", () => {
-    expect(myLeaveOutcome({ status: "approved", substitute_teacher_id: "t2", substitute_teacher_name: "Trần B" })).toBe(
-      "Đã được duyệt. Trần B sẽ dạy thay buổi này."
+  it("đã duyệt, đã giao người dạy thay: nêu tên người dạy thay", () => {
+    expect(
+      myLeaveOutcome({ status: "approved", session_outcome: "substitute_assigned", substitute_teacher_id: "t2", substitute_teacher_name: "Trần B" })
+    ).toBe("Đã được duyệt. Người dạy thay: Trần B.");
+    expect(myLeaveOutcome({ status: "approved", session_outcome: "substitute_assigned", substitute_teacher_id: "t2" })).toBe(
+      "Đã được duyệt. Đã có người dạy thay buổi này."
     );
   });
 
-  it("đã duyệt không người dạy thay: nói rõ chưa có người dạy", () => {
-    expect(myLeaveOutcome({ status: "approved" })).toContain("chưa có người dạy thay");
+  it("đã duyệt, buổi đã huỷ: nói buổi huỷ và bài dồn; có ngày buổi bù thì nêu", () => {
+    expect(myLeaveOutcome({ status: "approved", session_outcome: "session_cancelled" })).toBe(
+      "Đã được duyệt. Buổi học đã huỷ, bài được dồn sang buổi sau."
+    );
+    expect(myLeaveOutcome({ status: "approved", session_outcome: "session_cancelled", makeup_session_date: "2026-12-30" })).toBe(
+      "Đã được duyệt. Buổi học đã huỷ, bài được dồn sang buổi sau. Buổi bù: 30/12/2026."
+    );
+  });
+
+  it("đã duyệt, buổi không đổi (trợ giảng nghỉ): buổi vẫn diễn ra, không hứa tổ chức sắp xếp", () => {
+    const text = myLeaveOutcome({ status: "approved", session_outcome: "session_unchanged" });
+    expect(text).toBe("Đã được duyệt. Buổi vẫn diễn ra với giảng viên chính.");
+    expect(text).not.toContain("Tổ chức");
+  });
+
+  it("đã duyệt nhưng backend chưa trả kết quả với buổi: chỉ nói điều chắc chắn", () => {
+    expect(myLeaveOutcome({ status: "approved" })).toBe("Đã được duyệt.");
+    expect(myLeaveOutcome({ status: "approved", substitute_teacher_name: "Trần B" })).toBe("Đã được duyệt. Người dạy thay: Trần B.");
   });
 
   it("bị từ chối: kèm ghi chú của người duyệt, thiếu ghi chú vẫn có câu", () => {
