@@ -5,7 +5,8 @@
  */
 
 import { getFallbackNotificationHref } from "@/lib/notification-route-fallbacks";
-import { resolveRoleAwareHref } from "@/lib/routes";
+import { isOrgWorkingRole } from "@/lib/org-permissions";
+import { getRoleHomeRoute, resolveRoleAwareHref } from "@/lib/routes";
 import { childIdOfNotification, childNotificationHref, isChildNotificationType } from "@/components/parent/child-notification";
 
 export interface NotificationTarget {
@@ -102,6 +103,13 @@ export function getNotificationHref(n: NotificationTarget, role?: string | null,
       if (!childId) return "/settings/family";
       const evaluation = n.reference_id ? `&evaluation=${encodeURIComponent(n.reference_id)}` : "";
       return `/parent/children/${encodeURIComponent(childId)}?tab=evaluations${evaluation}`;
+    }
+    // Tổ chức thêm mình / cấp thêm vai: có vai làm việc (chủ, quản trị, giáo vụ, kế toán) thì mở khu /org; vai giảng viên,
+    // học viên hay vai tự đặt không có khu /org (guard sẽ đá ra /403) nên về trang chủ của vai đang dùng.
+    case "org_member_added": {
+      const roleNames = Array.isArray(n.data?.role_names) ? n.data.role_names : [];
+      const hasWorkingRole = roleNames.some((r) => typeof r === "string" && isOrgWorkingRole(r.trim().toUpperCase()));
+      return hasWorkingRole ? "/org" : getRoleHomeRoute(role);
     }
     case "friend_request":
       return "/friends?tab=requests";

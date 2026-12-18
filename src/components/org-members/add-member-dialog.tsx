@@ -85,8 +85,8 @@ export function AddMemberDialog({ open, onOpenChange, roles, memberIds, onSubmit
         <DialogTitle>Thêm thành viên</DialogTitle>
         <DialogDescription>
           {byEmail
-            ? "Tìm người đã có tài khoản bằng email, rồi chọn vai trò trong tổ chức."
-            : "Tìm người dùng đã có tài khoản theo tên hoặc email, rồi chọn vai trò trong tổ chức."}
+            ? "Tìm người đã có tài khoản bằng email, rồi chọn vai trò trong tổ chức. Người được thêm sẽ nhận thông báo ngay."
+            : "Tìm người dùng đã có tài khoản theo tên hoặc email, rồi chọn vai trò trong tổ chức. Người được thêm sẽ nhận thông báo ngay."}
         </DialogDescription>
         <div className="mt-2 space-y-3">
           {byEmail ? (
