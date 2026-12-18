@@ -68,6 +68,8 @@ const CODE_MESSAGES: Record<string, string> = {
   CLASS_HAS_PAID_STUDENTS: "Lớp có học viên đã thanh toán khoá học nên không thể đóng hoặc xoá.",
   CLASS_END_DATE_PAST_WITH_STUDENTS: "Lớp đang có học viên nên không thể đặt ngày kết thúc về quá khứ.",
   // Sổ điểm theo cột (backend grades.column_id, 409). Message backend là tiếng Anh nên câu của web luôn được dùng.
+  // POST /reports (400): cùng người báo cáo cùng đối tượng lần thứ hai. Message backend là tiếng Anh nên câu của web luôn được dùng.
+  ERR_REPORT_DUPLICATE: "Bạn đã báo cáo nội dung này rồi. Đội ngũ kiểm duyệt sẽ xem xét báo cáo trước đó.",
   GRADE_ALREADY_IN_COLUMN: "Học viên đã có điểm ở cột này. Hãy sửa điểm hiện có thay vì nhập điểm mới.",
   GRADES_FINALIZED: "Điểm của lớp đã chốt nên không thể sửa điểm, cột điểm hay điểm tổng kết nữa.",
   NO_GRADES_TO_FINALIZE: "Chưa có học viên nào có điểm nên chưa thể chốt điểm tổng kết.",

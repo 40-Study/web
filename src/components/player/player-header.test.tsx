@@ -46,4 +46,19 @@ describe("PlayerHeader", () => {
     render(<PlayerHeader courseSlug="git" />);
     expect(screen.getByRole("link", { name: "Khoá học của tôi" }).getAttribute("href")).toBe("/teacher/courses");
   });
+
+  it("học viên trong player thấy nút Báo cáo khoá; giảng viên chủ khoá và khi thiếu courseId thì không", () => {
+    useAuthStore.setState({ isAuthenticated: true, user: { id: "u1", email: "s@demo.com", name: "Lê Văn C" } });
+    const { unmount } = render(<PlayerHeader courseSlug="git" courseId="c1" instructorId="t1" />);
+    expect(screen.getByRole("button", { name: "Báo cáo nội dung" })).toBeTruthy();
+    unmount();
+
+    const own = render(<PlayerHeader courseSlug="git" courseId="c1" instructorId="u1" />);
+    expect(screen.queryByRole("button", { name: "Báo cáo nội dung" })).toBeNull();
+    own.unmount();
+
+    render(<PlayerHeader courseSlug="git" />);
+    expect(screen.queryByRole("button", { name: "Báo cáo nội dung" })).toBeNull();
+    useAuthStore.setState({ isAuthenticated: false });
+  });
 });

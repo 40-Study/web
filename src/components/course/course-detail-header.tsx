@@ -12,6 +12,7 @@ import { WishlistButton } from "@/components/course/wishlist-button";
 import { CourseDeliveryModeBadge } from "@/components/course/course-delivery-mode-badge";
 import type { CourseRatingSummary } from "@/components/course/course-rating-summary";
 import { Badge } from "@/components/ui/badge";
+import { ReportContentButton } from "@/components/report/report-content-button";
 
 interface CourseDetailHeaderProps {
   course: CourseDetail;
@@ -119,11 +120,15 @@ export function CourseDetailHeader({ course, ratingSummary, isEnrolled = false }
         </div>
 
         {/* QA2 F-10: lưu khoá vào danh sách yêu thích (trang /wishlist). */}
-        {!isEnrolled && (
-          <div className="mt-5">
-            <WishlistButton courseId={String(course.id)} variant="button" />
-          </div>
-        )}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          {!isEnrolled && <WishlistButton courseId={String(course.id)} variant="button" />}
+          <ReportContentButton
+            targetType="course"
+            targetId={String(course.id)}
+            targetLabel={course.title}
+            ownerId={course.instructor?.id ? String(course.instructor.id) : undefined}
+          />
+        </div>
       </div>
     </div>
   );
