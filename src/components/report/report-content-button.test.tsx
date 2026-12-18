@@ -30,6 +30,6 @@ describe("ReportContentButton", () => {
     render(<ReportContentButton targetType="course" targetId="c1" ownerId="teacher-1" />);
     expect(screen.queryByTestId("report-dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Báo cáo nội dung" }));
-    expect(screen.getByTestId("report-dialog")).toHaveTextContent("c1");
+    expect(screen.getByTestId("report-dialog").textContent).toBe("c1");
   });
 });

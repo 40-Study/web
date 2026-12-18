@@ -33,9 +33,9 @@ describe("ReportContentDialog", () => {
       "Quấy rối hoặc xúc phạm",
       "Lý do khác",
     ]) {
-      expect(screen.getByLabelText(label)).toBeInTheDocument();
+      expect(screen.getByLabelText(label)).toBeTruthy();
     }
-    expect(screen.getByRole("button", { name: "Gửi báo cáo" })).toBeDisabled();
+    expect((screen.getByRole("button", { name: "Gửi báo cáo" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("gửi đúng payload, báo thành công và đóng hộp thoại", async () => {
@@ -87,6 +87,6 @@ describe("ReportContentDialog", () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
     expect(onOpenChange).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Gửi báo cáo" })).toBeEnabled();
+    expect((screen.getByRole("button", { name: "Gửi báo cáo" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

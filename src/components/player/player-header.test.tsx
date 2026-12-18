@@ -6,7 +6,7 @@ import { useAuthStore } from "@/stores/auth.store";
 
 describe("PlayerHeader", () => {
   afterEach(() => {
-    useAuthStore.setState({ user: null, activeRole: null, roles: [] });
+    useAuthStore.setState({ user: null, isAuthenticated: false, activeRole: null, roles: [] });
   });
 
   it("hiện chữ tắt của người đang học thay vì 'TK'", () => {
@@ -59,6 +59,5 @@ describe("PlayerHeader", () => {
 
     render(<PlayerHeader courseSlug="git" />);
     expect(screen.queryByRole("button", { name: "Báo cáo nội dung" })).toBeNull();
-    useAuthStore.setState({ isAuthenticated: false });
   });
 });
