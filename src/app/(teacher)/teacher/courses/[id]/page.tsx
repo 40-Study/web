@@ -62,6 +62,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CourseReviewsTab } from "./_components/course-reviews-tab";
 import { cn } from "@/lib/utils";
 import { isUuid } from "@/lib/uuid";
 import { useCourse } from "@/hooks/queries/use-courses";
@@ -1263,69 +1265,82 @@ export default function CourseDetailPage() {
         intakeSubscriberCount={course.intake_subscriber_count}
       />
 
-      {/* Sections & Lessons */}
-      {sections.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <p className="text-muted-foreground mb-3">Khoá học chưa có chương nào</p>
-            {!isLocked && (
-              <Button onClick={() => setSectionDialog(true)}>
-                <Plus className="w-4 h-4 mr-1" /> Thêm chương đầu tiên
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleSectionDragEnd}>
-          <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-            <div className="space-y-3">
-              {sections.map((section) => (
-                <SortableSectionCard
-                  key={section.id}
-                  section={section}
-                  courseId={courseId}
-                  onAddLesson={(sectionId) => {
-                    setLessonDialog(sectionId);
-                    setLessonTitle("");
-                    setLessonDesc("");
-                    setLessonDuration("");
-                    setLessonPreview(false);
-                    setLessonMandatory(true);
-                  }}
-                  onDeleteSection={handleDeleteSection}
-                  onOpenAddModal={openAddContentModal}
-                  onEditContent={(content) => {
-                    // Nội dung bài viết sửa trên trang bài học (có trình soạn thảo); modal chỉ đổi tiêu đề.
-                    if (content.type === "article") {
-                      router.push(`/teacher/courses/${courseId}/lessons/${content.lesson_id}`);
-                      return;
-                    }
-                    setEditingContent(content);
-                    setCurrentLessonId(content.lesson_id);
-                    setEditContentModal(true);
-                  }}
-                  onViewVideo={(content) => {
-                    setPreviewingVideo(content);
-                    setVideoPreviewModal(true);
-                  }}
-                  readOnly={isLocked}
-                />
-              ))}
-            </div>
-          </SortableContext>
-        </DndContext>
-      )}
+      <Tabs defaultValue="content" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="content">Nội dung</TabsTrigger>
+          <TabsTrigger value="reviews">Đánh giá</TabsTrigger>
+        </TabsList>
 
-      {/* Add section — big button at bottom. Khoá chưa có chương đã có nút "Thêm chương đầu tiên" ở thẻ trống: không lặp CTA. */}
-      {!isLocked && sections.length > 0 && (
-        <Button
-          variant="ghost"
-          onClick={() => setSectionDialog(true)}
-          className="h-auto w-full gap-2 rounded-xl border-2 border-dashed py-4 text-sm font-medium text-muted-foreground hover:border-primary-300 hover:bg-primary-50/30 hover:text-primary-600 dark:hover:text-primary-400 dark:hover:border-primary-500/30"
-        >
-          <Plus className="w-5 h-5" /> Thêm chương mới
-        </Button>
-      )}
+        <TabsContent value="content" className="space-y-6">
+        {/* Sections & Lessons */}
+        {sections.length === 0 ? (
+          <Card>
+            <CardContent className="py-12 text-center">
+              <p className="text-muted-foreground mb-3">Khoá học chưa có chương nào</p>
+              {!isLocked && (
+                <Button onClick={() => setSectionDialog(true)}>
+                  <Plus className="w-4 h-4 mr-1" /> Thêm chương đầu tiên
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleSectionDragEnd}>
+            <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+              <div className="space-y-3">
+                {sections.map((section) => (
+                  <SortableSectionCard
+                    key={section.id}
+                    section={section}
+                    courseId={courseId}
+                    onAddLesson={(sectionId) => {
+                      setLessonDialog(sectionId);
+                      setLessonTitle("");
+                      setLessonDesc("");
+                      setLessonDuration("");
+                      setLessonPreview(false);
+                      setLessonMandatory(true);
+                    }}
+                    onDeleteSection={handleDeleteSection}
+                    onOpenAddModal={openAddContentModal}
+                    onEditContent={(content) => {
+                      // Nội dung bài viết sửa trên trang bài học (có trình soạn thảo); modal chỉ đổi tiêu đề.
+                      if (content.type === "article") {
+                        router.push(`/teacher/courses/${courseId}/lessons/${content.lesson_id}`);
+                        return;
+                      }
+                      setEditingContent(content);
+                      setCurrentLessonId(content.lesson_id);
+                      setEditContentModal(true);
+                    }}
+                    onViewVideo={(content) => {
+                      setPreviewingVideo(content);
+                      setVideoPreviewModal(true);
+                    }}
+                    readOnly={isLocked}
+                  />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )}
+
+        {/* Add section — big button at bottom. Khoá chưa có chương đã có nút "Thêm chương đầu tiên" ở thẻ trống: không lặp CTA. */}
+        {!isLocked && sections.length > 0 && (
+          <Button
+            variant="ghost"
+            onClick={() => setSectionDialog(true)}
+            className="h-auto w-full gap-2 rounded-xl border-2 border-dashed py-4 text-sm font-medium text-muted-foreground hover:border-primary-300 hover:bg-primary-50/30 hover:text-primary-600 dark:hover:text-primary-400 dark:hover:border-primary-500/30"
+          >
+            <Plus className="w-5 h-5" /> Thêm chương mới
+          </Button>
+        )}
+        </TabsContent>
+
+        <TabsContent value="reviews">
+          <CourseReviewsTab courseId={courseId} />
+        </TabsContent>
+      </Tabs>
 
       {/* ═══ Create Section Dialog ═══ */}
       <Dialog open={sectionDialog} onOpenChange={(open) => (open || !sectionBusy) && setSectionDialog(open)}>
