@@ -38,7 +38,19 @@ export function useCourseReviewsPaged(courseId: string, pageSize: number) {
   const seen = new Set<string>();
   const reviews = (query.data?.pages ?? []).flatMap((p) => p.data).filter((r) => !seen.has(r.id) && !!seen.add(r.id));
   const latest = query.data?.pages.at(-1);
-  return { ...query, reviews, total: latest?.total ?? 0, latest };
+  // Chọn từng field thay vì spread `query`: spread đọc mọi getter của kết quả react-query (kể cả `promise`).
+  return {
+    reviews,
+    latest,
+    total: latest?.total ?? 0,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
+    hasNextPage: query.hasNextPage,
+    isFetchingNextPage: query.isFetchingNextPage,
+    fetchNextPage: query.fetchNextPage,
+  };
 }
 
 // ─── Mutations ─────────────────────────────────────────────────────────────

@@ -47,13 +47,11 @@ describe("CourseReviewsTab", () => {
 
   it("'Xem thêm' nạp trang kế (page + 1, page_size không đổi), nối vào danh sách và ẩn nút khi đã đủ", async () => {
     const base = { total: 15, page_size: 10, average_rating: 4, rating_counts: { 4: 15 } };
-    list.mockImplementation((_id: string, params: { page: number }) =>
-      Promise.resolve(
-        params.page === 1
-          ? { ...base, page: 1, data: Array.from({ length: 10 }, (_, i) => review(`a${i}`, `Người ${i}`, `Nhận xét a${i}`)) }
-          : { ...base, page: 2, data: Array.from({ length: 5 }, (_, i) => review(`b${i}`, `Bạn ${i}`, `Nhận xét b${i}`)) }
-      )
-    );
+    const pageOf = (prefix: string, n: number) =>
+      Array.from({ length: n }, (_, i) => review(`${prefix}${i}`, `Người ${prefix}${i}`, `Nhận xét ${prefix}${i}`));
+    list
+      .mockResolvedValueOnce({ ...base, page: 1, data: pageOf("a", 10) })
+      .mockResolvedValueOnce({ ...base, page: 2, data: pageOf("b", 5) });
     renderWithQuery(<CourseReviewsTab courseId="course-1" />);
 
     fireEvent.click(await screen.findByText("Xem thêm đánh giá"));
@@ -63,7 +61,7 @@ describe("CourseReviewsTab", () => {
     expect(screen.getByText("Nhận xét a0")).toBeTruthy();
     expect(screen.queryByText("Xem thêm đánh giá")).toBeNull();
     // Backend kẹp page_size tối đa 50: không bao giờ được xin lớn hơn.
-    for (const [, params] of list.mock.calls) expect(params.page_size).toBeLessThanOrEqual(50);
+    for (const call of list.mock.calls) expect(call[1].page_size).toBeLessThanOrEqual(50);
   });
 
   it("lỗi tải hiện hộp lỗi có nút thử lại", async () => {
