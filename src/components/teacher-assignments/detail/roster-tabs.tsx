@@ -222,6 +222,7 @@ export function SubmissionsTab({ assignment }: { assignment: TeacherAssignmentRe
           onOpenChange={(open) => !open && setFinalizeIds(null)}
           assignmentId={assignment.id}
           assignmentTitle={assignment.title}
+          kind={assignment.kind}
           studentIds={finalizeIds.length > 0 ? finalizeIds : undefined}
           onDone={(message) => {
             setStatus(message);

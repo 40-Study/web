@@ -22,7 +22,7 @@ import { getErrorMessage } from "@/lib/error-messages";
 import { formatScoreInput } from "@/lib/format-score-vi";
 import { submissionVerdictLabel } from "@/lib/live-submission-verdict";
 import { isQuizLanguage } from "@/lib/quiz-submission-review";
-import { GRADE_MAX_SCORE, machineScoreToTen, parseScoreInput, submissionText } from "@/lib/submission-grading";
+import { GRADE_MAX_SCORE, isManualOnlyLanguage, machineScoreToTen, parseScoreInput, submissionText } from "@/lib/submission-grading";
 import { useAssignmentRosterPages, useSaveFinalGrade } from "@/hooks/queries/use-assignment-manage";
 import { useSubmission } from "@/hooks/queries/use-submissions";
 import { useStudentGrades } from "@/hooks/queries/use-grades";
@@ -46,6 +46,8 @@ const COMMENT_TEMPLATES = ["Thiếu trường hợp biên.", "Độ phức tạp
 export function suggestedScore(row: RosterRow): number | null {
   if (row.state !== "awaiting_finalization" && row.state !== "finalized") return null;
   if (!row.latest_submission) return null;
+  // Bài tự luận đã chấm tay (chờ chốt) có điểm máy chấm 0 giả: không gợi ý.
+  if (isManualOnlyLanguage(row.latest_submission.language)) return null;
   return machineScoreToTen(row.latest_submission.score);
 }
 

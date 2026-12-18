@@ -231,6 +231,28 @@ describe("TodoView — thao tác tại dòng", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("chốt hàng loạt bài tự luận: cột Máy chấm hiện — thay vì 0", async () => {
+    m.getTodo.mockResolvedValue(
+      todo({ badge_count: 1, awaiting_finalization: { count: 1, items: [assignmentItem({ id: "e1", title: "Tự luận chương 3", kind: "essay" })] } })
+    );
+    m.finalizeGrades.mockResolvedValue({
+      dry_run: true,
+      items: [{ student_id: "s1", student_name: "Hoàng Minh Khôi", submission_id: "x1", auto_score: 0, score: 8, max_score: 10, action: "keep_manual" as const }],
+      finalized: 1,
+      created: 0,
+      kept_manual: 1,
+      replaced_auto_zero: 0,
+      skipped: [],
+    });
+    renderTodo();
+    fireEvent.click(await screen.findByRole("button", { name: "Chốt hàng loạt Tự luận chương 3" }));
+    const dialog = await screen.findByRole("dialog");
+    const row = (await within(dialog).findByText("Hoàng Minh Khôi")).closest("tr") as HTMLElement;
+    const cells = within(row).getAllByRole("cell");
+    expect(cells[1].textContent).toBe("—");
+    expect(within(dialog).queryByText("0/10")).toBeNull();
+  });
+
   it("bài nháp: Giao ngay có xác nhận rồi gọi publish; sắp hạn nhắc theo số học viên; bài kẹt có Chấm tay", async () => {
     m.getTodo.mockResolvedValue(
       todo({

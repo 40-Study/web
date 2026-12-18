@@ -36,7 +36,7 @@ import {
   useUndoZeroGradesNow,
   useZeroGrades,
 } from "@/hooks/queries/use-assignment-manage";
-import type { FinalizeMode, FinalizeResult, RemindResult, ZeroGradesResult } from "@/services/assignment-manage.service";
+import type { AssignmentKind, FinalizeMode, FinalizeResult, RemindResult, ZeroGradesResult } from "@/services/assignment-manage.service";
 import {
   cooldownUntil,
   errorCode,
@@ -288,11 +288,13 @@ interface FinalizeDialogProps {
   assignmentId: string;
   assignmentTitle: string;
   studentIds?: string[];
+  /** Bài tự luận không có điểm máy chấm: cột "Máy chấm" hiện "—" thay vì 0. */
+  kind?: AssignmentKind;
   onDone?: (message: string) => void;
 }
 
 /** Luôn gọi `dry_run: true` trước để xem ai được chốt, điểm bao nhiêu; chỉ ghi khi giảng viên bấm xác nhận. */
-export function FinalizeDialog({ open, onOpenChange, assignmentId, assignmentTitle, studentIds, onDone }: FinalizeDialogProps) {
+export function FinalizeDialog({ open, onOpenChange, assignmentId, assignmentTitle, studentIds, kind, onDone }: FinalizeDialogProps) {
   const preview = useFinalizeAssignmentGrades();
   const commit = useFinalizeAssignmentGrades();
   const [mode, setMode] = useState<FinalizeMode>("accepted");
@@ -392,7 +394,7 @@ export function FinalizeDialog({ open, onOpenChange, assignmentId, assignmentTit
                     {items.map((item) => (
                       <TableRow key={item.student_id}>
                         <TableCell>{item.student_name}</TableCell>
-                        <TableCell className="text-right tabular-nums">{formatMachineScore(item.auto_score)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{kind === "essay" ? "—" : formatMachineScore(item.auto_score)}</TableCell>
                         <TableCell className="text-right tabular-nums">{formatScoreOutOf(item.score, item.max_score)}</TableCell>
                         <TableCell className="text-muted-foreground">{FINALIZE_ACTION_LABEL[item.action] ?? item.action}</TableCell>
                       </TableRow>
