@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { reviewService, CreateReviewDTO, UpdateReviewDTO } from "@/services/review.service";
 import { getErrorMessage } from "@/lib/error-messages";
@@ -17,9 +17,28 @@ export function useCourseReviews(courseId: string, params?: { page?: number; pag
     queryKey: [...reviewKeys.list(courseId), params],
     queryFn: () => reviewService.list(courseId, params),
     enabled: !!courseId,
-    // Đổi page_size (nút "Xem thêm") không làm danh sách nhấp nháy về trạng thái tải.
-    placeholderData: keepPreviousData,
   });
+}
+
+/**
+ * Danh sách đánh giá tải theo trang ("Xem thêm"). Backend kẹp page_size tối đa 50 nên không thể tăng page_size để lấy
+ * thêm: phải gọi trang kế (`page`) rồi nối lại. Khoá nằm dưới `reviewKeys.list` nên mọi mutation đều làm mới danh sách.
+ */
+export function useCourseReviewsPaged(courseId: string, pageSize: number) {
+  const query = useInfiniteQuery({
+    queryKey: [...reviewKeys.list(courseId), "paged", pageSize],
+    queryFn: ({ pageParam }) => reviewService.list(courseId, { page: pageParam, page_size: pageSize }),
+    initialPageParam: 1,
+    // Còn trang sau khi số dòng đã đi qua chưa tới `total`; trang rỗng thì dừng để không hỏi mãi khi `total` lệch.
+    getNextPageParam: (last, pages) =>
+      last.data.length > 0 && pages.length * pageSize < last.total ? pages.length + 1 : undefined,
+    enabled: !!courseId,
+  });
+  // Đánh giá mới chen vào đầu danh sách có thể đẩy một dòng sang trang sau: bỏ trùng theo id.
+  const seen = new Set<string>();
+  const reviews = (query.data?.pages ?? []).flatMap((p) => p.data).filter((r) => !seen.has(r.id) && !!seen.add(r.id));
+  const latest = query.data?.pages.at(-1);
+  return { ...query, reviews, total: latest?.total ?? 0, latest };
 }
 
 // ─── Mutations ─────────────────────────────────────────────────────────────

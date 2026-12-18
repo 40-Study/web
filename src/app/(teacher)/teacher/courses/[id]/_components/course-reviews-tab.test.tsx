@@ -31,38 +31,44 @@ describe("CourseReviewsTab", () => {
     });
     renderWithQuery(<CourseReviewsTab courseId="course-1" />);
 
-    expect(await screen.findByText("Bài giảng rất rõ ràng")).toBeInTheDocument();
-    expect(screen.getByText("Lan")).toBeInTheDocument();
-    expect(screen.getByText("4.0")).toBeInTheDocument();
-    expect(screen.getByText("1 đánh giá")).toBeInTheDocument();
+    expect(await screen.findByText("Bài giảng rất rõ ràng")).toBeTruthy();
+    expect(screen.getByText("Lan")).toBeTruthy();
+    expect(screen.getByText("4.0")).toBeTruthy();
+    expect(screen.getByText("1 đánh giá")).toBeTruthy();
     expect(list).toHaveBeenCalledWith("course-1", { page: 1, page_size: 10 });
-    expect(screen.queryByText("Xem thêm đánh giá")).not.toBeInTheDocument();
+    expect(screen.queryByText("Xem thêm đánh giá")).toBeNull();
   });
 
   it("khoá chưa có đánh giá hiện trạng thái rỗng", async () => {
     list.mockResolvedValue({ data: [], total: 0, page: 1, page_size: 10, average_rating: 0, rating_counts: {} });
     renderWithQuery(<CourseReviewsTab courseId="course-1" />);
-    expect(await screen.findByText("Chưa có đánh giá nào")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có đánh giá nào")).toBeTruthy();
   });
 
-  it("còn đánh giá chưa tải thì 'Xem thêm' nạp page_size lớn hơn", async () => {
-    list.mockResolvedValue({
-      data: [review("r1", "Lan", "Tốt")],
-      total: 15,
-      page: 1,
-      page_size: 10,
-      average_rating: 4,
-      rating_counts: { 4: 15 },
-    });
+  it("'Xem thêm' nạp trang kế (page + 1, page_size không đổi), nối vào danh sách và ẩn nút khi đã đủ", async () => {
+    const base = { total: 15, page_size: 10, average_rating: 4, rating_counts: { 4: 15 } };
+    list.mockImplementation((_id: string, params: { page: number }) =>
+      Promise.resolve(
+        params.page === 1
+          ? { ...base, page: 1, data: Array.from({ length: 10 }, (_, i) => review(`a${i}`, `Người ${i}`, `Nhận xét a${i}`)) }
+          : { ...base, page: 2, data: Array.from({ length: 5 }, (_, i) => review(`b${i}`, `Bạn ${i}`, `Nhận xét b${i}`)) }
+      )
+    );
     renderWithQuery(<CourseReviewsTab courseId="course-1" />);
 
     fireEvent.click(await screen.findByText("Xem thêm đánh giá"));
-    await waitFor(() => expect(list).toHaveBeenCalledWith("course-1", { page: 1, page_size: 20 }));
+
+    await waitFor(() => expect(list).toHaveBeenCalledWith("course-1", { page: 2, page_size: 10 }));
+    expect(await screen.findByText("Nhận xét b4")).toBeTruthy();
+    expect(screen.getByText("Nhận xét a0")).toBeTruthy();
+    expect(screen.queryByText("Xem thêm đánh giá")).toBeNull();
+    // Backend kẹp page_size tối đa 50: không bao giờ được xin lớn hơn.
+    for (const [, params] of list.mock.calls) expect(params.page_size).toBeLessThanOrEqual(50);
   });
 
   it("lỗi tải hiện hộp lỗi có nút thử lại", async () => {
     list.mockRejectedValue(new Error("boom"));
     renderWithQuery(<CourseReviewsTab courseId="course-1" />);
-    expect(await screen.findByRole("button", { name: /thử lại/i })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /thử lại/i })).toBeTruthy();
   });
 });

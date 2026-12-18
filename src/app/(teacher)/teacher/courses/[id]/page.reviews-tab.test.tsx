@@ -22,7 +22,7 @@ const mockSubmitReview = vi.fn();
 const mockWithdrawReview = vi.fn();
 // Mặc định khoá có 1 chương / 1 bài: khoá rỗng bị khoá nút gửi duyệt (D2), xem test riêng bên dưới.
 const ONE_LESSON_SECTIONS = [{ id: "sec-1", title: "QA-Chuong 1", order: 1, lessons: [{ id: "les-1", title: "QA-Bai 1", order: 1 }] }];
-let mockSections: unknown[] = ONE_LESSON_SECTIONS;
+const mockSections: unknown[] = ONE_LESSON_SECTIONS;
 
 vi.mock("@/hooks/queries/use-courses", () => ({
   useCourse: () => ({ data: mockCourse, isLoading: false }),
@@ -84,14 +84,14 @@ describe("/teacher/courses/[id] — tab Đánh giá", () => {
     mockCourse = { id: "course-1", title: "Khoá test", instructor_id: OWNER_ID, status: "published" };
     render(<TeacherCourseDetailPage />);
 
-    expect(screen.getByText("QA-Chuong 1")).toBeInTheDocument();
+    expect(screen.getByText("QA-Chuong 1")).toBeTruthy();
     expect(screen.queryByTestId("reviews-tab")).toBeNull();
 
     const tab = screen.getByRole("tab", { name: "Đánh giá" });
     fireEvent.mouseDown(tab);
     fireEvent.click(tab);
 
-    expect(screen.getByTestId("reviews-tab")).toHaveTextContent("course-1");
+    expect(screen.getByTestId("reviews-tab").textContent).toContain("course-1");
     expect(screen.queryByText("QA-Chuong 1")).toBeNull();
   });
 });
