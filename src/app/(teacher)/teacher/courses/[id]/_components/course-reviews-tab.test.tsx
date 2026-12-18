@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/test-utils/query-wrapper";
 
 const list = vi.hoisted(() => vi.fn());
-const plain = vi.hoisted(() => ({ fn: null as null | ((...a: unknown[]) => Promise<unknown>) }));
+// Lỗi tải giả lập bằng hàm thường, không qua vi.fn: vi.fn trả thẳng promise reject làm test fail kèm đúng lỗi đó dù
+// react-query đã bắt (đã thử: A/B/C qua vi.fn fail, hàm thường qua).
+const failWith = vi.hoisted(() => ({ fn: null as null | (() => Promise<never>) }));
 vi.mock("@/services/review.service", () => ({
-  reviewService: { list: (...a: unknown[]) => (plain.fn ? plain.fn(...a) : list(...a)) },
+  reviewService: { list: (...a: unknown[]) => (failWith.fn ? failWith.fn() : list(...a)) },
 }));
 
 import { CourseReviewsTab } from "./course-reviews-tab";
@@ -22,7 +24,7 @@ const review = (id: string, name: string, comment: string) => ({
 
 beforeEach(() => {
   list.mockReset();
-  plain.fn = null;
+  failWith.fn = null;
 });
 
 describe("CourseReviewsTab", () => {
@@ -70,29 +72,9 @@ describe("CourseReviewsTab", () => {
     for (const call of list.mock.calls) expect(call[1].page_size).toBeLessThanOrEqual(50);
   });
 
-  const errorBox = async () => {
+  it("lỗi tải hiện hộp lỗi có nút thử lại", async () => {
+    failWith.fn = () => Promise.reject(new Error("boom"));
     renderWithQuery(<CourseReviewsTab courseId="course-1" />);
     expect(await screen.findByRole("button", { name: /thử lại/i })).toBeTruthy();
-  };
-
-  it("lỗi E vi.fn then-throw", async () => {
-    list.mockImplementation(() =>
-      Promise.resolve().then(() => {
-        throw new Error("boom");
-      })
-    );
-    await errorBox();
-  });
-
-  it("lỗi F hàm thường Promise.reject", async () => {
-    plain.fn = () => Promise.reject(new Error("boom"));
-    await errorBox();
-  });
-
-  it("lỗi G hàm thường async throw", async () => {
-    plain.fn = async () => {
-      throw new Error("boom");
-    };
-    await errorBox();
   });
 });
