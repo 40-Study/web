@@ -4,6 +4,7 @@
  */
 import { ApiError } from "@/lib/errors";
 import { getErrorMessage } from "@/lib/error-messages";
+import { formatVnDateOnly } from "@/lib/vn-datetime";
 import type { TeacherLeaveRequest, TeacherLeaveStatus } from "@/services/org-leave-review.service";
 
 type BadgeVariant = "default" | "success" | "warning" | "destructive" | "outline";
@@ -40,15 +41,32 @@ export function myLeaveStatusVariant(status: string): BadgeVariant {
 }
 
 /**
- * Kết quả của đơn bằng một câu cho giảng viên: duyệt có / không người dạy thay, bị từ chối kèm ghi chú. `null` khi còn chờ
- * duyệt hoặc đã rút (không có kết quả để nói).
+ * Kết quả của đơn bằng một câu cho giảng viên, theo điều đã xảy ra với buổi (`session_outcome`): có người dạy thay, buổi đã huỷ
+ * (kèm ngày buổi bù nếu có), hoặc buổi vẫn diễn ra với giảng viên chính. Bị từ chối thì kèm ghi chú. `null` khi còn chờ duyệt hoặc
+ * đã rút (không có kết quả để nói).
  */
-export function myLeaveOutcome(request: Pick<TeacherLeaveRequest, "status" | "substitute_teacher_name" | "substitute_teacher_id" | "review_note">): string | null {
+export function myLeaveOutcome(
+  request: Pick<
+    TeacherLeaveRequest,
+    "status" | "substitute_teacher_name" | "substitute_teacher_id" | "review_note" | "session_outcome" | "makeup_session_date"
+  >
+): string | null {
   if (request.status === "approved") {
     const substitute = request.substitute_teacher_name?.trim();
-    if (substitute) return `Đã được duyệt. ${substitute} sẽ dạy thay buổi này.`;
-    if (request.substitute_teacher_id) return "Đã được duyệt. Đã có người dạy thay buổi này.";
-    return "Đã được duyệt, chưa có người dạy thay. Tổ chức sẽ sắp xếp người dạy buổi này.";
+    const substituteLine = substitute ? `Người dạy thay: ${substitute}.` : "Đã có người dạy thay buổi này.";
+    switch (request.session_outcome) {
+      case "session_cancelled": {
+        const makeup = request.makeup_session_date ? ` Buổi bù: ${formatVnDateOnly(request.makeup_session_date)}.` : "";
+        return `Đã được duyệt. Buổi học đã huỷ, bài được dồn sang buổi sau.${makeup}`;
+      }
+      case "substitute_assigned":
+        return `Đã được duyệt. ${substituteLine}`;
+      case "session_unchanged":
+        return "Đã được duyệt. Buổi vẫn diễn ra với giảng viên chính.";
+      default:
+        // Backend cũ chưa trả kết quả với buổi: chỉ nói điều chắc chắn.
+        return request.substitute_teacher_id || substitute ? `Đã được duyệt. ${substituteLine}` : "Đã được duyệt.";
+    }
   }
   if (request.status === "rejected") {
     const note = request.review_note?.trim();
