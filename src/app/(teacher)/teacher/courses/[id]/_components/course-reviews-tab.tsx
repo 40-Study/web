@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { CourseReviews } from "@/components/course/course-reviews";
 import { mapApiReviewsToDisplay, toRatingPercentages } from "@/components/course/course-reviews-mapping";
 import { QueryState } from "@/components/common/query-state";
-import { useCourseReviewsPaged } from "@/hooks/queries/use-reviews";
+import { useCourseReviewPages } from "@/hooks/queries/use-reviews";
 
 // Backend kẹp page_size tối đa 50; 10 mỗi lần giữ danh sách ngắn, "Xem thêm" nạp trang kế rồi nối vào.
 const PAGE_SIZE = 10;
@@ -13,26 +14,27 @@ const PAGE_SIZE = 10;
  * trang công khai. Backend chưa có API giảng viên trả lời đánh giá nên tab chỉ xem.
  */
 export function CourseReviewsTab({ courseId }: { courseId: string }) {
-  const { latest, reviews, total, isLoading, isError, error, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    useCourseReviewsPaged(courseId, PAGE_SIZE);
+  const [pageCount, setPageCount] = useState(1);
+  const { summary, reviews, total, isLoading, isError, error, refetch, hasMore, isFetchingMore } =
+    useCourseReviewPages(courseId, PAGE_SIZE, pageCount);
 
   return (
     <QueryState
       isLoading={isLoading}
       isError={isError}
       error={error}
-      hasData={latest !== undefined}
+      hasData={summary !== undefined}
       onRetry={() => refetch()}
     >
-      {latest && (
+      {summary && (
         <CourseReviews
-          rating={Number(latest.average_rating ?? 0)}
+          rating={Number(summary.average_rating ?? 0)}
           reviewCount={total}
           reviews={mapApiReviewsToDisplay(reviews)}
-          ratingDistribution={toRatingPercentages(latest.rating_counts, total)}
-          hasMore={hasNextPage && reviews.length < total}
+          ratingDistribution={toRatingPercentages(summary.rating_counts, total)}
+          hasMore={hasMore}
           onLoadMore={() => {
-            if (!isFetchingNextPage) fetchNextPage();
+            if (!isFetchingMore) setPageCount((n) => n + 1);
           }}
         />
       )}
