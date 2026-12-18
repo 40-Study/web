@@ -300,6 +300,7 @@ function AwaitingSection({ bucket }: { bucket: TeacherTodo["awaiting_finalizatio
           onOpenChange={(open) => !open && setFinalizing(null)}
           assignmentId={finalizing.id}
           assignmentTitle={finalizing.title}
+          kind={finalizing.kind}
           onDone={setStatus}
         />
       )}

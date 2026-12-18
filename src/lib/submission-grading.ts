@@ -12,6 +12,11 @@ import type { SubmissionResponseDTO } from "@/services/submission.service";
 /** Thang điểm của sổ điểm lớp (seed và màn nhập điểm đều dùng thang 10). */
 export const GRADE_MAX_SCORE = 10;
 
+/** Bài nộp tự luận (`language` "text"): không qua máy chấm nên điểm máy chấm (luôn 0) không phải điểm thật. */
+export function isManualOnlyLanguage(language: string | undefined | null): boolean {
+  return (language ?? "").trim().toLowerCase() === "text";
+}
+
 export type GradingStatus = "graded" | "ungraded";
 
 export interface GradingRow {

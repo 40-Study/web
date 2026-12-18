@@ -99,6 +99,12 @@ describe("suggestedScore", () => {
     expect(suggestedScore(rosterRow({ latest_submission: { ...rosterRow().latest_submission!, score: 67 } }))).toBe(6.7);
     expect(suggestedScore(rosterRow({ state: "needs_manual_grading" }))).toBeNull();
   });
+
+  it("bài tự luận đã chấm tay (chờ chốt, điểm máy chấm 0) không gợi ý", () => {
+    const essay = rosterRow({ latest_submission: { ...rosterRow().latest_submission!, language: "text", score: 0 } });
+    expect(essay.state).toBe("awaiting_finalization");
+    expect(suggestedScore(essay)).toBeNull();
+  });
 });
 
 describe("QuickGrade", () => {
@@ -194,6 +200,21 @@ describe("QuickGrade", () => {
     renderWithProviders(<QuickGrade assignment={assignment} />);
     expect(await screen.findByRole("heading", { name: "Lê Thu Trang" })).toBeTruthy();
     expect((screen.getByLabelText("Điểm (thang 10)") as HTMLInputElement).value).toBe("");
+  });
+
+  it("bài tự luận đã chấm tay (chờ chốt): ghi chú chấm tay thay cho 'Máy chấm gợi ý: 0', ô điểm lấy từ điểm đã nhập", async () => {
+    const essay = rosterRow({
+      student_id: "s9",
+      student_name: "Lê Thu Trang",
+      latest_submission: { ...rosterRow().latest_submission!, id: "subE", language: "text", score: 0, test_cases_passed: 0, total_test_cases: 0 },
+      grade: { id: "gE", score: 8, max_score: 10, is_final: false, auto_zero: false },
+    });
+    mockRoster({ awaiting_finalization: [essay] }, { awaiting_finalization: 1, needs_manual_grading: 0, finalized: 0, submitted: 1 });
+    renderWithProviders(<QuickGrade assignment={{ ...assignment, kind: "essay" }} />);
+    expect(await screen.findByRole("heading", { name: "Lê Thu Trang" })).toBeTruthy();
+    expect(screen.getByText("Bài cần chấm tay, không có điểm máy chấm.")).toBeTruthy();
+    expect(screen.queryByText(/Máy chấm gợi ý/)).toBeNull();
+    expect((screen.getByLabelText("Điểm (thang 10)") as HTMLInputElement).value).toBe("8");
   });
 
   it("phím J / K chuyển bài; bỏ qua khi đang ở danh sách chọn; Ctrl+Enter chỉ khi tiêu điểm trong khung chấm", async () => {
