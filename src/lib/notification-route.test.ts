@@ -230,3 +230,24 @@ describe("getNotificationHref — loại trước đây bấm không đi đâu",
     expect(go({ notification_type: "system", ...sub }, "SYSTEM_ADMIN")).toBe("/admin/platform-fee");
   });
 });
+
+describe("org_member_added", () => {
+  const base = { notification_type: "org_member_added", reference_type: "organization", reference_id: "o1" };
+
+  it("có vai làm việc trong tổ chức -> khu /org", () => {
+    for (const r of ["ORG_OWNER", "ORG_ADMIN", "ORG_ACADEMIC", "ORG_ACCOUNTANT"]) {
+      expect(getNotificationHref({ ...base, data: { role_names: [r] } }, "STUDENT")).toBe("/org");
+    }
+    expect(getNotificationHref({ ...base, data: { role_names: ["ORG_STUDENT", "org_admin"] } }, "STUDENT")).toBe("/org");
+  });
+
+  it("chỉ vai giảng viên/học viên hoặc vai tự đặt -> trang chủ của vai đang dùng, không phải /org", () => {
+    expect(getNotificationHref({ ...base, data: { role_names: ["ORG_TEACHER"] } }, "TEACHER")).toBe("/teacher/schedule");
+    expect(getNotificationHref({ ...base, data: { role_names: ["ORG_STUDENT"] } }, "STUDENT")).toBe("/home");
+    expect(getNotificationHref({ ...base, data: { role_names: ["Trợ giảng"] } }, "STUDENT")).toBe("/home");
+  });
+
+  it("thiếu data: không dựng /org mà người dùng không mở được", () => {
+    expect(getNotificationHref(base, "STUDENT")).toBe("/home");
+  });
+});

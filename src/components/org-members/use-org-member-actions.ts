@@ -28,12 +28,12 @@ export function useOrgMemberActions(orgId: string) {
 
   const addMember = async (userId: string, roleId: string) => {
     await assign.mutateAsync({ userId, roleId });
-    toast.success("Đã thêm thành viên");
+    toast.success("Đã thêm thành viên và gửi thông báo cho họ");
   };
 
   const addRole = async (member: OrgMember, roleId: string) => {
     await assign.mutateAsync({ userId: member.user_id, roleId });
-    toast.success("Đã thêm vai trò");
+    toast.success("Đã thêm vai trò và gửi thông báo cho thành viên");
   };
 
   const changeRole = async (member: OrgMember, roleId: string) => {

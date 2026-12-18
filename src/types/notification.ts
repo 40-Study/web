@@ -43,7 +43,10 @@ export type NotificationType =
   // Nhận xét sau buổi học (reference_type "session_evaluation", reference_id = id nhận xét): session_evaluated -> học viên
   // (cũng khi phụ huynh để lời nhắn); child_session_evaluated -> phụ huynh (data.child_id).
   | "session_evaluated"
-  | "child_session_evaluated";
+  | "child_session_evaluated"
+  // Tổ chức thêm người dùng làm thành viên / cấp thêm vai (backend POST /users/:id/org-roles). reference_type
+  // "organization", reference_id = id tổ chức; data = { organization_id, organization_name, role_names, is_new_member }.
+  | "org_member_added";
 
 export interface Notification {
   id: string;
