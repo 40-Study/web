@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useClassTeachersById } from "@/hooks/queries/use-class-manage";
 import { useCreateMyLeaveRequest } from "@/hooks/queries/use-my-leave-requests";
-import { describeMyLeaveError, MY_LEAVE_REASON_MAX } from "@/lib/my-leave-labels";
+import { describeLeaveSubmitResult, describeMyLeaveError, MY_LEAVE_REASON_MAX } from "@/lib/my-leave-labels";
 import { useAuthStore } from "@/stores/auth.store";
 
 /** Một buổi dạy có thể xin nghỉ: `label` là dòng mô tả hiện cho giảng viên (tên lớp, ngày, giờ). */
@@ -17,6 +17,8 @@ export interface LeaveSessionTarget {
   sessionId: string;
   classId: string;
   label: string;
+  /** Lớp cá nhân (không thuộc tổ chức): không có ai duyệt đơn, nên đơn của giảng viên chính được duyệt và áp lên buổi ngay. */
+  personalClass?: boolean;
 }
 
 interface TeacherLeaveRequestDialogProps {
@@ -66,6 +68,9 @@ function LeaveForm({
   const session = target ?? choices.find((c) => c.sessionId === pickedId) ?? null;
   const teachers = useClassTeachersById(session?.classId ?? "");
   const colleagues = (teachers.data ?? []).filter((t) => t.teacher_id !== myId);
+  const personal = session?.personalClass === true;
+  // Trợ giảng của lớp cá nhân không tự duyệt được: đơn chờ chủ lớp / giảng viên chính. Chưa tải xong danh sách thì coi như có thể duyệt ngay (cảnh báo mạnh hơn).
+  const isAssistant = (teachers.data ?? []).find((t) => t.teacher_id === myId)?.role === "assistant";
   const trimmed = reason.trim();
   const canSubmit = !!session && trimmed.length > 0 && trimmed.length <= MY_LEAVE_REASON_MAX && !create.isPending;
 
@@ -74,8 +79,8 @@ function LeaveForm({
     create.mutate(
       { session_id: session.sessionId, reason: trimmed, substitute_teacher_id: substituteId || undefined },
       {
-        onSuccess: () => {
-          toast.success("Đã gửi đơn xin nghỉ. Đơn đang chờ tổ chức duyệt.");
+        onSuccess: (sent) => {
+          toast.success(describeLeaveSubmitResult(sent, personal));
           onDone();
         },
       }
@@ -128,9 +133,24 @@ function LeaveForm({
             disabled={!session || create.isPending}
           />
           <p className="text-xs text-muted-foreground">
-            Chỉ liệt kê giảng viên khác của lớp. Nếu để trống, quản lý tổ chức sẽ chọn người dạy thay khi duyệt.
+            {personal
+              ? "Chỉ liệt kê giảng viên khác của lớp. Người được chọn sẽ được giao dạy buổi này ngay khi đơn được duyệt."
+              : "Chỉ liệt kê giảng viên khác của lớp. Nếu để trống, quản lý tổ chức sẽ chọn người dạy thay khi duyệt."}
           </p>
         </div>
+        {personal && (
+          <p
+            role="note"
+            data-testid="leave-personal-warning"
+            className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300"
+          >
+            {isAssistant
+              ? "Bạn là trợ giảng của lớp cá nhân này nên đơn sẽ chờ chủ lớp hoặc giảng viên chính duyệt. Buổi học chưa thay đổi cho tới khi đơn được duyệt."
+              : substituteId
+                ? "Lớp cá nhân không có người duyệt: đơn được duyệt ngay khi gửi và buổi được giao cho người dạy thay đã chọn, không cần họ xác nhận."
+                : "Lớp cá nhân không có người duyệt: đơn được duyệt ngay khi gửi. Nếu không chọn người dạy thay, buổi này sẽ bị huỷ ngay, bài học dồn sang buổi sau, học viên và phụ huynh được báo và không hoàn tác được."}
+          </p>
+        )}
         {create.isError && (
           <p role="alert" className="text-sm text-destructive">
             {describeMyLeaveError(create.error, "Không gửi được đơn xin nghỉ. Vui lòng thử lại.")}

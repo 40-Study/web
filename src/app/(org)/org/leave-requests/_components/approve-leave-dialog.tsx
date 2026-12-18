@@ -93,9 +93,14 @@ function ApproveLeaveBody({ request, approve, onClose, onApproved, onDeadEnd }: 
   const items = (candidates.data ?? []).filter((c) => c.id !== proposedId);
   // Người đã chọn vẫn nằm trong ô chọn khi đổi từ khoá làm họ rơi khỏi kết quả tìm.
   const keepChosen = substitute !== KEEP_PROPOSED && !items.some((c) => c.id === substitute);
+  // Chỉ nói "buổi sẽ bị huỷ" khi backend thật sự huỷ (cờ tính cùng luật với lúc duyệt): trợ giảng nghỉ hoặc buổi đã có người khác dạy
+  // thay thì không chọn người dạy thay vẫn giữ buổi.
+  const cancelsWithoutSubstitute = request.cancels_session_without_substitute === true;
   const keepLabel = proposedId
     ? `Giữ người giảng viên đề xuất: ${proposedName}${proposedBusy ? " (trùng lịch dạy)" : ""}`
-    : "Không chọn người dạy thay (buổi sẽ bị huỷ)";
+    : cancelsWithoutSubstitute
+      ? "Không chọn người dạy thay (buổi sẽ bị huỷ)"
+      : "Không chọn người dạy thay";
   const options = [
     { value: KEEP_PROPOSED, label: keepLabel },
     ...(keepChosen ? [{ value: substitute, label: chosenLabel || "Giảng viên đã chọn" }] : []),
@@ -163,7 +168,7 @@ function ApproveLeaveBody({ request, approve, onClose, onApproved, onDeadEnd }: 
           <p id="leave-substitute-hint" className="text-xs text-muted-foreground">
             {hint}
           </p>
-          {!proposedId && substitute === KEEP_PROPOSED && (
+          {!proposedId && substitute === KEEP_PROPOSED && cancelsWithoutSubstitute && (
             <p id="leave-no-substitute-hint" className="text-xs text-amber-700 dark:text-amber-400" data-testid="leave-no-substitute-hint">
               Không chọn người dạy thay thì buổi sẽ bị huỷ (bài học dồn sang buổi sau), học viên và phụ huynh sẽ được báo.
             </p>

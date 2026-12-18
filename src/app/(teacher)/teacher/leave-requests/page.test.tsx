@@ -135,6 +135,67 @@ describe("TeacherLeaveRequestsPage", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  const personalEntry = { session_id: "s9", class_id: "c1", class_name: "Toán 9A", day_of_week: 1, date: "2999-01-05", start_time: "18:00", end_time: "19:30", status: "scheduled" };
+
+  async function openLeaveDialog(user: ReturnType<typeof userEvent.setup>) {
+    renderWithProviders(<TeacherLeaveRequestsPage />);
+    await user.click(await screen.findByRole("button", { name: /Xin nghỉ buổi dạy/ }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("combobox", { name: "Buổi dạy" }));
+    await user.click(await screen.findByRole("option", { name: /Toán 9A · 05\/01\/2999/ }));
+    return dialog;
+  }
+
+  it("lớp cá nhân: cảnh báo trước khi gửi rằng đơn được duyệt ngay và buổi sẽ bị huỷ; chọn người dạy thay thì cảnh báo đổi sang giao buổi", async () => {
+    timetable.entries = [personalEntry];
+    const user = userEvent.setup();
+    const dialog = await openLeaveDialog(user);
+    const warning = await within(dialog).findByTestId("leave-personal-warning");
+    expect(warning.textContent).toContain("được duyệt ngay khi gửi");
+    expect(warning.textContent).toContain("buổi này sẽ bị huỷ ngay");
+    expect(within(dialog).queryByText(/quản lý tổ chức sẽ chọn/)).toBeNull();
+    await user.click(within(dialog).getByRole("combobox", { name: "Người dạy thay đề xuất" }));
+    await user.click(await screen.findByRole("option", { name: "Trần Bình" }));
+    expect(within(dialog).getByTestId("leave-personal-warning").textContent).toContain("giao cho người dạy thay đã chọn");
+    expect(within(dialog).getByTestId("leave-personal-warning").textContent).not.toContain("bị huỷ");
+  });
+
+  it("lớp tổ chức: không có cảnh báo lớp cá nhân, vẫn nói quản lý tổ chức chọn người dạy thay", async () => {
+    timetable.entries = [{ ...personalEntry, organization_id: "o1", organization_name: "Trung tâm A" }];
+    const user = userEvent.setup();
+    const dialog = await openLeaveDialog(user);
+    expect(within(dialog).queryByTestId("leave-personal-warning")).toBeNull();
+    expect(within(dialog).getByText(/quản lý tổ chức sẽ chọn người dạy thay/)).toBeTruthy();
+  });
+
+  it("lớp cá nhân, bạn là trợ giảng: báo đơn chờ chủ lớp duyệt, không cảnh báo huỷ buổi", async () => {
+    const { classService } = await import("@/services/class.service");
+    const listTeachers = vi.mocked(classService.listTeachersByClassId);
+    listTeachers.mockResolvedValueOnce([
+      { teacher_id: "t-me", role: "assistant", name: "Tôi" },
+      { teacher_id: "t-2", role: "primary", name: "Trần Bình" },
+    ]);
+    timetable.entries = [personalEntry];
+    const user = userEvent.setup();
+    const dialog = await openLeaveDialog(user);
+    await waitFor(() => expect(within(dialog).getByTestId("leave-personal-warning").textContent).toContain("trợ giảng"));
+    expect(within(dialog).getByTestId("leave-personal-warning").textContent).not.toContain("bị huỷ");
+  });
+
+  it("lớp cá nhân được duyệt ngay và buổi bị huỷ: toast nói đúng điều đã xảy ra, không còn câu chờ tổ chức duyệt", async () => {
+    timetable.entries = [personalEntry];
+    createResult = ok({ ...base, id: "l2", status: "approved", session_outcome: "session_cancelled" });
+    const user = userEvent.setup();
+    const dialog = await openLeaveDialog(user);
+    await user.type(within(dialog).getByRole("textbox"), "Việc gia đình");
+    await user.click(within(dialog).getByRole("button", { name: "Gửi đơn xin nghỉ" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+    const message = String(toast.success.mock.calls[0][0]);
+    expect(message).toContain("được duyệt ngay");
+    expect(message).toContain("Buổi học đã bị huỷ");
+    expect(message).not.toContain("chờ tổ chức duyệt");
+  });
+
   it("gửi bị 409 ERR_LEAVE_REQUEST_DUPLICATE: báo ngay trong hộp, không đóng hộp", async () => {
     createResult = fail(409, "ERR_LEAVE_REQUEST_DUPLICATE", "Bạn đã có một đơn xin nghỉ còn hiệu lực cho buổi học này.");
     const user = userEvent.setup();

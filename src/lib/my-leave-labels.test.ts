@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/errors";
-import { describeMyLeaveError, myLeaveOutcome, myLeaveStatusLabel } from "./my-leave-labels";
+import { describeLeaveSubmitResult, describeMyLeaveError, myLeaveOutcome, myLeaveStatusLabel } from "./my-leave-labels";
 
 describe("myLeaveOutcome", () => {
   it("chờ duyệt / đã rút: chưa có kết quả", () => {
@@ -21,6 +21,21 @@ describe("myLeaveOutcome", () => {
   it("bị từ chối: kèm ghi chú của người duyệt, thiếu ghi chú vẫn có câu", () => {
     expect(myLeaveOutcome({ status: "rejected", review_note: " Thiếu người " })).toBe("Đơn bị từ chối. Lý do: Thiếu người");
     expect(myLeaveOutcome({ status: "rejected" })).toContain("Bạn vẫn phụ trách buổi này");
+  });
+});
+
+describe("describeLeaveSubmitResult", () => {
+  it("đơn còn chờ: lớp tổ chức chờ tổ chức, lớp cá nhân chờ chủ lớp", () => {
+    expect(describeLeaveSubmitResult({ status: "pending" }, false)).toContain("chờ tổ chức duyệt");
+    expect(describeLeaveSubmitResult({ status: "pending" }, true)).toContain("chờ chủ lớp duyệt");
+  });
+
+  it("lớp cá nhân được duyệt ngay: nói đúng điều đã xảy ra với buổi", () => {
+    expect(describeLeaveSubmitResult({ status: "approved", session_outcome: "session_cancelled" }, true)).toContain("Buổi học đã bị huỷ");
+    expect(
+      describeLeaveSubmitResult({ status: "approved", session_outcome: "substitute_assigned", substitute_teacher_name: "Trần B" }, true)
+    ).toContain("Trần B sẽ dạy thay");
+    expect(describeLeaveSubmitResult({ status: "approved", session_outcome: "session_unchanged" }, true)).toContain("giữ nguyên");
   });
 });
 

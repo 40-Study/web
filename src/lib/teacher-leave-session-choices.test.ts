@@ -30,7 +30,18 @@ describe("upcomingLeaveChoices", () => {
       NOW
     );
     expect(choices.map((c) => c.sessionId)).toEqual(["soon", "late"]);
-    expect(choices[0]).toEqual({ sessionId: "soon", classId: "c1", label: "Toán 9A · 09/12/2026 · 08:00–09:30" });
+    expect(choices[0]).toEqual({ sessionId: "soon", classId: "c1", personalClass: true, label: "Toán 9A · 09/12/2026 · 08:00–09:30" });
+  });
+});
+
+describe("upcomingLeaveChoices: loại lớp", () => {
+  it("lớp của tổ chức không phải lớp cá nhân (để hộp xin nghỉ báo đúng ai duyệt)", () => {
+    const [org, personal] = upcomingLeaveChoices(
+      [entry({ session_id: "a", organization_id: "o1" }), entry({ session_id: "b", date: "2026-12-10", organization_id: null })],
+      NOW
+    );
+    expect(org.personalClass).toBe(false);
+    expect(personal.personalClass).toBe(true);
   });
 });
 

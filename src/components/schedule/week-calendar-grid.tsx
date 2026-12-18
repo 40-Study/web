@@ -77,7 +77,7 @@ export interface ScheduleEvent {
    * Buổi học cụ thể CHƯA bắt đầu (`status: "scheduled"`) mà người xem có thể huỷ: đủ để gọi
    * `DELETE /classes/:classId/sessions/:sessionId` và kiểm tra lại giờ bắt đầu (giờ VN) lúc bấm. Chỉ có ở "class-session".
    */
-  cancelTarget?: { classId: string; sessionId: string; date: string; startTime: string };
+  cancelTarget?: { classId: string; sessionId: string; date: string; startTime: string; personalClass?: boolean };
   /**
    * Phòng live của buổi lớp (backend tự tạo từ T-15). Có thì hộp chi tiết hiện "Vào phòng" trong khoảng
    * [bắt đầu - 15 phút, kết thúc + 15 phút] (`canJoinClassRoom`). Chỉ có ở "class-session".
