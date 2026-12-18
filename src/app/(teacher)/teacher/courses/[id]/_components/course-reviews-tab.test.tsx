@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/test-utils/query-wrapper";
 
 const list = vi.hoisted(() => vi.fn());
-vi.mock("@/services/review.service", () => ({ reviewService: { list } }));
+const plain = vi.hoisted(() => ({ fn: null as null | ((...a: unknown[]) => Promise<unknown>) }));
+vi.mock("@/services/review.service", () => ({
+  reviewService: { list: (...a: unknown[]) => (plain.fn ? plain.fn(...a) : list(...a)) },
+}));
 
 import { CourseReviewsTab } from "./course-reviews-tab";
 
@@ -17,7 +20,10 @@ const review = (id: string, name: string, comment: string) => ({
   created_at: "2026-12-01T00:00:00Z",
 });
 
-beforeEach(() => list.mockReset());
+beforeEach(() => {
+  list.mockReset();
+  plain.fn = null;
+});
 
 describe("CourseReviewsTab", () => {
   it("hiện điểm trung bình, tổng số và nội dung đánh giá của khoá", async () => {
@@ -69,24 +75,24 @@ describe("CourseReviewsTab", () => {
     expect(await screen.findByRole("button", { name: /thử lại/i })).toBeTruthy();
   };
 
-  it("lỗi A mockRejectedValue", async () => {
-    list.mockRejectedValue(new Error("boom"));
+  it("lỗi E vi.fn then-throw", async () => {
+    list.mockImplementation(() =>
+      Promise.resolve().then(() => {
+        throw new Error("boom");
+      })
+    );
     await errorBox();
   });
 
-  it("lỗi B async throw", async () => {
-    list.mockImplementation(async () => {
+  it("lỗi F hàm thường Promise.reject", async () => {
+    plain.fn = () => Promise.reject(new Error("boom"));
+    await errorBox();
+  });
+
+  it("lỗi G hàm thường async throw", async () => {
+    plain.fn = async () => {
       throw new Error("boom");
-    });
+    };
     await errorBox();
-  });
-
-  it("lỗi C reject trễ", async () => {
-    list.mockImplementation(() => new Promise((_, reject) => setTimeout(() => reject(new Error("boom")), 0)));
-    await errorBox();
-  });
-
-  it("lỗi D reject sau test trống", async () => {
-    await Promise.resolve();
   });
 });
