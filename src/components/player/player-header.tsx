@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
 import { resolveRoleAwareHref } from "@/lib/routes";
 import { mapOrgRoleToSystemRole } from "@/lib/role-resolution";
+import { ReportContentButton } from "@/components/report/report-content-button";
 
 interface PlayerHeaderProps {
   courseTitle?: string;
@@ -14,10 +15,14 @@ interface PlayerHeaderProps {
   exerciseCount?: number;
   /** Bật chế độ tập trung (G28) — header bị ẩn khi đang tập trung nên chỉ cần nút BẬT. */
   onEnterFocusMode?: () => void;
+  /** Khoá đang học: có thì hiện nút "Báo cáo" (báo cáo khoá học, backend không nhận báo cáo riêng từng bài). */
+  courseId?: string;
+  /** Giảng viên của khoá: không tự báo cáo khoá của mình. */
+  instructorId?: string;
 }
 
 /** Light minimal header for course player */
-export function PlayerHeader({ courseTitle, courseSlug, exerciseCount = 0, onEnterFocusMode }: PlayerHeaderProps) {
+export function PlayerHeader({ courseTitle, courseSlug, exerciseCount = 0, onEnterFocusMode, courseId, instructorId }: PlayerHeaderProps) {
   // A8 (QA vòng 2, N8): avatar trước đây ghi cứng "TK" cho mọi người học.
   const user = useAuthStore((s) => s.user);
   // Q5-T15 (L2): giảng viên xem thử khoá (player) bấm "Khoá học của tôi" phải tới /teacher/courses, không bị guard đá lại.
@@ -75,6 +80,16 @@ export function PlayerHeader({ courseTitle, courseSlug, exerciseCount = 0, onEnt
             </span>
           )}
         </Link>
+
+        {courseId && (
+          <ReportContentButton
+            targetType="course"
+            targetId={courseId}
+            targetLabel={courseTitle}
+            ownerId={instructorId}
+            className="h-auto px-2 py-1 font-normal text-foreground/85 hover:text-foreground"
+          />
+        )}
 
         <Link
           href={user?.id ? `/profile/${user.id}` : "/login"}

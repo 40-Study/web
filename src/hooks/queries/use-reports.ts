@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/error-messages";
 import {
   reportService,
   CreateReportDTO,
@@ -58,8 +59,9 @@ export function useCreateReport() {
       queryClient.invalidateQueries({ queryKey: reportKeys.my() });
       toast.success("Đã gửi báo cáo vi phạm");
     },
-    onError: () => {
-      toast.error("Không thể gửi báo cáo");
+    // Trùng báo cáo (400 ERR_REPORT_DUPLICATE) có câu riêng; lỗi khác dùng câu chung theo mã lỗi.
+    onError: (error) => {
+      toast.error(getErrorMessage(error, "Không thể gửi báo cáo"));
     },
   });
 }

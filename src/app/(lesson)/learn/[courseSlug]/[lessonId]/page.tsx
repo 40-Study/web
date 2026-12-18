@@ -939,6 +939,8 @@ export default function CourseLessonPage() {
         <PlayerHeader
           courseTitle={course.title}
           courseSlug={courseSlug}
+          courseId={course.id}
+          instructorId={apiCourse?.instructor_id}
           onEnterFocusMode={() => setFocusMode(true)}
         />
       )}
