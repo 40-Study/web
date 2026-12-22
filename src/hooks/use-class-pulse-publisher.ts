@@ -75,14 +75,14 @@ export function useClassPulsePublisher(options: ClassPulsePublisherOptions) {
     };
   }, [sharing, intervalMs, send]);
 
-  /** Gắn vào `onBinClosed` của bộ ghi bin: gửi kết quả bin vừa đóng (tin cậy). */
+  /**
+   * Gắn vào `onBinClosed` của bộ ghi bin: gửi một gói tin cậy lúc đóng bin. Điểm gửi đi là điểm cửa sổ trượt đang hiển
+   * (`focusScore`), KHÔNG phải điểm riêng của bin vừa đóng: điểm bin chỉ dùng để lưu, gửi nó cùng trạng thái hiện tại sẽ
+   * lại ra cảnh "Mất tập trung" đi kèm điểm cao.
+   */
   const onBinClosed = useCallback(
     (bin: AttentionBin) => {
-      void send(
-        "bin",
-        { state: bin.state, focus_score: bin.focus_score, camera_on: bin.camera_mode === "on" },
-        true
-      );
+      void send("bin", { state: bin.state, camera_on: bin.camera_mode === "on" }, true);
     },
     [send]
   );

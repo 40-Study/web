@@ -45,6 +45,8 @@ export function useStudySignals(
   const suspicionRef = useRef(0);
   const positionRef = useRef(0);
   const interactionsRef = useRef(0);
+  /** Same off-tab flag the score uses; the class pulse reads it so "Rời tab" never disagrees with the score. */
+  const offTabRef = useRef(false);
   const gazeRef = useRef(options.gazeRef);
   gazeRef.current = options.gazeRef;
   const reporter = useAttentionReporter({
@@ -61,6 +63,7 @@ export function useStudySignals(
     let notesUntil = 0;
     let blurred = typeof document.hasFocus === "function" ? !document.hasFocus() : false;
     let wasOffTab = document.visibilityState === "hidden" || blurred;
+    offTabRef.current = wasOffTab;
 
     const stopInteractions = subscribeInteractions((kind) => {
       if (kind === "press") interactionsRef.current += 1;
@@ -117,6 +120,7 @@ export function useStudySignals(
       blurred = nextBlurred;
       const nextOffTab = document.visibilityState === "hidden" || blurred;
       wasOffTab = nextOffTab;
+      offTabRef.current = nextOffTab;
       applyElapsed(now, prevOffTab, prevOffTab && !nextOffTab);
     };
 
@@ -132,6 +136,7 @@ export function useStudySignals(
       const now = performance.now();
       const offTab = document.visibilityState === "hidden" || blurred;
       wasOffTab = offTab;
+      offTabRef.current = offTab;
       applyElapsed(now, offTab, false);
     }, 1000);
     return () => {
@@ -176,6 +181,7 @@ export function useStudySignals(
     };
   }, [media, live, enabled]);
 
+  const isOffTab = useCallback(() => offTabRef.current, []);
   const resetSuspicion = useCallback(() => {
     suspicionRef.current = 0;
     setSuspicion(0);
@@ -198,6 +204,8 @@ export function useStudySignals(
     observation,
     position,
     resetSuspicion,
+    /** Whether the learner is off the tab right now, by the same rule as the score (visibility + window focus). */
+    isOffTab,
     /** 30 s bin state machine and the running focus score of the current bin. */
     attention: reporter.attention,
   };

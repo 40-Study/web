@@ -97,15 +97,32 @@ describe("useAttentionReporter", () => {
     expect(trigger.fn).not.toHaveBeenCalled();
   });
 
-  it("triggers when two consecutive bins score under 55", async () => {
+  it("shows the sliding-window score, never the fixed bin's, next to the state", async () => {
     const hook = renderHook(() => useAttentionReporter({ scope }));
-    // Off tab 20 s per bin: score 33 per bin, but never 30 s continuous (1 s back on tab each bin end).
-    for (const start of [0, 30]) {
-      await feed(hook, start, 20, tick({ onTab: false }));
-      await feed(hook, start + 20, 10, tick());
-    }
+    await feed(hook, 0, 60, tick({ onTab: false }));
+    // New bin starts at 60 s: the fixed bin would read 100 here while the state is still distracted.
     await feed(hook, 60, 1, tick());
+    expect(hook.result.current.attention).toEqual({ state: "distracted", focusScore: 3 });
+  });
+
+  it("triggers on repeated short absences, but not on a low score alone", async () => {
+    const hook = renderHook(() => useAttentionReporter({ scope }));
+    // 19 s off then back: score falls below 40 (label distracted) but the learner was never gone 30 s.
+    await feed(hook, 0, 19, tick({ onTab: false }));
+    await feed(hook, 19, 1, tick());
     await act(async () => {});
-    expect(trigger.fn).toHaveBeenCalledWith(scope, 60, "low_focus_2_bins");
+    expect(hook.result.current.attention.state).toBe("distracted");
+    expect(trigger.fn).not.toHaveBeenCalled();
+    let pos = 20;
+    for (let i = 0; i < 6; i++) {
+      await feed(hook, pos, 10, tick());
+      await feed(hook, pos + 10, 10, tick({ onTab: false }));
+      pos += 20;
+    }
+    await act(async () => {});
+    // Steady flickering is one episode: one trigger, not one per absence.
+    expect(trigger.fn).toHaveBeenCalledTimes(1);
+    expect(trigger.fn.mock.calls[0][2]).toBe("repeated_absence_60s");
+    expect(hook.result.current.attention.state).toBe("distracted");
   });
 });

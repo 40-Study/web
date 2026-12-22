@@ -60,7 +60,7 @@ export function StudentAttentionLayer({
 
   const [sharing] = usePulseSharing();
   const binClosed = useRef<(bin: AttentionBin) => void>();
-  const { attention } = useStudySignals(null, true, true, startedAt, {
+  const { attention, isOffTab } = useStudySignals(null, true, true, startedAt, {
     scope,
     gazeRef: camera.gazeRef,
     onQuizSet: setQuizSet,
@@ -73,6 +73,7 @@ export function StudentAttentionLayer({
     state: attention.state,
     focusScore: attention.focusScore,
     cameraOn: camera.status === "running" || camera.status === "calibrating",
+    isTabHidden: isOffTab,
   });
   binClosed.current = pulse.onBinClosed;
 

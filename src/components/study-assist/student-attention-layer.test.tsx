@@ -37,7 +37,8 @@ describe("StudentAttentionLayer nhịp lớp", () => {
     render(<StudentAttentionLayer sessionId="s1" publishPulse={publishPulse} />);
     expect(publishPulse).toHaveBeenCalledWith(expect.objectContaining({ kind: "heartbeat", state: "drifting", focus_score: 61, camera_on: false }), false);
     signals.options?.onBinClosed?.({ state: "distracted", focus_score: 30, camera_mode: "on" });
-    expect(publishPulse).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "bin", state: "distracted", focus_score: 30, camera_on: true }), true);
+    // Gói đóng bin mang điểm đang hiển thị (61), không phải điểm riêng của bin (30): hai số khác nhau từng làm lệch chữ/số.
+    expect(publishPulse).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "bin", state: "distracted", focus_score: 61, camera_on: true }), true);
   });
 
   it("học sinh đã tắt chia sẻ thì không gửi gì", () => {

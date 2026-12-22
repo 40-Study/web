@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { interventionReasonLabel } from "@/lib/session-evaluation-display";
 import { studyTimestamp } from "@/lib/study-assist";
 import { StudyTimestampLink } from "@/components/study-assist/study-quiz-results";
 import type { QuizIntervention } from "@/types/study-session-analytics";
@@ -59,7 +60,7 @@ export function SessionQuizDetails({
                     className="h-auto w-full flex-wrap justify-between gap-2 whitespace-normal rounded-none p-0 text-left font-normal hover:bg-transparent"
                   >
                     <span className="text-sm font-medium">
-                      <span className="font-mono">[{studyTimestamp(qi.trigger_sec)}]</span> {qi.reason || "Kiểm tra nhanh"}
+                      <span className="font-mono">[{studyTimestamp(qi.trigger_sec)}]</span> {interventionReasonLabel(qi.reason)}
                     </span>
                     <span className="text-sm tabular-nums text-muted-foreground">
                       Đúng {qi.correct}/{qi.total}

@@ -1,13 +1,25 @@
 /**
- * 30-second attention bins, the 0..100 focus score and the focused -> drifting -> distracted machine.
+ * 30-second attention bins (what is stored), the 0..100 focus score and the focused -> drifting -> distracted machine.
+ * The machine scores a sliding 30 s window of ticks rather than the current fixed bin: a fixed bin restarts at every
+ * boundary, so its score could read 100 one second after a long absence while the state still said "distracted".
  * Pure: the hook feeds one tick per elapsed interval and posts finished bins.
  */
 import type { CalibrationQuality, GazeClass } from "./attention-calibration";
 
 export const BIN_SECONDS = 30;
-export const LOW_FOCUS_SCORE = 55;
 const DRIFTING_RUN_SEC = 10;
 const DISTRACTED_RUN_SEC = 30;
+/** Live score window: the shown score and the state both read the last 30 s, so they always agree. */
+export const SCORE_WINDOW_SEC = 30;
+/** Flicker check window: repeated short absences that never reach 30 s in a row. */
+export const FLICKER_WINDOW_SEC = 60;
+const FLICKER_MIN_EPISODES = 3;
+const FLICKER_MAX_SCORE = 55;
+/** Hysteresis: a state is entered below `enter` and left only at or above `exit`, so a score near a bound does not flap. */
+const DISTRACTED_ENTER = 40;
+const DISTRACTED_EXIT = 55;
+const DRIFTING_ENTER = 70;
+const DRIFTING_EXIT = 80;
 const INTERACTION_BONUS_PER_EVENT = 2;
 const INTERACTION_BONUS_MAX = 10;
 /** Gaze can pull the score down to this share of the tab-time score (camera on only). */
@@ -112,49 +124,117 @@ export function finalizeBin(
   return { ...bin, focus_score: focusScore(bin), calibration_quality: quality, state };
 }
 
+/** One observed interval kept by the machine for its sliding windows. */
+interface WindowTick extends AttentionTick {
+  inattentive: boolean;
+}
+
 export interface MachineState {
   state: AttentionState;
   /** Continuous seconds without attention (off tab, looking away, absent or drowsy). */
   inattentiveRunSec: number;
-  /** Scores of the most recent finished bins, newest last (max 2 kept). */
-  recentScores: number[];
+  /** Ticks covering at most the last FLICKER_WINDOW_SEC seconds, newest last. */
+  ticks: WindowTick[];
+  /** Focus score of the last SCORE_WINDOW_SEC seconds: the number shown next to the state. */
+  score: number;
+  /**
+   * Strict "the learner is really gone" signal that may interrupt with a quiz: 30 s of continuous inattention or
+   * repeated absences. A low window score alone only changes the label.
+   */
+  alert: boolean;
+  /** Why `alert` is set; null while it is not. */
   reason: string | null;
 }
 
 export const newMachine = (): MachineState => ({
   state: "focused",
   inattentiveRunSec: 0,
-  recentScores: [],
+  ticks: [],
+  score: 100,
+  alert: false,
   reason: null,
 });
 
 export const isInattentive = (tick: AttentionTick) =>
   !tick.onTab || tick.gaze === "look_away" || tick.gaze === "face_absent" || tick.gaze === "drowsy";
 
-function evaluate(m: MachineState, lastTick?: AttentionTick): MachineState {
-  const [prev, last] = [m.recentScores.at(-2), m.recentScores.at(-1)];
-  const twoLow = prev !== undefined && last !== undefined && prev < LOW_FOCUS_SCORE && last < LOW_FOCUS_SCORE;
-  let state: AttentionState = "focused";
-  let reason: string | null = null;
-  if (m.inattentiveRunSec >= DISTRACTED_RUN_SEC) {
-    state = "distracted";
-    reason = lastTick && !lastTick.onTab ? "off_tab_30s" : "inattentive_30s";
-  } else if (twoLow) {
-    state = "distracted";
-    reason = "low_focus_2_bins";
-  } else if (m.inattentiveRunSec >= DRIFTING_RUN_SEC || (last !== undefined && last < LOW_FOCUS_SCORE)) {
-    state = "drifting";
+/**
+ * Aggregates the newest `span` seconds of ticks into a bin and scores it with `focusScore`. A tick straddling the
+ * window edge counts pro rata. Seconds not observed yet (just joined) count as attentive, so the first second off tab
+ * does not read as 0.
+ */
+function windowScore(ticks: readonly WindowTick[], span: number): number {
+  let bin = emptyBin(0);
+  let left = span;
+  for (let i = ticks.length - 1; i >= 0 && left > 0; i--) {
+    const t = ticks[i];
+    const take = Math.min(t.seconds, left);
+    if (take <= 0) continue;
+    const share = take / t.seconds;
+    bin = addTick(bin, { ...t, seconds: take, interactions: t.interactions * share });
+    left -= take;
   }
-  return { ...m, state, reason };
+  if (left > 0) bin = addTick(bin, { seconds: left, onTab: true, gaze: null, interactions: 0 });
+  return focusScore(bin);
+}
+
+/**
+ * Inattentive stretches that overlap the newest `span` seconds, including one that began before the window. Counting
+ * stretch starts instead would drop to 2 as the oldest start slides out, so steady flickering would toggle the alert.
+ */
+function episodesWithin(ticks: readonly WindowTick[], span: number): number {
+  let count = 0;
+  let covered = 0;
+  for (let i = ticks.length - 1; i >= 0 && covered < span; i--) {
+    const t = ticks[i];
+    covered += t.seconds;
+    const olderAttentive = i === 0 || !ticks[i - 1].inattentive;
+    if (t.inattentive && (olderAttentive || covered >= span)) count++;
+  }
+  return count;
+}
+
+function keepWindow(ticks: WindowTick[]): WindowTick[] {
+  let total = ticks.reduce((sum, t) => sum + t.seconds, 0);
+  let from = 0;
+  while (from < ticks.length - 1 && total - ticks[from].seconds >= FLICKER_WINDOW_SEC) {
+    total -= ticks[from].seconds;
+    from++;
+  }
+  return from ? ticks.slice(from) : ticks;
+}
+
+function nextState(
+  prev: AttentionState,
+  score: number,
+  runSec: number,
+  alert: boolean
+): AttentionState {
+  if (alert || score < DISTRACTED_ENTER) return "distracted";
+  if (prev === "distracted" && score < DISTRACTED_EXIT) return "distracted";
+  if (score < DRIFTING_ENTER || runSec >= DRIFTING_RUN_SEC) return "drifting";
+  if (prev !== "focused" && score < DRIFTING_EXIT) return "drifting";
+  return "focused";
 }
 
 /** Called once per observed interval. */
 export function machineOnTick(m: MachineState, tick: AttentionTick): MachineState {
-  const run = isInattentive(tick) ? m.inattentiveRunSec + tick.seconds : 0;
-  return evaluate({ ...m, inattentiveRunSec: run }, tick);
-}
-
-/** Called when a bin is finished with its final score. */
-export function machineOnBin(m: MachineState, score: number): MachineState {
-  return evaluate({ ...m, recentScores: [...m.recentScores, score].slice(-2) });
+  const inattentive = isInattentive(tick);
+  const run = inattentive ? m.inattentiveRunSec + tick.seconds : 0;
+  const ticks = keepWindow([...m.ticks, { ...tick, inattentive }]);
+  const score = windowScore(ticks, SCORE_WINDOW_SEC);
+  let reason: string | null = null;
+  if (run >= DISTRACTED_RUN_SEC) reason = tick.onTab ? "inattentive_30s" : "off_tab_30s";
+  else if (
+    episodesWithin(ticks, FLICKER_WINDOW_SEC) >= FLICKER_MIN_EPISODES &&
+    windowScore(ticks, FLICKER_WINDOW_SEC) < FLICKER_MAX_SCORE
+  )
+    reason = "repeated_absence_60s";
+  // The state reads only this tick's signals. The alert is then latched while the state stays "distracted", so one
+  // absence episode fires at most one quiz even when the repeated-absence check flips around its bounds.
+  const state = nextState(m.state, score, run, reason !== null);
+  if (state !== "distracted") reason = null;
+  else if (reason === null && m.alert) reason = m.reason;
+  const alert = reason !== null;
+  return { state, inattentiveRunSec: run, ticks, score, alert, reason };
 }

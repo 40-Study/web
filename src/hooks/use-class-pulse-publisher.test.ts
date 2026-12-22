@@ -42,11 +42,11 @@ describe("useClassPulsePublisher", () => {
     expect(publish.mock.calls.at(-1)![0]).toMatchObject({ state: "distracted", focus_score: 12, tab_hidden: true, camera_on: false });
   });
 
-  it("đóng bin gửi gói tin cậy với kết quả bin", () => {
+  it("đóng bin gửi gói tin cậy với trạng thái bin và điểm cửa sổ đang hiển thị (không phải điểm riêng của bin)", () => {
     const { result, publish } = make();
     publish.mockClear();
     act(() => result.current.onBinClosed({ state: "drifting", focus_score: 47, camera_mode: "off" } as AttentionBin));
-    expect(publish).toHaveBeenCalledWith(expect.objectContaining({ kind: "bin", state: "drifting", focus_score: 47, camera_on: false }), true);
+    expect(publish).toHaveBeenCalledWith(expect.objectContaining({ kind: "bin", state: "drifting", focus_score: 88, camera_on: false }), true);
   });
 
   it("tắt chia sẻ: dừng hẳn việc gửi, chỉ còn một gói off; bin đóng sau đó cũng không gửi", () => {

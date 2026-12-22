@@ -6,8 +6,6 @@ import {
   binStartFor,
   emptyBin,
   finalizeBin,
-  focusScore,
-  machineOnBin,
   machineOnTick,
   newMachine,
   type AttentionBin,
@@ -23,7 +21,7 @@ export interface AttentionReporterOptions {
   scope?: StudyScope;
   /** Current calibration quality, stamped on every finished bin. */
   getQuality?: () => CalibrationQuality;
-  /** Receives the quiz set when the student becomes distracted and the backend issues one. */
+  /** Receives the quiz set when the strict alert fires (30 s gone or repeated absences) and the backend issues one. */
   onQuizSet?: (set: StudyQuizSet) => void;
   /** Return false to suppress the trigger (for example while a quiz is already open). */
   canTrigger?: () => boolean;
@@ -56,7 +54,6 @@ export function useAttentionReporter(options: AttentionReporterOptions) {
     const current = bin.current;
     bin.current = null;
     if (!current || current.seconds < 1) return;
-    machine.current = machineOnBin(machine.current, focusScore(current));
     const finished = finalizeBin(current, opts.current.getQuality?.() ?? "none", machine.current.state);
     post(finished);
     opts.current.onBinClosed?.(finished);
@@ -64,16 +61,20 @@ export function useAttentionReporter(options: AttentionReporterOptions) {
 
   const onTick = useCallback(
     (tick: AttentionTick, positionSec: number) => {
-      const before = machine.current.state;
+      const wasAlert = machine.current.alert;
       const key = binStartFor(positionSec);
       if (bin.current && bin.current.bin_start_sec !== key) flush();
       bin.current = addTick(bin.current ?? emptyBin(key), tick);
       machine.current = machineOnTick(machine.current, tick);
-      const { state, reason } = machine.current;
-      const score = focusScore(bin.current);
-      setAttention((a) => (a.state === state && a.focusScore === score ? a : { state, focusScore: score }));
+      // Shown score and state both come from the machine's sliding 30 s window, never from the fixed bin, so the label
+      // and the number cannot contradict each other at a bin boundary.
+      const { state, score, alert, reason } = machine.current;
+      setAttention((a) =>
+        a.state === state && a.focusScore === score ? a : { state, focusScore: score }
+      );
       const scope = opts.current.scope;
-      if (state === "distracted" && before !== "distracted" && scope && opts.current.canTrigger?.() !== false) {
+      // The quiz interrupts the learner, so it waits for the strict signal (30 s gone or repeated absences), not a low score.
+      if (alert && !wasAlert && scope && opts.current.canTrigger?.() !== false) {
         void studyAssistService
           .triggerIntervention(scope, positionSec, reason ?? "inattentive")
           .then((set) => set && opts.current.onQuizSet?.(set))
