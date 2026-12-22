@@ -7,8 +7,9 @@
  * thị dùng title/content như mọi thông báo khác.
  *
  * child_distracted: con mất tập trung khi học video (backend service/learning_focus_alert.go), data thêm
- * { learning_session_id, lesson_id, session_title, focus_score, focus_label, tab_switches, away_minutes }. Bấm mở tab
- * "Phân tích" của con (biểu đồ tập trung).
+ * { learning_session_id, lesson_id, session_title, focus_score, focus_label, tab_switches, away_minutes }; hoặc giữa buổi
+ * live, mỗi khối 15 phút kém tập trung (service/live_focus_parent_alert.go), data { session_id, source_type: "live",
+ * session_title, focus_score, focus_label, away_minutes }. Bấm mở tab "Phân tích" của con (biểu đồ tập trung).
  */
 
 export const CHILD_NOTIFICATION_TYPES = ["child_absent", "child_late", "child_achievement", "child_distracted"] as const;

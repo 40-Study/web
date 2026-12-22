@@ -31,7 +31,14 @@ export function AttentionPrivacyPopover() {
           </li>
           <li>Không có hình ảnh hay video nào rời khỏi máy bạn; chỉ các chỉ số tổng hợp được gửi đi.</li>
           <li>Chỉ giáo viên của lớp này xem được, không phải các bạn khác.</li>
-          <li>Tắt công tắc chỉ dừng việc gửi trực tiếp; chỉ số tổng hợp mỗi 30 giây vẫn nằm trong báo cáo sau buổi học.</li>
+          <li>
+            Phụ huynh đã liên kết chỉ nhận một thông báo ngắn (điểm tập trung, số phút rời lớp) khi 15 phút liền bạn kém tập trung, tối đa 3 lần mỗi
+            buổi.
+          </li>
+          <li>
+            Tắt công tắc thì dừng việc gửi trực tiếp và phụ huynh không nhận thông báo giữa buổi; chỉ số tổng hợp mỗi 30 giây vẫn nằm trong báo cáo sau
+            buổi học.
+          </li>
           <li>Khi bạn làm bài tập trong lớp, việc đo tạm dừng.</li>
         </ul>
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">

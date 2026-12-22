@@ -59,11 +59,15 @@ export function StudentAttentionLayer({
   const scope = useMemo(() => ({ session_id: sessionId }), [sessionId]);
 
   const [sharing] = usePulseSharing();
+  // Cùng công tắc với nhịp lớp: tắt thì bin gửi kèm shared=false và backend không báo phụ huynh giữa buổi.
+  const sharingRef = useRef(sharing);
+  sharingRef.current = sharing;
   const binClosed = useRef<(bin: AttentionBin) => void>();
   const { attention, isOffTab } = useStudySignals(null, true, true, startedAt, {
     scope,
     gazeRef: camera.gazeRef,
     onQuizSet: setQuizSet,
+    isSharing: () => sharingRef.current,
     canTrigger: () => !quizOpen.current,
     onBinClosed: (bin) => binClosed.current?.(bin),
   });

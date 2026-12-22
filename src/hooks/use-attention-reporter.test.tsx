@@ -125,4 +125,19 @@ describe("useAttentionReporter", () => {
     expect(trigger.fn.mock.calls[0][2]).toBe("repeated_absence_60s");
     expect(hook.result.current.attention.state).toBe("distracted");
   });
+
+  it("stamps the sharing switch on every posted bin (true by default, false once switched off)", () => {
+    let sharing = true;
+    const hook = renderHook(() => useAttentionReporter({ scope, isSharing: () => sharing }));
+    feed(hook, 0, 31, tick());
+    expect(service.postAttentionBin.mock.calls[0][1]).toMatchObject({ bin_start_sec: 0, shared: true });
+    sharing = false;
+    feed(hook, 31, 30, tick());
+    expect(service.postAttentionBin.mock.calls[1][1]).toMatchObject({ bin_start_sec: 30, shared: false });
+
+    service.postAttentionBin.mockClear();
+    const vod = renderHook(() => useAttentionReporter({ scope }));
+    feed(vod, 0, 31, tick());
+    expect(service.postAttentionBin.mock.calls[0][1]).toMatchObject({ shared: true });
+  });
 });

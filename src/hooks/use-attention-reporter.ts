@@ -25,6 +25,8 @@ export interface AttentionReporterOptions {
   onQuizSet?: (set: StudyQuizSet) => void;
   /** Return false to suppress the trigger (for example while a quiz is already open). */
   canTrigger?: () => boolean;
+  /** Whether the learner still shares their status (live room switch); stamped on every finished bin. Default true. */
+  isSharing?: () => boolean;
   /** Called with every finished bin right after it is posted (realtime class pulse for the teacher). */
   onBinClosed?: (bin: AttentionBin) => void;
 }
@@ -54,7 +56,10 @@ export function useAttentionReporter(options: AttentionReporterOptions) {
     const current = bin.current;
     bin.current = null;
     if (!current || current.seconds < 1) return;
-    const finished = finalizeBin(current, opts.current.getQuality?.() ?? "none", machine.current.state);
+    const finished = {
+      ...finalizeBin(current, opts.current.getQuality?.() ?? "none", machine.current.state),
+      shared: opts.current.isSharing?.() ?? true,
+    };
     post(finished);
     opts.current.onBinClosed?.(finished);
   }, [post]);

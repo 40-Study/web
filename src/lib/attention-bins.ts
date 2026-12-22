@@ -48,6 +48,11 @@ export interface AttentionBin {
   state: AttentionState;
   camera_mode: "on" | "off";
   calibration_quality: CalibrationQuality;
+  /**
+   * The learner still shares their status ("Chia sẻ trạng thái", live room). false: the backend never uses this bin for
+   * a mid-session parent alert. VOD has no such switch and always sends true.
+   */
+  shared: boolean;
   /** Seconds actually observed in this bin (<= 30); not part of the bin contract. */
   seconds: number;
 }
@@ -68,6 +73,7 @@ export const emptyBin = (binStart: number): AttentionBin => ({
   state: "focused",
   camera_mode: "off",
   calibration_quality: "none",
+  shared: true,
   seconds: 0,
 });
 
