@@ -29,7 +29,9 @@ const fake = vi.hoisted(() => {
     handlers: Record<string, Handler[]> = {};
     source: string | null = null;
     destroyed = false;
-    constructor() {
+    config: { startPosition?: number } | undefined;
+    constructor(config?: { startPosition?: number }) {
+      this.config = config;
       instances.push(this);
     }
     on(event: string, fn: Handler) {
@@ -176,5 +178,42 @@ describe("useHlsSource — lỗi khác 403", () => {
       fake.instances[0].emit("hlsError", { fatal: true, type: "networkError", details: "manifestParsingError" })
     );
     expect((await screen.findByRole("alert")).textContent).toBe(VIDEO_PROCESSING_MESSAGE);
+  });
+});
+
+/**
+ * Bug "xem video cứ vài giây lại dừng": trang học tính vị trí resume từ `last_position_seconds`
+ * mà heartbeat cập nhật mỗi 10 giây. Trước đây `startPosition` nằm trong deps của effect nạp nguồn
+ * nên mỗi lần số này đổi, hls.js bị huỷ và tạo lại -> video dừng, phải bấm phát lại.
+ */
+function StartHarness({ src, start }: { src: string; start: number }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useHlsSource(ref, src, { startPosition: start });
+  return <video ref={ref} />;
+}
+
+describe("useHlsSource — startPosition", () => {
+  it("startPosition đổi giữa lúc phát thì KHÔNG nạp lại player", async () => {
+    fake.instances.length = 0;
+    const view = render(<StartHarness src={URL_A} start={10} />);
+    await waitFor(() => expect(fake.instances.length).toBe(1));
+
+    view.rerender(<StartHarness src={URL_A} start={20} />);
+    view.rerender(<StartHarness src={URL_A} start={30} />);
+    await act(async () => {});
+
+    expect(fake.instances.length).toBe(1);
+    expect(fake.instances[0].destroyed).toBe(false);
+  });
+
+  it("đổi sang video khác thì nạp lại từ startPosition MỚI nhất", async () => {
+    fake.instances.length = 0;
+    const view = render(<StartHarness src={URL_A} start={10} />);
+    await waitFor(() => expect(fake.instances.length).toBe(1));
+
+    view.rerender(<StartHarness src={OTHER} start={42} />);
+
+    await waitFor(() => expect(fake.instances.length).toBe(2));
+    expect(fake.instances[1].config?.startPosition).toBe(42);
   });
 });

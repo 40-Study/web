@@ -65,7 +65,11 @@ export interface UseHlsSourceResult {
 }
 
 export interface UseHlsSourceOptions {
-  /** Vị trí bắt đầu (giây). Đổi giá trị này nạp lại nguồn — giữ đúng hành vi cũ của player. */
+  /**
+   * Vị trí bắt đầu (giây), chỉ áp dụng khi NẠP NGUỒN (video mới hoặc URL ký mới). Đổi giá trị này
+   * giữa lúc đang phát KHÔNG nạp lại: trang học tính số này từ `last_position_seconds` mà heartbeat
+   * cập nhật mỗi 10 giây — nạp lại theo nó làm video dừng liên tục.
+   */
   startPosition?: number;
   /** Tự phát khi manifest sẵn sàng (cửa sổ xem thử); player chính để người dùng bấm phát. */
   autoPlay?: boolean;
@@ -106,6 +110,9 @@ export function useHlsSource(
   refreshRef.current = refreshSource;
   const hlsConfigRef = useRef(hlsConfig);
   hlsConfigRef.current = hlsConfig;
+  // Đọc lúc nạp nguồn, không nằm trong deps của effect nạp — xem chú thích `startPosition`.
+  const startPositionRef = useRef(startPosition);
+  startPositionRef.current = startPosition;
 
   // Đồng bộ với prop `src`. Cha refetch nội dung bài học (đổi tab, quay lại cửa sổ...) sẽ nhận URL
   // ký MỚI cho cùng một video: chỉ chữ ký đổi thì KHÔNG nạp lại — nếu không mỗi lần refetch video
@@ -145,7 +152,7 @@ export function useHlsSource(
 
     let cancelled = false;
     let hls: { destroy: () => void } | null = null;
-    const startAt = resumeAtRef.current ?? startPosition;
+    const startAt = resumeAtRef.current ?? startPositionRef.current;
     resumeAtRef.current = null;
 
     // URL có chữ ký -> lỗi này là hết hạn; URL ngoài hệ thống (không ký) thì chỉ là tải hỏng.
@@ -246,7 +253,7 @@ export function useHlsSource(
       hls?.destroy();
       video.onerror = null;
     };
-  }, [activeSrc, startPosition, autoPlay, videoRef, mountTick]);
+  }, [activeSrc, autoPlay, videoRef, mountTick]);
 
   return { error, levels, selectedLevel, activeLevel, selectLevel };
 }
