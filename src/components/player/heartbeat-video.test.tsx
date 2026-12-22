@@ -89,4 +89,28 @@ describe("HeartbeatVideo — invalidate enrollments khi bài hoàn thành (MAJOR
 
     expect(spy).not.toHaveBeenCalled();
   });
+
+  it("bài ĐÃ hoàn thành: heartbeat nào cũng trả 'completed' nhưng chỉ invalidate MỘT lần (không làm video dừng mỗi 10s)", () => {
+    const qc = new QueryClient();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    renderHeartbeatVideo(qc);
+
+    const beat = (pos: number) =>
+      capturedOnProgressChange!({
+        lesson_id: "lesson-1",
+        status: "completed",
+        watched_seconds: 300,
+        watched_pct: 100,
+        last_position_seconds: pos,
+        completed_at: "2026-09-27T00:00:00Z",
+        next_lesson_unlocked: false,
+      });
+    beat(10);
+    const afterFirst = spy.mock.calls.length;
+    expect(afterFirst).toBeGreaterThan(0);
+
+    beat(20);
+    beat(30);
+    expect(spy.mock.calls.length).toBe(afterFirst);
+  });
 });

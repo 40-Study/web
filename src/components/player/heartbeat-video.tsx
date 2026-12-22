@@ -11,7 +11,7 @@
  * thái bài (completed / bài kế tiếp được mở khoá) mà không cần F5.
  */
 
-import { useCallback, type MutableRefObject } from "react";
+import { useCallback, useRef, type MutableRefObject } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   VideoPlayer,
@@ -74,19 +74,25 @@ export function HeartbeatVideo({
   className,
 }: HeartbeatVideoProps) {
   const queryClient = useQueryClient();
+  // Bài nào đã làm mới sidebar rồi. `completed` là trạng thái dính: bài đã xong thì MỌI heartbeat
+  // đều trả `completed` — refetch mỗi 10 giây vừa phí request vừa kéo theo render lại trang học.
+  const syncedLessonRef = useRef<string | null>(null);
 
   const handleProgressChange = useCallback(
     (progress: LessonProgressResponse) => {
       onProgressChange?.(progress);
-      // Chỉ refetch khi có gì đó thật sự đổi — heartbeat 10 giây/lần mà
-      // invalidate mỗi lần thì sidebar nhấp nháy vô ích.
-      if (progress.status === "completed" || progress.next_lesson_unlocked) {
+      // Chỉ refetch khi có gì đó thật sự đổi, và một lần cho mỗi bài.
+      if (
+        (progress.status === "completed" || progress.next_lesson_unlocked) &&
+        syncedLessonRef.current !== lessonId
+      ) {
+        syncedLessonRef.current = lessonId;
         // Review PR #26 MAJOR #2 (regression S-P0-4): gồm cả ["enrollments"] mà
         // PlayerLessonSidebar đọc % tiến độ — xem invalidateAfterLessonProgress.
         invalidateAfterLessonProgress(queryClient, courseId);
       }
     },
-    [courseId, onProgressChange, queryClient]
+    [courseId, lessonId, onProgressChange, queryClient]
   );
 
   const { handleTimeUpdate, flushNow } = useVideoProgress({
