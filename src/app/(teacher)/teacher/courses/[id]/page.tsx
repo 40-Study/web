@@ -490,18 +490,12 @@ function LessonContentsPanel({
                   c.type === "livestream" ? resolveLivestreamRoomHref(c) : null;
                 const handleViewContent = () => {
                   if (c.type === "video") {
-                    // Open video in preview modal or new tab
                     if (c.video_url) {
-                      // If it's a relative API URL, construct full URL
-                      let fullUrl = c.video_url;
-                      if (c.video_url.startsWith("/api/")) {
-                        fullUrl = `${process.env.NEXT_PUBLIC_API_URL?.replace("/api/v1", "")}${c.video_url}`;
-                      }
-                      // For YouTube/Vimeo URLs, open directly
-                      if (c.video_url.includes("youtube") || c.video_url.includes("vimeo") || c.video_url.includes("http")) {
-                        window.open(c.video_url, "_blank");
+                      // Chỉ trang YouTube/Vimeo (không phát được bằng thẻ <video>) mới mở tab mới. File video
+                      // trực tiếp, kể cả link ngoài như bản ghi ClassIn .mp4, xem trong modal như bản upload.
+                      if (/youtube\.com|youtu\.be|vimeo\.com/i.test(c.video_url)) {
+                        window.open(c.video_url, "_blank", "noopener,noreferrer");
                       } else {
-                        // For uploaded videos, open video preview
                         onViewVideo?.(c);
                       }
                     } else {
