@@ -62,6 +62,14 @@ export interface AssignmentListDTO {
   page_size: number;
 }
 
+export interface AiDraftPublishResult {
+  id: string;
+  title: string;
+  session_id: string;
+  kind: string;
+  end_time?: string | null;
+}
+
 export interface SandboxResponseDTO {
   sandbox_url: string;
   token?: string;
@@ -194,6 +202,15 @@ export const assignmentService = {
   publish: (id: string, sessionId: string) =>
     api
       .post<R<AssignmentResponseDTO>>(`/assignments/${id}/publish`, { session_id: sessionId })
+      .then((r) => r.data.data),
+
+  /**
+   * POST /assignments/ai-drafts/:draftId/publish — giao bài từ bản nháp AI soạn (tạo + công bố cho buổi live, bắt đầu
+   * ngay). Bản nháp dùng một lần: lần hai trả 404 `AI_DRAFT_NOT_FOUND`.
+   */
+  publishAiDraft: (draftId: string) =>
+    api
+      .post<R<AiDraftPublishResult>>(`/assignments/ai-drafts/${encodeURIComponent(draftId)}/publish`, {})
       .then((r) => r.data.data),
 
   /** POST /assignments/:id/unpublish */

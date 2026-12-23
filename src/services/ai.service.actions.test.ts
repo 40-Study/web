@@ -68,4 +68,19 @@ describe("parseAiChatActions (giảng viên)", () => {
     expect(out).toHaveLength(1);
     expect(out[0].payload).toEqual({ class_id: "c1", duration_minutes: 60 });
   });
+
+  it("nhận thẻ create_live_assignment kèm payload hiển thị (mã bản nháp ở target_id)", () => {
+    const out = parseAiChatActions([
+      {
+        kind: "create_live_assignment",
+        target_id: "draft-1",
+        label: "Giao bài: Tổng hai số",
+        payload: { kind: "code", title: "Tổng hai số", session_id: "s1", duration_minutes: 15, tests_total: 5, tests_hidden: 3, questions: 0, languages: "python, cpp", verification: "passed" },
+      },
+      { kind: "create_live_assignment", target_id: "  ", label: "thiếu bản nháp" },
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ kind: "create_live_assignment", target_id: "draft-1" });
+    expect(out[0].payload).toMatchObject({ tests_total: 5, tests_hidden: 3, languages: "python, cpp", verification: "passed" });
+  });
 });

@@ -27,9 +27,14 @@ import {
   newSessionId,
   readChat,
   writeChat,
+  type ChatActionStatus,
   type ChatMessage,
   type StoredChat,
 } from "@/components/ai/chat-storage";
+import {
+  LiveAssignmentPublishProvider,
+  type PublishedLiveAssignment,
+} from "@/components/ai/global/ai-live-assignment-publish-context";
 import { finalizeThinkingSteps, mergeThinkingStep } from "@/components/ai/chat-thinking";
 import { replyAnnouncement } from "@/components/ai/reply-announcement";
 
@@ -45,6 +50,13 @@ interface Props {
   scope: StudyScope;
   onClose?: () => void;
   className?: string;
+  /**
+   * Người quản lý buổi học (giáo viên): chỉ khi true mới hiện thẻ hành động AI (vd. "Giao bài tập"). Backend cũng chỉ
+   * gửi thẻ cho giáo viên; cờ này là lớp chặn thứ hai. Học sinh luôn chỉ hỏi đáp như cũ.
+   */
+  isManager?: boolean;
+  /** Gọi sau khi giáo viên giao bài từ thẻ AI thành công: phòng báo học sinh và làm mới bảng bài tập. */
+  onAssignmentPublished?: (published: PublishedLiveAssignment) => void;
 }
 
 /**
@@ -53,7 +65,7 @@ interface Props {
  * - Gửi câu hỏi tới `/api/study-assist/ask/stream` (SSE) kèm tiến trình suy nghĩ realtime kiểu AIZ.
  * - Mọi câu trả lời bám sát lời giảng + học liệu giáo viên đã đồng bộ và trích dẫn mốc `[MM:SS]`.
  */
-export function LiveAiQaPanel({ scope, onClose, className }: Props) {
+export function LiveAiQaPanel({ scope, onClose, className, isManager = false, onAssignmentPublished }: Props) {
   const userId = useAuthStore((s) => s.user?.id ?? "");
   const scopeId = scope.session_id ?? scope.lesson_id ?? "live";
   const storageKey = `fortex:live-qa:${scopeId}:${userId || "anon"}`;
@@ -155,6 +167,9 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
         const aborted = result.outcome === "aborted";
         patchMessage(replyId, (m) => ({
           status: aborted ? "stopped" : "done",
+          ...(isManager && !aborted && result.actions?.length
+            ? { actions: result.actions, actionStatuses: result.actions.map((): ChatActionStatus => "pending") }
+            : {}),
           thinkingDurationMs: m.thinkingSteps?.length
             ? Math.max(1, now - (m.thinkingStartedAt ?? startedAt))
             : m.thinkingDurationMs,
@@ -192,7 +207,7 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [patchMessage, scopeId, update]
+    [isManager, patchMessage, scopeId, update]
   );
 
   const send = useCallback(
@@ -237,6 +252,8 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
         thinkingSteps: [],
         thinkingStartedAt: Date.now(),
         thinkingDurationMs: undefined,
+        actions: undefined,
+        actionStatuses: undefined,
       });
       void ask(question.content, chat.sessionId || newSessionId(), replyId);
     },
@@ -244,6 +261,24 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
   );
 
   const stop = useCallback(() => controller.current?.abort(), []);
+
+  /**
+   * Ghi trạng thái thẻ xuống bộ nhớ ngay. Với "sending" (giữ chỗ trước khi gọi API) đọc lại bộ nhớ trước: thẻ đã
+   * đang giao / đã giao ở tab khác thì trả false để nơi gọi không giao lần hai.
+   */
+  const setActionStatus = useCallback(
+    (messageId: string, index: number, status: ChatActionStatus): boolean => {
+      if (status === "sending") {
+        const taken = readChat(storageKey).messages.find((m) => m.id === messageId)?.actionStatuses?.[index];
+        if (taken === "sending" || taken === "sent") return false;
+      }
+      patchMessage(messageId, (m) => ({
+        actionStatuses: (m.actions ?? []).map((_, i) => (i === index ? status : (m.actionStatuses?.[i] ?? "pending"))),
+      }));
+      return true;
+    },
+    [patchMessage, storageKey]
+  );
 
   const reset = useCallback(() => {
     controller.current?.abort();
@@ -390,11 +425,19 @@ export function LiveAiQaPanel({ scope, onClose, className }: Props) {
             </div>
           </div>
         ) : (
-          <ol aria-label="Hỏi đáp theo bài giảng" aria-busy={isSending} className="space-y-5">
-            {chat.messages.map((m) => (
-              <AiChatMessage key={m.id} message={m} canRetry={!isSending} onRetry={retry} />
-            ))}
-          </ol>
+          <LiveAssignmentPublishProvider value={isManager ? (onAssignmentPublished ?? null) : null}>
+            <ol aria-label="Hỏi đáp theo bài giảng" aria-busy={isSending} className="space-y-5">
+              {chat.messages.map((m) => (
+                <AiChatMessage
+                  key={m.id}
+                  message={m}
+                  canRetry={!isSending}
+                  onRetry={retry}
+                  onActionStatus={isManager ? setActionStatus : undefined}
+                />
+              ))}
+            </ol>
+          </LiveAssignmentPublishProvider>
         )}
         <p role="status" className="sr-only">
           {replyAnnouncement(chat.messages, isSending)}

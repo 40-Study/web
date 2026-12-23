@@ -1,6 +1,6 @@
 import { api, refreshSession } from "@/lib/api-client";
 import { ApiError, AuthError, NetworkError, RateLimitError } from "@/lib/errors";
-import { AiUnavailableError } from "@/services/ai.service";
+import { AiUnavailableError, type AiChatAction } from "@/services/ai.service";
 import type { ChatThinkingEvent } from "@/components/ai/chat-thinking";
 import { SseParser } from "@/components/ai/sse-parser";
 import type {
@@ -226,6 +226,8 @@ export const studyAssistService = {
 export interface StudyAskStreamResult {
   outcome: "completed" | "aborted";
   sessionId?: string;
+  /** Thẻ hành động đã chuẩn hoá từ sự kiện cuối (chỉ giáo viên của buổi live mới nhận). */
+  actions?: AiChatAction[];
 }
 
 /** Stream hỏi đáp AI bám sát nội dung bài giảng live/video qua SSE (`POST /api/study-assist/ask/stream`). */
@@ -287,6 +289,7 @@ export async function streamStudyAsk(
   if (!res.body) throw new NetworkError();
 
   let sessionId = res.headers.get("x-ai-session-id")?.trim() || undefined;
+  let actions: AiChatAction[] | undefined;
   const reader = res.body.getReader();
   const parser = new SseParser();
   const handle = (events: ReturnType<SseParser["push"]>): boolean => {
@@ -298,6 +301,7 @@ export async function streamStudyAsk(
         continue;
       }
       if (event.chunk) onChunk(event.chunk);
+      if (event.actions?.length) actions = event.actions;
       if (event.isFinal) return true;
     }
     return false;
@@ -307,11 +311,11 @@ export async function streamStudyAsk(
       const { done, value } = await reader.read();
       if (done) {
         handle(parser.end());
-        return { outcome: "completed", sessionId };
+        return { outcome: "completed", sessionId, ...(actions ? { actions } : {}) };
       }
       if (handle(parser.push(value))) {
         await reader.cancel().catch(() => undefined);
-        return { outcome: "completed", sessionId };
+        return { outcome: "completed", sessionId, ...(actions ? { actions } : {}) };
       }
     }
   } catch (error) {

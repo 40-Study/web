@@ -26,6 +26,7 @@ export const FALLBACK_LABELS: Record<AiChatAction["kind"], string> = {
   create_personal_event: "Thêm vào lịch cá nhân",
   add_evaluation_note: "Ghi chú vào đánh giá buổi học",
   open_tuition: "Mở trang học phí",
+  create_live_assignment: "Giao bài tập",
 };
 
 export interface ActionCardProps {
