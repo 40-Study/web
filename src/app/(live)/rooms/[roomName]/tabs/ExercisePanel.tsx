@@ -102,6 +102,7 @@ export default function ExercisePanel({
   onClose,
   onBroadcast,
   currentUserId,
+  refreshKey = 0,
   zIndex = 200,
   onFocus,
 }: {
@@ -110,6 +111,8 @@ export default function ExercisePanel({
   onClose: () => void;
   onBroadcast?: (event: any) => void;
   currentUserId?: string;
+  /** Tăng lên để tải lại danh sách (vd. AI vừa giao bài giúp giáo viên). */
+  refreshKey?: number;
   zIndex?: number;
   onFocus?: () => void;
 }) {
@@ -180,6 +183,10 @@ export default function ExercisePanel({
   useEffect(() => {
     fetchAssignments();
   }, [fetchAssignments]);
+
+  useEffect(() => {
+    if (refreshKey > 0) fetchAssignments();
+  }, [refreshKey, fetchAssignments]);
 
   // Số bài nộp của các bài đã công bố, hỏi lại định kỳ vì học viên nộp sau khi bảng đã mở.
   const submissionCounts = useSubmissionCounts(assignments.filter((a) => a.is_published).map((a) => a.id));

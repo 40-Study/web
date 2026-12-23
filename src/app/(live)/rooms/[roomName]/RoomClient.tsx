@@ -104,6 +104,8 @@ export default function RoomClient({
   const [showSandbox, setShowSandbox] = useState(false);
   const [showWhiteboard, setShowWhiteboard] = useState(false);
   const [showExercises, setShowExercises] = useState(false);
+  // Tăng khi AI giao bài giúp giáo viên để ExercisePanel đang mở tải lại danh sách.
+  const [exerciseRefreshKey, setExerciseRefreshKey] = useState(0);
 
   // Z-index management for floating panels
   const [zIndexCounter, setZIndexCounter] = useState(200);
@@ -400,6 +402,15 @@ export default function RoomClient({
       setNotification(assignment);
     }
   }, [isHost]);
+
+  // Giáo viên giao bài từ thẻ AI: báo học sinh y như ExercisePanel và làm mới bảng bài tập đang mở.
+  const handleAiAssignmentPublished = useCallback(
+    ({ assignmentId, title }: { assignmentId: string; title: string }) => {
+      whiteboardBroadcastRef.current?.({ type: 'exercise_published', assignmentId, title, senderId: currentUserId });
+      setExerciseRefreshKey((k) => k + 1);
+    },
+    [currentUserId]
+  );
 
   const handleOpenAssignment = () => {
     if (notification) {
@@ -815,7 +826,15 @@ export default function RoomClient({
     );
   } else if (sideTab === 'ai') {
     // Live AI Q&A (AIZ Light) — hỏi đáp bám sát nội dung giáo viên đang giảng
-    sideContent = <LiveAiQaPanel key={sessionId} scope={{ session_id: sessionId }} onClose={() => setSideTab(null)} />;
+    sideContent = (
+      <LiveAiQaPanel
+        key={sessionId}
+        scope={{ session_id: sessionId }}
+        onClose={() => setSideTab(null)}
+        isManager={isManager}
+        onAssignmentPublished={handleAiAssignmentPublished}
+      />
+    );
   }
 
   if (sideTab === 'pulse' && isManager) {
@@ -1029,6 +1048,7 @@ export default function RoomClient({
           onClose={() => setShowExercises(false)}
           onBroadcast={(event) => whiteboardBroadcastRef.current?.(event)}
           currentUserId={currentUserId || ''}
+          refreshKey={exerciseRefreshKey}
           zIndex={panelZIndex.exercises}
           onFocus={() => bringToFront('exercises')}
         />

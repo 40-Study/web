@@ -9,6 +9,7 @@ import type { ChatActionStatus } from "../chat-storage";
 import { AbsenceDecisionCard } from "./ai-absence-decision-card";
 import { FALLBACK_LABELS, type ConfirmResult } from "./ai-action-card-parts";
 import { isOperationKind } from "./ai-action-executors";
+import { LiveAssignmentActionCard } from "./ai-live-assignment-card";
 import { MessageActionCard } from "./ai-message-action-card";
 import { OperationActionCard } from "./ai-operation-card";
 
@@ -71,6 +72,9 @@ export function AiActionCards({ actions, statuses, onStatus }: Props) {
           if (isOpenActionKind(action.kind)) return <OpenActionCard key={key} action={action} />;
           if (action.kind === "approve_absence_request" || action.kind === "reject_absence_request") {
             return <AbsenceDecisionCard key={key} action={action} status={status} onStatus={setStatus} />;
+          }
+          if (action.kind === "create_live_assignment") {
+            return <LiveAssignmentActionCard key={key} action={action} status={status} onStatus={setStatus} />;
           }
           if (isOperationKind(action.kind)) {
             return <OperationActionCard key={key} action={action} status={status} onStatus={setStatus} />;

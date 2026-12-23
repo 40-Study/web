@@ -94,7 +94,29 @@ export type AiChatActionKind =
   // Mọi vai: việc riêng trên lịch cá nhân. Phụ huynh: ghi chú vào đánh giá buổi học của con, mở trang học phí.
   | "create_personal_event"
   | "add_evaluation_note"
-  | "open_tuition";
+  | "open_tuition"
+  // Giảng viên trong phòng live: giao bài AI vừa soạn nháp (`target_id` = mã bản nháp). Chỉ giao khi bấm "Giao ngay".
+  | "create_live_assignment";
+
+/** Kết quả chạy thử lời giải mẫu của bản nháp bài tập live trên máy chấm. */
+export type LiveAssignmentVerification = "passed" | "skipped" | "judge_unavailable";
+
+/**
+ * `payload` của thẻ `create_live_assignment` (backend điền từ bản nháp, chỉ để hiển thị). Mọi trường đều tuỳ chọn vì
+ * `parsePayload` bỏ chuỗi rỗng và dữ liệu do mô hình đề xuất nên không tin tuyệt đối.
+ */
+export interface LiveAssignmentPayload {
+  kind?: "code" | "multiple_choice" | "essay";
+  title?: string;
+  session_id?: string;
+  duration_minutes?: number;
+  tests_total?: number;
+  tests_hidden?: number;
+  questions?: number;
+  /** Chuỗi ngôn ngữ cách nhau dấu phẩy, vd. "python, cpp". */
+  languages?: string;
+  verification?: LiveAssignmentVerification;
+}
 
 /** Trường `payload` của thẻ: chỉ giữ chuỗi, số, boolean và mảng chuỗi (dữ liệu do mô hình đề xuất, backend đã kiểm). */
 export type AiActionPayload = Record<string, string | number | boolean | string[]>;
@@ -152,6 +174,7 @@ const ACTION_KINDS: readonly AiChatActionKind[] = [
   "create_personal_event",
   "add_evaluation_note",
   "open_tuition",
+  "create_live_assignment",
 ];
 
 /** Thẻ không có đối tượng đích (việc riêng của chính người dùng): backend gửi `target_id` rỗng. */
